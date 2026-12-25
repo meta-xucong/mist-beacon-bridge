@@ -1,3 +1,5 @@
+import {voyageCove,validCove,type Cove} from './cove.ts'
+import {followTrail,validTrails,type Trails} from './trails.ts'
 import {canSignal,orderFor,validFleet,type Fleet} from './seas.ts'
 import {validPets,needsPractice,visit,type Companions} from './companions.ts'
 import {course,filled,validNight,type NightLog,better,recordKey,score,type Sailing} from './crossing.ts'
@@ -11,6 +13,8 @@ import type {LocalRecord} from './records.ts'
 
 export type Screen='title'|'starter'|'map'|'story'|'fight'|'finish'|'crew'|'evolved'|'shop'
 export interface Voyage {
+  cove?:Cove
+  trails?:Trails
   fleet?:Fleet
   pets?:Companions
   rescue?:Rescue
@@ -45,6 +49,9 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
   const free=!t.suspended
   if(t.pets&&p==='crew'&&(v.type==='harbor'||v.type==='evolve'))delete t.pets.drill
   switch(v.type){
+    case 'cove':return voyageCove(s,v.args)
+    case 'trace':
+      return followTrail(s,v.args)
     case 'start':
       if(p!=='title')return false
       t.screen='starter'
@@ -90,7 +97,7 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
         begin(dest.node)
         const n=t.night?.count??0,{pattern,target}=course(n),b=s.activity
         Object.assign(b.reef!,{pattern,target,night:n})
-        b.id=b.id.slice(0,-6)+'/night14-'+n+'/goal-'+pattern+'-'+target+'/r11-'+pattern
+        b.id=b.id.slice(0,-6).replace('/c13','/wake15/c13')+'/night14-'+n+'/goal-'+pattern+'-'+target+'/r11-'+pattern
         t.screen='story'
         break
       }
@@ -109,7 +116,7 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       if(p!=='story')return false
       if(key==='coast'&&a.sea&&area===3){
         a.sea.coast=true
-        a.id=a.id.replace(/\/sea14$/,'/coast/sea14')
+        a.id=a.id.replace(/\/(sea1[45])$/,'/coast/$1')
       }else if(key!==undefined){
         if(a.reef?.target||key!=='B'||!a.reef?.pattern||!g.clears.includes('1-6'))return false
         a.reef.pattern=key;a.id=a.id.slice(0,-1)+key
@@ -216,7 +223,7 @@ function matchesRun(s:Game){
   }
   if(a.phase==='invite'&&(!d.invite||g.families[d.family]||a.fog&&!lowFog(a.fog,d.initialFog)))return false
   if(a.outcome){
-    if(!g.clears.includes(d.node)||!a.roundsDone||!t.last||t.last.source!=='offline'||![version,'voyage-0.13.0/'+rules.version,'voyage-0.12.0/'+rules.version,'voyage-0.11.0/'+rules.version,'voyage-0.10.1/'+rules.version,'voyage-0.10.0/'+rules.version,'voyage-0.9.0/'+rules.version,'voyage-0.8.0/'+rules.version,'voyage-0.7.0/'+rules.version,'voyage-0.6.0/'+rules.version,'voyage-0.5.0/'+rules.version,'voyage-0.4.0/'+rules.version,'voyage-0.3.0/'+rules.version,'harbor-0.2.0/'+rules.version].includes(t.last.ruleVersion)||
+    if(!g.clears.includes(d.node)||!a.roundsDone||!t.last||t.last.source!=='offline'||![version,'voyage-0.14.0/'+rules.version,'voyage-0.13.0/'+rules.version,'voyage-0.12.0/'+rules.version,'voyage-0.11.0/'+rules.version,'voyage-0.10.1/'+rules.version,'voyage-0.10.0/'+rules.version,'voyage-0.9.0/'+rules.version,'voyage-0.8.0/'+rules.version,'voyage-0.7.0/'+rules.version,'voyage-0.6.0/'+rules.version,'voyage-0.5.0/'+rules.version,'voyage-0.4.0/'+rules.version,'voyage-0.3.0/'+rules.version,'harbor-0.2.0/'+rules.version].includes(t.last.ruleVersion)||
       t.last.mission!==a.mission||t.last.runId!==a.id||t.last.stageId!==a.node||t.last.outcome!==a.outcome||t.last.firstClear!==a.reward||
       JSON.stringify(t.last.turns)!==JSON.stringify(played)||a.reward&&g.clears[g.clears.length-1]!==d.node)return false
     if(a.outcome==='invite'?(!a.joined||!lowFog(a.fog,d.initialFog)):a.outcome!=='clear'||a.fog!==0)return false
@@ -228,7 +235,7 @@ function matchesRun(s:Game){
 export function validVoyage(s:Game){
   const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
   const done=campaign.slice(0,n),area=t.area??0
-  if(!validPets(s)||!validFleet(s))return false
+  if(!validPets(s)||!validFleet(s)||!validTrails(s)||!validCove(s))return false
   if(t.oldBridgeBest!==undefined&&(!Number.isSafeInteger(t.oldBridgeBest)||t.oldBridgeBest<1||!t.crossings))return false
   if(t.guide!==undefined&&(t.guide!=='flag'&&t.guide!=='star'||!g.purchased.includes(t.guide)))return false
   if(t.crossings||t.docking||t.beforeDock){

@@ -1,3 +1,4 @@
+import {chapters,trail} from './domain/cove.ts'
 import {greetings,drills} from './domain/companions.ts'
 import {editDraft} from './ui/draft.ts'
 import {checkContent,courses,profiles,rules,type Profile,type Skill} from './domain/content.ts'
@@ -6,6 +7,8 @@ import {apply} from './domain/game.ts'
 import {memory,today,type Saves} from './platform/save.ts'
 import {type Frame,present,type Panel} from './ui/model.ts'
 import {Paint,type Images} from './ui/paint.ts'
+import {mistLeft} from './ui/mist.ts'
+import {animated,carry,PaintClock} from './ui/pacing.ts'
 import {render} from './ui/render.ts'
 import {weekClient,type Order,type Transport,type WeeklyClient} from './platform/week.ts'
 import {reconcile} from './domain/updates.ts'
@@ -14,7 +17,10 @@ import {shelfFor} from './ui/family.ts'
 import {preferences,inspectPreferences,inspectBook,reasons} from './domain/school.ts'
 import type {Tone} from './platform/chimes.ts'
 export type {Tone}
+import {archive,inspectArchive,type Portable} from './platform/archive.ts'
+
 export interface Host {
+  portable?:Portable
   context:CanvasRenderingContext2D
   images:Images
   tone:(name:Tone)=>void
@@ -39,6 +45,7 @@ export function viewport(width:number,height:number) {
 export function createApp(host:Host) {
   checkContent('internal-test')
   const weekly=host.localWeek??(host.week?weekClient(host.week,host.pref):null)
+  const clock=new PaintClock()
   const view=new Paint(host.context,host.images)
   let store:Saves|undefined
   let mode:Profile='island',state:Game=initial(mode,today()),w=390,h=844
@@ -67,7 +74,7 @@ export function createApp(host:Host) {
   }
   function refresh(){dirty=true;ui.pressed='';ui.hover='';ui.busy=false}
   function show(panel:Panel){
-    if(ui.panel!==panel){cancel();ui.fx=undefined}
+    if(ui.panel!==panel){cancel();ui.fx=undefined;ui.tails=undefined;ui.motion=null}
     if(ui.panel==='original'&&panel!=='original')host.read?.('')
     if(panel==='original')ui.voice=!!host.canRead?.()
     if(panel!=='photo')ui.woven=false
@@ -98,30 +105,43 @@ export function createApp(host:Host) {
     const last=ui.model
     state=next;ui.model=present(state)
     if(last.screen!==ui.model.screen||last.lighting!==ui.model.lighting||next.rev===0)ui.since=Date.now()
-    ui.toast='';ui.motion=null;refresh()
+    ui.toast='';ui.motion=null;ui.tails=undefined;refresh()
   }
-  const lapKey=(profile:Profile)=>(courses.length?'course-':'demo-')+profile+'-lap'
-  function lastLap(profile:Profile){
-    const n=Number(host.pref(lapKey(profile)))
+  let pendingCopy:Game|undefined
+  const fileKey=(profile:Profile)=>(courses.length?'course-':'demo-')+profile
+  const selection=(profile:Profile)=>!host.portable||ui.temporary?0:
+    ready&&profile===mode?ui.copy??0:Number(host.pref(fileKey(profile)+'-copy'))||0
+  const lapKey=(profile:Profile,copy=selection(profile))=>fileKey(profile)+'-lap'+(copy?'-copy-'+copy:'')
+  const weekProfile=(profile:string)=>(ui.copy?'copy-'+ui.copy+'/':'')+profile
+  function lastLap(profile:Profile,copy=selection(profile)){
+    const n=Number(host.pref(lapKey(profile,copy)))
     return !ui.temporary&&Number.isSafeInteger(n)&&n>0?n:1
   }
   let requested=1
-  async function open(profile:Profile,force=false,lap=lastLap(profile),seed?:Game){
+  async function open(profile:Profile,force=false,lap=lastLap(profile),seed?:Game,copy=selection(profile)){
     ui.lapFailed=ready&&mode===profile&&lap!==(state.lap??1)
     requested=lap
     ui.marks=[];ui.earnedGem=undefined;ui.draft='';mode=profile;ui.week=undefined;ui.weekMsg='';ui.stack=[];ui.tab=0;ui.busy=true;dirty=true
     try{
       store??=await host.storage()
-      const result=await store.open(mode,today(),force,lap,seed)
+      ui.portable=!!host.portable&&!!store.copies&&!!store.addCopy
+      ui.copies=await store.copies?.(mode)??[]
+      const entry=ui.copies.find(v=>v.id===copy)
+      if(copy&&!entry)throw Error('MISSING_COPY')
+      ui.minLap=entry?.lap??1
+      ui.copy=copy
+      lap=Math.max(ui.minLap,lap);requested=lap
+      const result=await store.open(mode,today(),force,lap,seed,copy)
       ui.moved=0
       const current=result.readonly?result.game:reconcile(result.game)
       if(current!==result.game)await store.write(current)
       recordDay(current,today())
       ui.lapFailed=false;ui.compass=false;ui.demoAt=undefined;ui.missed=undefined;ui.replay=false
       setState(current);ui.since=Date.now()
-      const slot=lapKey(profile)
+      const slot=lapKey(profile,copy)
       ui.furthest=ui.temporary?Math.max(ui.furthest??1,lap):Math.max(Number(host.pref(slot+'-max'))||1,lap)
       if(!result.readonly&&!ui.temporary){
+        if(ui.portable)host.pref(fileKey(profile)+'-copy',String(copy))
         host.pref(slot,String(lap))
         host.pref(slot+'-max',String(ui.furthest))
       }
@@ -134,7 +154,7 @@ export function createApp(host:Host) {
         else if(result.recovered)notice('已找回前一次保存的进度')
       }
     }catch{
-      retry=()=>open(profile,force,lap,seed)
+      retry=()=>open(profile,force,lap,seed,copy)
       show('unavailable')
     }finally{ready=true;dirty=true}
   }
@@ -156,13 +176,25 @@ export function createApp(host:Host) {
     else ui.earnedGem=undefined
     if(type!=='switch'&&type!=='charge'&&type!=='pick'&&type!=='hint')ui.compass=false
     ui.missed=undefined;ui.replay=false;ui.demoAt=undefined
+    const prior={...ui}
     setState(next)
     const m=ui.model,now=Date.now()
+    if(type==='attack'||type==='secure')ui.tails=carry(prior,m,now)
     if(type==='settings'&&['shelves','contents','family'].includes(panel)){
       home()
       if(m.scheduled)notice('下场使用 '+m.scheduled.title)
     }else if(m.enroll){
       home()
+    }else if(type==='cove'){
+      ui.missed=undefined
+      const i=Number(ui.focus)
+      const r=m.cove.runs[i]
+      const success=panel==='postcard'?m.cove.stories[i].length===3:r.path.length===6&&trail(i,r.lap,r.path).win
+      tone(success?'win':'bubble')
+    }else if(type==='trace'){
+      show('discovery')
+      ui.demoAt=now
+      tone(m.habitat?.found===m.habitat?.path?'join':'chime')
     }else if(type==='train'){
       show('casefile');tone('join');notice('已保存培养路线')
     }else if(type==='claim'&&old.job){
@@ -199,13 +231,13 @@ export function createApp(host:Host) {
       else if(!['buy','equip','conduct','lead','evolve','rehearse','garland'].includes(type)&&!(type==='crew'&&old.screen==='evolved'))ui.tab=0
     }
     if(race&&ui.panel==='play'&&m.screen==='map'&&!m.area&&m.all)go('regatta')
-    gate=now+190
+    gate=now+115
     if(!ui.reduced){
       const key=type==='secure'?old.reef?.ready:type==='knot'?old.land.order[old.knots]:undefined
       const hit=type==='pick'&&was?.skill&&m.reef&&!m.task
       ui.fx={type:hit?'lit':type,start:now,target:key,pulled,safe:m.lastMoves.at(-1)?.secured==='steady',
         energy:type==='secure'&&m.energy>old.energy,miss:type==='pick'&&!!m.task,win:m.phase==='won'&&old.phase!=='won',
-        amount:type==='secure'?old.fog-m.fog:undefined}
+        amount:type==='secure'?mistLeft(old)-mistLeft(m):undefined}
     }
     if(type==='adopt'||type==='sail'||type==='mission')tone('bubble')
     if(type==='claim'||type==='buy')tone(m.screen==='finish'?'join':'win')
@@ -218,7 +250,7 @@ export function createApp(host:Host) {
       tone(m.lighting?'guard':'win')
     }
     if(type==='reset'){
-      ui.week=undefined;host.pref('week-'+old.profile,'');ui.moved=0;notice('已回到本档起点')
+      ui.week=undefined;host.pref('week-'+weekProfile(old.profile),'');ui.moved=0;notice('已回到本档起点')
     }
     if(type==='garland'){
       ui.demo=true;ui.lastMiss=now;tone('join');go('flowers',ui.focus,ui.tab)
@@ -236,21 +268,21 @@ export function createApp(host:Host) {
     if(type==='switch')tone('relay')
     if(type==='charge')tone('chime')
     if(type==='pick' && was){
-      if(m.task){tone('wrong');gate=now+280;return}
-      if(m.reef&&was.skill){tone('ignite');ui.demoAt=now;gate=now+285;return}
+      if(m.task){tone('wrong');gate=now+155;return}
+      if(m.reef&&was.skill){tone('ignite');ui.demoAt=now;gate=now+148;return}
       const kind=was.skill??'join'
-      ui.motion={kind,start:now,damage:old.fog-m.fog,taken:old.hp-m.hp,heal:Math.max(0,m.hp-old.hp)}
+      ui.motion={kind,start:now,damage:mistLeft(old)-mistLeft(m),taken:old.hp-m.hp,heal:Math.max(0,m.hp-old.hp)}
       tone(kind==='light'?'bubble':kind)
       if(m.phase==='won'&&kind!=='join')setTimeout(()=>{if(state===next&&visible)tone('win')},390)
-      gate=now+(kind==='join'?220:ui.reduced?260:810)
+      gate=now+(m.lighting&&!ui.reduced?510:ui.reduced?105:172)
     }
     if(type==='attack'&&(m.reef||old.echo&&!m.task)){
       const kind=m.lastMoves.at(-1)!.skill
-      ui.motion={kind,start:now,damage:old.fog-m.fog,taken:Math.max(0,old.hp-m.hp),heal:Math.max(0,m.hp-old.hp)}
+      ui.motion={kind,start:now,damage:mistLeft(old)-mistLeft(m),taken:Math.max(0,old.hp-m.hp),heal:Math.max(0,m.hp-old.hp)}
       tone(m.phase==='won'?'win':m.reef?.current?.relay?'relay':m.reef?.heavy&&!m.reef.ready?'crest':kind==='light'?'bubble':kind)
-      gate=now+(ui.reduced?220:495)
+      gate=now+(m.lighting&&!ui.reduced?510:ui.reduced?105:172)
     }
-    if(type==='secure'){tone(m.phase==='won'?'win':old.reef?.ready==='bell'?'chime':m.lastMoves.at(-1)?.secured==='steady'?'steady':'haul');ui.demoAt=now;gate=now+350}
+    if(type==='secure'){tone(m.phase==='won'?'win':old.reef?.ready==='bell'?'chime':m.lastMoves.at(-1)?.secured==='steady'?'steady':'haul');ui.demoAt=now;gate=now+146}
     if((type==='charge'||type==='attack')&&ui.model.task?.purpose==='mail')notice('这是一封伙伴来信')
   }
   async function send(type:Operation,args:Args={},race=false){
@@ -266,7 +298,7 @@ export function createApp(host:Host) {
     if(op==='open'&&ui.panel==='weekInfo')go('week')
     ui.busy=true;dirty=true;ui.weekMsg=''
     try{
-      ui.week=await weekly(state.profile,move?{op,id:run?.id,step:run?.step,key}:{op})
+      ui.week=await weekly(weekProfile(state.profile),move?{op,id:run?.id,step:run?.step,key}:{op})
       ui.tab=0
       show(op==='start'||op==='move'&&ui.week.match?'weekly':'week')
       if(op==='move'){
@@ -282,7 +314,7 @@ export function createApp(host:Host) {
     gate=Date.now()+160
   }
   async function input(id:string,pull=0){
-    if(!ready||ui.busy||ui.rest||Date.now()<gate)return
+    if(!ready||!visible||ui.busy||ui.rest||ui.gated||Date.now()<gate)return
     if(!view.buttons.some(b=>b.id===id&&!b.disabled))return
     ui.toast='';refresh()
     if(today()!==state.day){recordDay(state,today());ui.model=present(state)}
@@ -301,10 +333,91 @@ export function createApp(host:Host) {
       go(id as Panel);return
     }
     const m=ui.model
+    if(id==='copy-menu'){
+      pendingCopy=undefined;ui.copyPreview=undefined
+      return go('copies')
+    }
+    if(ui.panel==='copies'&&host.portable&&store?.addCopy){
+      if(id==='cancelCopy'||id==='back'||id==='close'){pendingCopy=undefined;ui.copyPreview=undefined}
+      if(id.startsWith('useCopy-')){
+        const target=Number(id.slice(8))
+        return open(mode,false,lastLap(mode,target),undefined,target)
+      }
+      if(id==='exportCopy'||id==='previewCopy'||id==='confirmCopy'){
+        ui.busy=true
+        try{
+          if(id==='exportCopy')host.portable.download(archive(state),'灯塔队-'+mode+'-'+state.day+'-第'+m.lap+'轮.json')
+          if(id==='previewCopy'){
+            const data=await host.portable.choose()
+            if(data!==undefined){
+              const g=inspectArchive(data,mode)
+              ui.copyPreview={id:0,day:g.day,lap:g.lap??1,clears:g.growth.clears.length}
+              pendingCopy=g
+            }
+          }
+          if(id==='confirmCopy'&&pendingCopy){
+            const entry=await store.addCopy(pendingCopy)
+            pendingCopy=undefined;ui.copyPreview=undefined
+            return await open(mode,false,entry.lap,undefined,entry.id)
+          }
+        }catch(e){
+          notice(id==='previewCopy'?(e instanceof Error&&e.message==='SIZE'?'文件太大':'请选本档的有效备份'):'保存失败，原档仍保留')
+        }finally{refresh()}
+        return
+      }
+    }
+    if(id==='visitLeaf')return go('postcard','0')
+    if(id.startsWith('card-'))return go('postcard',id.slice(5))
+    if(id==='relive'){ui.tab=1;ui.missed=undefined;ui.fx=undefined;return}
+    if((id.startsWith('find-')||id.startsWith('scene-'))&&ui.panel==='postcard'){
+      const area=Number(ui.focus),option=id.split('-')[1]
+      if(chapters[area].icons[ui.tab?ui.tab-1:m.cove.stories[area].length]!==option){
+        ui.missed=option;ui.lastMiss=Date.now();tone('wrong');return
+      }
+      if(ui.tab){
+        ui.tab=(ui.tab+1)%4;ui.missed=undefined;gate=Date.now()+132
+        if(!ui.reduced)ui.fx={type:'cove',start:Date.now()}
+        tone(ui.tab?'bubble':'join');return
+      }
+      return send('cove',{area,key:'find',option})
+    }
+    if(id==='findR1'){home();go('dispatch');return go('casefile','R1')}
+    if(id.startsWith('river-'))return go('river',id.slice(6))
+    if(ui.panel==='river'){
+      const area=Number(ui.focus)
+      if(id==='retryRiver'){ui.tab=1;return}
+      if(id==='keepRiver'){ui.tab=0;return}
+      if(id==='restartRiver'){ui.tab=0;return send('cove',{area,key:'again'})}
+      if(id.startsWith('tile-')&&Number(id.split('-')[1])===m.cove.runs[area].path.length)
+        return send('cove',{area,key:'sail',option:id.split('-')[2]})
+      if(id.startsWith('lane-'))return send('cove',{area,key:'sail',option:id.slice(5)})
+      const run=m.cove.runs[area]
+      if(id==='nextCourse'||id==='resetRoute'&&run.records[run.lap%6])return send('cove',{area,key:'next'})
+      if(id==='resetRoute'||id==='sameRoute')return send('cove',{area,key:'again'})
+      if(id==='wearRoute')return send('cove',{area,key:'wear'})
+    }
     if(id==='leavePet')return send('cancelInvite')
     if(id.startsWith('practice-F')){
       ui.missed=undefined
       return go('rehearsal',id.slice(9),ui.tab)
+    }
+    if(id==='rescueNow'){
+      if(m.screen==='finish')await send('harbor')
+      if(ui.panel!=='play'||ui.model.screen!=='map')return
+      go('dispatch')
+      const next=ui.model.quests.find(q=>!q.done&&!q.lock)
+      if(next)go('casefile',next.id)
+      return
+    }
+    if(id==='visitTrail')return go('discovery')
+    if(id.startsWith('trace-')&&m.habitat&&ui.panel==='discovery'){
+      const site=m.habitat,key=id.slice(6)
+      if(key===site.path[site.found.length])return send('trace',{family:site.family,key})
+      ui.missed=key;ui.lastMiss=Date.now();tone('wrong');return
+    }
+    if(id==='trySkill'&&m.evolved){ui.demoAt=undefined;return go('trial')}
+    if(id==='trialCast'&&ui.panel==='trial'){
+      ui.demoAt=Date.now();tone('burst');dirty=true;return
     }
     if(id==='weave'&&m.allCleared){ui.woven=true;ui.demoAt=Date.now();dirty=true;tone('chime');return}
     if(id.startsWith('reunion-')&&m.roster.some(a=>a.id===id.slice(8))){
@@ -507,7 +620,11 @@ export function createApp(host:Host) {
     if(id.startsWith('dest-'))return send('sail',{node:id.slice(5)})
     if(id.startsWith('sail-'))return send('sail',{node:id.slice(5)})
     if(id==='flagResume')return send('resume')
+    if(id==='skipCheck')return send('stopCheck')
     if(id==='charge'||id==='wick')return send('charge')
+    if(id==='guideMove'&&ui.panel==='help'&&m.reef?.current){
+      home();ui.compass=true;return
+    }
     if(id==='compass'){ui.compass=!ui.compass;dirty=true;return}
     if(id==='land-B')return send('land',{key:'B'})
     if(id.startsWith('float-'))return send('secure',{key:id.slice(6),option:'float'})
@@ -527,7 +644,7 @@ export function createApp(host:Host) {
     }
     if(id==='newLap'||id==='nextLap'||id==='prevLap'){
       const lap=m.lap+(id==='prevLap'?-1:1)
-      if(lap<1||lap>(ui.furthest??1)&&id!=='newLap')return
+      if(lap<(ui.minLap??1)||lap>(ui.furthest??1)&&id!=='newLap')return
       return open(mode,false,lap,id==='newLap'?newLap(state,today()):undefined)
     }
     if(id==='showPath'){ui.demoAt=Date.now();ui.replay=!ui.replay;ui.missed=undefined;return}
@@ -564,8 +681,11 @@ export function createApp(host:Host) {
     if(!visible||!ready)return
     const now=Date.now()
     const elapsed=Math.max(0,now-lastFrame)
-    if(!force&&!dirty&&elapsed<32)return
-    const interactive=['rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
+    if(now<lastFrame){clock.reset();gate=0;ui.fx=undefined;ui.tails=undefined;ui.motion=null;dirty=true}
+    if(!clock.paint(now,force||dirty,animated(ui,now)))return
+    if(ui.tails?.length)ui.tails=ui.tails.filter(v=>!ui.reduced&&now-v.at<370)
+    view.lean=clock.lean||!!ui.model.task||ui.reduced
+    const interactive=['cove','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
     const playing=interactive||['play','lesson','weekly','guide'].includes(ui.panel)
     if(playing&&!ui.busy)active+=Math.min(200,elapsed)
     if(!ui.busy&&!ui.rest&&active>=ui.model.minutes*60000&&playing){
@@ -584,14 +704,19 @@ export function createApp(host:Host) {
     if(ui.motion&&(ui.reduced||now-ui.motion.start>1080)){ui.motion=null;dirty=true}
     if(ui.toast && now>=noticeUntil){ui.toast='';dirty=true}
     lastFrame=now
+    // Publish paint, hit targets and the browser's keyboard controls from the same frame.
+    const gated=now<gate
+    if(ui.gated!==gated){ui.gated=gated;dirty=true}
     if(!dirty&&!force&&(ui.reduced||ui.panel!=='play'&&!interactive&&!ui.fx)&&ui.panel!=='rest')return
     render(view,ui,w,h,now)
+    if(ui.gated||ui.busy)for(const b of view.buttons)b.disabled=true
     host.buttons?.(view,ui)
+    clock.sample(Date.now()-now)
     dirty=false
   }
   let origin:{x:number;y:number;key?:string}|null=null
   function down(x:number,y:number){
-    if(!ready||ui.busy||Date.now()<gate||origin)return
+    if(!ready||!visible||ui.busy||ui.gated||Date.now()<gate||origin)return
     ui.pressed=view.hit(x,y)?.id??'';origin={x,y,key:ui.pressed};dirty=true
   }
   function pulling(key?:string){
@@ -644,7 +769,7 @@ export function createApp(host:Host) {
       else if(/^[123]$/.test(key)&&ui.panel==='weekly'&&ui.week?.match?.phase==='ask')void input('move-'+'ABC'[+key-1])
       else if(/^[1234]$/.test(key))void input(ui.model.task?'option-'+'ABCD'[+key-1]:['light','guard','burst','invite'][+key-1])
     },
-    hide(){visible=false;cancel();if(ui.panel==='original')host.read?.('');pausedAt=Date.now()},
+    hide(){visible=false;cancel();ui.tails=undefined;clock.reset();if(ui.panel==='original')host.read?.('');pausedAt=Date.now()},
     resume(){visible=true;lastFrame=Date.now();if(pausedAt&&Date.now()-pausedAt>1200&&ui.panel==='play'&&!ui.busy)go('pause');draw(true)}
   }
 }

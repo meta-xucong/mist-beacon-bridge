@@ -20,7 +20,7 @@ try{
   await p.route('**/*',async r=>{
     const path=new URL(r.request().url()).pathname
     if(path==='/')return r.fulfill({contentType:'text/html; charset=UTF-8',body:'<!doctype html><meta charset="utf-8"><style>body{margin:0}</style><canvas></canvas><script src="game.js"></script>'})
-    if(path==='/game.js'||personal&&path==='/lessons/game.js'||/^\/(expansion\/)?assets\/[a-z]+\.(png|jpg)$/.test(path))return r.fulfill({path:resolve((personal?'dist/wechat-personal':'dist/wechat')+path)})
+    if(path==='/game.js'||personal&&path==='/lessons/game.js'||/^\/((expansion|craft)\/)?assets\/[a-z]+\.(png|jpg)$/.test(path))return r.fulfill({path:resolve((personal?'dist/wechat-personal':'dist/wechat')+path)})
     return r.fulfill({status:404})
   })
   await p.addInitScript(personal=>{
@@ -31,7 +31,7 @@ try{
     window.wx={
       loadSubpackage:o=>{
         if(offline){offline=false;return o.fail()}
-        if(o.name==='expansion')return o.success()
+        if(o.name==='expansion'||o.name==='craft')return o.success()
         if(o.name!=='lessons'||!personal)return o.fail()
         const script=document.createElement('script')
         script.src='/lessons/game.js';script.onload=()=>o.success();script.onerror=()=>o.fail()
@@ -152,7 +152,8 @@ try{
         continue
       }
       await action(d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light')
-      await solve(action,question(state.activity.issued.item))
+      if(state.activity.issued)await solve(action,question(state.activity.issued.item))
+      else assert.equal(state.activity.turns.at(-1).echo,true)
     }
     assert.equal(state.activity.phase,'won')
     await action('claim')

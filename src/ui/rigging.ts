@@ -1,3 +1,4 @@
+import {artPart} from './atelier.ts'
 import {type Paint,gold,paper,white,mint,ink,clamp} from './paint.ts'
 import {age,glow,flare,ring,stream,spray,unit,ease} from './shine.ts'
 import {paddle} from './pictures.ts'
@@ -6,29 +7,30 @@ import type {Frame} from './model.ts'
 // Brass ribs and a blue glass chamber keep an empty lamp distinct from a burning one.
 export function cabin(p:Paint,x:number,y:number,scale:number,lit:boolean,t:number,asking=false){
   const c=p.c;c.save();c.translate(x,y);c.scale(scale,scale)
-  const brass='#ffcc63',edge='#562d19',cold='#83efff'
-  if(lit)glow(p,0,0,52,'#ffb42e',.88)
-  p.circle(0,-23,6,'#123348',edge,4)
-  ring(p,0,-23,6,brass,2)
-  p.line([-14,-13,-19,-11,-15,14,15,14,19,-11,14,-13],edge,0,true)
-  p.box(-13,-13,26,27,6,p.grad(-13,27,...lit?['#ff7225','#fff9ad','#ffa728']:['#10243d','#125473','#1fbcc7']),brass,1.3)
-  for(const d of [-1,1]){
-    p.line([d*19,-11,d*17,5,d*14,14],brass,2.2)
-    p.line([d*12,-12,d*10,11],lit?paper:cold,1)
-    p.line([d*4,-11,d*8,-9,d*9,4],white+'60',1)
-  }
-  p.line([-19,-12,-9,-20,9,-20,19,-12,16,-9,-16,-9],edge,0,true)
-  p.line([-17,-13,-8,-19,8,-19,17,-13],brass,0,true)
-  p.line([-17,-12,17,-12],paper,2)
-  p.box(-17,12,34,7,3,p.grad(12,7,paper,brass,'#ad551c'),edge,1.6)
-  p.box(-9,19,18,3,1,brass,edge)
   if(lit){
-    const dy=2*Math.sin(t*6)
-    p.line([-8,6,-7,-3,-3,0,2,-12+dy,6,-3,8,5,4,11,-4,11],'#ff7d16',0,true)
-    p.line([-5,6,0,-6+dy,5,6,1,10,-3,9],'#fffdd1',0,true)
-    flare(p,0,3,6+Math.sin(t*5),gold)
-  }else if(asking)p.text('?',0,1,20,white,'center',18,900)
-  else {p.star(0,1,8,cold);p.star(0,1,4,white)}
+    glow(p,0,7,70,'#ffab25',.78)
+    // Warm cones cast down from the glass. The wick stays inside the metal ribs.
+    c.save();c.translate(0,6)
+    for(let j=-2;j<=2;j++){
+      c.save();c.rotate(j*.58+.05*Math.sin(t+j))
+      c.beginPath();c.moveTo(-4,0);c.lineTo(-16,67);c.lineTo(12,67);c.lineTo(3,0)
+      c.fillStyle=p.grad(0,67,'#fff8ab91','#ffda632b','#ffaa2500');c.fill();c.restore()
+    }
+    c.restore()
+  }
+  artPart(p,'lamp',0,-4,42)
+  const dy=Math.sin(t*6)*1.4
+  p.box(-10.9,-3.2,21.7,21.2,3.7,lit?p.grad(-3,21,'#fd721e','#ffb120','#ff7829'):p.grad(-3,21,'#062942','#0d4e68','#37cbd4'))
+  if(lit){
+    glow(p,0,7,24,'#ffae20',.80)
+    c.beginPath();c.moveTo(-1,16);c.bezierCurveTo(-11,14,-6,7,-5,5)
+    c.quadraticCurveTo(-4,10,-2,7);c.quadraticCurveTo(2,2,0,-2+dy)
+    c.bezierCurveTo(9,5,10,15,-1,16);c.fillStyle=p.grad(0,16,'#fff4a0','#fffde0','#ffe162');c.fill()
+    flare(p,0,10,4+Math.sin(t*5),gold)
+  }else if(asking)p.text('?',0,7,17,white,'center',16,900)
+  else {p.star(0,7,8,'#68efff');p.star(0,7,4,white)}
+  p.line([-8,0,-8,12],paper+'b0',1.2)
+  p.line([8,9,8,14,6,16],white+'9a',1)
   c.restore()
 }
 function lampY(h:number,night:boolean){
@@ -39,19 +41,30 @@ export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
   if(!r||r.ready||m.afterWin||m.meeting||m.lighting||!['choose','ask'].includes(m.phase)&&!m.task||!m.task?.skill&&m.task)return
   if(h<244||r.night!==undefined&&h<350)return
   const t=u.reduced?0:now*.001,open=!!m.task,lit=!open&&!!r.left
-  const x=w*.5,y=lampY(h,r.night!==undefined)
+  // The belfry already occupies the centre of this painting.
+  const x=m.index===4&&r.night===undefined?w*.263:w*.5,y=lampY(h,r.night!==undefined)
   const s=clamp(Math.min(h/460,w/420),.72,1.12)
   const k=age(u,'lit',640,now)
   const c=p.c;c.save()
   if(!open&&!lit&&m.phase==='choose'&&u.panel==='play')p.button('wick','点灯，答对后出两招',x-25,y-26,50,54)
   const mount=r.night!==undefined?Math.min(127,h*.30)+47:0
-  p.line([x,mount,x,y-20*s],'#39223abe',3)
-  for(let dy=y-34*s;dy>=mount;dy-=9*s)p.circle(x,dy,1.5,gold)
-  c.translate(x,y);c.rotate(Math.sin(t*2)*.07)
-  glow(p,0,0,55*s,lit?'#ffbd28':'#43e4ff',.82)
-  if(lit||open)ring(p,0,0,31*s,lit?'#fff9c0':'#9beaff',1.3,1,t,4.6)
-  cabin(p,0,0,s*(1+Math.sin(k*Math.PI)*.21),lit,t,open)
-  if(lit)for(let i=0;i<r.left;i++)p.star((i*2-r.left+1)*10,32*s,6,gold)
+  const zoom=s*(1+Math.sin(k*Math.PI)*.14),pin=y-33*zoom
+  p.line([x,mount,x,pin],'#533a2b',3.4)
+  p.line([x-1,mount,x-1,pin],'#ffd273',1)
+  for(let dy=pin-5;dy>=mount+3;dy-=11*s){
+    c.save();c.translate(x,dy);c.scale(.56,1);c.beginPath();c.arc(0,0,4.3*s,0,Math.PI*2)
+    c.strokeStyle='#ffe9aa';c.lineWidth=1.25;c.stroke();c.restore()
+  }
+  c.translate(x,pin);c.rotate(Math.sin(t*2)*.079);c.translate(0,y-pin)
+  glow(p,0,5*s,58*s,lit?'#ffbd28':'#43e4ff',.82)
+  cabin(p,0,0,zoom,lit,t,open)
+  if(lit){
+    for(let i=0;i<r.left;i++)flare(p,(i*2-r.left+1)*10,39*s,5,gold)
+    for(let j=0;j<7;j++){
+      const a=(t*.59+j*.173)%1
+      p.star(s*(19+9*Math.sin(j*37+t*2))*(j%2?1:-1),s*(23-63*a),3*Math.sin(Math.PI*a),paper)
+    }
+  }
   if(k<1)spray(p,0,0,74*s,k,gold)
   c.restore()
 }
@@ -61,14 +74,14 @@ export function fillOars(p:Paint,u:Frame,w:number,y:number,now:number){
   if(!r.left||r.ready||u.model.task||u.model.phase!=='choose')return
   const x=(w-Math.min(640,w-20))/2+104
   const k=age(u,'lit',558,now)
-  const field=y-Math.round(clamp(y*.247,80,128))
+  const field=y-Math.round(u.model.index===1||u.model.boss?clamp(Math.min(y-258,y*.318),80,212):clamp(y*.247,80,128))
   const night=r.night!==undefined
   const source=field<244||night&&field<350?y-34:lampY(field,night)+15
   const fork=Math.max(source+1,field+19)
   if(k<.69){
     const q=unit(k/.48)
     const c=p.c;c.save();c.globalAlpha*=unit((.69-k)*5)
-    stream(p,w/2,source,w/2,fork,q,0,gold,2.7,.81)
+    stream(p,u.model.index===4&&!night?w*.263:w/2,source,w/2,fork,q,0,gold,2.7,.81)
     if(q===1)spray(p,w/2,fork,30,(k-.48)/.21,gold,10)
     c.restore()
   }
@@ -87,16 +100,18 @@ export function fillOars(p:Paint,u:Frame,w:number,y:number,now:number){
 }
 
 export function braid(p:Paint,x:number,y:number,X:number,Y:number,dip:number,lit:boolean,t:number){
-  const points:number[]=[],len=Math.max(1,Math.hypot(X-x,Y-y))
-  const count=Math.max(6,Math.round(len/7))
-  for(let i=0;i<=count;i++){
-    const k=i/count
-    points.push(x+(X-x)*k,y+(Y-y)*k+4*k*(1-k)*dip)
+  const c=p.c,n=Math.max(2,Math.round(Math.hypot(X-x,Y-y)/15))
+  const path:number[]=[]
+  for(let j=0;j<=n;j++){
+    const a=j/n
+    path.push(x+(X-x)*a,y+(Y-y)*a+4*a*(1-a)*dip)
   }
-  p.line(points,'#422037',8);p.line(points,lit?'#f3a234':'#b37746',5.5)
-  for(let i=0;i<count;i++){
-    const a=points[i*2],b=points[i*2+1]
-    p.line([a-(Y-y)*2/len,b+(X-x)*2/len,a+(Y-y)*2/len+(X-x)*3/len,b-(X-x)*2/len+(Y-y)*3/len],lit?paper:'#efbf78',1.8)
+  p.line(path,'#382136dc',7.8)
+  for(let j=0;j<n;j++){
+    const a=path[j*2],b=path[j*2+1],dx=path[j*2+2]-a,dy=path[j*2+3]-b
+    c.save();c.translate(a,b);c.rotate(Math.atan2(dy,dx))
+    c.drawImage(p.images.dockyard,44+(j%5)*228,275,228,82,-.62,-3.6,Math.hypot(dx,dy)+1.2,7)
+    c.restore()
   }
   if(lit){
     const k=(t*1.25)%1
@@ -106,12 +121,9 @@ export function braid(p:Paint,x:number,y:number,X:number,Y:number,dip:number,lit
 export function grip(p:Paint,x:number,y:number,s:number,t:number,pull:number,lit:boolean){
   const c=p.c;c.save();c.translate(x,y);c.scale(s,s)
   if(lit){glow(p,0,0,43,'#ffac33',.9);ring(p,0,0,26+Math.sin(t*4)*2,'#fff3a3',2)}
-  p.circle(0,0,17,'#073650',ink,10)
-  ring(p,0,0,17,'#ab4f20',7)
-  ring(p,0,-1,17,lit?'#ffd34b':'#c3c7ba',5)
-  ring(p,0,-2,17,paper,2,1,3.26,2.65)
-  p.box(-8,-24,16,9,3,'#ae5824',gold,2)
-  p.line([-6,-21,6,-21],paper,1.5)
+  p.circle(0,0,19,'#073650','#49271a',3)
+  artPart(p,'ring',0,-2.5,48)
+  if(!lit)p.circle(0,0,23,'#12355567')
   if(lit){
     for(const j of [0,1]){
       const a=-6+8*j+(1-pull)*Math.sin(t*5)*3

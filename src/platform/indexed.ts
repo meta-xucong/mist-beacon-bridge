@@ -1,3 +1,4 @@
+import type {Copy} from './archive.ts'
 import {firstSave,pack,unpack,checked,type Saves,type Snapshot} from './save.ts'
 import {lapSuffix} from '../domain/model.ts'
 import {courses} from '../domain/content.ts'
@@ -13,7 +14,8 @@ export async function indexed():Promise<Saves>{
   })
   const owner=Date.now()+'-'+Math.random().toString(36).slice(2)
   const ch=typeof BroadcastChannel==='function'?new BroadcastChannel('mist-bridge-owner-v1'):null
-  let active:string|undefined
+  const namespace=courses.length?'personal-v1/':''
+  let prefix='',active:string|undefined
   if(ch)ch.onmessage=({data})=>{
     if(data.probe===owner && data.mode===active) ch.postMessage({alive:owner})
   }
@@ -41,11 +43,43 @@ export async function indexed():Promise<Saves>{
     })
   }
   return {
-    async open(mode,day,force=false,lap=1,fresh){
-      const key=mode+lapSuffix(lap)
+    async copies(mode){
+      return new Promise((resolve,reject)=>{
+        const req=db.transaction('bridge').objectStore('bridge').get(namespace+'copies/'+mode)
+        req.onsuccess=()=>resolve(req.result??[])
+        req.onerror=()=>reject(req.error)
+      })
+    },
+    async addCopy(game){
+      const current=pack(game),mode=game.mode
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction('bridge','readwrite'),store=tx.objectStore('bridge')
+        const k=namespace+'copies/'+mode,req=store.get(k)
+        let row:Copy
+        req.onsuccess=()=>{
+          try{
+            const rows:Copy[]=req.result??[],id=rows.length+1
+            row={id,day:game.day,lap:game.lap??1,clears:game.growth.clears.length}
+            // add, never put. Both writes share the transaction.
+            store.add({current,owner:'',epoch:0},namespace+'copy-'+id+'/'+mode+lapSuffix(row.lap))
+            store.put([...rows,row],k)
+          }catch(e){
+            try{tx.abort()}catch{/* already aborted */}
+            reject(e)
+          }
+        }
+        tx.oncomplete=()=>resolve(row)
+        tx.onabort=()=>reject(tx.error??Error('SAVE_FAILED'))
+      })
+    },
+    async open(mode,day,force=false,lap=1,fresh,copy=0){
+      if(!Number.isSafeInteger(copy)||copy<0)throw Error('MODE')
+      const slot=copy?'copy-'+copy+'/':''
+      const key=slot+mode+lapSuffix(lap)
       const last=await transact(key,r=>r?.owner)
       const live=last && !force && await online(last,key)
-      const seed=lap===1&&courses.length&&!last?await new Promise<Pair|undefined>((resolve,reject)=>{
+      if(copy&&last===undefined&&!fresh)throw Error('MISSING_COPY')
+      const seed=!copy&&lap===1&&courses.length&&!last?await new Promise<Pair|undefined>((resolve,reject)=>{
         const req=db.transaction('bridge').objectStore('bridge').get(mode)
         req.onsuccess=()=>resolve(req.result)
         req.onerror=()=>reject(req.error)
@@ -59,11 +93,12 @@ export async function indexed():Promise<Saves>{
         put({owner,current:pack(game),previous:curr?r?.previous:undefined,epoch:game.writerEpoch})
         return {game,readonly:false,recovered:!!src&&!curr}
       })
+      prefix=slot
       active=result.readonly?undefined:key
       return result
     },
     async write(s){
-      await transact(s.mode+lapSuffix(s.lap),(r,put)=>{
+      await transact(prefix+s.mode+lapSuffix(s.lap),(r,put)=>{
         if(!r || r.owner!==owner)throw new Error('STALE_WRITER')
         const action=checked(unpack(r.current,s.mode),s)
         put({owner,current:pack(s),previous:action==='reset'?undefined:r.current,epoch:r.epoch})

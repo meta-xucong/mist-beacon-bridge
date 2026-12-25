@@ -1,3 +1,4 @@
+import {artPart} from './atelier.ts'
 import {Paint,gold,ink,white,mint,paper,tau} from './paint.ts'
 
 export function footprint(p:Paint,x:number,y:number,r:number,col=mint){
@@ -31,82 +32,81 @@ export function root(p:Paint,x:number,y:number,r:number){
 export function crest(p:Paint,x:number,y:number,r:number,key:string){
   const c=p.c
   c.save();c.translate(x,y);c.scale(r/24,r/24)
-  if(key==='leaf'||key==='dry'){
-    const color=key==='leaf'?'#b9f95e':'#ffb652'
-    const pts=key==='leaf'?[-16,15,-16,-1,-7,-14,21,-20,18,1,8,14,-16,15]:[-14,17,-23,-3,-11,1,-14,-13,-3,-8,5,-23,8,-9,21,-13,13,2,20,7,-14,17]
+  if(key==='leaf'){artPart(p,'leaf',0,0,51)}
+  else if(key==='dry'){
+    const color='#ffb652'
+    const pts=[-14,17,-23,-3,-11,1,-14,-13,-3,-8,5,-23,8,-9,21,-13,13,2,20,7,-14,17]
     p.line(pts,ink,5);p.line(pts,color,1,true)
     p.line([-22,22,0,0,10,-10],'#367245',3);p.line([-6,-9,-6,6,7,6],'#367245',2)
   }else if(key==='shoal'){
     crest(p,10,-11,11,'fish');crest(p,-11,0,12,'fish');crest(p,11,11,11,'fish')
   }else if(key==='ember'){
-    p.line([0,-23,13,-5,17,-11,20,5,11,20,-7,22,-19,12,-17,-8,-9,-1],'#ff7737',1,true)
-    p.line([1,-6,9,9,7,16,-6,16,-8,10],gold,0,true)
+    artPart(p,'flame',0,0,32)
   }else if(key==='pot'){
-    p.circle(13,2,10,ink,gold,4)
-    p.line([-8,2,-22,-8,-12,8,0,10],gold,4)
-    p.circle(-2,4,15,'#faf1bd','#f49849',3)
-    p.box(-15,-13,26,6,3,'#f28749')
-    p.circle(-2,-17,4,gold)
-    p.line([-7,2,-2,7,4,1],'#177c90',3)
+    p.circle(12,1,9,ink,'#9b4d20',6);p.circle(12,1,9,ink,gold,2.8)
+    p.line([-8,3,-16,1,-22,-9],'#642b1a',8);p.line([-8,3,-16,0,-22,-9],gold,5)
+    p.circle(-2,4,15,p.grad(-11,30,mint,'#168284','#063a52','#109a96'),'#623017',2)
+    p.box(-13,15,22,5,2,p.grad(15,5,paper,gold,'#7c340c'))
+    p.box(-16,-13,28,6,3,p.grad(-13,6,paper,gold,'#86421a'))
+    p.circle(-2,-16,4,gold,ink)
+    p.star(-2,3,8,gold);p.star(-2,3,4,white)
+    p.line([-12,-1,-10,-5],paper,2)
   }else if(key==='letter'){
-    p.box(-22,-16,44,32,4,paper,gold,2)
+    p.box(-22,-16,44,32,4,p.grad(-16,32,'#ffe5a8',paper,'#e4a256'),'#723820',2)
+    p.line([-21,14,0,-4,21,14],'#d88e46',1.5)
     p.line([-21,-14,0,2,21,-14],'#bd622d',3)
-    p.icon('heart',0,3,15,'#f65552')
+    p.circle(0,3,7,'#bd3521',gold,1.4);p.star(0,3,4,paper)
   }else if(key==='post'){
-    p.box(-3,4,7,19,2,gold)
-    p.box(-19,-16,38,28,6,'#dc4844',paper,2)
-    p.line([-12,-6,12,-6],ink,4)
-    p.line([-5,4,5,4],gold,4)
+    p.box(-4,3,8,20,2,p.grad(3,20,'#653419','#cf8740','#74301b'),ink)
+    p.box(-20,-17,40,30,8,p.grad(-17,30,'#ffcb67','#ec4c32','#952334'),ink,2)
+    p.box(-21,8,42,5,2,gold,'#8b4120')
+    p.box(-14,-10,28,7,2,ink,gold,1.6);p.star(0,3,5,paper)
   }else if(key==='lamp'){
-    p.box(-13,-14,26,30,5,'#ffec90',gold,3)
-    p.box(-18,-17,36,6,3,'#ea7954')
-    p.box(-17,14,34,6,3,'#ea7954')
-    p.circle(0,-21,4,gold)
-    crest(p,0,2,10,'ember')
+    artPart(p,'lamp',0,0,30)
+    artPart(p,'flame',0,8,10)
   }else if(key==='ring'||key==='echo'){
     if(key==='ring')p.circle(0,0,15,'#146a86',paper,4)
     else for(let j=1;j<=3;j++)p.circle(0,0,7*j,'#00000000',j===2?gold:mint,3)
     p.circle(0,0,3,gold)
   }else if(key==='nut'){
-    p.line([-13,-11,14,-11,12,10,0,21,-12,10],gold,0,true)
-    p.box(-17,-16,34,12,5,'#9a542b',paper,2)
-    p.line([0,-17,7,-23],mint,4)
-    for(let j=-1;j<=1;j++)p.line([j*7,0,j*5,9],'#974922',2)
+    p.sprite(7,0,23,48)
   }else if(key==='log'){
-    p.box(-20,-13,32,28,6,'#a75c2e',gold,2)
-    p.line([-17,-6,6,-6],'#683c2d',3)
-    p.circle(10,0,13,'#ffdc91','#995527',3);p.circle(10,0,6,'#dd9853','#ae663b',2)
+    c.drawImage(p.images.dockyard,41,90,92,82,-22,-13,37,28)
+    p.circle(13,1,14,'#d79845','#54290e',2)
+    for(let i=0;i<3;i++)p.circle(13,1,10-i*3,'#efb557','#9f4a24',1.5)
+    p.line([12,-12,14,-7],ink,1.5)
   }else if(key==='fish'){
-    p.line([7,0,21,-12,21,12,7,0],'#ffaf43',1,true)
-    p.circle(-5,0,14,'#ffb755',white,2);p.circle(-10,-3,3,ink)
-    p.line([1,-10,1,10],white,4)
-  }else if(key==='star'){
-    const pts=[]
-    for(let i=0;i<=10;i++){
-      const a=i*tau/10-1.57,d=i%2?10:23
-      pts.push(Math.cos(a)*d,Math.sin(a)*d)
-    }
-    p.line(pts,white,4);p.line(pts,gold,1,true)
-  }else if(key==='moon'){
-    p.circle(0,0,20,'#ffed92');p.circle(9,-8,17,'#255188')
-  }else if(key==='sun'){
-    for(let j=0;j<8;j++){
-      const a=j*tau/8
-      p.line([16*Math.cos(a),16*Math.sin(a),22*Math.cos(a),22*Math.sin(a)],gold,3)
-    }
-    p.circle(0,0,12,'#ff963d',white,2)
+    c.rotate(Math.sin(p.time*5)*.09)
+    p.line([3,0,21,-14,17,0,21,13,3,0],'#9b370d',4)
+    p.line([3,0,21,-14,17,0,21,13,3,0],'#ffb944',1,true)
+    p.line([-7,-8,0,-17,7,-11,5,-3],'#e56520',1,true)
+    p.circle(-5,0,14,p.grad(-14,28,'#ffe883','#fa741e','#e44917','#ffcd61'),'#702012',2)
+    p.circle(-10,-3,4,ink,paper);p.circle(-11,-4,1.4,white)
+    p.line([0,-11,3,-3,3,4,0,11],paper,3)
+    p.line([-6,1,0,4,-3,8],'#ffa21b',1,true)
+  }else if(key==='star'||key==='moon'||key==='sun'){
+    artPart(p,key,0,0,45)
   }else if(key==='tap'){
-    p.box(-4,-13,8,36,3,'#f5aa4d','#583122',2)
-    p.box(-18,-19,36,16,4,'#d17b30',paper,2)
-    p.line([-11,-17,-11,-5],gold,4)
+    c.rotate(.46)
+    p.box(-4,-13,8,36,3,p.grad(-15,38,'#ffc453','#9e4319','#f49b39'),'#583122',2)
+    p.box(-20,-20,40,18,4,p.grad(-20,18,paper,'#a65a22','#632e10'),'#743d1b',2)
+    for(const d of [-1,1])p.box(d*14-3,-20,6,18,1,p.grad(-20,18,gold,'#fff7bd','#bc681b'))
+    p.circle(0,-11,3,gold)
   }else if(key==='wedge'){
-    p.line([-20,-18,21,-18,21,18,-20,-18],'#5f392d',5)
-    p.line([-20,-18,21,-18,21,18],'#f7ab43',1,true)
-    p.line([-9,-14,16,-14,16,7],paper,2)
+    c.save();c.beginPath();c.moveTo(-21,-17);c.lineTo(21,-17);c.lineTo(21,17);c.closePath();c.clip()
+    c.drawImage(p.images.dockyard,44,89,92,81,-21,-17,55,36)
+    for(let j=-12;j<18;j+=6)p.line([-21,j,3,j+1,21,j-2],'#9a4a15aa',1)
+    c.restore()
+    p.line([-21,-17,21,-17,21,17,-21,-17],'#693018',4)
+    p.line([-21,-17,21,-17,21,17,-21,-17],'#ffcf72',1.6)
+    p.circle(14,-9,3,p.grad(-12,6,paper,'#f2b442','#a5500c'),'#794612')
   }else if(key==='rock'){
-    p.line([-22,12,-14,-9,0,-19,17,-10,22,13,10,17,-22,12],ink,5)
-    p.line([-22,12,-14,-9,0,-19,17,-10,22,13,10,17],'#8ba9b7',1,true)
-    p.line([-15,2,0,-13,14,-5],'#d2f4f6',4)
+    const outline=[-22,12,-14,-9,0,-19,17,-10,22,13,10,17,-22,12]
+    p.line(outline,ink,4);p.line(outline,'#72879a',1,true)
+    p.line([-22,12,-5,4,0,-19,-14,-9],'#a6c9cd',1,true)
+    p.line([-5,4,10,17,22,13,17,-10],'#3f566c',1,true)
+    p.line([-14,-9,0,-19,17,-10,0,-8],'#e1f8f8',1,true)
+    p.line([-4,4,5,1,16,-9],'#bed4dc',1.6)
   }else if(key==='flower')flower(p,0,0,22)
   else if(key==='root')root(p,0,0,23)
   else p.icon('heart',0,0,37,'#ff7488')

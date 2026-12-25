@@ -1,3 +1,4 @@
+import {tablet,medallion,artPart} from './atelier.ts'
 import {age as since,glow,islandLight,spray} from './shine.ts'
 import {Paint,ink,mint,white,gold,paper,clamp} from './paint.ts'
 import {token} from './pictures.ts'
@@ -6,6 +7,12 @@ import type {Frame} from './model.ts'
 const sea='#0c273f',dim='#62839b',sky='#7eeaff',orange='#ff9653'
 export const marks=['桥','月','火','星']
 export function mark(p:Paint,key:string,x:number,y:number,r:number,col=gold,bg=sea){
+  const shape=({'星':'star','桥':'bridge','火':'flame','月':'moon','日':'sun'} as const)[key as '星'|'桥'|'火'|'月'|'日']
+  if(shape&&r>=10&&col!==dim&&col!=='#92aebd'&&col!==mint){
+    if(shape==='bridge')glow(p,x,y,r*1.25,'#ffe693',.92)
+    artPart(p,shape,x,y,r*(shape==='flame'?1.43:shape==='bridge'?2.36:2.05))
+    return
+  }
   const c=p.c
   c.save();c.translate(x,y);c.scale(r/20,r/20)
   if(key==='火'){
@@ -47,7 +54,7 @@ export function chart(p:Paint,keys:string[],x:number,y:number,width:number,step:
     if(got&&!small){p.circle(cx+r*.72,y+r*.74,9,ink);p.icon('check',cx+r*.72,y+r*.74,16,mint)}
     if(active&&!small){
       const travel=clamp(t*1.9,0,1)
-      p.icon('ship',cx+(reverse?1:-1)*(step?gap:0)*(1-travel)**2,y-r-15+Math.sin(t*4)*1.7,24,paper)
+      artPart(p,'boat',cx+(reverse?1:-1)*(step?gap:0)*(1-travel)**2,y-r-15+Math.sin(t*4)*1.7,26)
       p.line([cx-6,y+r+5,cx+6,y+r+5,cx,y+r+12],gold,1,true)
     }
   })
@@ -67,7 +74,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
   p.text(title,L+3,y+33,18,paper,'left')
   p.text((step+1)+' / '+order.length,L+90,y+33,16,gold,'left')
   const dx=L+W-25,dy=y+34+p.button('showPath','再看一次路线',dx-24,y+10,48,48)
-  p.circle(dx,dy,19,show?'#227569':'#173e58',show?gold:'#86bdcc',1.5)
+  medallion(p,dx,dy,19,show)
   p.icon('reset',dx,dy,23,white)
   const shapes=['月','日','星']
   if(mirror){
@@ -119,8 +126,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
     const age=now-(u.lastMiss??0)
     const x=pos(j)+(wrong&&!u.reduced?Math.sin(age/29)*Math.max(0,4-age/90):0),cy=top+bh/2
     const bg=done?'#132e46':fire?'#7d392c':mirror?'#145978':'#403e83'
-    p.box(x-bw/2,by+5,bw,bh,14,'#051629')
-    p.box(x-bw/2,top,bw,bh,14,bg,wrong?'#ff916e':guide?gold:done?'#34526c':fire?'#ffba6c':mirror?sky:'#b2baff',guide?3:2)
+    tablet(p,x-bw/2,top,bw,bh,bg,fire?'#491b19':mirror?'#082d45':'#22204b',wrong?'#ff916e':guide?gold:done?'#34526c':fire?'#ffba6c':mirror?sky:'#b2baff',!!guide,done)
     if(done&&u.fx?.target===k)spray(p,x,cy,bh*.57,since(u,'knot',530,now),islandLight[m.area],12)
     if(done)p.icon('check',x,cy,30,mint)
     else if(fire){

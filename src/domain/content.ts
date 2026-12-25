@@ -1,5 +1,7 @@
 import {soundFormat} from './response.ts'
 import {expand,type Compact} from './compact.ts'
+import {extras} from './extraCards.ts'
+declare const WITH_WORKSHOP:boolean
 import book from '../../reference/01-data/demo.json' with {type:'json'}
 import world from '../../reference/01-data/world.json' with {type:'json'}
 import rules from '../../reference/01-data/rules.json' with {type:'json'}
@@ -113,10 +115,12 @@ export function installLibrary(lib:Library){
       if(n!==p.capacity!.base||rows.length!==n+p.capacity!.extra)throw Error('主题计数异常 '+p.id)
     }
   }
-  for(const c of lib.courses)shelves.set(c.id,lib.items.filter(q=>q.ref?.book===c.id))
+  const extra=(typeof WITH_WORKSHOP==='undefined'||WITH_WORKSHOP)&&lib.version==='personal-1.7.3-5'?extras(lib.courses):[]
+  if(extra.some(q=>!soundFormat(q))||!unique([...lib.items,...extra].map(q=>q.id)))throw Error('自编练习异常')
+  for(const c of lib.courses)shelves.set(c.id,[...lib.items,...extra].filter(q=>q.ref?.book===c.id))
   courses.push(...lib.courses)
   points.push(...pts)
-  for(const q of lib.items){allQuestions.push(q);index.set(q.id,q)}
+  for(const q of [...lib.items,...extra]){allQuestions.push(q);index.set(q.id,q)}
 }
 declare const PERSONAL_BANK:Compact|undefined
 if(typeof PERSONAL_BANK!=='undefined')installLibrary(expand(PERSONAL_BANK))

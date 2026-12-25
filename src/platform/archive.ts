@@ -1,0 +1,58 @@
+import {courses,question,type Profile} from '../domain/content.ts'
+import type {Game} from '../domain/model.ts'
+import {pack,unpack,type Snapshot} from './save.ts'
+
+const limit=12*1024*1024
+const source=()=>courses.length?'personal':'demo'
+export interface Copy {id:number;lap:number;day:string;clears:number}
+export interface Portable {
+  choose:()=>Promise<string|undefined>
+  download:(body:string,name:string)=>void
+}
+export function archive(s:Game){
+  if(!s.voyage)throw Error('MODE')
+  const body=JSON.stringify({kind:'mist-harbour',format:1,source:source(),version:'0.20.0',mode:s.mode,save:pack(s)})
+  if(new Blob([body]).size>limit)throw Error('SIZE')
+  inspectArchive(body,s.mode)
+  return body
+}
+export function inspectArchive(body:string,mode:Profile){
+  if(body.length>limit||new Blob([body]).size>limit)throw Error('SIZE')
+  const a=JSON.parse(body)
+  if(!a||a.kind!=='mist-harbour'||a.format!==1||a.version!=='0.20.0'||a.source!==source()||a.mode!==mode||
+    Object.keys(a).sort().join()!=='format,kind,mode,save,source,version'||typeof a.save?.body!=='string'||Object.keys(a.save).sort().join()!=='body,sum'||
+    /"(?:__proto__|constructor|prototype|auth|token|password|weekToken)"\s*:/.test(a.save.body))throw Error('FORMAT')
+  // Inspect parsed keys too, including escaped spellings nested in the snapshot.
+  JSON.parse(a.save.body,(key,value)=>{
+    if(['__proto__','constructor','prototype','auth','token','password','weekToken'].includes(key))throw Error('FORMAT')
+    return value
+  })
+  const game=unpack(a.save as Snapshot,mode)
+  if(!game?.voyage||!game.study.history.every(row=>!!question(row.id))||
+    game.study.history.some(row=>question(row.id)?.ref&&!courses.length))throw Error('BAD_SAVE')
+  return game
+}
+export const files:Portable={
+  download(body,name){
+    const src=URL.createObjectURL(new Blob([body],{type:'application/json'}))
+    const a=document.createElement('a')
+    a.href=src;a.download=name;document.body.append(a);a.click();a.remove()
+    setTimeout(()=>URL.revokeObjectURL(src),12000)
+  },
+  choose:()=>new Promise((ok,no)=>{
+    const el=document.createElement('input')
+    el.type='file';el.hidden=true;el.accept='.json,application/json'
+    const done=()=>{el.remove();window.removeEventListener('focus',returned)}
+    const cancel=()=>{done();ok(undefined)}
+    const returned=()=>setTimeout(()=>{if(el.isConnected&&!el.files?.length)cancel()},650)
+    el.addEventListener('cancel',cancel)
+    el.onchange=()=>{
+      const f=el.files?.[0];done()
+      if(!f)return ok(undefined)
+      if(f.size>limit)return no(Error('SIZE'))
+      f.text().then(ok,no)
+    }
+    document.body.append(el);window.addEventListener('focus',returned)
+    el.click()
+  })
+}

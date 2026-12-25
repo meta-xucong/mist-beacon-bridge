@@ -1,7 +1,7 @@
 import {family,stage,question,rules,type Skill} from './content.ts'
 import type {Game} from './model.ts'
 import type {Turn} from './records.ts'
-import {crossing,forecast,guidance,steer,relayFor,type Route,type Pattern} from './crossing.ts'
+import {stray,crossing,forecast,guidance,steer,relayFor,type Route,type Pattern} from './crossing.ts'
 import {tactics} from './tactics.ts'
 
 export interface Reef {
@@ -18,7 +18,17 @@ export interface Reef {
 }
 type Battle=Game['activity']
 export const lamp=(a:Battle)=>a.reef!.bulbs.length*2-a.roundsDone
-export const exposed=(a:Battle)=>a.turns!.at(-1)?.exposed&&!a.turns!.at(-1)?.secured?a.turns!.at(-1)!.exposed:undefined
+function revealed(a:Battle){
+  const last=a.turns!.at(-1)
+  return !last?.secured?last?.exposed:undefined
+}
+// Older battles clamped fog at one. Give a stranded player an exit without
+// retroactively changing a single stroke, parked question or paid swap.
+function stranded(a:Battle){
+  if(a.fog===1&&a.health&&a.turns!.length&&!a.reef?.pattern&&!a.id.includes('/buoy15/')&&/^1-[2-5]$/.test(a.node))
+    return tide(a).object
+}
+export const exposed=(a:Battle)=>revealed(a)??(!a.swapped&&!a.issued&&a.phase==='choose'?stranded(a):undefined)
 export function secured(a:Battle){return a.turns!.filter(v=>v.secured).length}
 export const objects:Record<string,string[]>={
   '1-1':[],'1-2':['rope'],'1-3':['leaf'],'1-4':['bubble'],'1-5':['bell'],'1-6':['anchor','ferry','bridge']
@@ -58,6 +68,8 @@ export function effect(a:Battle,skill:Skill){
   let damage=(light?5:big?10:block?2:1)+Math.min(2,Math.floor((a.rank-1)/3))+(edge?1:0)
   let shield=block?10:0,heal=0,energy=big?-2:light||block&&heavy?1:0
   let tech=''
+  // The opening lesson gives every first-form starter a reason to spend two sparks.
+  if(a.id.includes('/dawn15/')&&a.node==='1-1'&&light&&id==='F03'&&form===1&&a.rank===1)damage=5
   if(tag){damage+=2;tech='接力'}
   if(big){damage+=2*(form-1);tech=family(id).burst}
   if(id==='F01'&&pair){
@@ -109,9 +121,11 @@ export function effect(a:Battle,skill:Skill){
     object==='bell'?big||scene==='传火':object==='ferry'?n>0&&(big||last?.skill==='burst'&&light):
     object==='anchor'?block&&heavy:object==='bridge'?pair:false
   // A held gate never lets damage spill into the next phase.
-  const floor=object==='anchor'?34:object==='ferry'?17:object?1:0
-  const fog=Math.max(floor,a.fog-out.damage)
-  const reveal=!!object&&key&&(object!=='bridge'||fog<=6)
+  const shore=!!object&&a.id.includes('/buoy15/')
+  const floor=object==='anchor'?34:object==='ferry'?17:object&&!shore?1:0
+  const left=a.fog-out.damage
+  const fog=shore&&left<=1?0:Math.max(floor,left)
+  const reveal=!!object&&(shore&&fog===0||key&&(object!=='bridge'||fog<=6))
   const incoming=fog>0?hit:0
   if(object==='ferry'&&n===0&&big){out.shield+=hit;out.tech='破浪'}
   const health=Math.max(0,Math.min(a.limit,a.health+out.heal)-Math.max(0,incoming-out.shield))
@@ -130,7 +144,7 @@ export function strike(a:Battle,skill:Skill){
 }
 export function floatTarget(a:Battle){
   const last=a.turns!.at(-1)
-  if(!a.reef?.edition||!a.health||!last||last.secured||last.exposed||tide(a).heavy)return
+  if(!a.reef?.edition||!a.health||exposed(a)||!last||last.secured||last.exposed||tide(a).heavy)return
   if(secured(a))return
   if(a.node==='1-2'&&a.turns!.some(t=>t.scene==='抢拉'))return 'rope'
   if(a.node==='1-4'&&a.turns!.some(t=>t.scene==='托绳'))return 'bubble'
@@ -143,15 +157,24 @@ export function touch(a:Battle,key?:string,choice='pull'){
     a.fog=last.fog=Math.max(0,a.fog-3)
     return true
   }
-  if(!key||exposed(a)!==key||choice!=='pull'&&choice!=='steady'||key==='bridge'&&choice!=='pull')return false
+  if(!key||(revealed(a)??stranded(a))!==key||choice!=='pull'&&choice!=='steady'||
+      (key==='bridge'||!a.fog)&&choice!=='pull')return false
   const last=a.turns!.at(-1)!
+  last.exposed=key
   last.secured=choice
   const safe=choice==='steady'
   if(safe){
     if(a.health===a.limit)a.energy=Math.min(2,a.energy+1)
     a.health=last.health=Math.min(a.limit,a.health+5)
   }
-  if(a.reef?.pattern){a.fog=last.fog=a.fog-1;return true}
+  if(a.reef?.pattern){
+    const n=a.reef.night
+    if(n!==undefined&&a.id.includes('/wake15/')&&last.rescue&&stray(n,key)===choice){
+      // Forecast copies the turn shallowly. Do not mutate its live nested crossing.
+      last.rescue={...last.rescue,brace:true,event:'护航'}
+    }
+    a.fog=last.fog=a.fog-1;return true
+  }
   a.fog=last.fog=key==='bridge'?0:key==='anchor'?Math.min(a.fog,37)-(safe?0:3):
     key==='ferry'?Math.min(a.fog,20)-(safe?0:3):Math.max(0,a.fog-(safe?1:5))
   return true
@@ -183,7 +206,11 @@ export function inspect(a:Battle){
   const relay=scene==='托绳'?'F04':scene==='抬叶'?'F03':undefined
   const partner=relay&&!t.done&&a.party.includes(relay)?relay:undefined
   const passes=Object.fromEntries(a.party.map(id=>[id,relayFor(a,id,t.hit)]))
-  return {...t,ready,current,passes,night:a.reef!.night,target:a.reef!.target,root:a.reef!.root,moored:a.reef!.moor!==undefined,canMoor:canMoor(a),pattern:a.reef!.pattern,scene,partner,float:floatTarget(a),
+  const night=a.reef!.night
+  const visitor=night===undefined||!a.id.includes('/wake15/')?undefined:{
+    guest:['F05','F08','F10'][night%3],choice:stray(night,t.object),
+    saved:a.turns!.filter(v=>v.rescue?.event==='护航'&&v.secured).length}
+  return {...t,ready,finish:!!ready&&!current&&a.fog<=1,current,passes,visitor,night:a.reef!.night,target:a.reef!.target,root:a.reef!.root,moored:a.reef!.moor!==undefined,canMoor:canMoor(a),pattern:a.reef!.pattern,scene,partner,float:floatTarget(a),
     fixed:a.turns!.find(v=>v.secured)?.secured,pull:choice('pull'),steady:choice('steady'),left:lamp(a),hint:pathHint(a),last:a.turns!.at(-1)?.skill,
     moves:{light:effect(a,'light'),guard:effect(a,'guard'),burst:effect(a,'burst')}}
 }
@@ -192,6 +219,7 @@ export function inspect(a:Battle){
 // Only a withdrawn card may cease to have a corresponding history row.
 export function validReef(s:Game){
   const a=s.activity,r=a.reef!,t=s.voyage!,node=stage(a.node)
+  if(a.id.includes('/buoy15/')&&(!/^1-[2-5]$/.test(a.node)||!r.edition))return false
   if(r.relay!==undefined){
     if(r.relay!==13||!r.pattern||!a.id.includes('/c13/'))return false
   }else if(a.id.includes('/c13/'))return false
@@ -229,7 +257,7 @@ export function validReef(s:Game){
   }
   const copy:Battle={...a,turns:[],health:a.limit,fog:r.pattern?3:node.initialFog,roundsDone:0,energy:0}
   for(const v of a.turns!){
-    if(!copy.health||!copy.fog||exposed(copy)||!a.party.includes(v.active)||
+    if(!copy.health||!copy.fog||revealed(copy)||!a.party.includes(v.active)||
       !['guard','light','burst'].includes(v.skill)||v.skill==='burst'&&copy.energy!==2)return false
     if(r.moor===copy.roundsDone&&crossing(copy).drift)return false
     copy.active=v.active

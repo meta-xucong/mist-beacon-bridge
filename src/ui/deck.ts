@@ -1,3 +1,7 @@
+import {treasure} from './prizes.ts'
+import {deckSkin,tablet,artPart} from './atelier.ts'
+import {requestCount} from '../domain/crossing.ts'
+import {emblem} from './emblem.ts'
 import {cabin} from './rigging.ts'
 import {glow as shine,corona,flare,islandLight} from './shine.ts'
 import {root,crest} from './keepsakes.ts'
@@ -30,14 +34,7 @@ export function deckHeight(ui:Frame,w:number,h:number,mob:boolean){
   return (mob?clamp(h*.33,232,273):clamp(h*.259,185,236))+(ribbon(ui.model)?57:0)
 }
 function deck(p:Paint,x:number,y:number,w:number,h:number) {
-  p.box(x,y,w,h,0,p.grad(y,h,'#153d56','#0b293f','#071f34'))
-  p.box(x,y,w,3,0,'#071d2d')
-  p.box(x,y+3,w,2,0,'#c69653')
-  p.box(x,y+5,w,1,0,'#ffe49a')
-  p.box(x,y+7,w,2,0,'#347181')
-  p.line([w/2-13,y+3,w/2,y+13,w/2+13,y+3],gold,0,true)
-  p.line([w/2-9,y+3,w/2,y+10,w/2+9,y+3],ink,0,true)
-  p.star(w/2,y+4,5,gold)
+  deckSkin(p,x,y,w,h)
 }
 function energy(p:Paint,x:number,y:number,val:number,small:boolean){
   const d=small?18:23
@@ -70,16 +67,26 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
   if(m.party.length>1){
     const xx=mob?x:w-x-200
     const yy=cy-24
-    p.pill('switch',m.swapped?'已换':'换宠',xx,yy,mob?(single?56:66):80,48,false,16,!m.canSwap)
+    const k=mob?(single?56:66):80
+    const offer=m.sea&&!m.sea.relay&&m.canSwap&&m.round>1&&m.party.some(a=>a.form>1)
+    const down=p.button('switch',m.swapped?'已换':'换宠',xx,yy,k,48,!m.canSwap)
+    const Y=yy+down
+    p.box(xx,Y,k,48,12,m.canSwap?'#15596e':'#263d55',m.canSwap?'#81dce3':'#507089',1.7)
+    p.icon(m.swapped?'check':'swap',xx+k*.5,Y+13,22,m.canSwap?mint:'#9ab5ce')
+    p.text(m.swapped?'已换':'换宠',xx+k*.5,Y+34,14,m.canSwap?white:'#9ab5ce')
+    if(offer){
+      p.circle(xx+k-7,Y+6,10,ink)
+      p.star(xx+k-7,Y+6,8,gold)
+    }
   }
   const canBurst=m.energy===2
   const brief=(tech:string)=>tech.split(' · ').join('＋')
   const goal=m.achieved?'已达成':m.job?.elite?(m.independent<2?'独立 '+m.independent+'/2':m.tactic):'查看条件'
   const extra=brief(m.burst.tech)|| (m.burst.heal?'回 '+m.burst.heal:m.burst.shield?'挡 '+m.burst.shield:'强攻')
   const list:ReadonlyArray<readonly [string,string,string,boolean]>=[
-    ['light','轻击','消雾 '+m.light.damage+' · '+(brief(m.light.tech)||'蓄 1'),true],
-    ['guard',m.guard.shield?'守击':'连守','消雾 '+m.guard.damage+(m.guard.shield?'  ·  挡 '+m.guard.shield:' · 无盾'),true],
-    ['burst','大招',canBurst?'消雾 '+m.burst.damage+' · '+extra:'需 2 格能量',canBurst],
+    ['light','轻击','消雾 '+Math.min(m.fog,m.light.damage)+' · '+(brief(m.light.tech)||'蓄 1'),true],
+    ['guard',m.guard.shield?'守击':'连守','消雾 '+Math.min(m.fog,m.guard.damage)+(m.guard.shield?'  ·  挡 '+m.guard.shield:' · 无盾'),true],
+    ['burst','大招',canBurst?'消雾 '+Math.min(m.fog,m.burst.damage)+' · '+extra:'需 2 格能量',canBurst],
     m.job?['go-briefing','目标',goal,true] as const:['invite','结伴',!m.stage.invite?m.boss?'守塔伙伴':'初次相遇':m.owned?'已结伴':m.canInvite?'邀请上船':'雾量 ≤ '+Math.floor(m.stage.initialFog*.3),m.canInvite]
   ] as const
   list.forEach(([id,title,desc,enabled],j)=>{
@@ -91,10 +98,8 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const active=enabled&&p.hover===id
     const r=mob?14:19
     const center=ty+steph*.5
-    const glow=m.suggestion===id&&enabled&&!m.partner
-    p.box(left,top+5,stepw,steph,r,'#031522')
-    p.box(left,ty,stepw,steph,r,p.grad(ty,steph,from,to),active?white:glow?gold:trim,glow?3:2)
-    p.box(left+4,ty+4,stepw-8,steph-8,r-4,'#00000000',enabled?light+'73':'#637a9138',1)
+    const glow=!ui.gated&&m.suggestion===id&&enabled&&!m.partner&&!(m.sea?.available&&(!m.index||m.sea.coast))
+    tablet(p,left,ty,stepw,steph,from,to,active?white:glow?gold:trim,active||glow,!enabled)
     p.box(left+9,ty+5,stepw-18,steph*.39,r-5,p.grad(ty,steph*.47,active?'#ffffff33':'#ffffff18','#ffffff00'))
     const width=Math.min(stepw*.37,steph*.80)
     const ix=left+width*.5+stepw*.055
@@ -102,8 +107,16 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     if(enabled&&j===2)corona(p,ix,center,width*.53,p.time,gold)
     else if(glow)shine(p,ix,center,width*.75,trim,.67)
     if(m.job&&j===3)crest(p,ix,center,width*.43,'lamp')
-    else p.sprite(j,ix,center+width*.48,width,true)
+    else emblem(p,m.player.id,j,ix,center+width*.48,width)
     p.c.globalAlpha=1
+    if(j<3&&enabled&&m.sea){
+      const power=[m.light,m.guard,m.burst][j]
+      const hurt=Math.min(m.fog,power.damage)
+      const bar=stepw*.78,ax=left+stepw*.11,ay=ty+steph-9
+      p.box(ax,ay,bar,4,2,'#0b233d')
+      p.box(ax,ay,bar*hurt/m.fog,4,2,hurt===m.fog?gold:'#bc9dfd')
+      if(hurt===m.fog)p.icon('check',ax+bar,ay,17,gold)
+    }
     const tx=left+stepw*.455
     p.text(title,tx,center-steph*.132,mob?(single?18:21):26,enabled?white:'#c3d3dd','left',stepw*.47,800,enabled?'#0a344a':'')
     p.text(desc,tx,center+steph*.165,mob?(single?12:14):17,enabled?'#d2f6ff':'#a5bdcc','left',stepw*.505,600)
@@ -151,7 +164,7 @@ function answer(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
   const info=m.reef&&t.skill?'点灯 ×2':t.first==='wrong'?'再试一次':t.hintLevel?'一起想想':t.skill?'答对后出招':'答对就结伴'
   const width=Math.min(w-24,810),x=(w-width)/2
   if(m.reef&&t.skill)cabin(p,x+17,y+36,.79,false,0,true)
-  else p.sprite(i,x+17,y+52,34,true)
+  else emblem(p,m.player.id,i,x+17,y+52,34)
   p.text(!t.skill&&mob?'结伴':m.reef&&t.skill?title+info:title+['轻击','守击','大招','结伴'][i]+'  ·  '+info,x+41,y+35,mob?15:18,gold,'left',width-evtWidth(mob)-48)
   if(!t.skill){
     p.pill('cancel','暂不邀请',x+width-evtWidth(mob),y+13,evtWidth(mob),48,false,mob?14:16)
@@ -216,40 +229,40 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const night=m.reef?.night,log=night===undefined?undefined:m.night
     const rescue=log?.last??(m.reef?.pattern?m.docking:undefined)
     const lit=log&&night!==undefined&&log.count>night
-    const title=log?(lit?'夜灯亮了！':rescue?.aid?'援助到港':rescue?.route!==m.reef?.target?'试试另一条路':'把小船救回来了！'):rescue?(rescue.route==='fast'?'主船抢先到港！':'两艘船都到啦！'):m.joined?name+(m.atPort?'在港口等你！':'加入队伍！'):m.boss?'灯塔亮起来了！':m.story.repair+'！'
+    const passenger=!!(lit&&night!==undefined&&log?.sky?.[night%12]&&m.reef?.visitor?.saved===requestCount(night))
+    const title=passenger?'星灯护航！':m.sea?.beacon&&!m.joined?'双船接力 · 点亮港湾！':log?(lit?'夜灯亮了！':rescue?.aid?'援助到港':rescue?.route!==m.reef?.target?'试试另一条路':'把小船救回来了！'):rescue?(rescue.route==='fast'?'主船抢先到港！':'两艘船都到啦！'):m.joined?name+(m.atPort?'在港口等你！':'加入队伍！'):m.boss?'灯塔亮起来了！':m.story.repair+'！'
     if(m.boss&&m.reward){
-      const span=Math.min(w*.41,173)
-      for(const d of [-1,1]){
-        shine(p,w/2+d*span,y+38,39,'#ffaf1b',.81)
-        if(w>=358)p.icon('cup',w/2+d*span,y+38,29,gold)
-      }
-    }
-    p.text(title,w/2,y+37,mob?23:29,gold,'center',w-20)
-    if(m.reward&&!m.boss){
-      for(let j=0;j<5;j++){
-        const xx=w/2+(j-2)*37,yy=y+74
-        if(j===m.cleared-1){
-          shine(p,xx,yy,32,islandLight[m.area],.91)
-          flare(p,xx+11,yy-9,5+2*Math.cos(p.time*4),gold)
+      const outcome=rescue?describe(rescue):m.sea?('到港 × '+m.sea.boats+'   ·   '+['','映月','引火','织星路'][m.area]):m.story.end
+      treasure(p,ui,w,y,title,outcome)
+    }else{
+      p.text(title,w/2,y+37,mob?23:29,gold,'center',w-20)
+      if(m.reward&&!m.boss){
+        for(let j=0;j<5;j++){
+          const xx=w/2+(j-2)*37,yy=y+74
+          if(j===m.cleared-1){
+            shine(p,xx,yy,32,islandLight[m.area],.91)
+            flare(p,xx+11,yy-9,5+2*Math.cos(p.time*4),gold)
+          }
+          if(m.area){collectible(p,m.area,xx,yy,14,j<m.cleared);continue}
+          p.line([xx,yy-14,xx+11,yy,xx,yy+14,xx-11,yy],j<m.cleared?mint:'#3f6476',1,true)
+          if(j<m.cleared)p.star(xx,yy,9,white)
         }
-        if(m.area){collectible(p,m.area,xx,yy,14,j<m.cleared);continue}
-        p.line([xx,yy-14,xx+11,yy,xx,yy+14,xx-11,yy],j<m.cleared?mint:'#3f6476',1,true)
-        if(j<m.cleared)p.star(xx,yy,9,white)
-      }
-     }else p.text(log?'第 '+(night!+1)+' 夜   '+(rescue!.route==='fast'?'抢渡':'护送')+'   '+rescue!.moves+' 招':rescue?describe(rescue):m.story.end,w/2,y+74,mob?16:19,white,'center',w-23)
-    const was=log?log.previous:m.beforeDock
-    const gain=rescue&&was&&better(rescue,was)?
-      !was.stable&&rescue.stable?'救回 → 平稳':rescue.moves<was.moves?was.moves+' → '+rescue.moves+' 招':
-      '♥ '+was.hp+(was.limit===rescue.limit?'':'/'+was.limit)+' → '+rescue.hp+(was.limit===rescue.limit?'':'/'+rescue.limit):''
-    const ship=rescue?.edition===13&&!rescue.aid&&rescue.stable&&!was?.stable
-    const score=log?(lit?log.count===6?'✦  夜航灯挂上船了！':log.count===12?'✦  星光绕灯！':'✦  '+(gain||'平稳到港'):'再试第 '+(log.count+1)+' 夜'):m.reward?'首通   +'+m.stage.xp+' 经验     +'+m.stage.shells+' 灯贝':rescue?ship?m.lights===4?'四星到齐   ✦   夜航开放':'★  点亮船影    '+m.lights+' / 4':gain?'同路新高   '+gain:!was?rescue.aid?'援助到港':'小船救回来啦！':'同路最佳   '+m.results[recordKey(rescue)].moves+'招   ♥ '+m.results[recordKey(rescue)].hp+'/'+m.results[recordKey(rescue)].limit:'重访完成   ·   本机最佳 '+m.best[m.stage.node]+' 回合'
-    p.text(score,w/2,y+109,mob?17:19,mint,'center',w-25)
-    const extra=m.leveled?'升级到 Lv.'+m.rank+'    ·    ':m.reward?'队伍 Lv.'+m.rank+'    ·    ':''
-    const item=m.reward?(m.boss?'获得'+m.land.medal:['灯镜碎片 ','信件 ','火种 ','星光 '][m.area]+m.cleared+' / 5'):m.joined?'伙伴已登记':'首通奖励已领过'
-    if(m.sea){
-      for(let j=0;j<2;j++)p.icon('ship',w/2-111+j*30,y+139,26,j<m.sea.boats?gold:'#577995')
-      p.text(m.boss&&m.reward?'获得 '+['','映月','引火','织星路'][m.area]:m.reward?item:'到港 × '+m.sea.boats,w/2+41,y+140,17,gold,'center',w-136)
-    }else p.text(rescue&&!m.reward?(rescue.edition?'接力 '+rescue.relays+' 次':'旧航程规则')+(gain.startsWith('♥')?'   ★   '+m.lights+' / 4':'     ♥ '+rescue.hp+'/'+rescue.limit):extra+item,w/2,y+140,mob?16:17,gold,'center',w-20)
+       }else p.text(log?'第 '+(night!+1)+' 夜   '+(rescue!.route==='fast'?'抢渡':'护送')+'   '+rescue!.moves+' 招':rescue?describe(rescue):m.story.end,w/2,y+74,mob?16:19,white,'center',w-23)
+      const was=log?log.previous:m.beforeDock
+      const gain=rescue&&was&&better(rescue,was)?
+        !was.stable&&rescue.stable?'救回 → 平稳':rescue.moves<was.moves?was.moves+' → '+rescue.moves+' 招':
+        '♥ '+was.hp+(was.limit===rescue.limit?'':'/'+was.limit)+' → '+rescue.hp+(was.limit===rescue.limit?'':'/'+rescue.limit):''
+      const ship=rescue?.edition===13&&!rescue.aid&&rescue.stable&&!was?.stable
+      const score=log?(lit?log.count===6?'✦  夜航灯挂上船了！':log.count===12?'✦  星光绕灯！':'✦  '+(gain||'平稳到港'):'再试第 '+(log.count+1)+' 夜'):m.reward?'首通   +'+m.stage.xp+' 经验     +'+m.stage.shells+' 灯贝':rescue?ship?m.lights===4?'四星到齐   ✦   夜航开放':'★  点亮船影    '+m.lights+' / 4':gain?'同路新高   '+gain:!was?rescue.aid?'援助到港':'小船救回来啦！':'同路最佳   '+m.results[recordKey(rescue)].moves+'招   ♥ '+m.results[recordKey(rescue)].hp+'/'+m.results[recordKey(rescue)].limit:'重访完成   ·   本机最佳 '+m.best[m.stage.node]+' 回合'
+      p.text(score,w/2,y+109,mob?17:19,mint,'center',w-25)
+      const extra=m.leveled?'升级到 Lv.'+m.rank+'    ·    ':m.reward?'队伍 Lv.'+m.rank+'    ·    ':''
+      const item=m.reward?(m.boss?'获得'+m.land.medal:['灯镜碎片 ','信件 ','火种 ','星光 '][m.area]+m.cleared+' / 5'):m.joined?'伙伴已登记':'首通奖励已领过'
+      if(m.sea){
+        if(m.sea.beacon)p.star(w/2-132,y+137,8,gold)
+        for(let j=0;j<2;j++)p.icon('ship',w/2-111+j*30,y+139,26,j<m.sea.boats?gold:'#577995')
+        p.text(m.boss&&m.reward?'获得 '+['','映月','引火','织星路'][m.area]:m.reward?item:'到港 × '+m.sea.boats,w/2+41,y+140,17,gold,'center',w-136)
+      }else p.text(rescue&&!m.reward?(rescue.edition?'接力 '+rescue.relays+' 次':'旧航程规则')+(gain.startsWith('♥')?'   ★   '+m.lights+' / 4':'     ♥ '+rescue.hp+'/'+rescue.limit):extra+item,w/2,y+140,mob?16:17,gold,'center',w-20)
+    }
     const bw=Math.min(w-36,594),L=(w-bw)/2,ty=y+h-(mob?76:68),B=(bw-12)/2
     const label=m.reward?(m.boss?'领奖并点灯':'领取并回港'):'回到海图'
     if(m.canInvite)p.pill('invite','结伴',L,ty,B,51,true)
@@ -270,16 +283,16 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     last.forEach((a,i)=>{
       const x=w/2-99+58*i
       p.c.globalAlpha=i===1?.55:1
-      p.sprite(idx(a.skill),x,y+105,47,true);p.c.globalAlpha=1
+      emblem(p,a.active,idx(a.skill),x,y+105,47);p.c.globalAlpha=1
       if(i&&a.skill==='guard'&&last[0].skill==='guard')p.icon('exit',x,y+79,36,'#ff987b')
     })
     p.icon('go',w/2+12,y+81,30,gold)
     const r=w/2+90
     p.circle(r,y+80,32,'#206775',gold,2)
-    p.sprite(idx(alt),r,y+104,51,true)
+    emblem(p,m.player.id,idx(alt),r,y+104,51)
     if(!m.reef)p.button('practice-'+alt,'用'+(alt==='light'?'浪花':'护盾')+'重试',r-32,y+48,64,64)
-    p.icon('heart',w/2-41,y+135,21,'#ff8c89')
-    p.text(m.job?'重新救援':'+'+m.aid,w/2+11,y+134,18,paper)
+    p.icon('heart',w/2-44,y+135,21,'#ff8c89')
+    p.text(m.job?'重新救援':'再来  +'+m.aid,w/2+12,y+134,16,paper)
     const B=Math.min(w-32,500)
     p.pill('harbor','回港',(w-B)/2,y+h-69,(B-10)/2,50)
     p.pill('again','再来',(w+10)/2,y+h-69,(B-10)/2,50,true)

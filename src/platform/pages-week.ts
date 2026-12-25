@@ -1,8 +1,8 @@
-import {alias,matchView,period,playWeek,validateOrder,type Run} from '../domain/contest.ts'
+import {stormWeek,alias,matchView,period,playWeek,validateOrder,type Run} from '../domain/contest.ts'
 import type {Order,Weekly,WeeklyClient} from './week.ts'
 
 type Entry={profile:string;best:number;run?:Run}
-type Board={week:string;players:Entry[]}
+type Board={week:string;players:Entry[];history?:{week:string;scores:number[]}[]}
 
 // As with the SQLite service, the caller owns a private copy until commit.
 export function updateBoard(previous:Board|undefined,profile:string,body:Order,now:number,
@@ -11,6 +11,10 @@ export function updateBoard(previous:Board|undefined,profile:string,body:Order,n
   const week=period(now)
   if(previous&&previous.week>week)throw Error('CLOCK')
   const board:Board=previous?.week===week?previous:{week,players:[]}
+  if(previous&&previous.week!==week){
+    board.history=[{week:previous.week,scores:previous.players.map(p=>p.best)},...previous.history??[]]
+      .filter(h=>Date.parse(week)-Date.parse(h.week)<=8*604800000).slice(0,8)
+  }
   const players=board.players
   let pos=players.findIndex(p=>p.profile===profile)
   if(pos<0){
@@ -18,7 +22,7 @@ export function updateBoard(previous:Board|undefined,profile:string,body:Order,n
     pos=players.push({profile,best:0})-1
   }
   const player=players[pos]
-  const run=playWeek(player.run,body,fresh,draw)
+  const run=playWeek(player.run,body,fresh,draw,stormWeek(week))
   player.run=run
   const best=player.best=Math.max(player.best,run?.score??0)
   const scores=players.map((p,i)=>({alias:alias(i+1),score:p.best,rank:0}))

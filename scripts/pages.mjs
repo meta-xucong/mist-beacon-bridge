@@ -6,13 +6,13 @@ import {fileURLToPath} from 'node:url'
 import ts from 'typescript'
 import {build} from 'esbuild'
 import {expand} from '../src/domain/compact.ts'
-import {installLibrary} from '../src/domain/content.ts'
+import {allQuestions,installLibrary} from '../src/domain/content.ts'
 import {art} from '../src/ui/paint.ts'
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const html=readFileSync('雾海灯塔队.html','utf8'),notice=readFileSync('题库来源与许可.txt')
-assert.equal(hash(html),'04a178fa29dc916362cc3e9cb701c8b4496196000e923a6e20077ef6412bd2f6')
+assert.equal(hash(html),'bc2d7ac604571fdc6bd6bb7bd83cad606c5b56bb98d76475e7ae5e63dbc6c67d')
 assert.equal(hash(notice),'87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20')
 
 // Read only data literals. Neither run the old game nor depend on minified variable names.
@@ -47,6 +47,7 @@ assert.equal(library.courses.length,48)
 assert.equal(library.courses.flatMap(c=>c.points).length,149)
 assert.equal(library.items.length,12272)
 installLibrary(library)
+assert.equal(allQuestions.filter(q=>q.ref).length,12284)
 
 const files=new Map([['.nojekyll',''],['NOTICE.txt',notice]])
 const embed={}
@@ -61,7 +62,7 @@ for(const key of art){
 
 const app=await build({entryPoints:['src/platform/browser.ts'],bundle:true,minify:true,
   platform:'browser',charset:'utf8',format:'iife',target:'es2020',write:false,legalComments:'none',
-  define:{GITHUB_PAGES:'true',EMBED:JSON.stringify(embed),PERSONAL_BANK:JSON.stringify(bank)}})
+  define:{WITH_WORKSHOP:'true',GITHUB_PAGES:'true',EMBED:JSON.stringify(embed),PERSONAL_BANK:JSON.stringify(bank)}})
 const game=app.outputFiles[0].text
 for(const forbidden of ['/api/week','xgteacher-self-study-skills/data','id="source"']){
   assert.ok(!game.includes(forbidden),'Unexpected in Pages bundle: '+forbidden)
@@ -79,13 +80,13 @@ ${preload}
 #loading{background:#09283bed;border-radius:18px;color:#ffda79;text-align:center}
 #loading progress{display:block;margin:12px auto 0;accent-color:#68efe1;height:10px;width:min(210px,65vw)}
 </style></head>`)
-  .replace('小船正在靠岸…','小船正在靠岸…<progress aria-label="靠岸进度" value="0" max="14"></progress>')
+  .replace('小船正在靠岸…','小船正在靠岸…<progress aria-label="靠岸进度" value="0" max="'+art.length+'"></progress>')
   .replace('<script>__APP__</script>',`<script defer src="${js}" onerror="const el=document.getElementById('loading');el.textContent='点这里重新加载';el.onclick=()=>location.reload()"></script>`)
 assert.ok(page.includes('src="'+js+'"')&&!page.includes('__COVE__'))
 files.set('index.html',page)
-assert.equal(files.size,18)
+assert.equal(files.size,art.length+4)
 // A fresh content-addressed directory keeps stale assets and local artifacts out.
 const dir='dist/pages-'+hash(page).slice(0,12)
 mkdirSync(dir,{recursive:true})
 for(const [name,data] of files)writeFileSync(dir+'/'+name,data)
-console.log(dir,files.size,'files, 14 images, 48 courses, 149 topics, 12272 cards')
+console.log(dir,files.size,'files, '+art.length+' images, 48 courses, 149 topics, 12272 catalogue + 12 original cards')

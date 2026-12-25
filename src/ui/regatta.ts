@@ -1,3 +1,4 @@
+import {panel,artPart,tablet} from './atelier.ts'
 import {corona,glow} from './shine.ts'
 import {crest} from './keepsakes.ts'
 import {course} from '../domain/crossing.ts'
@@ -21,9 +22,8 @@ function waves(p:Paint,x:number,y:number,b:boolean,size:number){
 function lamp(p:Paint,x:number,y:number,on:boolean,star:boolean){
   const col=on?gold:'#68869b'
   if(star){p.star(x,y,13,col);return}
-  p.line([x-7,y+10,x-4,y-7,x+4,y-7,x+7,y+10],col,0,true)
-  p.box(x-6,y-7,12,7,2,on?paper:ink,col,2)
-  p.line([x-7,y-9,x,y-14,x+7,y-9],col,0,true)
+  p.c.save();if(!on)p.c.globalAlpha*=.4
+  artPart(p,'beacon',x,y,16);p.c.restore()
 }
 export function bridgeBadge(p:Paint,m:Model,x:number,y:number,t:number){
   const dy=p.button('go-regatta','吊桥重战与救援',x-40,y-24,80,48)
@@ -52,7 +52,7 @@ function race(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,W=Math.min(440,w-20),x=w/2,l=x-W/2,y=(h-488)/2,B=(W-36)/2
   const full=m.lights===4,n=m.night?.count??0,C=full?100:130
   p.heading='吊桥重战'
-  p.box(l,y,W,488,23,p.grad(y,488,'#165274','#09243e'),gold,2)
+  panel(p,l,y,W,488)
   p.text(p.heading,x-32,y+31,22,white)
   for(let i=0;i<4;i++)p.star(x+34+i*20,y+30,9,i<m.lights?gold:'#55788c')
   for(let j=0;j<4;j++){
@@ -61,8 +61,7 @@ function race(p:Paint,u:Frame,w:number,h:number){
     const left=l+13+escort*(B+10),cx=left+B/2,top=y+60+Number(b)*(C+10)
     const title=escort?'护送':'抢渡'
     const yy=top+p.button('race-'+pattern+'-'+route,pattern+title+(done?' 已平稳到港':''),left,top,B,C,!m.eligible)
-    p.box(left,yy+4,B,C,15,ink)
-    p.box(left,yy,B,C,15,p.grad(yy,C,done?'#197b76':'#205879','#102f4c'),done?gold:'#81c4db',done?2.5:1.4)
+    tablet(p,left,yy,B,C,done?'#197b76':'#205879','#102f4c',done?gold:'#81c4db',!!done)
     if(done)glow(p,left+B-17,yy+20,26,gold,.59)
     p.text(pattern,left+17,yy+21,18,mint)
     waves(p,cx-6,yy+28,b,8)
@@ -93,6 +92,7 @@ function race(p:Paint,u:Frame,w:number,h:number){
       if(i&&i<=n%6)p.line([X-(W*.42-26)/5,yy+33+9*Math.cos(1.25*(i-1)),X,Y],'#ffe28986',1.6)
       if(i===n%6)p.circle(X,Y,11,ink,gold,1.5)
       lamp(p,X,Y,i<Math.min(6,n),n>=6)
+      if(m.night?.sky?.[i+(Math.floor(n/6)%2)*6])p.star(X,Y-14,6,gold)
     }
     p.icon('play',l+W-29,yy+29,19,gold)
   }
@@ -112,7 +112,7 @@ function lineup(p:Paint,u:Frame,w:number,h:number){
   const W=Math.min(438,w-18),x=w/2,l=x-W/2,y=(h-388)/2,B=(W-28)/3
   const atPort=!m.squad.some(v=>v.id===u.focus)
   p.heading=atPort?'谁回港？':'换位置'
-  p.box(l,y,W,388,24,p.grad(y,388,'#1b5770','#0c2843'),gold,2)
+  panel(p,l,y,W,388)
   p.text(p.heading,x,y+30,23,white)
   p.circle(x,y+94,41,'#236068',gold,2)
   corona(p,x,y+90,47,p.time,gold)

@@ -95,8 +95,8 @@ export function goalMet(m:Mission,turns:Turn[]){
   }
 }
 
-export const paired=(a:{id:string})=>a.id.endsWith('/pair14')
-export const echoReady=(a:Game['activity'])=>!!a.mission&&paired(a)&&a.roundsDone%2===1
+export const paired=(a:{id:string})=>a.id.endsWith('/pair14')||a.id.endsWith('/sea15')
+export const echoReady=(a:Game['activity'])=>paired(a)&&a.roundsDone%2===1
 export const taskHP=(rank:number)=>rules.startHp+rules.hpGain*(rank-1)+18
 export function award(s:Game){
   const a=s.activity,t=s.voyage!,m=mission(a.mission)
@@ -128,7 +128,8 @@ function checkPerks(s:Game,a:Run){
 }
 export function validRescue(s:Game){
   const t=s.voyage!,r=t.rescue,a=s.activity,m=mission(a.mission)
-  if((!a.mission&&paired(a))||echoReady(a)&&a.issued||!a.mission&&a.turns?.some(t=>t.echo!==undefined))return false
+  if((!a.mission&&a.id.endsWith('/pair14'))||echoReady(a)&&a.issued?.skill||
+    !a.mission&&!a.sea&&a.turns?.some(t=>t.echo!==undefined))return false
   if(!a.mission&&!r)return !a.keepsake&&a.mission===undefined&&!a.startFog&&checkPerks(s,a)
   const records=new Map(s.study.history.map(h=>[h.issue,h]))
   const used=new Set<number>()

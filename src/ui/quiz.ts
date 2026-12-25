@@ -1,3 +1,6 @@
+import {workbench} from './workbench.ts'
+import {tablet} from './atelier.ts'
+import {emblem} from './emblem.ts'
 import {cabin} from './rigging.ts'
 import {figure} from './figure.ts'
 import {picture,drawPicture} from './pictures.ts'
@@ -31,10 +34,8 @@ export function answers(p:Paint,prefix:string,options:Option[],x:number,y:number
     const span=j===2&&options.length===3&&rows===2?w:width
     const left=x+(j%cols)*(width+8),id=prefix+key
     const top=y+Math.floor(j/cols)*(height+8)+p.button(id,key+'  '+label,left,y+Math.floor(j/cols)*(height+8),span,height,removed)
-    p.box(left,top+3,span,height,13,ink)
-    const pressed=p.pressed===id
-    p.box(left,top,span,height,13,removed?'#102f43':p.grad(top,height,pressed?'#3693a3':'#28768b','#195872','#113d59'),removed?'#40546a':pressed||p.hover===id?gold:'#6ac3ce',pressed?2.8:1.6)
-    if(!removed)p.line([left+13,top+3,left+span-13,top+3],'#b7ffff49',1.8)
+    const active=p.pressed===id||p.hover===id
+    tablet(p,left,top,span,height,active?'#3399a5':'#237992','#103954',active?gold:removed?'#40546a':'#6ac3ce',active,!!removed)
     const short=label.length<=6
     if(short){
       const pict=({左组:'←',右组:'→',一样多:'=',左边多:'>',右边多:'<',圆形:'●',三角形:'▲',正方形:'■',圆:'●',苹果:'苹果',梨:'梨'} as Record<string,string>)[label]
@@ -51,6 +52,12 @@ type Activity={
 export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x:number,y:number,w:number,h:number){
   const a=picture(s),cx=x+w/2
   const aid=(u.model.lesson??u.model.task)?.ref?.aid
+  const card=(u.model.lesson??u.model.task)?.id
+  if(card?.startsWith('H20_')&&!level){
+    paragraph(p,s,cx,y+h*.32,w,h*.6,white,20)
+    workbench(p,card,cx,y+h*.76,w,h*.36,'')
+    return
+  }
   if(aid){
     const need=Math.max(31,lines(s,w/17).length*21),help=level?Math.min(h*.44,Math.max(35,lines(hint,w/15).length*19+6)):0
     const art=h-help-need-6
@@ -89,7 +96,10 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
   const block=numeric?188:pair?(short?174:228):172
   const top=end-block,space=top-y-5
   const help=q.hint?Math.min(68,space*.48):0
-  paragraph(p,q.title,cx,y+(space-help)/2,w,space-help,white,20)
+  const card=(u.model.lesson??u.model.task)?.id
+  const fig=card?.startsWith('H20_')&&!help?Math.min(54,space*.46):0
+  paragraph(p,q.title,cx,y+(space-help-fig)/2,w,space-help-fig,white,20)
+  if(fig)workbench(p,card!,cx,y+space-fig*.5,w,fig,draft)
   if(help){
     p.box(x,top-help-5,w,help,9,'#08273b')
     paragraph(p,q.hint,cx,top-5-help/2,w-10,help-3,paper,16)
@@ -167,18 +177,19 @@ export function quizHeight(ui:Frame,w:number,h:number){
 }
 export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
   const m=u.model,t=m.task!,ref=t.ref!,width=Math.min(w-26,752),x=(w-width)/2
-  const kind=m.reef&&t.skill?'点灯 ×2':t.purpose==='mail'?'来信':t.purpose==='diagnostic'?'摸底':t.purpose==='transfer'?'迁移':t.purpose==='tower'?'守塔':!t.skill?'结伴':
+  const kind=t.purpose==='diagnostic'?'摸底':m.reef&&t.skill?'点灯 ×2':t.purpose==='mail'?'来信':t.purpose==='transfer'?'迁移':t.purpose==='tower'?'守塔':!t.skill?'结伴':
     ref.rank&&ref.rank<m.area*6||m.limited?'复习':t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
   const short=t.format==='match'&&h<405
   const lr=t.skill?0:75
   if(!short){
     const side=147+lr
     if(m.reef&&t.skill)cabin(p,x+17,y+38,.82,false,0,true)
-    else p.sprite(t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+17,y+55,38,true)
+    else emblem(p,m.player.id,t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+17,y+55,38)
     if(width>side+90)p.text(ref.tag+' · '+kind,x+43,y+37,15,gold,'left',width-side-45)
   }
   if(!t.skill)p.pill('cancel','跳过',x+width-68,y+14,68,48,false,14)
-  if(!short||width>=285)p.pill('original','原题',x+width-146-lr,y+14,63,48,false,15)
+  if(t.purpose==='diagnostic')p.pill('skipCheck','跳过',x+width-146,y+14,63,48,false,15)
+  else if(!short||width>=285)p.pill('original','原题',x+width-146-lr,y+14,63,48,false,15)
   p.pill('hint',helpLabel(t.hintLevel),x+width-76-lr,y+14,76,48,false,15,t.hintLevel===3)
   if(t.format!=='single')return handsOn(p,u,{...t,title:t.prompt,removed:t.rejected,
     choices:t.choices.map(c=>({id:c.key,label:c.label}))},x,y+68,width,h-78,short)

@@ -22,6 +22,7 @@ const hit=(s:Game,skill:Args['skill']='light',help=false)=>{
   if(s.activity.reef&&exposed(s.activity))return step(s,'secure',{key:exposed(s.activity)})
   if(s.activity.reef&&lamp(s.activity))return step(s,'attack',{skill:pathHint(s.activity)})
   let a=s.activity.reef?step(s,'charge'):step(s,'attack',{skill})
+  if(!a.activity.issued){assert.equal(a.activity.turns!.at(-1)?.echo,true);return a}
   if(help)a=step(a,'hint')
   return step(a,'pick',{option:question(a.activity.issued!.item).answer})
 }

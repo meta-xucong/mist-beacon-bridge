@@ -1,6 +1,8 @@
 import {notes as pitches} from './chimes.ts'
+import {mistLeft} from '../ui/mist.ts'
 import {labels} from '../domain/reef.ts'
 import {createApp,viewport,type Tone} from '../app.ts'
+import {files} from './archive.ts'
 import {indexed} from './indexed.ts'
 import {pageWeek} from './pages-week.ts'
 import {art,type Images} from '../ui/paint.ts'
@@ -41,13 +43,13 @@ async function play(){
     images[key]=image
     if(meter)meter.value++
   }))
-  let vw=390,vh=844,signature=''
+  let vw=390,vh=844,signature='',interaction='',waitingFocus=''
   let previousDepth=0
   const focusIds:string[]=[]
   const speech=window.speechSynthesis
   const voice=()=>speech?.getVoices().find(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang))
   voice()
-  const app=createApp({images,context:ctx,tone,storage:indexed,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const app=createApp({images,context:ctx,tone,storage:indexed,portable:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
     canRead:()=>!!voice(),
     read:speech?text=>{
       speech.cancel()
@@ -80,23 +82,33 @@ async function play(){
       if(depth>previousDepth&&old)focusIds[previousDepth]=old
       const restore=depth<previousDepth?focusIds[depth]:old
       previousDepth=depth
-      const description=m.lesson?m.lesson.title+' '+m.lesson.hint:u.panel==='weekly'&&u.week?.match?.prompt?u.week.match.prompt:m.screen!=='fight'?m.caption:m.stage.name+'。体力 '+m.hp+'，剩雾 '+m.fog+'，能量 '+m.energy+'，预告反击 '+m.revenge+'。'+
+      const description=m.lesson?m.lesson.title+' '+m.lesson.hint:u.panel==='weekly'&&u.week?.match?.prompt?u.week.match.prompt:m.screen!=='fight'?m.caption:m.stage.name+'。体力 '+m.hp+'，剩雾 '+mistLeft(m)+'，能量 '+m.energy+'，预告反击 '+m.revenge+'。'+
         (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?m.stage.onClear:m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯后答对一道题，可以用两招':'请选择招式')
       const value=(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
       if(prompt.textContent!==value)prompt.textContent=value
       alt.setAttribute('aria-label',p.heading||'雾海灯塔队')
-      alt.replaceChildren(...p.buttons.map(b=>{
-        const el=document.createElement('button')
+      // A moving target (e.g. invitation) must not detach every other control.
+      const scene=[u.panel,m.screen,m.stage.node,m.round,m.phase,m.task?.id].join('/')
+      const keep=new Map<string,HTMLButtonElement>()
+      if(scene===interaction)for(const el of Array.from(alt.children) as HTMLButtonElement[])keep.set(el.dataset.action!,el)
+      interaction=scene
+      const controls=p.buttons.map(b=>{
+        const el=keep.get(b.id)??document.createElement('button')
         el.setAttribute('aria-label',b.label);el.disabled=b.disabled
         el.dataset.action=b.id
         Object.assign(el.style,{left:b.x/vw*100+'%',top:b.y/vh*100+'%',width:b.w/vw*100+'%',height:b.h/vh*100+'%'})
         // Pointer input is checked by the shared hit tester. Retain keyboard activation.
         el.onclick=e=>{if(e.detail===0&&el.isConnected){unlock();void app.input(b.id)}}
         return el
-      }))
-      if(old){
-        const buttons=Array.from(alt.querySelectorAll('button:enabled')) as HTMLButtonElement[]
-        ;(buttons.find(b=>b.dataset.action===restore)??buttons[0])?.focus({preventScroll:true})
+      })
+      const wanted=new Set<HTMLElement>(controls)
+      for(const el of Array.from(alt.children))if(!wanted.has(el as HTMLElement))el.remove()
+      controls.forEach((el,i)=>{if(alt.children[i]!==el)alt.insertBefore(el,alt.children[i]??null)})
+      if(old||waitingFocus){
+        const buttons=controls.filter(b=>!b.disabled)
+        const candidate=restore??waitingFocus
+        waitingFocus=buttons.length?'':candidate
+        ;(buttons.find(b=>b.dataset.action===candidate)??buttons[0])?.focus({preventScroll:true})
       }
     }})
   const resize=()=>{
@@ -130,7 +142,7 @@ async function play(){
     if(document.hidden){app.hide();main=-1;void sound?.suspend()}
     else app.resume()
   }
-  window.addEventListener('keydown',e=>{if(!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey){unlock();if(e.key!=='Enter'||!(e.target instanceof HTMLButtonElement))app.key(e.key)}})
+  window.addEventListener('keydown',e=>{if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();if(!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey){unlock();if(e.key!=='Enter'||!(e.target instanceof HTMLButtonElement))app.key(e.key)}})
   await app.start()
   document.getElementById('loading')!.hidden=true
   function loop(){app.draw();requestAnimationFrame(loop)}

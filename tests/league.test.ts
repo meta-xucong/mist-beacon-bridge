@@ -51,3 +51,23 @@ test('服务端发局、断线、重发、每周上海零点、两人同分与�
     assert.deepEqual([next.best,next.rank,next.match,next.rows.length],[0,0,undefined,0])
   }finally{db.close()}
 })
+
+test('隔离船号接续仅一次，换码、过期与删除不影响另一人',()=>{
+  const db=league(':memory:')
+  try{
+    const a=db.request({op:'open'},monday).token!,b=db.request({op:'open'},monday).token!
+    const active=db.request({op:'start',token:a},monday).view
+    const issue=()=>db.boat({op:'issue',token:a},monday).code!
+    const old=issue(),code=issue()
+    assert.throws(()=>db.boat({op:'restore',code:old},monday))
+    const token=db.boat({op:'restore',code},monday+1).token!
+    assert.throws(()=>db.request({op:'open',token:a},monday+1))
+    assert.throws(()=>db.boat({op:'restore',code},monday+1))
+    assert.deepEqual(db.request({op:'open',token},monday+1).view,active)
+    const expired=db.boat({op:'issue',token},monday+1).code!
+    assert.throws(()=>db.boat({op:'restore',code:expired},monday+600001))
+    assert.ok(db.boat({op:'forget',token},monday+600002).erased)
+    assert.throws(()=>db.request({op:'open',token},monday+600003))
+    assert.notEqual(db.request({op:'open',token:b},monday+600003).view.alias,active.alias)
+  }finally{db.close()}
+})

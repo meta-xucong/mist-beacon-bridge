@@ -1,7 +1,7 @@
 import {notes} from '../src/platform/chimes.ts'
 import assert from 'node:assert/strict'
 import {expand} from '../src/domain/compact.ts'
-import {art,expansion,landscape} from '../src/ui/paint.ts'
+import {art,packDir,landscape} from '../src/ui/paint.ts'
 import {build} from 'esbuild'
 import sharp from 'sharp'
 import {mkdir,writeFile,readFile} from 'node:fs/promises'
@@ -29,13 +29,25 @@ const out=personal?'dist/wechat-personal':'dist/wechat'
 if(process.env.CHANNEL && process.env.CHANNEL!=='internal-test')throw Error('仅支持内部试玩渠道')
 await mkdir(out+'/assets',{recursive:true})
 await mkdir(out+'/expansion/assets',{recursive:true})
+await mkdir(out+'/craft/assets',{recursive:true})
 const embed={}
+const dimensions={lagoon:[1774,887],foundry:[1254,1254],enamel:[1024,1536],dockyard:[1254,1254],
+  vapour:[1254,1254],charms:[1254,1254],vista:[1536,1024]}
+assert.deepEqual(art.filter(key=>packDir(key)==='craft/').sort(),Object.keys(dimensions).sort())
+let craftSize=0
 await Promise.all(art.map(async name=>{
   const bg=landscape(name),ext=bg?'jpg':'png'
   const src=sharp('assets/'+name+'.png')
+  if(dimensions[name]){
+    const {width,height,hasAlpha}=await src.metadata()
+    assert.deepEqual([width,height],dimensions[name],name+' 图集尺寸与绘制坐标不一致')
+    if(!bg)assert.ok(hasAlpha,name+' 缺少透明通道')
+  }
   const bytes=await (bg?src.jpeg({quality:87,mozjpeg:true}):src.png({palette:true,colours:256,dither:.28})).toBuffer()
   embed[name]='data:image/'+(bg?'jpeg':'png')+';base64,'+bytes.toString('base64')
-  await writeFile(out+(expansion(name,personal)?'/expansion':'')+'/assets/'+name+'.'+ext,bytes)
+  const folder=packDir(name,personal)
+  if(folder==='craft/')craftSize+=bytes.length
+  await writeFile(out+'/'+folder+'assets/'+name+'.'+ext,bytes)
 }))
 // Original short chimes for the offline mini-game.
 
@@ -55,7 +67,7 @@ for(const [name,sequence] of Object.entries(notes)){
   await writeFile(out+'/assets/'+name+'.wav',data)
 }
 const opts={bundle:true,format:'iife',target:'es2020',platform:'browser',charset:'utf8',minify:true,legalComments:'none'}
-const web=await build({...opts,entryPoints:['src/platform/browser.ts'],write:false,define:{...defs,EMBED:JSON.stringify(embed)}})
+const web=await build({...opts,entryPoints:['src/platform/browser.ts'],write:false,define:{...defs,WITH_WORKSHOP:JSON.stringify(personal),EMBED:JSON.stringify(embed)}})
 const page=(await readFile('src/index.html','utf8')).replace('__COVE__',embed.cove).replace('__APP__',()=>web.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 await writeFile(html,personal?page.replace('四岛归航</title>','个人题库</title>'):page)
 if(!personal){
@@ -65,6 +77,11 @@ if(!personal){
 const endpoint=process.env.WX_WEEK_URL||''
 if(endpoint&&!endpoint.startsWith('https://'))throw Error('微信周榜需要 HTTPS 地址')
 await writeFile(out+'/expansion/game.js','// 四岛资源包')
+const entry='// 海港美术'
+await writeFile(out+'/craft/game.js',entry)
+craftSize+=Buffer.byteLength(entry)
+assert.ok(craftSize<4*1024*1024,'美术分包超限')
+console.log('美术分包',Math.ceil(craftSize/1024),'KiB')
 if(personal){
   const lesson='GameGlobal.lessonData='+lessons+';'
   assert.ok(Buffer.byteLength(lesson)<4*1024*1024,'题卡分包超限')
@@ -72,7 +89,7 @@ if(personal){
   await writeFile(out+'/lessons/game.js',lesson)
   console.log('题卡分包',Math.ceil(Buffer.byteLength(lesson)/1024),'KiB')
 }
-await build({...opts,define:{WX_LESSONS:JSON.stringify(personal),WX_WEEK_URL:JSON.stringify(endpoint)},entryPoints:['src/platform/mini.ts'],outfile:out+'/game.js'})
-await writeFile(out+'/game.json',JSON.stringify({deviceOrientation:'portrait',showStatusBar:false,subpackages:[{name:'expansion',root:'expansion'},...(personal?[{name:'lessons',root:'lessons'}]:[])]},null,2))
+await build({...opts,define:{WITH_WORKSHOP:JSON.stringify(personal),WX_LESSONS:JSON.stringify(personal),WX_WEEK_URL:JSON.stringify(endpoint)},entryPoints:['src/platform/mini.ts'],outfile:out+'/game.js'})
+await writeFile(out+'/game.json',JSON.stringify({deviceOrientation:'portrait',showStatusBar:false,subpackages:[{name:'craft',root:'craft'},{name:'expansion',root:'expansion'},...(personal?[{name:'lessons',root:'lessons'}]:[])]},null,2))
 await writeFile(out+'/project.config.json',JSON.stringify({projectname:'雾海灯塔队-四岛归航',description:'内部试玩',compileType:'game',appid:'touristappid',setting:{es6:true,minified:true,urlCheck:true}},null,2))
 console.log('单文件试玩',path.resolve(html),Math.ceil(Buffer.byteLength(page)/1024),'KiB')

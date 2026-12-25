@@ -11,8 +11,11 @@ export function pilot(a:Game['activity']):Pilot{
   const job=mission(a.mission)
   const need=job&&!goalMet(job,turns)&&(!job.elite||nextTactic(job,turns))
   const mirror=a.node==='2-6'&&a.balance===5
-  const partner=mirror&&prev&&prev.active===a.active&&!a.swapped?
-    a.party.find(id=>id!==a.active):undefined
+  // Teach a relay on arrival. Optional stars later require a player decision.
+  const evolveRelay=a.sea?.forms&&a.node.endsWith('-1')&&a.turns?.length===1&&!a.swapped&&a.party.some(k=>k!==a.active&&
+    Math.max(a.sea!.forms![k],a.sea!.forms![a.active])>1)
+  const partner=(mirror||evolveRelay)&&prev&&prev.active===a.active&&!a.swapped?
+    a.party.filter(id=>id!==a.active).sort((x,y)=>(a.sea?.forms?.[y]??1)-(a.sea?.forms?.[x]??1))[0]:undefined
   const actor=partner??a.active
   const hit=d.intent[a.roundsDone%d.intent.length]
   const ready=a.energy===2,shield=prev?.skill!=='guard'

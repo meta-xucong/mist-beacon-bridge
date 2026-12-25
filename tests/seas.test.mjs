@@ -107,7 +107,7 @@ test('V0.14 同一场巡夜塔，提前放火、映月备火和恰好半雾',()=
     act('land')
     if(store){act('signal');no('signal')}
     for(const skill of hold?['light','guard','light']:['light','light']){
-      act('attack',{skill});pick()
+      act('attack',{skill});if(game.state.activity.issued)pick();else assert.equal(game.state.activity.turns.at(-1).echo,true)
     }
     if(hold){
       assert.equal(game.state.activity.fog,48)
@@ -115,7 +115,7 @@ test('V0.14 同一场巡夜塔，提前放火、映月备火和恰好半雾',()=
       for(const key of ['二','一','三'])act('knot',{key})
     }
     else assert.ok(game.state.activity.fog>48)
-    act('attack',{skill:'burst'});no('signal');pick()
+    act('attack',{skill:'burst'});no('signal');if(game.state.activity.issued)pick();else assert.equal(game.state.activity.turns.at(-1).echo,true)
     const first=passage(game.state.activity).boats
     no('signal')
     const end=game.fight()

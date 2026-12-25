@@ -1,6 +1,8 @@
-export const art=['cove','friends','skills','rescue','forms','guardian','isle','scenes','east','west','legend','oceans','horizon','night'] as const
+import {keySkin} from './atelier.ts'
+export const art=['cove','friends','skills','rescue','forms','guardian','isle','scenes','east','west','legend','oceans','horizon','night','lagoon','foundry','enamel','vapour','dockyard','charms','vista'] as const
 export const expansion=(name:string,personal=false)=>personal&&name==='scenes'||['east','west','legend','oceans','horizon','night'].includes(name)
-export const landscape=(name:string)=>['cove','scenes','isle','oceans','horizon','night'].includes(name)
+export const packDir=(name:string,personal=false)=>['lagoon','foundry','enamel','vapour','dockyard','charms','vista'].includes(name)?'craft/':expansion(name,personal)?'expansion/':''
+export const landscape=(name:string)=>['lagoon','vista','cove','scenes','isle','oceans','horizon','night'].includes(name)
 export type Images=Record<typeof art[number],CanvasImageSource>
 export type Button={id:string;label:string;x:number;y:number;w:number;h:number;disabled:boolean}
 export const ink='#102d44',paper='#fff6d6',gold='#ffda79',white='#fffdf1',mint='#68efe1'
@@ -11,6 +13,7 @@ export class Paint {
   images:Images
   buttons:Button[]=[]
   time=0
+  lean=false
   heading=''
   pressed=''
   hover=''
@@ -47,7 +50,7 @@ export class Paint {
     if(fill){c.closePath();c.fillStyle=color;c.fill()}
     else{c.lineCap='round';c.lineJoin='round';c.strokeStyle=color;c.lineWidth=width;c.stroke()}
   }
-  text(s:string,x:number,y:number,size:number,color=white,align:CanvasTextAlign='center',max=999,weight=700,stroke=''){
+  text(s:string,x:number,y:number,size:number,color:string|CanvasGradient=white,align:CanvasTextAlign='center',max=999,weight=700,stroke=''){
     const c=this.c
     c.font=weight+' '+size+'px "Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif'
     c.textAlign=align;c.textBaseline='middle'
@@ -95,6 +98,16 @@ export class Paint {
     if(name==='back'){l([9,0,-8,0],3);l([-1,-7,-8,0,-1,7],3)}
     if(name==='check')l([-8,0,-2,6,9,-7],3.4)
     if(name==='lock'){this.box(-5,-10,10,13,5,'transparent',color,2.5);this.box(-8,-3,16,13,3,color);this.circle(0,3,1.8,ink)}
+    if(name==='camera'){
+      this.box(-10,-6,20,14,3,'transparent',color,2.3)
+      this.circle(0,1,4,'transparent',color,2)
+      l([-5,-6,-3,-9,3,-9,5,-6])
+    }
+    if(name==='aid'){
+      this.circle(0,0,9,'transparent',color,3)
+      this.circle(0,0,4,'transparent',color,1.5)
+      for(const i of [-1,1])for(const j of [-1,1])l([i*3,j*3,i*6,j*6],3)
+    }
     if(name==='family'){
       this.circle(-4,-5,4.5,color);this.box(-11,1,12,9,4,color)
       this.circle(7,-1.5,3.4,color);this.box(3,3.5,8,6.5,3,color)
@@ -131,31 +144,16 @@ export class Paint {
   pill(id:string,label:string,x:number,y:number,w:number,h:number,primary=false,fs=17,disabled=false){
     y+=this.button(id,label,x,y,w,h,disabled)
     primary=primary&&!disabled
-    const col=disabled?['#1b384c','#122c41']:primary?['#fff6bd','#ffdc76','#ffba46','#f99a2e']:['#326580','#214962','#15344c']
-    this.box(x,y+4,w,h,14,primary?'#853e19':'#061c2e')
-    this.box(x,y,w,h,14,this.grad(y,h,...col),this.hover===id?white:primary?'#fff1bd':'#6394ad',1.5)
-    if(!disabled){
-      this.box(x+3,y+3,w-6,h-7,11,'#00000000',primary?'#fff3b699':'#a0f1ff27',1)
-      this.line([x+13,y+3,x+w-13,y+3],primary?'#fffbe1bd':'#ceffff29',1.7)
-      if(primary&&w>=133){
-        this.line([x+13,y+h-4,x+w-13,y+h-4],'#d9772c8a',2)
-        this.star(x+w-12,y+9,4.2,white)
-        if(this.time){
-          const slide=(this.time*.56)%1
-          const a=x+14+(w-28)*slide
-          this.star(a,y+3,5.2*Math.sin(slide*Math.PI),white)
-        }
-      }
-    }
-    const symbol=disabled?'lock':({
-      start:'play',land:'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship',claim:label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',again:'reset',summary:'book',invite:'heart',
+    keySkin(this,x,y,w,h,primary,!disabled&&this.hover===id,disabled)
+    const symbol=disabled?'lock':id==='crew'&&label.startsWith(' ')?'':({
+      start:'play',land:'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship',claim:label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',photo:'camera',rescueNow:'aid',shop:'ship',crew:'family',again:'reset',summary:'book',invite:'heart',
       books:'family','go-permit':'family','keep-book':'play','go-weekInfo':'cup','go-study':'book','go-mailbox':'post','go-atlas':'ship',
       'lessonPause':'pause',submitDraft:'check',wipe:'reset',erase:'back',take:'family',retry:'reset',leaveLesson:'check',records:'cup'
     } as Record<string,string>)[id]??(/^(area-|sail-|mode-island|nextPractice|learn-|startAt-)/.test(id)?'play':'')
-    const fg=primary?'#492e1b':disabled?'#90aabc':paper
+    const fg=primary?'#42210e':disabled?'#90aabc':paper
     const ico=symbol&&(w>=86||!disabled&&label.length<=1)
     const only=ico&&w<86
-    if(ico)this.icon(symbol,x+(only?w/2:w>156?26:16),y+h/2,w>156?25:19,fg)
-    if(!only)this.text(ico&&symbol==='back'?label.replace(/^‹\s*/,''):label,x+w/2+(ico?(w>156?13:9):0),y+h/2,fs,fg,'center',w-(ico?(w>156?52:33):10))
+    if(ico)this.icon(symbol,x+(only?w/2:w>=200?39:w>156?27:21),y+h/2,w>156?23:18,fg)
+    if(!only)this.text(ico&&symbol==='back'?label.replace(/^‹\s*/,''):label,x+w/2+(ico?(w>156?14:10):0),y+h/2,fs,fg,'center',w-(ico?(w>156?62:42):18))
   }
 }

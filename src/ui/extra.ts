@@ -1,3 +1,5 @@
+import {artPart,panel,medallion} from './atelier.ts'
+import {adorn} from './discovery.ts'
 import {age,stream,glow,corona,spray,celebration,islandLight} from './shine.ts'
 import {mark,marks} from './locks.ts'
 import {crown,footprint,showTalent} from './keepsakes.ts'
@@ -27,12 +29,12 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,W=Math.min(490,w-18),x=(w-W)/2,L=x+18,B=W-36,c=w/2,Y=(h-512)/2
   const title=(s:string,exit='close')=>{
     p.heading=s||'双题复验'
-    p.box(x,Y,W,512,22,p.grad(Y,512,'#174c64','#08283d','#0b1f37'),gold,2)
+    panel(p,x,Y,W,512)
     p.text(s,c,Y+35,22,paper,'center',W-112)
     p.line([L,Y+66,L+B,Y+66],'#4e7d89')
     if(exit){
       const cx=x+W-31,cy=Y+34+p.button(exit,'关闭',cx-24,Y+10,48,48)
-      p.circle(cx,cy,17,ink,'#5d8c98');p.icon('exit',cx,cy,19)
+      medallion(p,cx,cy,17,p.hover===exit);p.icon('exit',cx,cy,19)
     }
   }
   const msg=(s:string,y:number,col=paper,size=16)=>p.text(s,c,Y+y,size,col,'center',B)
@@ -74,7 +76,10 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       half('collection','收藏',241,true)
       half('go-weekInfo','周挑战',303)
       half('go-permit','家长',303,true)
-      if(m.hasLibrary)btn('books','教材 · '+(m.library?.title??'未选择')+(m.scheduled?' → '+m.scheduled.title:''),365)
+      if(m.total>=6){
+        half('go-cove','船尾奇遇',365,false,!locked,locked)
+        if(m.hasLibrary)half('books','教材',365,true)
+      }else if(m.hasLibrary)btn('books','教材 · '+(m.library?.title??'未选择')+(m.scheduled?' → '+m.scheduled.title:''),365)
       else msg('体验档 · 内部样题',386,mint)
       btn(m.suspended?'resume':'home',m.suspended?'继续战斗':'回到海图',439,true)
       break
@@ -129,6 +134,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       m.roster.forEach((a,j)=>{
         const x=L+B*((j%5)+.5)/5,y=Y+244+Math.floor(j/5)*size
         p.sprite(a.index===1?4:a.index,x,y,size)
+        adorn(p,u,a.id,x,y,size)
         if(a.id==='F04'&&m.pets.crown==='worn')crown(p,x,y,size)
       })
       msg('伙伴 '+m.roster.length+' / 10     ·     形态 '+m.roster.reduce((n,a)=>n+a.form,0)+' / 30',373,gold,17)
@@ -532,7 +538,10 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       const first=cur.blocked?'practice':cur.tasks.includes('mail')?'mail':ready?'transfer':cur.needs&&cur.tasks.includes('remedy')?'remedy':'practice'
       lamps(p,c,Y+99,cur.transfer,ready&&cur.verifyDue?1:0,wait)
       const exercise=(k:string,label:string,y:number)=>btn('learn-'+k,label,y,k===first,!cur.tasks.includes(k))
-      exercise('practice',cur.blocked?'先练一道基础题':cur.fresh?'练一道':'复习',138)
+      if(cur.tasks.includes('hands')){
+        half('learn-practice','练一道',138,false,first==='practice')
+        half('learn-hands','动手试试',138,true)
+      }else exercise('practice',cur.blocked?'先练一道基础题':cur.fresh?'练一道':'复习',138)
       exercise('remedy',cur.remedy?'补一补 · '+m.details.find(d=>d.id===cur.remedy)?.name:'补一补',194)
       exercise('mail',cur.mail?.due?'来信   '+cur.mail.due:'来信',250)
       exercise('transfer',cur.stars>=3?'★★★':ready?(cur.verifyDue?'双题挑战':'新情境挑战'):m.hold?'日期待核对':cur.blocked?'等基础题通过':m.difficulty<2?'难度未开放':cur.stars<2?'二星开放':cur.verifyDue?'下次  '+cur.verifyDue:!cur.freshTransfers?'先练基础题':'明天再来',306)
@@ -647,7 +656,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       title('每周守塔挑战')
       p.sprite(12,c,Y+223,150)
       p.icon('cup',c+67,Y+134,43,gold)
-      msg('固定数学题   ·   泡盔獭 Lv.2',246,gold,19)
+      msg('每周换队友和浪序',246,gold,19)
       msg('按剩余体力与回合计分，答错可订正。',285,white,15)
       if(u.localWeek){
         msg('同一浏览器里的小船一起比',330,mint,16)
@@ -678,7 +687,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         if(week.rows.length>6)pages(Math.ceil(week.rows.length/6),372)
         btn('net-start',run&&!['win','loss'].includes(run.phase)?'继续挑战':'开始挑战',437,true)
       }else{
-        title('周赛 · 固定题')
+        title(run.storm?'风浪周 · 挡大浪 +10':'守塔周 · 少受伤')
         p.icon('cup',L+18,Y+33,24,gold)
         const k=age(u,'weekly',790,Date.now())
         const a=L+B*.21,b=L+B*.78
@@ -691,7 +700,11 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         if(u.fx?.win&&k<1){
           p.c.save();p.c.translate(L,Y+58);celebration(p,B,152,k,gold);p.c.restore()
         }
-        p.sprite(0,L+B*.21,Y+210,108)
+        p.sprite(person(run.storm?'F03':'F02',2).index,L+B*.21,Y+210,108)
+        if(run.storm){
+          artPart(p,'shield',a-18,Y+75,22)
+          p.text('+'+10*(run.saved??0),a+14,Y+75,15,gold)
+        }
         p.sprite(12,L+B*.78,Y+200,111)
         msg('体力 '+run.hp+'       能量 '+run.energy+'       剩雾 '+run.fog,231,gold,18)
         if(['win','loss'].includes(run.phase)){

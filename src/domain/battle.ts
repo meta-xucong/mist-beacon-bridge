@@ -1,5 +1,5 @@
 import {tactics,type Context} from './tactics.ts'
-import {rules as r, family, node, type Skill} from './content.ts'
+import {rules as r, family, node,stage, type Skill} from './content.ts'
 
 export function bonus(failures:number) {
   return r.failureBonus[Math.min(failures,r.failureBonus.length-1)]
@@ -27,7 +27,11 @@ export type Fighter = {health:number,limit:number,energy:number,fog:number,round
 export function resolve(a:Fighter,skill:Skill, incoming=intent(a.roundsDone), element=node.element,context:Context={}) {
   const effect=values(skill,a.active,a.rank,element,context)
   if(a.energy+effect.energy<0) throw new Error('INSUFFICIENT_ENERGY')
-  const fog=Math.max(0,a.fog-effect.damage)
+  // Replays can bring a high-rank crew to an early tower. The first phase
+  // may expose the lock but never skip it, even on an evolved relay finisher.
+  const floor=context.sea?.forms&&context.node&&stage(context.node).type==='守塔'&&
+    2*a.fog>stage(context.node).initialFog?1:0
+  const fog=Math.max(floor,a.fog-effect.damage)
   const health=Math.max(0,Math.min(a.limit,a.health+effect.heal)-(fog?Math.max(0,incoming-effect.shield):0))
   return {health,fog,energy:Math.min(r.energyCap,a.energy+effect.energy),roundsDone:a.roundsDone+1}
 }

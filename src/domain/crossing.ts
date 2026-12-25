@@ -137,15 +137,36 @@ export function score(a:Battle,base:number):Sailing{
 export function filled(rows:Record<string,Sailing>){
   return Object.values(rows).filter(r=>r.edition===13&&!r.aid&&r.stable).length
 }
-export type NightLog={count:number;best:Record<number,Sailing>;last:Sailing;previous?:Sailing}
+// Special passengers board at the anchor or ferry. Later crossings can
+// require two different manoeuvres. The safety brace never lights a lamp by itself.
+export function stray(n:number,key?:string){
+  const pair=['s-','-p','p-','-s','ps','sp','ss','pp','-s','p-','sp','ps'][n%12]
+  const target=pair[key==='anchor'?0:key==='ferry'?1:2]
+  return target==='s'?'steady':target==='p'?'pull':undefined
+}
+export const requestCount=(n:number)=>Number(!!stray(n,'anchor'))+Number(!!stray(n,'ferry'))
+export type NightLog={sky?:Record<number,string>;count:number;best:Record<number,Sailing>;last:Sailing;previous?:Sailing}
 export const lit=(r:Sailing,n:number)=>r.stable&&!r.aid&&r.route===course(n).target
-export function nightResult(t:NonNullable<Game['voyage']>,n:number,last:Sailing){
+function passengerCode(n:number){
+  return ['anchor','ferry'].map(key=>stray(n,key)??'-').join('/')
+}
+export function passengers(a:Battle,n:number){
+  return a.id.includes('/wake15/')&&['anchor','ferry'].every(key=>{
+    const action=stray(n,key)
+    return !action||a.turns?.some(v=>v.exposed===key&&v.secured===action&&v.rescue?.event==='护航')
+  })
+}
+export function nightResult(t:NonNullable<Game['voyage']>,n:number,last:Sailing,a:Battle){
   const {slot}=course(n),best=t.night?.best??{},previous=best[slot],on=lit(last,n)
   if(on&&better(last,previous))best[slot]=last
+  const sky=t.night?.sky??{}
   t.night={count:n+Number(on),best,last,...previous?{previous}:{}}
+  if(on&&passengers(a,n))sky[slot]=passengerCode(n)
+  if(Object.keys(sky).length)t.night.sky=sky
 }
 export function validNight(s:Game,base:number){
   const a=s.activity,v=s.voyage!,book=v.night,r=a.reef,n=r?.night
+  if(a.id.includes('/wake15/')&&n===undefined)return false
   if(!book&&n===undefined)return book===undefined&&!a.id.includes('/night14-')
   if(filled(v.crossings??{})!==4)return false
   if(n!==undefined){
@@ -160,6 +181,14 @@ export function validNight(s:Game,base:number){
   const {count,best,last,previous}=book
   if(!Number.isSafeInteger(count)||count<0||count>s.rev||!best||Array.isArray(best)||!last||
      Object.keys(best).length!==Math.min(count,12))return false
+  if(book.sky!==undefined){
+    if(!book.sky||typeof book.sky!=='object'||Array.isArray(book.sky))return false
+    for(const [slot,saved] of Object.entries(book.sky)){
+      if(!/^(?:[0-9]|1[01])$/.test(slot)||Number(slot)>=count||!best[Number(slot)]||
+        saved!==passengerCode(Number(slot)))return false
+    }
+  }
+  if(n!==undefined&&a.outcome&&lit(last,n)&&passengers(a,n)&&!book.sky?.[n%12])return false
   function validRow(row:Sailing,i:number){
     return row&&row.edition===13&&row.pattern===course(i).pattern&&['fast','escort'].includes(row.route)&&
       Number.isSafeInteger(row.moves)&&row.moves>=(row.route==='escort'?8:7)&&Number.isSafeInteger(row.relays)&&

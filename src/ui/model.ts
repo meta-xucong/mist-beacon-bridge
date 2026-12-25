@@ -1,3 +1,6 @@
+import {prerequisiteFor} from '../domain/school.ts'
+import {emptyCove} from '../domain/cove.ts'
+import {habitat,trails} from '../domain/trails.ts'
 import {companions,petals,meeting} from '../domain/companions.ts'
 import {canSignal,orderFor,passage} from '../domain/seas.ts'
 import {echoReady,paired} from '../domain/rescue.ts'
@@ -19,9 +22,15 @@ import type {Weekly} from '../platform/week.ts'
 import type {Game} from '../domain/model.ts'
 
 export const spriteIndex:Record<string,number>={F01:2,F02:0,F03:3,F04:1,F05:16,F06:19,F07:22,F08:25,F09:28,F10:31}
-export type Panel='reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
+export type Panel='cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
 export type Motion={start:number;kind:Skill|'join'|'wrong'|'change';damage:number;taken:number;heal:number}
 export interface Frame {
+  copies?:import('../platform/archive.ts').Copy[]
+  copy?:number
+  minLap?:number
+  copyPreview?:import('../platform/archive.ts').Copy
+  portable?:boolean
+  gated?:boolean
   localWeek?:boolean
   model:ReturnType<typeof present>
   panel:Panel
@@ -32,6 +41,7 @@ export interface Frame {
   woven?:boolean
   moved:number
   motion:Motion|null
+  tails?:{at:number;element:string;guard:boolean}[]
   toast:string
   draft?:string
   marks?:number[]
@@ -100,17 +110,21 @@ export function present(s:Game) {
   const library=courseFor(s),visible=availablePoints(s)
   const basics=cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&allowed(s,q))
   const remaining=Object.entries(s.study.mail).filter(([k,m])=>visible.some(p=>p.id===k)&&m.step<3)
-  const details=visible.map(p=>({...reportFor(s,p.id),remedy:p.prerequisites.find(id=>basics.some(q=>q.point===id)),guide:p.guide,visual:p.visual,tip:p.tip,example:p.example,worked:p.worked,capacity:p.capacity,usable:basics.filter(q=>q.point===p.id).length,allowed:s.selection.points.includes(p.id),known:s.selection.learned.includes(p.id),
+  const details=visible.map(p=>({...reportFor(s,p.id),remedy:prerequisiteFor(s,p.id),guide:p.guide,visual:p.visual,tip:p.tip,example:p.example,worked:p.worked,capacity:p.capacity&&{...p.capacity,base:p.capacity.base+cardsFor(school.library).filter(q=>q.point===p.id&&q.kind==='base'&&q.id.startsWith('H20_')).length,diagnostic:cardsFor(school.library).filter(q=>q.kind==='diagnostic'&&q.point===p.id).length},usable:basics.filter(q=>q.point===p.id).length,allowed:s.selection.points.includes(p.id),known:s.selection.learned.includes(p.id),
     target:s.selection.mode==='fixed'&&s.selection.target===p.id,
-    tasks:['practice','remedy','transfer','tower','mail','retry'].filter(k=>!!taskFor(s,p.id,k))}))
+    tasks:['practice','hands','remedy','transfer','tower','mail','retry'].filter(k=>!!taskFor(s,p.id,k))}))
   const eligible=details.filter(q=>q.allowed&&q.tasks.length)
   const suggestion=eligible.find(q=>q.tasks.includes('mail'))??eligible.find(q=>q.needs&&q.tasks.includes('remedy'))??
     eligible.find(q=>q.target)??eligible.find(q=>!q.stars)??eligible.find(q=>q.tasks.includes('transfer'))??eligible[0]
   const card=school.card,lesson=card?question(card.item):null,summary=school.result?question(school.result):null
   return {
+    cove:t?.cove??emptyCove(),
     blocks:turns.filter((z,i)=>z.skill==='guard'&&z.incoming>=8&&turns[i-1]?.skill!=='guard').length,
-    paired:!!job&&paired(a),echo:echoReady(a),night:t?.night,
+    paired:paired(a),echo:echoReady(a),night:t?.night,
     sea:a.sea?{...passage(a),available:canSignal(a)}:undefined,
+    habitat:habitat(s,area),
+    rare:trails.filter(a=>t?.trails?.[a.family]===a.path).map(a=>a.family),
+    beacons:Object.entries(t?.fleet??{}).filter(([,log])=>passage(log).beacon).map(([id])=>id),
     fleet:Object.fromEntries(Object.entries(t?.fleet??{}).map(([node,log])=>[node,passage(log).boats])),
     pets,places,seen,blossom:places>=pets.at,meeting:meeting(s),familiar:!!a.contact,
     enroll:!!(courses.length&&t?.screen==='map'&&!school.confirmed&&!t.suspended&&!card&&!summary&&!a.issued&&!s.waiting),
@@ -120,7 +134,7 @@ export function present(s:Game) {
     count:courses.length,bookSteps:school.steps,independentPace:!!(library&&school.custom?.[library.id]),
     library,trends:familyReport(s,visible),mistakes:mistakes(s),hold:!!s.dateHold,pace:courseStep(s),hasLibrary:!!courses.length,step:library&&a.courseStep?'学习第'+a.courseStep+'/24站':stageLabel(d.node),limited:!!library&&basics.length<6,
     lastSource:s.study.history.slice().reverse().map(h=>question(h.id)?.ref).find(r=>r?.book===library?.id&&!!r),
-    canCheck:!!school.check?.length||cardsFor(s.voyage?.school?.library).some(q=>q.kind==='diagnostic'&&s.selection.learned.includes(q.point)&&allowed(s,q)&&!s.study.seen.includes(q.evidenceId)),
+    canCheck:!!school.check?.length||cardsFor(s.voyage?.school?.library).some(q=>q.kind==='diagnostic'&&(!!library||s.selection.learned.includes(q.point))&&allowed(s,q)&&!s.study.seen.includes(q.evidenceId)),
     supply:library?library.title+'    ·    可练基础题 '+basics.length+' 道':['M','Y'].map((subject,i)=>(i?'语文 ':'数学 ')+supply(cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&q.subject===subject&&allowed(s,q)).length)).join('    ·    '),
     pickToday:suggestion,reviewed:!!s.withdrawn,profile:s.profile,details,allCleared:total===24,total,area,land,island,forms:maxForm(g.xp),equipment:t?.wear??g.purchased,
     guideArt:area===0?13:36+area,medalArt:area===0?15:39+area,day:s.day,

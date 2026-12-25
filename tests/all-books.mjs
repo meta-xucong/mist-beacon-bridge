@@ -34,6 +34,7 @@ for(const course of courses){
       if(a.reef&&lamp(a)){step('attack',{skill:slow&&!a.roundsDone&&d.node!=='1-2'?'guard':pathHint(a)});continue}
       if(a.reef)step('charge')
       else step('attack',{skill:d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':!slow&&a.energy===2?'burst':'light'})
+      if(!s.activity.issued){assert.equal(s.activity.turns.at(-1)?.echo,true);continue}
       const q=question(s.activity.issued.item)
       assert.equal(q.ref.book,course.id)
       if(q.kind==='base'){
@@ -95,6 +96,7 @@ for(const course of courses){
       if(a.reef&&lamp(a)){step('attack',{skill:pathHint(a)});continue}
       if(a.reef)step('charge')
       else step('attack',{skill:d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light'})
+      if(!s.activity.issued){assert.equal(s.activity.turns.at(-1)?.echo,true);continue}
       const q=question(s.activity.issued.item)
       assert.equal(q.ref.book,course.id)
       again++;if(seen.has(q.prompt))used++
@@ -109,7 +111,7 @@ for(const course of courses){
 }
 if(slow){
   assert.equal(records.length,48)
-  fs.writeFileSync('.local-bank/slow-014.json',JSON.stringify(records))
+  fs.writeFileSync('.local-bank/slow-015.json',JSON.stringify(records))
   console.log('慢打法 48 册首通及重访',records.reduce((v,r)=>v+r.draws,0))
   process.exit(0)
 }
@@ -122,7 +124,10 @@ assert.equal(invites.card+invites.receipt,432)
 assert.equal(invites.sameGroup+invites.adjacent,0)
 const sum=k=>records.reduce((n,r)=>n+r[k],0)
 console.log('首通',sum('draws'),'计分组',sum('groups'),'小结',sum('reviews'),'重访遇旧',sum('used'),'/',sum('again'))
-assert.ok(sum('groups')>=1848&&sum('reviews')>=139&&sum('used')<=16)
+// v0.14 used 4363 cards / 1850 groups. Compare coverage per card now that a
+// correct answer buys two moves. Keep absolute floors too, so missing turns fail.
+assert.ok(sum('draws')>=48*48&&sum('groups')>=1500&&sum('groups')/sum('draws')>=.59)
+assert.ok(sum('reviews')>=138&&sum('used')<=16&&sum('used')/sum('again')<.0065)
 for(const r of records){
   assert.ok(r.ranks.every((n,i)=>n===i+1||(i%6===5&&n>0&&n<=i+1)),r.book)
   assert.equal(r.repeat,0,r.book)

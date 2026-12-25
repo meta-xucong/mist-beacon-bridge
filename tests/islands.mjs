@@ -53,6 +53,7 @@ for(const [n,d] of campaign.entries()){
     if(m.area&&m.boss&&m.suggestion==='burst'&&m.burst.tech)save('burst-'+m.area)
     if(m.suggestion==='invite')greet(()=>s,act)
     else act('attack',{skill:m.suggestion})
+    if(!s.activity.issued){assert.ok(s.activity.turns.at(-1).echo||s.activity.joined);continue}
     if(s.activity.issued&&question(s.activity.issued.item).ref?.aid?.startsWith('@ruler'))save('measure')
     act('pick',{option:question(s.activity.issued.item).answer})
   }

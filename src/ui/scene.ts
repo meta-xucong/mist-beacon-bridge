@@ -1,6 +1,14 @@
+import {itinerary,mistGauge} from './crossingView.ts'
+import {tablet,medallion,artPart} from './atelier.ts'
+import {cloud,shroud} from './weather.ts'
+import {labels} from '../domain/reef.ts'
+import {perform,bellResponse} from './poses.ts'
+import {keeperField,escort} from './escort.ts'
 import {lanternField} from './rigging.ts'
-import {battleLight,salvo} from './surge.ts'
-import {celebration,elementLight,islandLight,rays,glow} from './shine.ts'
+import {battleLight} from './surge.ts'
+import {answerLight} from './coast.ts'
+import {exchange} from './exchange.ts'
+import {celebration,spray,elementLight,islandLight,rays,glow} from './shine.ts'
 import {beacon} from './beacons.ts'
 import {crown,crest} from './keepsakes.ts'
 import {Paint,white,paper,gold,mint,ink,clamp,tau} from './paint.ts'
@@ -14,26 +22,23 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
   const col=player?'#59ebad':'#c2a5ff'
   const val=player?m.hp:m.fog, max=player?m.maxHp:m.stage.initialFog
   const left=x-w/2
-  p.box(left,y+3,w,h,13,'rgba(1,19,38,.45)')
-  p.box(left,y,w,h,13,'rgba(10,36,57,.94)','#092237',2)
-  p.box(left+2,y+2,w-4,h-4,11,'transparent',player?'#699a9e':'#948aaf',1.2)
+  tablet(p,left,y,w,h,player?'#134655':'#322c56','#071c30',player?'#87cdb7':'#c7b6e8')
   const ty=y+h*.34,f=narrow?15:19
   const r=m.reef,z=r?.current
-  if(!player&&z&&r){
-    const phase=r.done
-    p.text([z.drift?'拉回小船':'稳住桥索',z.route==='escort'?'护送两船':z.route?'抢渡':'选择航道','放下吊桥','渡船到港'][phase],x,ty,f,paper,'center',w-14)
-    const marks=phase===0?[z.bolts>0,z.bolts>1,z.post]:phase===1?[z.ferry>0,z.ferry>1,...(z.route==='escort'?[z.ferry>2]:[])]:phase===2?[z.gate>0,z.gate>1]:[true,true,true]
-    const step=(w-20)/marks.length
-    marks.forEach((lit,j)=>{
-      const X=left+10+step*j,Y=y+h*.73
-      p.box(X,Y-6,step-4,12,5,lit?'#20a88c':'#0c192b',lit?mint:'#90c9e3')
-      if(lit)p.icon('check',X+step/2-2,Y,14,paper)
-      else if(!phase&&j===2)p.box(X+step/2-6,Y-9,8,18,2,'#996132',gold)
-      else p.circle(X+step/2-2,Y,5,ink,gold,2)
-    })
+  if(!player&&r?.finish&&r.ready){
+    cloud(p,x-40,ty,15)
+    p.icon('check',x-28,ty+4,18,mint)
+    p.text('雾散了',x+13,ty,f,mint,'center',w*.5)
+    p.text(labels[r.ready],x,y+h*.75,f,gold)
+    for(const side of [-1,1])p.line([x+side*33-5,y+h*.70,x+side*33,y+h*.80,x+side*33+5,y+h*.70],gold,2)
     return
   }
-  p.icon(player?'heart':'fog',left+17,ty,narrow?15:19,player?'#ff8976':'#dec8ff')
+  if(!player&&z&&r){
+    mistGauge(p,ui,x,y,w,h)
+    return
+  }
+  if(player)p.icon('heart',left+17,ty,narrow?15:19,'#ff8976')
+  else cloud(p,left+16,ty,narrow?11:14)
   const pad=narrow?28:33,space=w-pad-19
   const amount=val+'/'+max,numberWidth=Math.min(space*.46,f*(amount.length*.65))
   p.text(player?m.player.name:m.stage.enemy,left+pad,ty,f,white,'left',space-numberWidth)
@@ -63,6 +68,10 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   const bh=clamp(w/1.60,h,h*1.30),bw=Math.min(Math.max(w,bh*1.6),w*2.1),bx=(w-bw)/2,by=-(bh-h)*.40
   if(m.story.scene===-1)c.drawImage(p.images.cove,bx,by,bw,bh)
   else backdrop(p,m.story.scene,w,h,.54)
+  if(m.reef&&!m.task){
+    const haze=m.reef.night!==undefined?'#233d73':'#61dbce'
+    p.box(0,h-29,w,30,0,p.grad(h-29,30,haze+'00',haze+'53',haze+'e8'))
+  }
   if(m.boss){
     c.fillStyle=p.grad(0,h,'#4413458c','#48182c32','#49193988');c.fillRect(0,0,w,h)
     if(m.revenge>=8&&!m.afterWin){
@@ -72,8 +81,17 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     }
   }
   if(m.reef?.night!==undefined){
+    const n=m.reef.night
+    const tone=['#2278b1','#ec753b','#9e6dff'][n%3]
+    glow(p,w*.5,h*.48,w*.48,tone,.63)
     p.box(0,0,w,h,0,p.grad(0,h,'#041033e8','#1525579e','#291f5982'))
     const x=w*.50,y=Math.min(127,h*.30)
+    if(m.reef.visitor)for(let i=0;i<13;i++){
+      const xx=w*((i*.223+time*.027)%1),yy=h*(.25+.51*((time*.11+i*.37)%1))
+      if(n%3===0)p.circle(xx,yy,3+i%5,'#5adbf440','#9bfaff')
+      else if(n%3===1)p.line([xx-5,yy+10,xx,yy],'#ffbf59',2)
+      else p.star(xx,yy,4+i%4,'#f4cfff')
+    }
     p.circle(x,y,37,'#fff3aa24')
     p.circle(x,y,23,'#fff0ac')
     p.circle(x+10,y-6,20,'#1e2651')
@@ -97,7 +115,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   const base=Math.min(h*.397,w*(mobile?.372:.235),tight?h-126:Infinity)
   const size=m.player.index===0?base:base*1.05
   const foe=tight?base:m.boss?Math.min(base*1.45,w*.464,Math.max(56,ey-62)):Math.min(base*1.025,Math.max(50,ey-56))
-  const motion=ui.motion,t=motion?(now-motion.start)/(m.reef&&motion.kind!=='join'?620:1000):10
+  const motion=ui.reduced?null:ui.motion,t=motion?(now-motion.start)/(m.reef&&motion.kind!=='join'?580:m.lighting?490:655):10
   const action=motion && ['burst','light','guard'].includes(motion.kind)
   const magic=motion?.kind==='burst', attack=action&&t<1.04
   const jump=attack?Math.sin(Math.PI*clamp(t/.49,0,1)):0
@@ -128,24 +146,30 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     c.restore()
   }
   if(!attack)lanternField(p,ui,w,h,now)
-  shadow(fx,fy-1,foe*(.53-.12*arrived));shadow(sx,sy-1,size*.48)
-  function mist(layer:number){
-    if(friend||!m.fog||m.reef?.pattern)return
-    c.save()
-    c.globalAlpha=(layer?.40:.58)*m.fog/m.stage.initialFog
-    for(let j=0;j<8;j++){
-      const phase=time*.73+j*2.77+layer*3.1,rad=foe*(.14+.027*(j%3))
-      const fx=ex+foe*(Math.cos(phase)*.49),fy=ey-foe*((layer?.10:.28)+Math.sin(phase*1.3)*(layer?.074:.19))
-      const cloud=c.createRadialGradient(fx,fy,0,fx,fy,rad)
-      cloud.addColorStop(0,'#eee9ff');cloud.addColorStop(.5,'rgba(201,187,255,.72)');cloud.addColorStop(1,'rgba(128,141,229,0)')
-      p.circle(fx,fy,rad,cloud)
+  bellResponse(p,ui,w,h,now)
+  keeperField(p,ui,w,h,fx,fy,foe,time,now)
+  if(m.story.scene===0){
+    const jetty=(x:number,y:number,b:number)=>{
+      const span=Math.min(b*1.21,sw*.98)
+      for(const d of [-1,1])c.drawImage(p.images.foundry,212,478,70,133,x+d*span*.41-6,y,12,21)
+      artPart(p,'board',x,y+1,span,Math.min(19,span*.118))
     }
-    c.restore()
+    const sw=mobile?w*.462:w*.26
+    jetty(sx,sy,size)
+    if(!m.joined)jetty(ex,ey,foe)
   }
-  mist(0)
+  shadow(fx,fy-1,foe*(.53-.12*arrived));shadow(sx,sy-1,size*.48)
+  shroud(p,ui,fx,fy,foe,time,t,false)
   const bob=mobile?2.5:4
-  p.sprite(saved&&m.enemy===1?4:m.enemy,fx+shake,fy-bob*(.5+.5*fidget)-joinJump*foe*.13,foe*(1-.23*arrived),false,m.enemy===2||m.enemy===0)
-  if(m.boss&&m.area)beacon(p,m.area,fx,fy,Math.min(foe,(w-fx-3)/.56),time,saved?4:m.knots,m.sea?.coast)
+  const recoil=attack&&(!m.reef?.current||motion.damage>0)?Math.sin(Math.PI*clamp((t-.29)/.38,0,1)):0
+  c.save()
+  c.translate(fx+shake*.42+recoil*foe*.065,fy-bob*(.5+.5*fidget)-joinJump*foe*.13)
+  c.rotate(.12*recoil+(m.boss&&m.revenge>=8&&!saved?.048*Math.sin(time*3):0))
+  p.sprite(saved&&m.enemy===1?4:m.enemy,0,0,foe*(1-.23*arrived),false,m.enemy===2||m.enemy===0)
+  // Mount the light on the moving shell itself, including recoil and landing.
+  if(m.boss&&m.area===2)beacon(p,m.area,0,0,foe*(1-.23*arrived),time,saved?4:m.knots)
+  c.restore()
+  if(m.boss&&m.area&&m.area!==2)beacon(p,m.area,fx,fy,Math.min(foe,(w-fx-3)/.56),time,saved?4:m.knots,m.sea?.coast)
   if(m.reef?.pattern&&!saved){
     const z=m.reef.current!,raised=m.reef.heavy||m.reef.next===9
     const dy=fy-foe*(raised?.58:.50)
@@ -163,9 +187,9 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     p.box(center-b/2,cy-14,b,29,14,'#5b1c35f2','#ffc176')
     p.text(caption,center,cy,mobile?14:18,gold)
   }
-  mist(1)
-  const image=m.player.index===0?(attack&&t<.42?5:m.phase==='won'?6:0):m.player.index===1?4:m.player.index
-  p.sprite(image,sx+jump*size*.19+react,sy-bob*(.5-.5*fidget)-jump*size*.1,size,false,![0,2,8,10,34,35].includes(m.player.index))
+  shroud(p,ui,fx,fy,foe,time,t,true)
+  const image=m.player.index===0?(attack&&motion.kind!=='guard'&&t<.42?5:m.phase==='won'?6:0):m.player.index===1?4:m.player.index
+  perform(p,ui,image,sx+react*.45,sy-bob*(.5-.5*fidget),size,attack?t:10,motion?.taken??0)
   if(m.player.id==='F04'&&m.pets.crown==='worn')
     crown(p,sx+jump*size*.19+react,sy-bob*(.5-.5*fidget)-jump*size*.1,size)
   if(m.familiar&&m.phase==='invite'){
@@ -174,28 +198,41 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     else p.icon('heart',fx+foe*.28,fy-foe*.16,foe*.25,'#ff8394')
   }
   if(magic&&(m.shine||m.reef)&&attack)flourish(p,m.player.id,(sx+ex)/2,(sy+ey)/2-size*.42,size*.53,t)
+  if(m.joined&&m.stage.family==='F04'&&motion?.kind==='join'&&t<.55){
+    const k=clamp(t/.55,0,1)
+    const px=fx+foe*.32,py=fy-foe*.09
+    c.save();c.globalAlpha*=1-k*k
+    crest(p,px,py-foe*.23*(1-Math.sin(k*Math.PI)),foe*.16,'tap')
+    if(k>.4)spray(p,px,py,foe*.32,(k-.4)/.59,gold,10)
+    c.restore()
+  }
   if(m.joined||m.phase==='invite'||m.canInvite){
     p.sprite(3,fx-foe*.21,fy-foe*.65+Math.sin(time*2.5)*4,Math.max(35,foe*.37),true)
     if(m.canInvite)p.button('friend','邀请'+m.stage.enemy,ex-foe*.43,ey-foe*.87,foe*.86,foe*.87)
   }
+  if(!ui.reduced&&(attack||ui.tails?.length))exchange(p,ui,sx,sy,size,ex,ey,foe,t,now)
   if(attack){
-    salvo(p,ui,sx,sy,size,ex,ey,foe,t)
     if(magic&&h>286&&t<.78){
       const bw=Math.min(w*.43,217),cy=mobile?86:47
       p.box(w/2-bw/2,cy-17,bw,34,17,'#102947f5',gold,1.6)
       for(const dir of [-1,1])p.star(w/2+dir*(bw/2-13),cy,6,gold)
       p.text(m.player.burst,w/2,cy,mobile?20:23,paper,'center',bw-39,900)
     }
-    if(t>.32&&t<.91){
+    if(t>.26&&t<.98){
       const v=(t-.32)/.59
       const event=m.reef?.ready
-      const feedback=m.reef?.current?m.reef.current.event||'卡住了':m.reef?.scene??(event==='ferry'?'破浪！':event?'解开了！':motion.damage?'消雾 '+motion.damage:'绳扣卡住')
-      p.text(feedback,ex,ey-foe*(.68+v*.25),mobile?23:36,'#fff197','center',w*.45,900,ink)
+      const feedback=m.reef?.finish?'雾散了！':m.reef?.current?motion.damage?'−'+motion.damage:m.reef.current.event||'':m.reef?.scene??(event==='ferry'?'破浪！':event?'解开了！':motion.damage?'消雾 '+motion.damage:'绳扣卡住')
+      if(m.reef?.current){
+        const x=motion.damage?ex-foe*.28:sx,y=motion.damage?ey-foe*.31-v*21:sy-10
+        if(motion.damage)cloud(p,x-27,y-1,12)
+        if(feedback)p.text(feedback,x+4,y,motion.damage?27:18,motion.damage?'#fff197':mint,'center',w*.36,900,ink)
+      }else p.text(feedback,ex,ey-foe*(.68+v*.25),mobile?23:36,'#fff197','center',w*.45,900,ink)
     }
     if(t>.62&&motion.taken)p.text('−'+motion.taken,sx,sy-size*.95-(t-.62)*34,mobile?23:34,'#ff9e81','center',90,900,ink)
 
     if(!m.reef&&motion.heal>0)p.text('+'+motion.heal,sx,sy-size*.74,mobile?24:34,mint,'center',90,900,ink)
   }
+  answerLight(p,ui,w,h,fx,fy,foe,now)
   const sw=mobile?Math.min(w*.46,187):Math.min(w*.235,230)
   stats(p,sx,sy+5,sw,true,ui,mobile)
   if(!m.joined)stats(p,ex,ey+5,sw,false,ui,mobile)
@@ -205,30 +242,37 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     const blocked=hit.incoming>0&&!motion.taken
     const text=motion.kind==='guard'&&blocked&&hit.incoming>=8?'挡住了！':motion.heal>0?'+'+motion.heal:
       active.id==='F03'&&m.lastMoves[0]?.skill==='burst'?'余火':blocked&&active.id==='F01'?'闪避':hit.exposed?'好！':''
-    if(text)p.text(text,sx,Math.max(81,sy-size-5),motion.heal?24:19,motion.heal?mint:gold,'center',w*.44,900,ink)
+    if(text&&!(m.reef?.current&&motion.taken))p.text(text,sx,Math.max(81,sy-size-5),motion.heal?24:19,motion.heal?mint:gold,'center',w*.44,900,ink)
   }
   if(mobile && !m.reef && !m.job && !m.area && !m.lighting && m.phase==='choose' && h-sy>107){
     const s=m.guide
     p.box(w*.06,h-47,w*.88,34,16,'rgba(7,36,54,.84)','#749ca5')
     p.text(s,w/2,h-30,15,paper,'center',w*.84)
   }
+  if(m.reef?.current&&ui.fx?.type==='secure'&&ui.fx.amount&&!ui.reduced){
+    const q=clamp((now-ui.fx.start)/600,0,1)
+    c.save();c.globalAlpha*=Math.sin(q*Math.PI)
+    const x=ex-foe*.29,y=ey-foe*.29-22*q
+    cloud(p,x-24,y,12);p.text('−1',x+5,y,26,gold,'center',50,900,ink);c.restore()
+  }
   if(ui.fx?.win&&!ui.reduced)celebration(p,w,h,(now-ui.fx.start-260)/1310,islandLight[m.area],m.boss)
   c.globalAlpha=1
   c.restore()
   // Navigation stays in the artwork, outside the play surface.
+  escort(p,ui,w,h,now)
   const pad=mobile?10:24,top=mobile?10:19
   const badge=mobile?small?135:158:214,hh=mobile?50:63
-  p.box(pad,top+3,badge,hh,16,'#071e30aa')
-  p.box(pad,top,badge,hh,16,'#102e43ef','#dbae6e',1.6)
-  p.icon('house',pad+(mobile?21:32),top+hh/2,mobile?26:38)
-    p.text((m.job?'救援':m.boss?'BOSS':m.land.name)+'  ·  '+m.stage.node+'   Lv.'+m.rank,pad+(mobile?40:60),top+hh*.29,mobile?11:14,gold,'left',badge-48)
-  p.text(m.story.title,pad+(mobile?39:59),top+hh*.705,mobile?18:24,paper,'left',badge-49)
+  tablet(p,pad,top,badge,hh,'#133a50','#061b32','#dbb573')
+  if(!m.reef?.current)artPart(p,'beacon',pad+(mobile?20:31),top+hh/2,mobile?20:27)
+  if(m.reef?.current)p.text('BOSS   '+m.stage.node+'   Lv.'+m.rank,pad+badge/2,top+hh*.24,mobile?12:15,gold)
+  else p.text((m.job?'救援':m.boss?'BOSS':m.land.name)+'  ·  '+m.stage.node+'   Lv.'+m.rank,pad+(mobile?40:60),top+hh*.29,mobile?11:14,gold,'left',badge-48)
+  if(m.reef?.current)itinerary(p,pad+badge*.50,top+hh*.69,Math.min(badge*.78,hh*1.97),m.reef.done,time)
+  else p.text(m.story.title,pad+(mobile?39:59),top+hh*.705,mobile?18:24,paper,'left',badge-49)
   const btn=mobile?48:54,gap=mobile?3:10
   for(const [j,id,ic,label] of [[0,'pause','pause','暂停与设置'],[1,'journal','book','航行手帐'],[2,'sound',ui.muted?'mute':'sound',ui.muted?'开启声音':'关闭声音']] as const){
     const x=w-pad-(btn+gap)*j-btn/2,y=top+hh/2+p.button(id,label,x-btn/2,top+(hh-btn)/2,btn,btn)
     const rr=(mobile?20:25)
-    p.circle(x,y+3,rr,'#06182899')
-    p.circle(x,y,rr,'#0a2c43ee',p.hover===id?white:'#d5b070',1.5)
+    medallion(p,x,y,rr,p.hover===id)
     p.icon(ic,x,y,mobile?23:27)
   }
 }
