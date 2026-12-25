@@ -4,13 +4,14 @@ import {chromium,webkit,devices} from 'playwright'
 import {mkdir} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
-import {matchView} from '../src/domain/contest.ts'
+import {matchView,scoreboard} from '../src/domain/contest.ts'
 import {question,lands} from '../src/domain/content.ts'
 import {boardRead} from './voyage-state.mjs'
 import {tap} from './browser.mjs'
 
 const url=process.env.PLAY_URL||'https://meta-xucong.github.io/mist-beacon-bridge/'
-const out='artifacts/pages-online'
+const storm=process.argv.includes('--storm')
+const out=storm?'artifacts/v021/storm':'artifacts/pages-online'
 await mkdir(out,{recursive:true})
 const kit=process.argv.includes('--webkit')
 const browser=kit?await webkit.launch():await chromium.launch({channel:process.env.BROWSER||'chrome'})
@@ -18,6 +19,7 @@ async function run(name,opts){
   const ctx=await browser.newContext({...opts,locale:'zh-CN',reducedMotion:'reduce'})
   const p=await ctx.newPage(),errors=[],requests=[],assets=new Map()
   p.useTouch=!!opts.hasTouch
+  if(storm)await p.clock.install({time:new Date('2026-12-29T03:00:00Z')})
   const shot=step=>p.screenshot({path:out+'/'+name+'-'+step+'.png',scale:'css'})
   const read=()=>boardRead(p,'personal-v1/island')
   const ready=()=>p.waitForSelector('#loading',{state:'hidden',timeout:30000})
@@ -71,13 +73,13 @@ async function run(name,opts){
     await press('burst','claim')
     await shot('map')
     await press('hub','go-weekInfo','net-open','net-start','move-light')
-    const current=()=>p.evaluate(async()=>{
+    const current=()=>p.evaluate(async board=>{
       const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
       const db=await req(indexedDB.open('mist-beacon-bridge-week-v1'))
-      const data=await req(db.transaction('board').objectStore('board').get('current'))
+      const data=await req(db.transaction('board').objectStore('board').get(board))
       db.close()
       return data.players[0]
-    })
+    },scoreboard)
     const pending=await current()
     await reload()
     await press('hub','go-weekInfo','net-open','net-start')
@@ -85,6 +87,11 @@ async function run(name,opts){
     for(let i=0;i<35;i++){
       const {run:r}=await current()
       if(r.phase==='win')break
+      if(storm&&r.phase==='fight'){
+        assert.equal(r.storm,true)
+        if(r.resting)assert.ok(await p.locator('[data-action="move-guard"]').isDisabled())
+        await shot('round'+r.roundsDone)
+      }
       const key=r.phase==='rope'?lands[0].order[r.rope]:r.phase==='ask'?question(r.quiz[r.roundsDone]).answer:
         matchView(r).incoming>=8&&r.fog>15?'guard':r.energy===2?'burst':'light'
       await press('move-'+key)

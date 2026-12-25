@@ -187,10 +187,15 @@ export function createApp(host:Host) {
       home()
     }else if(type==='cove'){
       ui.missed=undefined
-      const i=Number(ui.focus)
-      const r=m.cove.runs[i]
-      const success=panel==='postcard'?m.cove.stories[i].length===3:r.path.length===6&&trail(i,r.lap,r.path).win
-      tone(success?'win':'bubble')
+      if(panel==='charms')tone('chime')
+      else if(panel==='courses'){
+        show('river')
+        tone('bubble')
+      }else{
+        const i=Number(ui.focus),r=m.cove.runs[i]
+        const success=panel==='postcard'?m.cove.stories[i].length===3:r.path.length===6&&trail(i,r.lap,r.path).win
+        tone(success?'win':'bubble')
+      }
     }else if(type==='trace'){
       show('discovery')
       ui.demoAt=now
@@ -382,6 +387,17 @@ export function createApp(host:Host) {
       return send('cove',{area,key:'find',option})
     }
     if(id==='findR1'){home();go('dispatch');return go('casefile','R1')}
+    if(id==='go-races'&&ui.panel==='postcard'&&ui.stack.at(-1)?.panel==='cove'){
+      ui.tab=0
+      return show('races')
+    }
+    if(id==='go-charms')return go('charms',ui.focus,m.cove.wear??Math.max(0,m.cove.runs.findIndex(r=>r.records.length)))
+    if(ui.panel==='charms'){
+      if(id.startsWith('charm-')){ui.tab=Number(id.slice(6));tone('bubble');return}
+      if(id==='fasten')return send('cove',{area:ui.tab,key:'wear'})
+    }
+    if(id.startsWith('courses-'))return go('courses',id.slice(8))
+    if(ui.panel==='courses'&&id.startsWith('course-'))return send('cove',{area:Number(ui.focus),key:'course',option:id.slice(7)})
     if(id.startsWith('river-'))return go('river',id.slice(6))
     if(ui.panel==='river'){
       const area=Number(ui.focus)
@@ -685,7 +701,7 @@ export function createApp(host:Host) {
     if(!clock.paint(now,force||dirty,animated(ui,now)))return
     if(ui.tails?.length)ui.tails=ui.tails.filter(v=>!ui.reduced&&now-v.at<370)
     view.lean=clock.lean||!!ui.model.task||ui.reduced
-    const interactive=['cove','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
+    const interactive=['cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
     const playing=interactive||['play','lesson','weekly','guide'].includes(ui.panel)
     if(playing&&!ui.busy)active+=Math.min(200,elapsed)
     if(!ui.busy&&!ui.rest&&active>=ui.model.minutes*60000&&playing){

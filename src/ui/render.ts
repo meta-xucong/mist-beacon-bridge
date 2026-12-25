@@ -200,7 +200,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
-  p.time=ui.reduced||!['play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','cove'].includes(ui.panel)?0:now*.001
+  p.time=ui.reduced||!['play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
   else if(ui.model.screen==='fight'){

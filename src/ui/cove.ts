@@ -6,13 +6,13 @@ import {breaker} from './weather.ts'
 import {paddle,finger} from './pictures.ts'
 import {crestWave} from './rigging.ts'
 import {badge,souvenir,weasel} from './leafFriend.ts'
-import {available,chapters,charms,goldGoal,routes,stages,trail} from '../domain/cove.ts'
+import {betweenRaces,available,chapters,charms,goldGoal,routes,stages,trail} from '../domain/cove.ts'
 
 const sky='#112e4b'
 export function cove(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,v=m.cove,t=p.time,idx=Number(u.focus),r1=m.earned.includes('R1')
   const W=Math.min(492,w-16),x=(w-W)/2,c=w/2,l=x+17,b=W-34,Y=(h-516)/2
-  const name=({cove:'船尾的灯',postcard:chapters[idx]?.name,races:'选船试航',river:routes[idx]} as Record<string,string>)[u.panel]
+  const name=({charms:'船尾挂饰',courses:routes[idx],cove:'船尾的灯',postcard:chapters[idx]?.name,races:'选船试航',river:routes[idx]} as Record<string,string>)[u.panel]
   if(!name)return false
   panel(p,x,Y,W,516)
   p.heading=name
@@ -24,6 +24,58 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
   const btn=(id:string,label:string,hot=true)=>p.pill(id,label,l,Y+444,b,52,hot,18)
   const friend=v.stories[0]==='123'
   const phase=u.fx?.type==='cove'&&!u.reduced?unit((Date.now()-u.fx.start)/630):1
+  if(u.panel==='charms'){
+    // Trying a pendant only changes the preview. The check stays on the saved choice.
+    const chosen=u.tab,equipped=v.wear===chosen,owned=v.runs[chosen]?.records.length
+    const y=Y+200+3*Math.sin(t*2)
+    ctx.save()
+    ctx.beginPath();ctx.rect(l,Y+69,b,184);ctx.clip()
+    p.box(l,Y+69,b,184,14,p.grad(Y+69,184,'#133858','#226583','#061c38'))
+    glow(p,c,y-32,125,'#84ddff',.55)
+    for(const d of [-1,0,1])crestWave(p,c+d*76,y+26,85,t+d)
+    artPart(p,'boat',c+20,y-36,165)
+    if(owned){
+      const X=c-47+Math.sin(t*2)*3
+      p.line([c-38,y-47,X,y-12],gold,3)
+      badge(p,chosen,X,y-6,53,t)
+    }
+    ctx.restore()
+    caption(charms[chosen],278,gold,21)
+    for(let k=0;k<3;k++){
+      const r=v.runs[k],on=chosen===k,locked=!r.records.length,sz=(b-16)/3
+      const xx=l+(sz+8)*k,yy=Y+310+p.button('charm-'+k,charms[k],xx,Y+310,sz,100,locked)
+      tablet(p,xx,yy,sz,100,on?'#248993':'#18415f',ink,on?gold:sky,on)
+      const cx=xx+sz/2
+      if(locked)p.icon('lock',cx,yy+38,28,'#9dbccd')
+      else badge(p,k,cx,yy+38,44,t)
+      if(v.wear===k){p.circle(xx+sz-14,yy+14,12,'#0a625d',mint);p.icon('check',xx+sz-14,yy+14,14,mint)}
+      p.text(charms[k],cx,yy+79,14,locked?'#9dbccd':paper,'center',sz-6)
+    }
+    p.pill('back','返回',l,Y+444,b*.36,52,false,16)
+    p.pill('fasten',equipped?'取下':'挂上',l+b*.36+8,Y+444,b*.64-8,52,!equipped,19,!owned)
+    return true
+  }
+  if(u.panel==='courses'){
+    const r=v.runs[idx],bw=(b-10)/2
+    for(let j=0;j<6;j++){
+      const xx=l+(j%2)*(bw+10),top=Y+72+Math.floor(j/2)*119
+      const path=r.records[j],locked=j>r.records.length,goal=goldGoal(idx,j)
+      const yy=top+p.button('course-'+j,'第 '+(j+1)+' 条河',xx,top,bw,109,locked)
+      const state=path?trail(idx,j,path):undefined
+      const trophy=state?.strokes===goal,lamp=trophy?gold:mint
+      tablet(p,xx,yy,bw,109,locked?sky:'#215d75',ink,locked?sky:trophy?gold:mint,false)
+      const mid=xx+bw*.5
+      p.text(''+(j+1),xx+21,yy+22,20,locked?'#7194ae':paper)
+      if(locked)p.icon('lock',mid,yy+55,27,'#92aec4')
+      else{
+        if(path)p.star(mid,yy+32,18,lamp)
+        else artPart(p,'boat',mid,yy+33,47)
+        p.text((state?state.strokes+' / ':'')+goal+' 桨',mid,yy+77,17,lamp)
+      }
+    }
+    btn('back','返回',false)
+    return true
+  }
   if(u.panel==='cove'||u.panel==='races'){
     const list=u.panel==='cove',size=list?77:102
     if(list)artPart(p,'lamp',l+24,Y+35,28,43)
@@ -32,7 +84,8 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
       const ok=list?m.total>=(i+1)*6:available(v,i,r1)
       const link=!list&&!ok&&i===2&&friend
       const label=list?cg.name:routes[i],id=list?'card-'+i:link?'findR1':'river-'+i
-      const yy=Y+65+size*i,yy2=yy+p.button(id,link?'先去护住末班渡船':label,l,yy,b,size-6,!ok&&!link)
+      const pick=!list&&done&&betweenRaces(i,v.runs[i])
+      const yy=Y+65+size*i,yy2=yy+p.button(id,link?'先去护住末班渡船':label,l,yy,pick?b-68:b,size-6,!ok&&!link)
       tablet(p,l,yy2,b,size-6,ok?done?'#1c7269':'#245f87':sky,'#081c35',done?mint:ok?gold:'#4c7180',false)
       const mid=yy2+(size-6)/2
       if(list){
@@ -43,11 +96,11 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
       p.text(label,l+75,mid-12,17,ok?white:'#b3d2e3','left',b-112)
       if(!ok||done||!list){
         const r=v.runs[i]
-        const note=!ok?link?'去救援站  ›':list?'点亮第 '+(i+1)+' 岛灯塔':'先找折叶鼬':list?'回看 · '+cg.title:
+        const note=!ok?link?'去救援站  ›':list?'点亮第 '+(i+1)+' 岛灯塔':'先找折叶鼬':list?'回看 · '+(i===3&&!friend?'归航留影':cg.title):
           stages[i]
         if(done&&!list){
           for(let j=0;j<6;j++){
-            const path=r.records[j],xx=l+84+j*21,trophy=path&&trail(i,j,path).strokes===goldGoal(i,j)
+            const path=r.records[j],xx=l+81+j*Math.min(21,(b-166)/5),trophy=path&&trail(i,j,path).strokes===goldGoal(i,j)
             if(path)p.star(xx,mid+14,9,trophy?gold:mint)
             else p.circle(xx,mid+14,5,ink,'#81acbd',1.5)
           }
@@ -58,13 +111,17 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
         if(j<v.stories[i].length)p.icon('check',xx,mid+14,14,mint)
         else souvenir(p,k,xx,mid+14,18)
       })
-      p.icon(ok||link?'go':'lock',l+b-22,mid,19,ok||link?gold:paper)
+      if(pick)p.pill('courses-'+i,'选图',l+b-67,mid-28,60,56,false,15)
+      else p.icon(ok||link?'go':'lock',l+b-22,mid,19,ok||link?gold:paper)
     }
     if(list){
       caption(friend?'折叶鼬  ·  已同行':'桥下飘来一只叶船',400,mint)
       btn(friend?'go-races':'visitLeaf',friend?'选船试航  ›':'去桥下看看  ›')
     }else{
-      caption(v.wear===undefined?'过关赢船饰':'船尾  ·  '+charms[v.wear],399,gold)
+      if(v.runs.some(r=>r.records.length)){
+        p.pill('go-charms',v.wear===undefined?'船尾挂饰':'船尾  ·  '+charms[v.wear],l,Y+377,b,52,true,17)
+        badge(p,v.wear??v.runs.findIndex(r=>r.records.length),l+30,Y+403,30,t)
+      }else caption('过关赢船饰',399,gold)
       btn('back','回到奇遇',false)
     }
     return true
@@ -112,15 +169,18 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
       artPart(p,'boat',c,mid+12,138)
       if(n>1)artPart(p,'lamp',c-52,mid,34)
       if(photo){
-        p.sprite(m.squad[0].index,c+50,mid+71,117)
-        weasel(p,c-39,mid+40,100,t,true)
+        const x=friend?c+50:c+12
+        p.sprite(m.squad[0].index,x,mid+71,117)
+        if(friend)weasel(p,c-39,mid+40,100,t,true)
+        if(v.stories[1]==='123')souvenir(p,'moon',c+78,mid-28,34,t)
+        if(v.stories[2]==='123')souvenir(p,'pot',c-82,mid+63,34,t)
       }
     }
     if(done)celebration(p,b+2*l,Y+314,phase,gold)
     ctx.restore()
     p.box(l,Y+69,b,245,14,'transparent',done?gold:'#6fc9cd',2)
     if(done){
-      caption(a.title,349,gold,23);caption(a.line,395,paper,16)
+      caption(photo&&!friend?'归航留影':a.title,349,gold,23);caption(a.line,395,paper,16)
       p.pill('relive','回看',l,Y+444,83,52,false,16)
       p.pill(!idx?'go-races':'back',!idx?'和折叶鼬试航  ›':'收好纪念  ›',l+91,Y+444,b-91,52,true,16)
     }else{

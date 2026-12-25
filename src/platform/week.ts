@@ -5,7 +5,8 @@ export interface Weekly {
     id:string;step:number;phase:'fight'|'ask'|'rope'|'win'|'loss'
     hp:number;fog:number;energy:number;round:number;incoming:number
     rope:number;prompt?:string;options?:{id:string;label:string}[];removed:string[]
-    score?:number;storm?:boolean;saved?:number
+    moves?:Partial<Record<'light'|'guard'|'burst',{clear:number;loss:number;bonus:number}>>
+    resting?:true;score?:number;storm?:boolean;saved?:number
   }
 }
 export type Order={op:'open'|'start'|'move'|'exit';id?:string;step?:number;key?:string}

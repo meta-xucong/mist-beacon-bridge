@@ -161,6 +161,27 @@ export function stagePool(s:Game,base:Question[],tower=false){
       (recent[0]&&question(recent[0].id)?.point===q.point?4:0)+
       (q.point===s.selection.nextPoint?0:2)+Math.abs(level-q.difficulty)+(tower&&q.ref?.variant?1:0)
   }
+  // Keep the normal progression for this stage. Inside its eligible band,
+  // prefer a different problem, then a different solution family, before a rerun.
+  const prior=s.recentBase
+  if(prior?.length){
+    const ids=new Map(prior.map((id,i)=>[id,i]))
+    const groups=new Set(prior.map(id=>question(id)?.evidenceId))
+    const gap=(q:Question)=>{
+      const index=ids.get(q.id)
+      if(index!==undefined)return 2+index/prior.length
+      return groups.has(q.evidenceId)?1:0
+    }
+    const score=new Map(open.map(q=>[q,weight(q)+(known.has(q.evidenceId)?3500:0)+gap(q)*1250]))
+    const opening=!ease&&s.activity.roundsDone===0
+    return open.sort((a,b)=>
+      Number(last.has(a.id))-Number(last.has(b.id))||
+      Number(recent[0]?.evidenceId===a.evidenceId)-Number(recent[0]?.evidenceId===b.evidenceId)||
+      (opening?Number(rank(a)!==target)-Number(rank(b)!==target):0)||
+      (ease?a.difficulty-b.difficulty:0)||
+      Number(ids.has(a.id))-Number(ids.has(b.id))||
+      score.get(a)!-score.get(b)!||order(a,b))
+  }
   const weights=new Map(open.map(q=>[q,weight(q)]))
   return open.sort((a,b)=>weights.get(a)!-weights.get(b)!||order(a,b))
 }

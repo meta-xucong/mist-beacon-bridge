@@ -223,7 +223,13 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       const approach=.11+.39*z.ferry/half
       const crossing=out?(progress===2&&released?.50+.50*ease(wind):1):progress===1?approach:.024*z.bolts
       const boatX=X-dock+2*dock*crossing-(out&&!pull?5:0)
-      const moved=boatX+(z.drift?(out?-1:1)*19:0)
+      const surge=z.surge&&u.motion&&!u.reduced?unit((now-u.motion.start)/530):1
+      const moved=boatX+(z.drift?(out?-1:1)*19:0)-(1-ease(surge))*S*34
+      if(surge<1){
+        const wake=Math.sin(surge*Math.PI)
+        glow(p,moved-16,lane,42*S,gold,.5*wake)
+        for(let k=0;k<5;k++)p.icon('go',moved-S*(22+k*11),lane-5+Math.sin(k*1.4)*7,14*wake,gold)
+      }
       const gift=won&&m.reward,lift=gift?(1+Math.sin(t*3))*4*S:0
       if(gift){
         rope(p,[moved-40,lane+10,moved,lane+8-lift])
@@ -636,7 +642,9 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     const off=j===2&&m.energy<2||j===1&&r.last==='guard'
     const lit=!off&&r.hint===id&&(hint||!!r.current)
     const jewel=!off&&(delta>0||a.rescue?.relay||a.scene==='传火'||a.scene==='压绳')
-    const title=r.current?.drift&&j===0?'拉回船':[talents[m.player.id]?.[0]??'轻击',a.shield?'挡浪':'歇盾',m.player.burst][j]
+    const title=r.current&&j===2&&!off?
+      (r.current.drift?'牵回':r.heavy?'破浪':r.object==='anchor'?'拉桩':r.object==='bridge'?'拉闸':'推船'):
+      r.current?.drift&&j===0?'拉回船':[talents[m.player.id]?.[0]??'轻击',a.shield?'挡浪':'歇盾',m.player.burst][j]
     const Y=top+p.button(id,title+(delta?'，消雾 '+delta:wait?'，再划 '+wait+' 桨迎浪':''),l,top,B,H,off)
     const [from,to,rim]=off?['#35506b','#19334d','#678699']:colors[j]
     tablet(p,l,Y,B,H,from,to,lit||jewel?gold:rim,!!(lit||jewel),off)
@@ -655,9 +663,16 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     const extra=a.tech&&j!==2?a.tech.split('＋')[0]:j===1?'挡 '+a.shield:j===2&&a.heal?'回 '+a.heal:''
     if(j===2)ring(p,mx,Y+size/2+4,size*.51,m.energy)
     if(!off&&a.rescue){
+      if(j===2&&a.rescue.surge&&a.incoming>0){
+        p.circle(l+B-15,Y+15,12,night,mint,1.5)
+        artPart(p,'shield',l+B-15,Y+15,18)
+      }
       const y0=Y+H*.846
       if(delta){
-        cloud(p,mx-13,y0,11);p.text('−'+delta,mx+13,y0,16,paper)
+        if(j===2&&a.rescue.surge){
+          artPart(p,r.object==='ferry'?'boat':'wheel',mx-26,y0,20)
+          cloud(p,mx-3,y0,10);p.text('−'+delta,mx+19,y0,15,paper)
+        }else{cloud(p,mx-13,y0,11);p.text('−'+delta,mx+13,y0,16,paper)}
       }else if(r.current?.drift&&!a.rescue.drift){
         p.icon('go',mx-15,y0,18,gold);artPart(p,'boat',mx+10,y0,21)
       }else if(wait){

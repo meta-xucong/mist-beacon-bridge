@@ -4,7 +4,7 @@ type Battle=Game['activity']
 export type Pattern='A'|'B'
 export type Route='fast'|'escort'
 export type Crossing={
-  relay?:string;cover?:boolean
+  relay?:string;cover?:boolean;surge?:true
   tethered?:boolean;rootUsed?:boolean
   beat:number;bolts:number;post:boolean;route?:Route;ferry:number;gate:number
   drift:boolean;missed:boolean;brace:boolean;stalls:number;event:string
@@ -59,12 +59,13 @@ export function relayFor(a:Battle,id:string,hit:number):Skill|undefined{
   }
 }
 // Simulate one real stroke. No elapsed time, random draw, answer or swap can move a boat.
-export function steer(a:Battle,object:string,skill:Skill,block:boolean,hit:number){
+export function steer(a:Battle,object:string,skill:Skill,block:boolean,hit:number,powered=true){
   const z={...crossing(a)},light=skill==='light',big=skill==='burst',heavy=hit===9
   const evolved=a.reef!.forms[a.active]>=2
   let reveal=false,breakWave=false,miss=false
   z.event=''
   delete z.relay
+  delete z.surge
   let shield=0,heal=0
   if(z.cover&&hit===2){shield=2;delete z.cover}
   if(relayFor(a,a.active,hit)===skill){
@@ -75,7 +76,28 @@ export function steer(a:Battle,object:string,skill:Skill,block:boolean,hit:numbe
     if(a.active==='F04')z.brace=true
   }
   if(a.reef?.moor===a.roundsDone)z.tethered=true
-  if(z.drift){
+  // A charged stroke acts on the same tow points as the normal crew.
+  // It can never cross two gates, choose the escort fork, or clear a missed wave.
+  if(powered&&big){
+    z.surge=true
+    breakWave=true
+    if(z.drift){z.drift=false;z.event='拉回'}
+    else if(object==='anchor'){
+      z.beat++
+      if(!z.post&&(heavy||z.bolts===2)){z.post=true;z.event='稳桩'}
+      else{z.bolts++;z.event='拉扣'}
+      reveal=z.bolts===2&&z.post
+    }else if(object==='ferry'){
+      if(!z.route){z.route='fast';z.ferry=1;z.event='破浪'}
+      else{
+        z.ferry++;z.event=heavy?'护艇':'接船'
+        reveal=!heavy
+      }
+    }else if(object==='bridge'){
+      z.gate++;z.event=heavy?'截浪':'拉闸'
+      reveal=z.gate===2
+    }
+  }else if(z.drift){
     if(light||evolved&&(a.active==='F02'&&big||a.active==='F04'&&block)){
       z.drift=false;z.event='拉回'
     }

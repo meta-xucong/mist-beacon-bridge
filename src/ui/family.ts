@@ -146,7 +146,7 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
       line('当前 · '+label(u.copy)+'    第 '+m.lap+' 轮',84)
       if(preview){
         p.box(x,y+124,B,169,16,'#0a3046','#396c80')
-        line((m.hasLibrary?'全册版':'演练版')+'  V0.20.0  ·  '+preview.day,159,paper,14)
+        line((m.hasLibrary?'全册版':'演练版')+'  ·  '+preview.day,159,paper,14)
         line('第 '+preview.lap+' 轮     '+preview.clears+' / 24 关',207,gold,21)
         line('保留原档，另存一份',262)
         row('confirmCopy','存为副本并打开',329,true)

@@ -33,7 +33,7 @@ test('首岛到达之前不能跳关，满队不挤走原伙伴，重读状态�
       g.reload()
       assert.ok(g.state.voyage.cove.runs[area].records[i%6])
       g.no('cove',{key:'sail',area,option:'1'})
-      if(!i)g.act('cove',{key:'wear',area})
+      if(!i&&!area)g.act('cove',{key:'wear',area})
       assert.equal(g.state.voyage.cove.wear,undefined)
       g.act('cove',{key:'next',area})
     }

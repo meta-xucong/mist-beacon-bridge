@@ -660,7 +660,14 @@ function shop(p:Paint,u:Frame,w:number,h:number,t:number){
   const m=u.model,x=w*.5,W=Math.min(w-20,469),L=x-W/2
   backdrop(p,0,w,h,.79);shade(p,w,h,'#072242ae','#14395412','#04253f99')
   const Y=h-291
-  heading(p,'港口船坞',x,90,29,w-60)
+  const pendants=m.cove.runs.some(row=>row.records.length)
+  if(pendants){
+    heading(p,'港口船坞',x-58,90,23,W-138)
+    const bx=L+W-122,by=66+p.button('go-charms','船尾挂饰',bx,66,116,48)
+    tablet(p,bx,by,116,48,'#246c82','#0a2947',gold,true)
+    badge(p,m.cove.wear??m.cove.runs.findIndex(row=>row.records.length),bx+24,by+24,28,t)
+    p.text('船尾饰',bx+75,by+24,17,paper)
+  }else heading(p,'港口船坞',x,90,29,w-60)
   const act=u.dress==='flag'||u.dress==='star'?u.dress:m.guideBoat
   const r=Math.min((Y-113)*(act==='star'?.58:.68),w*(act==='flag'?.44:.64),244)
   corona(p,x,Y-r*.69,r*.68,t,islandLight[u.tab])
@@ -670,6 +677,7 @@ function shop(p:Paint,u:Frame,w:number,h:number,t:number){
     if(q<1)spray(p,x,Y-r*.58,r*.85,q,gold)
   }
   boat(p,u,x+(act==='flag'?r*.31:0),Y-r*.17-8+Math.sin(t*2)*3,r,t,true)
+  if(m.cove.wear!==undefined)badge(p,m.cove.wear,x+(act==='flag'?.66:.35)*r,Y-r*.63,Math.max(27,r*.28),t)
   card(p,L,Y,W,269)
   const pages=Math.floor(m.total/6)
   p.text(lands[u.tab].name+'   ·   '+m.shells+' 灯贝',x,Y+30,21,gold)
