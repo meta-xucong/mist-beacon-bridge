@@ -1,0 +1,136 @@
+import {labels} from '../domain/reef.ts'
+import {createApp,viewport,type Tone} from '../app.ts'
+import {indexed} from './indexed.ts'
+import {art,type Images} from '../ui/paint.ts'
+declare const EMBED:Record<string,string>
+const canvas=document.querySelector('canvas')!
+const root=document.getElementById('play')!
+const alt=document.getElementById('targets')!
+const prompt=document.getElementById('status')!
+const ctx=canvas.getContext('2d',{alpha:false})!
+let sound:AudioContext|undefined
+function unlock(){
+  try {sound??=new AudioContext();if(sound.state==='suspended')void sound.resume()}catch{}
+}
+const pitches:Record<Tone,number[]>={crest:[523,330,196],relay:[494,784,494,988],chime:[880,1318],grow:[330,440,494,659,880,988,1318,1760],tap:[620],wrong:[392,330],bubble:[520,780,1040],guard:[440,660],burst:[392,523,659,784,1047],join:[523,659,784,1047,1318],win:[659,784,988,1047]}
+function tone(name:Tone){
+  if(!sound)return
+  const audio=sound
+  pitches[name].forEach((f,j)=>{
+    const t=audio.currentTime+j*(name==='win'||name==='join'?.111:.067),len=name==='tap'?.09:.31
+    const osc=audio.createOscillator(),g=audio.createGain()
+    osc.type=j%2?'triangle':'sine'
+    osc.frequency.setValueAtTime(f,t)
+    if(name==='bubble')osc.frequency.exponentialRampToValueAtTime(f*1.6,t+.102)
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.075,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len)
+    osc.connect(g).connect(audio.destination);osc.start(t);osc.stop(t+len+.01)
+  })
+}
+async function play(){
+  const images={} as Images
+  await Promise.all(art.map(async key=>{
+    const image=new Image()
+    image.src=EMBED[key]
+    await image.decode()
+    images[key]=image
+  }))
+  let vw=390,vh=844,signature=''
+  let previousDepth=0
+  const focusIds:string[]=[]
+  const speech=window.speechSynthesis
+  const voice=()=>speech?.getVoices().find(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang))
+  voice()
+  const app=createApp({images,context:ctx,tone,storage:indexed,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+    canRead:()=>!!voice(),
+    read:speech?text=>{
+      speech.cancel()
+      if(!text)return true
+      const local=voice()
+      if(!local)return false
+      const utterance=new SpeechSynthesisUtterance(text.replace(/[＋+]/g,'加').replace(/[−－]/g,'减').replace(/×/g,'乘').replace(/÷/g,'除以').replace(/[＝=]/g,'等于'))
+      utterance.lang=local.lang;utterance.voice=local;utterance.rate=.86;speech.speak(utterance)
+      return true
+    }:undefined,
+    week:location.protocol.startsWith('http')?async body=>{
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500)
+      try{
+        const r=await fetch('/api/week',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal})
+        if(!r.ok)throw Error(r.status===401?'IDENTITY':'WEEK')
+        const data=await r.json()
+        if(!data.view?.alias)throw Error('WEEK')
+        return data
+      }finally{clearTimeout(timer)}
+    }:undefined,
+    pref(key,value){try{if(value!==undefined)localStorage.setItem('harbor-'+key,value);return localStorage.getItem('harbor-'+key)||''}catch{return ''}},
+    buttons(p,u){
+      const sig=u.panel+p.heading+(u.draft??'')+p.buttons.map(b=>[b.id,b.label,b.x,b.y,b.w,b.h,+b.disabled].join('/')).join(',')+vw+','+vh+u.model.screen+u.model.stage.node+u.model.round+u.model.hp+u.model.energy+u.model.player.id
+      if(signature===sig)return
+      signature=sig
+      const m=u.model
+      const old=(document.activeElement as HTMLElement)?.dataset.action
+      const depth=u.stack.length
+      if(depth>previousDepth&&old)focusIds[previousDepth]=old
+      const restore=depth<previousDepth?focusIds[depth]:old
+      previousDepth=depth
+      const description=m.lesson?m.lesson.title+' '+m.lesson.hint:u.panel==='weekly'&&u.week?.match?.prompt?u.week.match.prompt:m.screen!=='fight'?m.caption:m.stage.name+'。体力 '+m.hp+'，剩雾 '+m.fog+'，能量 '+m.energy+'，预告反击 '+m.revenge+'。'+
+        (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?m.stage.onClear:m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯获得两次行动':'请选择招式')
+      const value=(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
+      if(prompt.textContent!==value)prompt.textContent=value
+      alt.setAttribute('aria-label',p.heading||'雾海灯塔队')
+      alt.replaceChildren(...p.buttons.map(b=>{
+        const el=document.createElement('button')
+        el.setAttribute('aria-label',b.label);el.disabled=b.disabled
+        el.dataset.action=b.id
+        Object.assign(el.style,{left:b.x/vw*100+'%',top:b.y/vh*100+'%',width:b.w/vw*100+'%',height:b.h/vh*100+'%'})
+        // Pointer input is checked by the shared hit tester. Retain keyboard activation.
+        el.onclick=e=>{if(e.detail===0&&el.isConnected){unlock();void app.input(b.id)}}
+        return el
+      }))
+      if(old){
+        const buttons=Array.from(alt.querySelectorAll('button:enabled')) as HTMLButtonElement[]
+        ;(buttons.find(b=>b.dataset.action===restore)??buttons[0])?.focus({preventScroll:true})
+      }
+    }})
+  const resize=()=>{
+    const {width,height}=document.getElementById('wrap')!.getBoundingClientRect()
+    const v=viewport(width,height)
+    vw=v.w;vh=v.h
+    const unit=Math.min(width/vw,height/vh)
+    root.style.width=vw*unit+'px';root.style.height=vh*unit+'px'
+    const px=Math.min(2.5,devicePixelRatio*unit)
+    canvas.width=Math.round(vw*px);canvas.height=Math.round(vh*px)
+    ctx.setTransform(canvas.width/vw,0,0,canvas.height/vh,0,0)
+    app.resize(vw,vh)
+  }
+  resize()
+  window.addEventListener('resize',resize)
+  let main=-1
+  function coord(e:PointerEvent):[number,number] {
+    const rect=canvas.getBoundingClientRect()
+    return [(e.clientX-rect.left)/rect.width*vw,(e.clientY-rect.top)/rect.height*vh]
+  }
+  root.onpointerdown=e=>{
+    if(main!==-1||!e.isPrimary||e.button!==0)return
+    unlock();e.preventDefault()
+    main=e.pointerId;root.setPointerCapture(main);app.down(...coord(e))
+  }
+  root.onpointermove=e=>{if(e.isPrimary)app.move(...coord(e))}
+  root.onpointerup=e=>{if(main===e.pointerId){main=-1;app.up(...coord(e))}}
+  root.onpointercancel=e=>{if(main===e.pointerId){main=-1;app.cancel()}}
+  root.onpointerleave=()=>{if(main===-1)app.cancel()}
+  document.onvisibilitychange=()=>{
+    if(document.hidden){app.hide();main=-1;void sound?.suspend()}
+    else app.resume()
+  }
+  window.addEventListener('keydown',e=>{if(!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey){unlock();if(e.key!=='Enter'||!(e.target instanceof HTMLButtonElement))app.key(e.key)}})
+  await app.start()
+  document.getElementById('loading')!.hidden=true
+  function loop(){app.draw();requestAnimationFrame(loop)}
+  loop()
+}
+play().catch(e=>{
+  console.error(e)
+  const load=document.getElementById('loading')!
+  load.textContent='这次没能进入苔桥港。点这里重新加载。'
+  load.onclick=()=>location.reload()
+})

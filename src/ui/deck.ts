@@ -1,0 +1,322 @@
+import {root,crest} from './keepsakes.ts'
+import {helm} from './waterfront.ts'
+import {ribbon,tower} from './tower.ts'
+import {puzzle,collectible} from './locks.ts'
+import {raceAgain} from './regatta.ts'
+import {better,describe,recordKey} from '../domain/crossing.ts'
+import {paddle,finger,token} from './pictures.ts'
+import {battleQuiz,quizHeight} from './quiz.ts'
+import {Paint,white,paper,mint,gold,ink,clamp} from './paint.ts'
+import type {Frame} from './model.ts'
+
+const styles=[
+ ['#1973ae','#17538b','#46c3ef','#79dfff'],
+ ['#197f78','#10545e','#38d8b3','#67f4d4'],
+ ['#ae5532','#803530','#ffb64a','#ffdd85'],
+ ['#ac4260','#7f304d','#ff8e9c','#ffbfbe']
+]
+export function deckHeight(ui:Frame,w:number,h:number,mob:boolean){
+  if(ui.model.reef&&!ui.model.task&&ui.model.phase==='choose')return clamp(h*.25,185,214)
+  if(ui.model.lighting)return mob?238:213
+  const t=ui.model.task
+  if(t?.ref)return quizHeight(ui,w,h)
+  if(t){
+    const demo=t.hintLevel>0&&t.id==='M01'
+    return (mob?226:226)+(demo?(mob?91:94):t.hintLevel?42:0)
+  }
+  if(['won','lost'].includes(ui.model.phase))return mob?248:224
+  return (mob?clamp(h*.33,232,273):clamp(h*.259,185,236))+(ribbon(ui.model)?57:0)
+}
+function deck(p:Paint,x:number,y:number,w:number,h:number) {
+  p.box(x,y,w,h,0,p.grad(y,h,'#153d56','#0b293f','#071f34'))
+  p.box(x,y,w,3,0,'#071d2d')
+  p.box(x,y+3,w,2,0,'#c69653')
+  p.box(x,y+5,w,1,0,'#ffe49a')
+  p.box(x,y+7,w,2,0,'#347181')
+  p.line([w/2-13,y+3,w/2,y+13,w/2+13,y+3],gold,0,true)
+  p.line([w/2-9,y+3,w/2,y+10,w/2+9,y+3],ink,0,true)
+  p.star(w/2,y+4,5,gold)
+}
+function energy(p:Paint,x:number,y:number,val:number,small:boolean){
+  const d=small?18:23
+  p.text('能量',x-2.35*d,y,small?14:17,paper,'right')
+  for(let j=0;j<2;j++){
+    const mid=x-(1-j)*(d+4)-d/2
+    p.line([mid-d*.5,y,mid,y-d*.6,mid+d*.5,y,mid,y+d*.6],val>j?'#ffdc70':'#618598',0,true)
+    p.line([mid-d*.38,y,mid,y-d*.44,mid+d*.38,y,mid,y+d*.44],val>j?'#eb9028':'#061f33',0,true)
+    if(val>j)p.star(mid,y,6,'#fffae8')
+  }
+}
+function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
+  const m=ui.model
+  const x=mob?12:26,gap=mob?10:16
+  const single=w<357
+  const strip=ribbon(m)?57:0
+  const header=(mob?61:70)+strip
+  const cy=y+(header-strip)*.55
+  if(strip)tower(p,ui,w/2,y+header-32)
+  const stepw=(w-x*2-(mob?gap:gap*3))/(mob?2:4)
+  const steph=mob?(h-header-gap-16)/2:h-header-23
+  const f=mob?(single?14:16):20
+  if(!mob||m.party.length===1)p.text('第 '+m.round+' 回合',x+2,cy,f,gold,'left',mob?80:138)
+  const a=x+(mob?(single?80:93):133)
+  p.line([a-5,cy-8,a-5,cy+8],'#427185',1.2)
+  p.icon('sword',a+(mob?11:22),cy,mob?18:24,'#ff9376')
+  p.text((m.revenge>=8?'重击 ':'反击 ')+m.revenge,a+(mob?24:43),cy,f,'#ffc6a7','left')
+  if(!mob&&m.job&&!strip)p.text(m.guide,w*.5,cy,19,m.revenge>=8?gold:white,'center',w*.34)
+  energy(p,w-x,cy,m.energy,mob)
+  if(m.party.length>1){
+    const xx=mob?x:w-x-200
+    const yy=cy-24
+    p.pill('switch',m.swapped?'已换':'换宠',xx,yy,mob?(single?56:66):80,48,false,16,!m.canSwap)
+  }
+  const canBurst=m.energy===2
+  const brief=(tech:string)=>tech.split(' · ').join('＋')
+  const goal=m.achieved?'已达成':m.job?.elite?(m.independent<2?'独立 '+m.independent+'/2':m.tactic):'查看条件'
+  const extra=brief(m.burst.tech)|| (m.burst.heal?'回 '+m.burst.heal:m.burst.shield?'挡 '+m.burst.shield:'强攻')
+  const list:ReadonlyArray<readonly [string,string,string,boolean]>=[
+    ['light','轻击','消雾 '+m.light.damage+' · '+(brief(m.light.tech)||'蓄 1'),true],
+    ['guard',m.guard.shield?'守击':'连守','消雾 '+m.guard.damage+(m.guard.shield?'  ·  挡 '+m.guard.shield:' · 无盾'),true],
+    ['burst','大招',canBurst?'消雾 '+m.burst.damage+' · '+extra:'需 2 格能量',canBurst],
+    m.job?['go-briefing','目标',goal,true] as const:['invite','结伴',!m.stage.invite?m.boss?'守塔伙伴':'初次相遇':m.owned?'已结伴':m.canInvite?'邀请上船':'雾量 ≤ '+Math.floor(m.stage.initialFog*.3),m.canInvite]
+  ] as const
+  list.forEach(([id,title,desc,enabled],j)=>{
+    const left=x+(j%(mob?2:4))*(stepw+gap)
+    const top=y+header+(mob&&j>1?steph+gap:0)
+    const down=p.button(id,title,left,top,stepw,steph,!enabled)
+    const ty=top+down
+    const [from,to,trim,light]=enabled?styles[j]:['#364963','#26374e','#526984','#899aae']
+    const active=enabled&&p.hover===id
+    const r=mob?14:19
+    const center=ty+steph*.5
+    const glow=m.suggestion===id&&enabled&&!m.partner
+    p.box(left,top+5,stepw,steph,r,'#031522')
+    p.box(left,ty,stepw,steph,r,p.grad(ty,steph,from,to),active?white:glow?gold:trim,glow?3:2)
+    p.box(left+4,ty+4,stepw-8,steph-8,r-4,'#00000000',enabled?light+'73':'#637a9138',1)
+    p.box(left+9,ty+5,stepw-18,steph*.39,r-5,p.grad(ty,steph*.47,active?'#ffffff33':'#ffffff18','#ffffff00'))
+    const width=Math.min(stepw*.37,steph*.80)
+    const ix=left+width*.5+stepw*.055
+    p.c.globalAlpha=enabled?1:.61
+    if(m.job&&j===3)crest(p,ix,center,width*.43,'lamp')
+    else p.sprite(j,ix,center+width*.48,width,true)
+    p.c.globalAlpha=1
+    const tx=left+stepw*.455
+    p.text(title,tx,center-steph*.132,mob?(single?18:21):26,enabled?white:'#c3d3dd','left',stepw*.47,800,enabled?'#0a344a':'')
+    p.text(desc,tx,center+steph*.165,mob?(single?12:14):17,enabled?'#d2f6ff':'#a5bdcc','left',stepw*.505,600)
+    if(m.paired&&enabled&&j<3){
+      const xx=left+14,yy=ty+14
+      p.circle(xx,yy,11,ink,m.echo?gold:'#66c3ed',1.5)
+      if(m.echo)paddle(p,xx,yy,true,.67)
+      else p.icon('book',xx,yy,16,paper)
+    }
+    if(glow){
+      p.star(left+stepw-13,ty+11,10,'#fff7c2')
+      if(m.isVoyage){
+        const t=ui.reduced?0:(Date.now()-ui.since)/1000
+        if(!(m.sea?.available&&(!m.index||m.sea.coast))&&(m.area||!m.total||m.phase==='choose'&&m.round<=2||id!=='light'))finger(p,ix+width*.29,center+width*.12,t)
+      }
+    }
+    if(id==='guard'&&!m.guard.shield)p.line([ix-width*.34,center-width*.31,ix+width*.34,center+width*.31],'#ff805c',4)
+    if(id==='burst'&&!canBurst)for(let i=0;i<2;i++)p.circle(ix-7+i*14,center+width*.35,5,m.energy>i?gold:ink,white)
+    if(!enabled && (id!=='invite'||!m.owned)){
+      const xx=left+stepw-(mob?19:24),yy=ty+steph*.30
+      p.box(xx-4,yy-5,8,9,4,'#00000000','#8ba7b9',2);p.box(xx-7,yy,14,10,3,'#a0b9cd')
+      p.circle(xx,yy+4,1.6,ink)
+    }
+  })
+}
+
+function teach(p:Paint,ui:Frame,w:number,y:number,mob:boolean){
+  const n=ui.moved
+  const sz=Math.min((w-145)/10,mob?24:28),r=sz*.34
+  const left=(w-(10*sz+112))/2
+  for(let j=0;j<10;j++){
+    const x=left+sz*(j+.5)
+    p.box(x-sz*.46,y-sz*.46,sz*.92,sz*.92,4,'#071f32','#80b7ba',1)
+    if(j<8+n){
+      p.circle(x,y,r,j<8?mint:gold);p.circle(x-2,y-2,r*.32,white)
+    }
+  }
+  for(let j=n;j<5;j++)p.circle(left+(j+.5)*sz,y+sz+2,r,gold,white,1)
+  if(n<2)p.pill('pearl','移一颗',left+10*sz+12,y-12,100,48,false,16)
+  else p.text('10 + 3 = 13',left+10*sz+60,y+8,17,gold)
+}
+function answer(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
+  const m=ui.model,t=m.task!,i=t.skill==='light'?0:t.skill==='guard'?1:t.skill==='burst'?2:3
+  const title=t.purpose==='mail'?'来信 · ':t.purpose==='diagnostic'?'摸底 · ':t.purpose==='transfer'?'挑战 · ':t.purpose==='tower'?(m.review?'守塔小结 · ':'守塔练习 · '):''
+  const info=m.reef&&t.skill?'点灯 ×2':t.first==='wrong'?'再试一次':t.hintLevel?'一起想想':t.skill?'答对后出招':'答对就结伴'
+  const width=Math.min(w-24,810),x=(w-width)/2
+  p.sprite(i,x+17,y+52,34,true)
+  p.text(!t.skill&&mob?'结伴':m.reef&&t.skill?title+info:title+['轻击','守击','大招','结伴'][i]+'  ·  '+info,x+41,y+35,mob?15:18,gold,'left',width-evtWidth(mob)-48)
+  if(!t.skill){
+    p.pill('cancel','暂不邀请',x+width-evtWidth(mob),y+13,evtWidth(mob),48,false,mob?14:16)
+    if(t.hintLevel<2)p.pill('hint',t.hintLevel?'讲解':'求助',x+width-evtWidth(mob)-76,y+13,66,48,false,15)
+  }
+  else if(t.hintLevel<2)p.pill('hint',t.hintLevel?'看讲解':'陪我想想',x+width-evtWidth(mob),y+13,evtWidth(mob),48,false,mob?14:16)
+  else p.text('已展开讲解',x+width-5,y+35,14,mint,'right')
+  if(!t.skill){
+    if(!mob)p.text('熟题邀请，不会反击',w/2,y+35,16,mint)
+    else p.text('不会反击',x+42,y+57,12,mint,'left')
+  }else if(!mob){
+    p.text('反击 '+m.revenge+'    ·    能量 '+m.energy+' / 2',w/2,y+35,16,'#d7e8ee')
+  }else{
+    p.text('反击 '+m.revenge+'    ·    能量 '+m.energy+' / 2',x+42,y+57,12,'#bad5df','left')
+  }
+  p.text(t.prompt,w/2,y+(mob?96:91),mob?(m.subject==='M'?30:24):35,white,'center',width-12)
+  if(t.hintLevel){
+    const line=t.hintLevel===2?t.explanation:t.hint
+    p.text(line,w/2,y+129,mob?16:19,mint,'center',width-6)
+    if(t.id==='M01')teach(p,ui,w,y+(mob?168:164),mob)
+  }
+  const gap=mob?10:16,aw=(width-2*gap)/3,ah=mob?60:65
+  const ty=y+h-ah-(mob?18:20)
+  t.choices.forEach(({key,label,removed},j)=>{
+    const xx=x+j*(aw+gap)
+    const yy=ty+p.button('option-'+key,label,xx,ty,aw,ah,removed)
+    const hv=p.hover==='option-'+key
+    p.box(xx,ty+4,aw,ah,14,removed?'#071c2c':'#a87c42')
+    p.box(xx,yy,aw,ah,14,removed?'#213d53':p.grad(yy,ah,hv?'#fffef8':'#fffbed',hv?'#ffe18b':'#ffe9bb'),removed?'#496d7b':hv?gold:'#fff1cb',2)
+    if(!mob){
+      p.circle(xx+27,yy+ah/2,14,removed?ink:'#ebd1a0')
+      p.text(key,xx+27,yy+ah/2,15,removed?'#8295a3':'#866131')
+    }
+    p.text(removed?'× '+label:label,xx+aw/2,yy+ah/2,mob?22:26,removed?'#9fb1bf':ink,'center',aw-(mob?14:84))
+  })
+  if(!t.skill&&t.hintLevel===0)p.text('答对或订正，就能邀请它上船',w/2,y+121,14,mint)
+}
+const evtWidth=(mob:boolean)=>mob?99:133
+
+function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
+  const m=ui.model,lost=m.phase==='lost'
+  if(m.job&&!lost){
+    const q=m.job
+    if(m.achieved){
+      const px=w/2-101
+      p.circle(px,y+36,25,'#13577c',gold,2)
+      if(q.elite)p.star(px,y+36,18,gold)
+      else if(q.pet)p.sprite(m.player.index,px,y+56,46)
+      else crest(p,px,y+36,19,'lamp')
+      for(let j=0;j<3;j++)p.star(px-22+j*20,y+12+(j===1?-2:4),4,paper)
+    }
+    p.text(m.achieved?'救援成功！':'雾散了，再试一次吧',w/2,y+36,23,gold)
+    p.text(m.achieved?q.end:q.goal,w/2,y+75,17,paper,'center',w-32)
+    p.text(m.keepsake?'新信物  ·  '+q.prize:m.achieved?'信物已收藏，不会重复发放':'这次没有达成救援目标',w/2,y+110,17,mint)
+    p.text(m.keepsake&&m.starSail&&q.elite?'四枚星章齐了，星帆已升起！':q.elite?m.answerGoal+'  ·  '+(m.tactic||'战术已达标'):q.pet&&m.achieved?'回港可以选择伙伴本领':'记录已保存',w/2,y+143,15,paper)
+    const B=Math.min(w-32,510)
+    p.pill('claim',m.keepsake?'收下信物，返回救援站':'回到救援站',(w-B)/2,y+h-72,B,51,true)
+    return
+  }
+  if(m.isVoyage&&!lost){
+    const name=m.stage.enemy
+    const night=m.reef?.night,log=night===undefined?undefined:m.night
+    const rescue=log?.last??(m.reef?.pattern?m.docking:undefined)
+    const lit=log&&night!==undefined&&log.count>night
+    const title=log?(lit?'夜灯亮了！':rescue?.aid?'援助到港':rescue?.route!==m.reef?.target?'试试另一条路':'把小船救回来了！'):rescue?(rescue.route==='fast'?'主船抢先到港！':'两艘船都到啦！'):m.joined?name+(m.atPort?'在港口等你！':'加入队伍！'):m.boss?'灯塔亮起来了！':m.story.repair+'！'
+    p.text(title,w/2,y+37,mob?23:29,gold,'center',w-20)
+    if(m.reward&&!m.boss){
+      for(let j=0;j<5;j++){
+        const xx=w/2+(j-2)*37,yy=y+74
+        if(m.area){collectible(p,m.area,xx,yy,14,j<m.cleared);continue}
+        p.line([xx,yy-14,xx+11,yy,xx,yy+14,xx-11,yy],j<m.cleared?mint:'#3f6476',1,true)
+        if(j<m.cleared)p.star(xx,yy,9,white)
+      }
+     }else p.text(log?'第 '+(night!+1)+' 夜   '+(rescue!.route==='fast'?'抢渡':'护送')+'   '+rescue!.moves+' 招':rescue?describe(rescue):m.story.end,w/2,y+74,mob?16:19,white,'center',w-23)
+    const was=log?log.previous:m.beforeDock
+    const gain=rescue&&was&&better(rescue,was)?
+      !was.stable&&rescue.stable?'救回 → 平稳':rescue.moves<was.moves?was.moves+' → '+rescue.moves+' 招':
+      '♥ '+was.hp+(was.limit===rescue.limit?'':'/'+was.limit)+' → '+rescue.hp+(was.limit===rescue.limit?'':'/'+rescue.limit):''
+    const ship=rescue?.edition===13&&!rescue.aid&&rescue.stable&&!was?.stable
+    const score=log?(lit?log.count===6?'✦  夜航灯挂上船了！':log.count===12?'✦  星光绕灯！':'✦  '+(gain||'平稳到港'):'再试第 '+(log.count+1)+' 夜'):m.reward?'首通   +'+m.stage.xp+' 经验     +'+m.stage.shells+' 灯贝':rescue?ship?m.lights===4?'四星到齐   ✦   夜航开放':'★  点亮船影    '+m.lights+' / 4':gain?'同路新高   '+gain:!was?rescue.aid?'援助到港':'小船救回来啦！':'同路最佳   '+m.results[recordKey(rescue)].moves+'招   ♥ '+m.results[recordKey(rescue)].hp+'/'+m.results[recordKey(rescue)].limit:'重访完成   ·   本机最佳 '+m.best[m.stage.node]+' 回合'
+    p.text(score,w/2,y+109,mob?17:19,mint,'center',w-25)
+    const extra=m.leveled?'升级到 Lv.'+m.rank+'    ·    ':m.reward?'队伍 Lv.'+m.rank+'    ·    ':''
+    const item=m.reward?(m.boss?'获得'+m.land.medal:['灯镜碎片 ','信件 ','火种 ','星光 '][m.area]+m.cleared+' / 5'):m.joined?'伙伴已登记':'首通奖励已领过'
+    if(m.sea){
+      for(let j=0;j<2;j++)p.icon('ship',w/2-111+j*30,y+139,26,j<m.sea.boats?gold:'#577995')
+      p.text(m.boss&&m.reward?'获得 '+['','映月','引火','织星路'][m.area]:m.reward?item:'到港 × '+m.sea.boats,w/2+41,y+140,17,gold,'center',w-136)
+    }else p.text(rescue&&!m.reward?(rescue.edition?'接力 '+rescue.relays+' 次':'旧航程规则')+(gain.startsWith('♥')?'   ★   '+m.lights+' / 4':'     ♥ '+rescue.hp+'/'+rescue.limit):extra+item,w/2,y+140,mob?16:17,gold,'center',w-20)
+    const bw=Math.min(w-36,594),L=(w-bw)/2,ty=y+h-(mob?76:68),B=(bw-12)/2
+    const label=m.reward?(m.boss?'领奖并点灯':'领取并回港'):'回到海图'
+    if(m.canInvite)p.pill('invite','结伴',L,ty,B,51,true)
+    else if(m.stage.node==='1-6'&&m.reward){
+      p.pill('roots','    试试榕根',L,ty,B,51,true)
+      root(p,L+22,ty+25,17)
+    }else if(rescue&&m.lights===4)p.pill('raceAgain',log&&lit?'下一夜':'夜航',L,ty,B,51,true)
+    else if(rescue)raceAgain(p,L,ty,B,51)
+    else p.pill('summary','看手帐',L,ty,B,51)
+    p.pill('claim',m.area?(m.boss&&m.reward?'点灯':m.reward?'领奖':'回港'):label,L+B+12,ty,B,51,!m.canInvite)
+    return
+  }
+  if(lost&&m.isVoyage){
+    const last=m.lastMoves
+    const alt=last.at(-1)?.skill==='guard'?'light':'guard'
+    p.text('再试一次',w/2,y+32,23,gold)
+    const idx=(key:string)=>['light','guard','burst'].indexOf(key)
+    last.forEach((a,i)=>{
+      const x=w/2-99+58*i
+      p.c.globalAlpha=i===1?.55:1
+      p.sprite(idx(a.skill),x,y+105,47,true);p.c.globalAlpha=1
+      if(i&&a.skill==='guard'&&last[0].skill==='guard')p.icon('exit',x,y+79,36,'#ff987b')
+    })
+    p.icon('go',w/2+12,y+81,30,gold)
+    const r=w/2+90
+    p.circle(r,y+80,32,'#206775',gold,2)
+    p.sprite(idx(alt),r,y+104,51,true)
+    if(!m.reef)p.button('practice-'+alt,'用'+(alt==='light'?'浪花':'护盾')+'重试',r-32,y+48,64,64)
+    p.icon('heart',w/2-41,y+135,21,'#ff8c89')
+    p.text(m.job?'重新救援':'+'+m.aid,w/2+11,y+134,18,paper)
+    const B=Math.min(w-32,500)
+    p.pill('harbor','回港',(w-B)/2,y+h-69,(B-10)/2,50)
+    p.pill('again','再来',(w+10)/2,y+h-69,(B-10)/2,50,true)
+    return
+  }
+  const title=lost?'先歇一会儿':m.atPort?'队伍已满，苔帽蟹先回港啦！':m.joined?'苔帽蟹加入了队伍！':'桥洞的雾散了！'
+  const message=lost&&m.job?'暂回港口或换一种策略重新挑战。':lost?'下次出发，体力上限增加 '+m.aid+' 点。':m.joined?'它松开了绳结，送给你一颗种子。':m.owned?'老朋友在桥头向你挥了挥钳子。':m.canInvite?'趁它还在桥头，可以邀请它一起上船。':'木板接好了。下次还能回来邀请它。'
+  p.text(title,w/2,y+39,mob?24:30,gold,'center',w-24)
+  p.text(message,w/2,y+79,mob?16:19,white,'center',w-25)
+  p.text(lost?'试试守击，挡住这次反击。':m.reward?'首通奖励    经验 +10    灯贝 +6':'重访完成，保留这次的学习记录。',w/2,y+113,mob?16:19,mint)
+  const bw=Math.min(w-28,660),left=(w-bw)/2,ah=51,gap=12
+  if(!lost)p.text('本档首答 '+(m.stats.independent?m.stats.right+' / '+m.stats.independent:'暂无')+'     订正 '+m.stats.corrected+'     求助 '+m.stats.help,w/2,y+143,15,'#b6d1dc','center',w-20)
+  const ty=y+h-ah-(mob?21:14)
+  p.pill(m.canInvite?'again':'summary',m.canInvite?'再玩一场':'看手帐',left,ty,(bw-gap)/2,ah,false)
+  p.pill(m.canInvite?'invite':'again',m.canInvite?'邀请结伴':lost?'满血重试':'再玩一场',left+(bw+gap)/2,ty,(bw-gap)/2,ah,true)
+}
+function tie(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean){
+  const step=ui.model.knots,land=ui.model.land,knots=land.order,area=ui.model.area
+  const c=w/2,B=Math.min(w-28,485),base=(w-B)/2
+  if(!area){
+    p.text(land.crisis,c,y+29,18,paper)
+    const size=(B-24)/3,mid=y+86
+    p.line([base+14,mid,base+B-14,mid],'#9c693e',10)
+    p.line([base+14,mid-2,base+B-14,mid-2],'#e2ae65',3)
+    knots.forEach((key,i)=>{
+      const x=base+size/2+(size+12)*i,done=i<step,now=i===step
+      const bg=done?'#22796b':'#092036'
+      p.circle(x,mid,27,bg,done?mint:now?gold:'#45768e',now?4:2)
+      token(p,key,x,mid,18,done?paper:now?'#adc6d7':'#35566d',bg)
+      if(done)p.icon('check',x+19,mid-20,17,mint)
+      if(now)p.line([x-7,mid+31,x+7,mid+31,x,mid+39],gold,1,true)
+    })
+    ;['月','日','星'].forEach((key,j)=>{
+      const done=knots.indexOf(key)<step,bx=base+(size+12)*j,hh=mob?73:58
+      const miss=ui.missed===key
+      const dy=y+133+p.button('knot-'+key,key+'形绳扣',bx,y+133,size,hh,done)
+      const offset=miss&&!ui.reduced?Math.sin((Date.now()-ui.lastMiss!)/24)*Math.max(0,6-(Date.now()-ui.lastMiss!)/65):0
+      const bg=done?'#102e42':'#24677b'
+      p.box(bx+offset,dy,size,hh,15,bg,miss?'#ff936f':done?'#264660':'#6ecaca',2)
+      if(done)p.icon('check',bx+size/2,dy+hh/2,24,mint)
+      else token(p,key,bx+offset+size/2,dy+hh/2,21,paper,bg)
+      if(miss)p.icon('exit',bx+size-13,dy+14,20,'#ff9174')
+    })
+    return
+  }
+  puzzle(p,ui,w,y,h)
+}
+export function controls(p:Paint,ui:Frame,w:number,y:number,h:number,mobile:boolean){
+  deck(p,0,y,w,h)
+  if(ui.model.lighting)tie(p,ui,w,y,h,mobile)
+  else if(ui.model.task?.ref)battleQuiz(p,ui,w,y,h)
+  else if(ui.model.task)answer(p,ui,w,y,h,mobile)
+  else if(ui.model.phase==='won'||ui.model.phase==='lost')result(p,ui,w,y,h,mobile)
+  else if(ui.model.reef)helm(p,ui,w,y,h)
+  else choose(p,ui,w,y,h,mobile)
+}

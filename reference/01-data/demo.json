@@ -1,0 +1,2245 @@
+{
+  "version": "3.0.0",
+  "packId": "harbor-demo-zh",
+  "locale": "zh-CN",
+  "distribution": [
+    "internal-test"
+  ],
+  "book": "自编低年级样题 · 无指定教材",
+  "rights": "项目自编，限内部原型演示。未经正式教审和发行确权。",
+  "points": [
+    {
+      "id": "T",
+      "name": "凑成十",
+      "subject": "M",
+      "unit": "MA1",
+      "prerequisites": [],
+      "demonstration": "ten",
+      "order": 1
+    },
+    {
+      "id": "A",
+      "name": "跨十加法",
+      "subject": "M",
+      "unit": "MA1",
+      "prerequisites": [
+        "T"
+      ],
+      "demonstration": "ten",
+      "order": 2
+    },
+    {
+      "id": "S",
+      "name": "退位减法",
+      "subject": "M",
+      "unit": "MA2",
+      "prerequisites": [
+        "T"
+      ],
+      "demonstration": "line",
+      "order": 3
+    },
+    {
+      "id": "Y",
+      "name": "拼音辨词",
+      "subject": "Y",
+      "unit": "CH1",
+      "prerequisites": [],
+      "demonstration": "sound",
+      "order": 4
+    }
+  ],
+  "legacyAliases": [
+    {
+      "id": "M16",
+      "evidenceId": "E-M11",
+      "reason": "7＋8 与 8＋7 交换加数，同一求和任务。旧进度只合并，禁止新发。"
+    }
+  ],
+  "items": [
+    {
+      "id": "M04",
+      "revision": 1,
+      "evidenceId": "E-M04",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "8 ＋ □ ＝ 10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "1"
+        },
+        {
+          "id": "B",
+          "label": "3"
+        },
+        {
+          "id": "C",
+          "label": "2"
+        }
+      ],
+      "answer": "C",
+      "hint": "从 8 往后数到 10。",
+      "explanation": "从 8 开始，再数 9 和 10，共数了两步。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M04",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M05",
+      "revision": 1,
+      "evidenceId": "E-M05",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "□ ＋ 7 ＝ 10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "3"
+        },
+        {
+          "id": "B",
+          "label": "2"
+        },
+        {
+          "id": "C",
+          "label": "4"
+        }
+      ],
+      "answer": "A",
+      "hint": "从 7 开始数到 10。",
+      "explanation": "7 后面是 8、9、10，再添 3 就满十。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M05",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M20",
+      "revision": 1,
+      "evidenceId": "E-M20",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 3,
+      "format": "single",
+      "prompt": "9＋□＝10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "1"
+        },
+        {
+          "id": "B",
+          "label": "2"
+        },
+        {
+          "id": "C",
+          "label": "3"
+        }
+      ],
+      "answer": "A",
+      "hint": "9 后面的数是什么？",
+      "explanation": "9 加 1 刚好是 10。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M20",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M21",
+      "revision": 1,
+      "evidenceId": "E-M21",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 4,
+      "format": "single",
+      "prompt": "5＋□＝10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "4"
+        },
+        {
+          "id": "B",
+          "label": "6"
+        },
+        {
+          "id": "C",
+          "label": "5"
+        }
+      ],
+      "answer": "C",
+      "hint": "把十颗珠子平均分成两排。",
+      "explanation": "两排各有 5 颗，5 加 5 得 10。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M21",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M22",
+      "revision": 1,
+      "evidenceId": "E-M22",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 5,
+      "format": "single",
+      "prompt": "□＋4＝10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "7"
+        },
+        {
+          "id": "B",
+          "label": "6"
+        },
+        {
+          "id": "C",
+          "label": "5"
+        }
+      ],
+      "answer": "B",
+      "hint": "从 4 向前数到 10。",
+      "explanation": "5、6、7、8、9、10，一共还要 6 步。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M22",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M06",
+      "revision": 1,
+      "evidenceId": "E-M06",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 1,
+      "priority": 1,
+      "format": "single",
+      "prompt": "6 ＋ □ ＝ 10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "5"
+        },
+        {
+          "id": "B",
+          "label": "4"
+        },
+        {
+          "id": "C",
+          "label": "3"
+        }
+      ],
+      "answer": "B",
+      "hint": "想想两只手一共有几根手指。",
+      "explanation": "十根手指中已经伸出 6 根，还能伸出 4 根。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M06",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M23",
+      "revision": 1,
+      "evidenceId": "E-M23",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 2,
+      "priority": 2,
+      "format": "single",
+      "prompt": "3＋□＝10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "7"
+        },
+        {
+          "id": "B",
+          "label": "6"
+        },
+        {
+          "id": "C",
+          "label": "8"
+        }
+      ],
+      "answer": "A",
+      "hint": "先给已有的三颗涂色，再数空格。",
+      "explanation": "十格里有三格已满，还有七格空着。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M23",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M24",
+      "revision": 1,
+      "evidenceId": "E-M24",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 3,
+      "priority": 3,
+      "format": "single",
+      "prompt": "2＋□＝10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "6"
+        },
+        {
+          "id": "B",
+          "label": "7"
+        },
+        {
+          "id": "C",
+          "label": "8"
+        }
+      ],
+      "answer": "C",
+      "hint": "从 10 个空格里先占两个。",
+      "explanation": "占去两个，还剩 8 个，2 加 8 是 10。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M24",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M25",
+      "revision": 1,
+      "evidenceId": "E-M25",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-补灯",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "一串灯有 10 盏。亮了 7 盏，还有几盏没亮？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "2 盏"
+        },
+        {
+          "id": "B",
+          "label": "3 盏"
+        },
+        {
+          "id": "C",
+          "label": "4 盏"
+        }
+      ],
+      "answer": "B",
+      "hint": "从 7 往后点到 10。",
+      "explanation": "还有 8、9、10 这三盏没有亮。",
+      "diagram": "terms",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M25",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M26",
+      "revision": 1,
+      "evidenceId": "E-M26",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-装珠",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "十格盒里已有 6 颗珠。选哪袋倒进去恰好装满？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "5 颗"
+        },
+        {
+          "id": "B",
+          "label": "3 颗"
+        },
+        {
+          "id": "C",
+          "label": "4 颗"
+        }
+      ],
+      "answer": "C",
+      "hint": "装满时是一共 10 颗。",
+      "explanation": "6 再加 4 正好是 10，其他两袋会多或少。",
+      "diagram": "terms",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M26",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M27",
+      "revision": 1,
+      "evidenceId": "E-M27",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-配对",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 3,
+      "format": "single",
+      "prompt": "下列卡片中，哪一对合起来正好是 10？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "3 和 7"
+        },
+        {
+          "id": "B",
+          "label": "4 和 5"
+        },
+        {
+          "id": "C",
+          "label": "2 和 9"
+        }
+      ],
+      "answer": "A",
+      "hint": "分别把两张卡片上的数加起来。",
+      "explanation": "三组依次合成 10、9、11。第一组正好。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M27",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M28",
+      "revision": 1,
+      "evidenceId": "E-M28",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-改错",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 4,
+      "format": "single",
+      "prompt": "禾禾说“8 再加 3 刚好是 10”。要把 3 改成几？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "1"
+        },
+        {
+          "id": "B",
+          "label": "2"
+        },
+        {
+          "id": "C",
+          "label": "4"
+        }
+      ],
+      "answer": "B",
+      "hint": "把八颗珠子填进十个格。",
+      "explanation": "格子还差两个。8 加 3 会多一个，应改成 2。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M28",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M29",
+      "revision": 1,
+      "evidenceId": "E-M29",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "diagnostic",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "1＋□＝10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "9"
+        },
+        {
+          "id": "B",
+          "label": "8"
+        },
+        {
+          "id": "C",
+          "label": "7"
+        }
+      ],
+      "answer": "A",
+      "hint": "从十个位置里先拿走一个。",
+      "explanation": "十个位置去掉一个，空着的有 9 个。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M29",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M30",
+      "revision": 1,
+      "evidenceId": "E-M30",
+      "point": "T",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "T-十的分解",
+      "kind": "diagnostic",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "0＋□＝10",
+      "choices": [
+        {
+          "id": "A",
+          "label": "0"
+        },
+        {
+          "id": "B",
+          "label": "9"
+        },
+        {
+          "id": "C",
+          "label": "10"
+        }
+      ],
+      "answer": "C",
+      "hint": "盒子还是空的。",
+      "explanation": "空盒要放 10 颗才能装满十格。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M30",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M01",
+      "revision": 1,
+      "evidenceId": "E-M01",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "8 ＋ 5 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "12"
+        },
+        {
+          "id": "B",
+          "label": "13"
+        },
+        {
+          "id": "C",
+          "label": "14"
+        }
+      ],
+      "answer": "B",
+      "hint": "8 再添多少会到 10？",
+      "explanation": "把 5 拆成 2 和 3。先算 8＋2，再算 10＋3。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M01",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M03",
+      "revision": 1,
+      "evidenceId": "E-M03",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "7 ＋ 5 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "11"
+        },
+        {
+          "id": "B",
+          "label": "13"
+        },
+        {
+          "id": "C",
+          "label": "12"
+        }
+      ],
+      "answer": "C",
+      "hint": "先看看 7 和 10 差多少。",
+      "explanation": "7＋3＝10，还剩 2，合起来是 12。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M03",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M10",
+      "revision": 1,
+      "evidenceId": "E-M10",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 3,
+      "format": "single",
+      "prompt": "6 ＋ 8 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "14"
+        },
+        {
+          "id": "B",
+          "label": "15"
+        },
+        {
+          "id": "C",
+          "label": "13"
+        }
+      ],
+      "answer": "A",
+      "hint": "先从 8 里面拿几颗给 6？",
+      "explanation": "6 添 4 到 10，余下 4，得到 14。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M10",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M17",
+      "revision": 1,
+      "evidenceId": "E-M17",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 4,
+      "format": "single",
+      "prompt": "6 ＋ 7 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "12"
+        },
+        {
+          "id": "B",
+          "label": "14"
+        },
+        {
+          "id": "C",
+          "label": "13"
+        }
+      ],
+      "answer": "C",
+      "hint": "先算 6 到 10 差多少。",
+      "explanation": "6 先加 4 到 10，余下 3，得到 13。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M17",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M19",
+      "revision": 1,
+      "evidenceId": "E-M19",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 5,
+      "format": "single",
+      "prompt": "9＋8＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "16"
+        },
+        {
+          "id": "B",
+          "label": "17"
+        },
+        {
+          "id": "C",
+          "label": "18"
+        }
+      ],
+      "answer": "B",
+      "hint": "先把 9 补到 10。",
+      "explanation": "8 分成 1 和 7。9 加 1 再加 7，得到 17。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M19",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M02",
+      "revision": 1,
+      "evidenceId": "E-M02",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 1,
+      "priority": 1,
+      "format": "single",
+      "prompt": "9 ＋ 6 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "15"
+        },
+        {
+          "id": "B",
+          "label": "14"
+        },
+        {
+          "id": "C",
+          "label": "16"
+        }
+      ],
+      "answer": "A",
+      "hint": "先从 6 里面挪出 1。",
+      "explanation": "9＋1＝10，还剩 5，合起来是 15。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M02",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M11",
+      "revision": 1,
+      "evidenceId": "E-M11",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 2,
+      "priority": 2,
+      "format": "single",
+      "prompt": "8 ＋ 7 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "14"
+        },
+        {
+          "id": "B",
+          "label": "16"
+        },
+        {
+          "id": "C",
+          "label": "15"
+        }
+      ],
+      "answer": "C",
+      "hint": "8 距离 10 还差多少？",
+      "explanation": "7 中取 2 给 8，剩下 5。10 加 5 是 15。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M11",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M12",
+      "revision": 1,
+      "evidenceId": "E-M12",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 3,
+      "priority": 3,
+      "format": "single",
+      "prompt": "9 ＋ 4 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "12"
+        },
+        {
+          "id": "B",
+          "label": "13"
+        },
+        {
+          "id": "C",
+          "label": "14"
+        }
+      ],
+      "answer": "B",
+      "hint": "9 要先补几颗才满十？",
+      "explanation": "4 分成 1 和 3。先凑十，再加 3 得 13。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M12",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M13",
+      "revision": 1,
+      "evidenceId": "E-M13",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-拆分",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "算 7＋6，先给 7 补到 10。6 要拆成哪两份？先补的在前。",
+      "choices": [
+        {
+          "id": "A",
+          "label": "3 和 3"
+        },
+        {
+          "id": "B",
+          "label": "2 和 4"
+        },
+        {
+          "id": "C",
+          "label": "4 和 2"
+        }
+      ],
+      "answer": "A",
+      "hint": "先看看第一份要补多少。",
+      "explanation": "7 加 3 满十，6 还剩 3，故拆成 3 和 3。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M13",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M14",
+      "revision": 1,
+      "evidenceId": "E-M14",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-船舱容量",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "船能装 10 箱。岸上有 9 箱，又送来 5 箱。装满还剩几箱？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "3 箱"
+        },
+        {
+          "id": "B",
+          "label": "5 箱"
+        },
+        {
+          "id": "C",
+          "label": "4 箱"
+        }
+      ],
+      "answer": "C",
+      "hint": "先装 9 箱，还能装几箱？",
+      "explanation": "再装 1 箱满船。后来的 5 箱还剩 4 箱。",
+      "diagram": "terms",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M14",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M15",
+      "revision": 1,
+      "evidenceId": "E-M15",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-下一步",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 3,
+      "format": "single",
+      "prompt": "算 8＋6，先拿 2 凑十。接下来该算什么？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "10＋6"
+        },
+        {
+          "id": "B",
+          "label": "10＋4"
+        },
+        {
+          "id": "C",
+          "label": "10＋2"
+        }
+      ],
+      "answer": "B",
+      "hint": "拿走的两颗还在第二堆吗？",
+      "explanation": "6 中取 2 后还剩 4，所以接着算 10＋4。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M15",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M18",
+      "revision": 1,
+      "evidenceId": "E-M18",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-两组比较",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 4,
+      "format": "single",
+      "prompt": "哪一组的贝珠多？甲组 9＋6 颗，乙组 7＋7 颗。",
+      "choices": [
+        {
+          "id": "A",
+          "label": "甲组"
+        },
+        {
+          "id": "B",
+          "label": "乙组"
+        },
+        {
+          "id": "C",
+          "label": "一样多"
+        }
+      ],
+      "answer": "A",
+      "hint": "分别凑十，再比剩下几颗。",
+      "explanation": "甲组 15 颗，乙组 14 颗。甲比乙多 1 颗。",
+      "diagram": "terms",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M18",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M31",
+      "revision": 1,
+      "evidenceId": "E-M31",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "diagnostic",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "8＋4＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "11"
+        },
+        {
+          "id": "B",
+          "label": "13"
+        },
+        {
+          "id": "C",
+          "label": "12"
+        }
+      ],
+      "answer": "C",
+      "hint": "8 再添几就到 10？",
+      "explanation": "先从 4 中拿 2 补到 10，再加 2 得 12。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M31",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M32",
+      "revision": 1,
+      "evidenceId": "E-M32",
+      "point": "A",
+      "subject": "M",
+      "unit": "MA1",
+      "requires": [],
+      "family": "A-直算",
+      "kind": "diagnostic",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "9＋3＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "12"
+        },
+        {
+          "id": "B",
+          "label": "13"
+        },
+        {
+          "id": "C",
+          "label": "11"
+        }
+      ],
+      "answer": "A",
+      "hint": "先给 9 补一颗。",
+      "explanation": "从 3 里拿 1 给 9，剩下 2，得到 12。",
+      "diagram": "ten",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M32",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M07",
+      "revision": 1,
+      "evidenceId": "E-M07",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "14 － 5 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "8"
+        },
+        {
+          "id": "B",
+          "label": "10"
+        },
+        {
+          "id": "C",
+          "label": "9"
+        }
+      ],
+      "answer": "C",
+      "hint": "先减到 10，还得减几？",
+      "explanation": "14 先减 4 到 10，再减 1，得到 9。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M07",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M08",
+      "revision": 1,
+      "evidenceId": "E-M08",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "13 － 6 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "8"
+        },
+        {
+          "id": "B",
+          "label": "7"
+        },
+        {
+          "id": "C",
+          "label": "6"
+        }
+      ],
+      "answer": "B",
+      "hint": "先把 6 拆成两个相同的数。",
+      "explanation": "13 先减 3 到 10，再减 3，得到 7。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M08",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M33",
+      "revision": 1,
+      "evidenceId": "E-M33",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 3,
+      "format": "single",
+      "prompt": "15－7＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "7"
+        },
+        {
+          "id": "B",
+          "label": "8"
+        },
+        {
+          "id": "C",
+          "label": "9"
+        }
+      ],
+      "answer": "B",
+      "hint": "先想减去多少到 10。",
+      "explanation": "15 先减 5，再减 2，得到 8。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M33",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M34",
+      "revision": 1,
+      "evidenceId": "E-M34",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 4,
+      "format": "single",
+      "prompt": "11－3＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "8"
+        },
+        {
+          "id": "B",
+          "label": "7"
+        },
+        {
+          "id": "C",
+          "label": "9"
+        }
+      ],
+      "answer": "A",
+      "hint": "先退到 10。",
+      "explanation": "11 退 1 到 10，再退 2 得 8。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M34",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M35",
+      "revision": 1,
+      "evidenceId": "E-M35",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 5,
+      "format": "single",
+      "prompt": "16－9＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "8"
+        },
+        {
+          "id": "B",
+          "label": "6"
+        },
+        {
+          "id": "C",
+          "label": "7"
+        }
+      ],
+      "answer": "C",
+      "hint": "9 可以拆成 6 和几？",
+      "explanation": "16 减 6 到 10，再减 3 得 7。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M35",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M09",
+      "revision": 1,
+      "evidenceId": "E-M09",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 1,
+      "priority": 1,
+      "format": "single",
+      "prompt": "12 － 4 ＝ ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "8"
+        },
+        {
+          "id": "B",
+          "label": "7"
+        },
+        {
+          "id": "C",
+          "label": "9"
+        }
+      ],
+      "answer": "A",
+      "hint": "先算 12 减去几会到 10。",
+      "explanation": "先减 2 到 10，再减 2，得到 8。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M09",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M36",
+      "revision": 1,
+      "evidenceId": "E-M36",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 2,
+      "priority": 2,
+      "format": "single",
+      "prompt": "13－8＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "4"
+        },
+        {
+          "id": "B",
+          "label": "5"
+        },
+        {
+          "id": "C",
+          "label": "6"
+        }
+      ],
+      "answer": "B",
+      "hint": "先把 8 拆成两份。",
+      "explanation": "先退 3 到 10，再退 5 得 5。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M36",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M37",
+      "revision": 1,
+      "evidenceId": "E-M37",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 3,
+      "priority": 3,
+      "format": "single",
+      "prompt": "17－8＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "9"
+        },
+        {
+          "id": "B",
+          "label": "8"
+        },
+        {
+          "id": "C",
+          "label": "10"
+        }
+      ],
+      "answer": "A",
+      "hint": "把 17 退到 10 要几步？",
+      "explanation": "退 7 步后还要退 1 步，结果是 9。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M37",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M38",
+      "revision": 1,
+      "evidenceId": "E-M38",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-卸货",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "船上原有 15 箱，卸下 8 箱。还剩几箱？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "6 箱"
+        },
+        {
+          "id": "B",
+          "label": "8 箱"
+        },
+        {
+          "id": "C",
+          "label": "7 箱"
+        }
+      ],
+      "answer": "C",
+      "hint": "先卸 5 箱，再看还要卸多少。",
+      "explanation": "卸下 5 箱还剩 10 箱。再卸 3 箱剩 7 箱。",
+      "diagram": "terms",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M38",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M39",
+      "revision": 1,
+      "evidenceId": "E-M39",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-跳步",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "从 12 向后退 7 步。先退到 10，还要退几步？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "5 步"
+        },
+        {
+          "id": "B",
+          "label": "2 步"
+        },
+        {
+          "id": "C",
+          "label": "7 步"
+        }
+      ],
+      "answer": "A",
+      "hint": "数一数已经退了几步。",
+      "explanation": "退到 10 用了 2 步。7 步里还剩 5 步。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M39",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M40",
+      "revision": 1,
+      "evidenceId": "E-M40",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-拆减数",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 3,
+      "format": "single",
+      "prompt": "算 14－8，先减 4 到 10。下一步该算什么？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "10－8"
+        },
+        {
+          "id": "B",
+          "label": "10－4"
+        },
+        {
+          "id": "C",
+          "label": "10＋4"
+        }
+      ],
+      "answer": "B",
+      "hint": "想想 8 里已经减去了多少。",
+      "explanation": "8 里面用去了 4，还要从 10 减去 4。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M40",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M41",
+      "revision": 1,
+      "evidenceId": "E-M41",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-两筐比较",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 4,
+      "format": "single",
+      "prompt": "两筐各有 13 个梨。甲拿走 5 个，乙拿走 7 个。哪筐剩得多？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "乙筐"
+        },
+        {
+          "id": "B",
+          "label": "一样多"
+        },
+        {
+          "id": "C",
+          "label": "甲筐"
+        }
+      ],
+      "answer": "C",
+      "hint": "两筐原来一样多。",
+      "explanation": "甲剩 8 个，乙剩 6 个。甲筐剩得多。",
+      "diagram": "terms",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M41",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M42",
+      "revision": 1,
+      "evidenceId": "E-M42",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "diagnostic",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "12－5＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "7"
+        },
+        {
+          "id": "B",
+          "label": "6"
+        },
+        {
+          "id": "C",
+          "label": "8"
+        }
+      ],
+      "answer": "A",
+      "hint": "先走到 10。",
+      "explanation": "退 2 后还要退 3，得到 7。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M42",
+      "status": "internal-demo"
+    },
+    {
+      "id": "M43",
+      "revision": 1,
+      "evidenceId": "E-M43",
+      "point": "S",
+      "subject": "M",
+      "unit": "MA2",
+      "requires": [],
+      "family": "S-直算",
+      "kind": "diagnostic",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "11－6＝？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "6"
+        },
+        {
+          "id": "B",
+          "label": "5"
+        },
+        {
+          "id": "C",
+          "label": "4"
+        }
+      ],
+      "answer": "B",
+      "hint": "把 6 拆成 1 和几？",
+      "explanation": "先退 1 到 10，再退 5 得 5。",
+      "diagram": "line",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/M43",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y01",
+      "revision": 1,
+      "evidenceId": "E-Y01",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "哪个词读作 shān gǔ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "山谷"
+        },
+        {
+          "id": "B",
+          "label": "山羊"
+        },
+        {
+          "id": "C",
+          "label": "河谷"
+        }
+      ],
+      "answer": "A",
+      "hint": "先看第二个音节。",
+      "explanation": "山读 shān，谷读 gǔ。羊读 yáng。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y01",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y02",
+      "revision": 1,
+      "evidenceId": "E-Y02",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "哪个词读作 hǎi xīng？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "海风"
+        },
+        {
+          "id": "B",
+          "label": "火星"
+        },
+        {
+          "id": "C",
+          "label": "海星"
+        }
+      ],
+      "answer": "C",
+      "hint": "两个音节都要对。",
+      "explanation": "海读 hǎi，星读 xīng。风读 fēng。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y02",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y08",
+      "revision": 1,
+      "evidenceId": "E-Y08",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 3,
+      "format": "single",
+      "prompt": "哪个词读作 xiǎo yú？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "小鱼"
+        },
+        {
+          "id": "B",
+          "label": "小雨"
+        },
+        {
+          "id": "C",
+          "label": "大鱼"
+        }
+      ],
+      "answer": "A",
+      "hint": "听一听第二个音节是几声。",
+      "explanation": "鱼读 yú，雨读 yǔ。这里是第二声。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y08",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y09",
+      "revision": 1,
+      "evidenceId": "E-Y09",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 4,
+      "format": "single",
+      "prompt": "哪个词读作 mù qiáo？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "木头"
+        },
+        {
+          "id": "B",
+          "label": "小桥"
+        },
+        {
+          "id": "C",
+          "label": "木桥"
+        }
+      ],
+      "answer": "C",
+      "hint": "先看第一个字，再核对第二个字。",
+      "explanation": "木读 mù，桥读 qiáo。小读 xiǎo。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y09",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y10",
+      "revision": 1,
+      "evidenceId": "E-Y10",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 5,
+      "format": "single",
+      "prompt": "哪个词读作 hóng huā？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "黄花"
+        },
+        {
+          "id": "B",
+          "label": "红花"
+        },
+        {
+          "id": "C",
+          "label": "红叶"
+        }
+      ],
+      "answer": "B",
+      "hint": "两个音节的声母都要看。",
+      "explanation": "红读 hóng，花读 huā。黄读 huáng。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y10",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y03",
+      "revision": 1,
+      "evidenceId": "E-Y03",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 1,
+      "priority": 1,
+      "format": "single",
+      "prompt": "哪个词读作 dēng tǎ？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "灯光"
+        },
+        {
+          "id": "B",
+          "label": "灯塔"
+        },
+        {
+          "id": "C",
+          "label": "宝塔"
+        }
+      ],
+      "answer": "B",
+      "hint": "再看第一个音节的声母。",
+      "explanation": "灯读 dēng，塔读 tǎ。宝读 bǎo。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y03",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y04",
+      "revision": 1,
+      "evidenceId": "E-Y04",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 2,
+      "priority": 2,
+      "format": "single",
+      "prompt": "哪个词读作 xiǎo chuán？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "小船"
+        },
+        {
+          "id": "B",
+          "label": "小桥"
+        },
+        {
+          "id": "C",
+          "label": "帆船"
+        }
+      ],
+      "answer": "A",
+      "hint": "两个字的读音都要对。",
+      "explanation": "船读 chuán，桥读 qiáo。小船读 xiǎo chuán。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y04",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y07",
+      "revision": 1,
+      "evidenceId": "E-Y07",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "base",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 3,
+      "priority": 3,
+      "format": "single",
+      "prompt": "哪个词读作 bái yún？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "白天"
+        },
+        {
+          "id": "B",
+          "label": "白云"
+        },
+        {
+          "id": "C",
+          "label": "乌云"
+        }
+      ],
+      "answer": "B",
+      "hint": "把两个音节连起来读。",
+      "explanation": "白读 bái，云读 yún。天读 tiān。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y07",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y05",
+      "revision": 1,
+      "evidenceId": "E-Y05",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-反向标音",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "木牌上写着“海风”。哪组拼音读对了？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "hǎi xīng"
+        },
+        {
+          "id": "B",
+          "label": "hǎi fēng"
+        },
+        {
+          "id": "C",
+          "label": "dà fēng"
+        }
+      ],
+      "answer": "B",
+      "hint": "先确定“海”，再检查“风”。",
+      "explanation": "海是 hǎi，风是 fēng，合起来读 hǎi fēng。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y05",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y06",
+      "revision": 1,
+      "evidenceId": "E-Y06",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-语境选词",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "给信使找 sēn lín 的路牌。它要飞进一大片树木中。",
+      "choices": [
+        {
+          "id": "A",
+          "label": "树林"
+        },
+        {
+          "id": "B",
+          "label": "山林"
+        },
+        {
+          "id": "C",
+          "label": "森林"
+        }
+      ],
+      "answer": "C",
+      "hint": "先看路牌第一个字的读音。",
+      "explanation": "森读 sēn，林读 lín。树读 shù，山读 shān。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y06",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y11",
+      "revision": 1,
+      "evidenceId": "E-Y11",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-比较音节",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 3,
+      "format": "single",
+      "prompt": "“大米”读作 dà mǐ。哪一张卡和它的第二个音节完全相同？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "玉米"
+        },
+        {
+          "id": "B",
+          "label": "秘密"
+        },
+        {
+          "id": "C",
+          "label": "蜂蜜"
+        }
+      ],
+      "answer": "A",
+      "hint": "只比较第二个字的读音和声调。",
+      "explanation": "米读 mǐ，密和蜜都读 mì。玉米的第二个音节相同。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y11",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y12",
+      "revision": 1,
+      "evidenceId": "E-Y12",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-补路牌",
+      "kind": "transfer",
+      "difficulty": 2,
+      "changedContext": true,
+      "mailOrder": 0,
+      "priority": 4,
+      "format": "single",
+      "prompt": "路牌被雨水冲掉一个字。拼音是 hǎi ōu，牌上写着“海□”。补哪个字？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "鸟"
+        },
+        {
+          "id": "B",
+          "label": "岛"
+        },
+        {
+          "id": "C",
+          "label": "鸥"
+        }
+      ],
+      "answer": "C",
+      "hint": "先读第二个音节。",
+      "explanation": "鸥读 ōu，鸟读 niǎo，岛读 dǎo。两个字合起来是海鸥。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y12",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y13",
+      "revision": 1,
+      "evidenceId": "E-Y13",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "diagnostic",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 1,
+      "format": "single",
+      "prompt": "哪个词读作 shù yè？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "树枝"
+        },
+        {
+          "id": "B",
+          "label": "树叶"
+        },
+        {
+          "id": "C",
+          "label": "落叶"
+        }
+      ],
+      "answer": "B",
+      "hint": "检查最后一个字。",
+      "explanation": "树读 shù，叶读 yè。枝读 zhī。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y13",
+      "status": "internal-demo"
+    },
+    {
+      "id": "Y14",
+      "revision": 1,
+      "evidenceId": "E-Y14",
+      "point": "Y",
+      "subject": "Y",
+      "unit": "CH1",
+      "requires": [],
+      "family": "Y-看音选词",
+      "kind": "diagnostic",
+      "difficulty": 1,
+      "changedContext": false,
+      "mailOrder": 0,
+      "priority": 2,
+      "format": "single",
+      "prompt": "哪个词读作 huǒ chē？",
+      "choices": [
+        {
+          "id": "A",
+          "label": "火车"
+        },
+        {
+          "id": "B",
+          "label": "汽车"
+        },
+        {
+          "id": "C",
+          "label": "火山"
+        }
+      ],
+      "answer": "A",
+      "hint": "先看开头的音节。",
+      "explanation": "火读 huǒ，车读 chē。汽读 qì。",
+      "diagram": "sound",
+      "mustHave": [],
+      "voice": "instructions-only",
+      "source": "internal-v3/Y14",
+      "status": "internal-demo"
+    }
+  ]
+}

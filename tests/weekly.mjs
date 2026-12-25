@@ -1,0 +1,56 @@
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import assert from 'node:assert/strict'
+import {allQuestions,lands} from '../src/domain/content.ts'
+const port=process.env.TEST_WEEK_PORT||'48174'
+process.env.PLAY_URL='http://127.0.0.1:'+port+'/'
+const {launch,page,tap,errors,shot}=await import('./browser.mjs')
+const server=spawn(process.execPath,[process.env.TEST_WEEK_SCRIPT||'scripts/serve.mjs'],{env:{...process.env,PORT:port,WEEK_DB:':memory:'},windowsHide:true})
+let b
+try{
+  await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('test server exited')})])
+  const api=process.env.PLAY_URL+'api/week'
+  assert.equal((await fetch(api,{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://unrelated.example'},body:'{}'})).status,403)
+  b=await launch()
+  async function visit(){
+    const ctx=await b.newContext({reducedMotion:'reduce'})
+    const p=await page(ctx,390,844)
+    let net=0,v
+    p.on('response',async r=>{if(r.url()===api&&r.status()===200){net++;v=(await r.json()).view}})
+    const hit=id=>tap(p,id,300)
+    const connect=async()=>{await hit('hub');await hit('go-weekInfo');await hit('net-open')}
+    await hit('start');await hit('adopt-F01')
+    assert.equal(net,0)
+    await connect()
+    assert.ok(v.alias)
+    return {p,ctx,hit,connect,view:()=>v}
+  }
+  const a=await visit(),other=await visit()
+  assert.notEqual(a.view().alias,other.view().alias)
+  await a.hit('net-start');await a.hit('move-light')
+  const pending=a.view().match
+  await a.ctx.setOffline(true)
+  await a.hit('move-A')
+  await a.ctx.setOffline(false)
+  await a.hit('net-open');await a.hit('net-start')
+  assert.deepEqual(a.view().match,pending)
+  await a.p.reload();await a.p.waitForSelector('#loading',{state:'hidden'})
+  await a.connect();await a.hit('net-start')
+  assert.deepEqual(a.view().match,pending)
+  for(const player of [a,other]){
+    if(player===other)await other.hit('net-start')
+    for(let i=0;i<45;i++){
+      const m=player.view().match
+      if(m.phase==='win')break
+      const key=m.phase==='rope'?lands[0].order[m.rope]:m.phase==='ask'?allQuestions.find(q=>q.prompt===m.prompt).answer:
+        m.incoming>=8&&m.fog>15?'guard':m.energy===2?'burst':'light'
+      await player.hit('move-'+key)
+    }
+    assert.equal(player.view().match.phase,'win')
+    await player.hit('net-open')
+  }
+  assert.equal(other.view().rows.length,2)
+  await shot(other.p,'weekly-board')
+  assert.deepEqual(errors,[])
+  console.log('PASS 两个独立浏览器档案、断网、重新加载、服务端排名',other.view().rows)
+}finally{await b?.close();server.kill()}

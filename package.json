@@ -1,0 +1,43 @@
+{
+  "name": "mist-beacon-bridge",
+  "version": "0.14.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && node scripts/check.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs",
+    "build": "npm run check && node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "bank": "node scripts/compile-bank.mjs",
+    "build:personal": "npm run bank && npm run check && node scripts/build.mjs --personal && node scripts/verify-bank.mjs",
+    "verify:personal": "node scripts/verify-bank.mjs",
+    "start:personal": "node scripts/personal.mjs",
+    "test:reef": "node --test tests/reef.test.ts && node tests/reef.mjs --personal",
+    "test:islands": "node --test tests/islands.test.mjs && node tests/islands.mjs --personal",
+    "test:child": "node --test tests/child.test.mjs && node tests/child.mjs --personal",
+    "audit:cards": "node scripts/audit-clarity.mjs",
+    "test:books": "node tests/all-books.mjs",
+    "test:recheck": "node tests/recheck.mjs --personal",
+    "test:learning": "node tests/learning.mjs --personal",
+    "test:personal": "node tests/library.mjs --personal",
+    "standalone": "node scripts/standalone.mjs",
+    "campaign:rescue": "node tests/full.mjs --personal --rescue",
+    "campaign:personal": "node tests/full.mjs --personal",
+    "campaign": "node tests/full.mjs",
+    "weekly": "node tests/weekly.mjs",
+    "harbor": "node tests/harbor.mjs",
+    "smoke": "node tests/voyage.mjs",
+    "regression": "node tests/smoke.mjs && node tests/faults.mjs && node tests/layout.mjs && node tests/mini-smoke.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "ajv": "8.17.1",
+    "esbuild": "0.27.2",
+    "typescript": "5.9.3",
+    "playwright": "1.58.2",
+    "sharp": "0.34.5"
+  }
+}

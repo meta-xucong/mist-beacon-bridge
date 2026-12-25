@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {errors,launch,page,personal,shot,status,tap} from './browser.mjs'
+import {boardRead} from './voyage-state.mjs'
+import {question,installLibrary} from '../src/domain/content.ts'
+assert.ok(personal)
+installLibrary(JSON.parse(readFileSync('.local-bank/bank.json','utf8')))
+const browser=await launch()
+const ready=async p=>{await p.waitForSelector('#loading',{state:'hidden'});await p.waitForTimeout(250)}
+const data=p=>boardRead(p,'personal-v1/island')
+const hit=async(p,id,delay=290)=>{
+  try{await tap(p,id,delay)}catch(err){
+    await shot(p,'library-error')
+    console.log(id,await status(p),await p.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.action)))
+    throw err
+  }
+}
+const picks=async(p,...ids)=>{for(const id of ids)await hit(p,id)}
+try{
+  const ctx=await browser.newContext({reducedMotion:'reduce',hasTouch:true,isMobile:true})
+  const p=await page(ctx,320,568)
+  p.useTouch=true
+  await picks(p,'start','adopt-F02','keep-book')
+  assert.equal((await data(p)).voyage.school.library,'math_1a_rjb')
+  await shot(p,'library-320')
+  await picks(p,'books','adult-94')
+  await shot(p,'library-shelves')
+  await picks(p,'books-B','readcourse-biology_7b_rjb','select-biology_7b_rjb')
+  await picks(p,'hub','go-study','study-Kbiology_7b_rjb_1','guide','back','learn-practice')
+  await shot(p,'library-bio')
+  assert.equal(await p.locator('[data-action^=studyPick-]').count(),question((await data(p)).voyage.school.card.item).choices.length)
+  await hit(p,'lessonHint')
+  await p.reload();await ready(p)
+  const card=(await data(p)).voyage.school.card
+  assert.equal(card.first,'help')
+  await hit(p,'studyPick-'+question(card.item).answer)
+  await hit(p,'leaveLesson')
+  await picks(p,'books','adult-94','books-P','readcourse-physics_8a_rjb','select-physics_8a_rjb')
+  await picks(p,'hub','go-study','study-Kphysics_8a_rjb_1','learn-practice')
+  assert.equal(question((await data(p)).voyage.school.card.item).subject,'P')
+  await picks(p,'lessonPause','go-confirmEnd','leaveLesson')
+  await picks(p,'books','adult-94','books-C')
+  await shot(p,'library-volumes')
+  await hit(p,'readcourse-chemistry_bx1_rjb')
+  await shot(p,'library-contents')
+  await hit(p,'select-chemistry_bx1_rjb')
+  await picks(p,'sail-1-1','land','charge')
+  const before=await data(p),q=question(before.activity.issued.item)
+  assert.equal(q.subject,'C')
+  assert.equal(await p.locator('[data-action^=option-]').count(),q.choices.length)
+  await shot(p,'library-chem')
+  await hit(p,'option-'+q.choices.find(c=>c.id!==q.answer).id,390)
+  if(!await p.locator('[data-action=hint]').isDisabled())await hit(p,'hint')
+  await shot(p,'library-chem-hint')
+  await p.reload();await ready(p)
+  const paused=await data(p)
+  assert.equal(paused.activity.issued.item,q.id)
+  assert.equal(paused.activity.issued.hintLevel,2)
+  await hit(p,'option-'+q.answer,420)
+  assert.equal((await data(p)).activity.roundsDone,0)
+  await hit(p,'light',610)
+  assert.equal((await data(p)).activity.roundsDone,1)
+  await picks(p,'pause','harbor')
+  assert.ok(await p.locator('[data-action=books]').isEnabled())
+  await p.close()
+  console.log('PASS 320px 触控、换册、短练、错答订正、求助刷新、暂回港')
+  const book=await browser.newPage({viewport:{width:1220,height:860}})
+  book.on('pageerror',e=>errors.push(e.message))
+  const external=[]
+  book.on('request',r=>{if(!r.url().startsWith('file:'))external.push(r.url())})
+  await book.goto(pathToFileURL(resolve('dist/题库清册.html')).href)
+  assert.match(await book.locator('#summary').textContent(),/3200/)
+  await book.locator('#query').fill('math_6b_rjb_exe10')
+  await book.locator('summary').first().click()
+  assert.match(await book.locator('article').last().textContent(),/4∶1|4[：:]1/)
+  await shot(book,'library-ledger')
+  await book.locator('#clear').click()
+  await book.locator('[data-status=已接入]').click()
+  await book.selectOption('#subject','物理')
+  const n=JSON.parse(readFileSync('.local-bank/ledger.json','utf8')).filter(r=>r.name==='物理'&&r.card).length
+  assert.ok((await book.locator('#summary').textContent()).startsWith(n+' 条'))
+  await book.locator('#next').click()
+  assert.equal(await book.locator('details').count(),18)
+  await book.setViewportSize({width:320,height:568})
+  assert.ok(await book.evaluate(()=>document.body.scrollWidth<=window.innerWidth))
+  assert.deepEqual(external,[])
+  await book.close()
+  console.log('PASS 离线清册 3,200 条、筛选、答案对照、分页、零外网请求')
+  const old=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'})
+  old.on('pageerror',e=>errors.push(e.message))
+  await old.route('http://book.test/**',r=>r.fulfill({path:resolve('dist/'+(r.request().url().endsWith('old')?'雾海灯塔队.html':'雾海灯塔队-个人题库.html')),contentType:'text/html;charset=utf-8'}))
+  await old.goto('http://book.test/old');await ready(old)
+  await picks(old,'start','adopt-F02','sail-1-1','land','charge','hint')
+  const copy=await boardRead(old,'island')
+  await old.goto('http://book.test/personal');await ready(old)
+  assert.deepEqual((await data(old)).activity,copy.activity)
+  await hit(old,'option-'+question(copy.activity.issued.item).answer,425)
+  assert.deepEqual(await boardRead(old,'island'),copy)
+  await old.goto('http://book.test/old');await ready(old)
+  assert.deepEqual((await boardRead(old,'island')).activity,copy.activity)
+  assert.deepEqual(errors,[])
+  console.log('PASS 样题旧档进行中复制、原档未改、切回原版继续')
+}finally{await browser.close()}

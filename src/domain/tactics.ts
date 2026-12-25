@@ -1,0 +1,74 @@
+import {stage,type Skill} from './content.ts'
+
+export type Style='signature'|'support'
+export type Training={style:Style;level:number}
+export type Loadout=Record<string,Training>
+export type Context={
+  node?:string;balance?:number;fog?:number;startFog?:number
+  turns?:{skill:Skill;active:string}[];training?:Loadout
+}
+type Effect={damage:number;heal:number;shield:number;energy:number}
+export const towerArts=[
+  '桥盾 · 重击时守击，额外抵挡 2 点',
+  '破镜 · 轮换出手，消雾 +5 并抵挡 2 点',
+  '炉心 · 后半程开大，消雾 +6 并回复 3 点',
+  '连星 · 轻击和守击接大招，消雾 +6 并挡 4'
+]
+export const chain=(turns:{skill:Skill}[])=>{
+  const a=turns[turns.length-1]?.skill,b=turns[turns.length-2]?.skill
+  return a==='guard'&&b==='light'||a==='light'&&b==='guard'
+}
+export const gifts:Record<string,[string,string]>={
+  F01:['叶帆','守击额外挡伤'],
+  F02:['潮歌','轻击后开大额外回复'],
+  F03:['晨钟','首次出手额外消雾'],
+  F04:['根桥','守击后轻击额外消雾'],
+  F05:['月影','接替队友出手时额外消雾'],
+  F06:['热茶','轻击后守击时回复'],
+  F07:['顺风','连续轻击额外消雾'],
+  F08:['灯芯','每次大招额外抵挡'],
+  F09:['星墨','守击后开大额外消雾'],
+  F10:['松果','首次轻击额外消雾']
+}
+export function skillLabel(id:string,load:Training){
+  if(load.style==='support')return '同舟 · 开大为队伍回复 '+load.level+' 点'
+  const [name,tip]=gifts[id]
+  return name+' · '+tip+' '+(load.level+1)+' 点'
+}
+// Forecast, resolution and save replay all use the same immutable opening loadout.
+export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=false){
+  const turns=c.turns??[],n=turns.length,prev=turns[n-1],guard=skill==='guard',big=skill==='burst'
+  const info={...base,tech:''}
+  if(c.balance!==5||!c.node||guard&&prev?.skill==='guard')return info
+  const d=stage(c.node),heavy=d.intent[n%d.intent.length]>=8
+  const swap=!!prev&&prev.active!==active
+  const bonus=(label:string,damage=0,shield=0,heal=0)=>{
+    info.tech+=(info.tech?' · ':'')+label
+    info.damage+=damage;info.shield+=shield;info.heal+=heal
+  }
+  if(!reef&&c.node==='1-6'&&guard&&heavy)bonus('桥盾',0,2)
+  if(c.node==='2-6'&&swap)bonus('破镜',5,2)
+  if(c.node==='3-6'&&big&&2*(c.fog??d.initialFog)<=(c.startFog??d.initialFog))bonus('炉心',6,0,3)
+  if(c.node==='4-6'&&big&&chain(turns))bonus('连星',6,4)
+  const perk=c.training?.[active]
+  if(!perk)return info
+  if(perk.style==='support'){
+    if(big)bonus('同舟',0,0,perk.level)
+    return info
+  }
+  const x=perk.level+1,title=gifts[active][0]
+  const light=skill==='light'
+  switch(active){
+    case 'F01':if(guard)bonus(title,0,x);break
+    case 'F02':if(big&&prev?.skill==='light')bonus(title,0,0,x);break
+    case 'F03':if(n===0)bonus(title,x);break
+    case 'F04':if(light&&prev?.skill==='guard')bonus(title,x);break
+    case 'F05':if(swap)bonus(title,x);break
+    case 'F06':if(guard&&prev?.skill==='light')bonus(title,0,0,x);break
+    case 'F07':if(light&&prev?.skill==='light')bonus(title,x);break
+    case 'F08':if(big)bonus(title,0,x);break
+    case 'F09':if(big&&prev?.skill==='guard')bonus(title,x);break
+    case 'F10':if(light&&!turns.some(t=>t.active===active&&t.skill==='light'))bonus(title,x);break
+  }
+  return info
+}

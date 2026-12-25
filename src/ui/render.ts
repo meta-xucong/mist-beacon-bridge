@@ -1,0 +1,215 @@
+import {encounter} from './encounters.ts'
+import {racingPanel} from './regatta.ts'
+import {describe} from '../domain/crossing.ts'
+import {bankSize,waterfront} from './waterfront.ts'
+import {displaySource} from '../domain/content.ts'
+import {Paint,ink,white,paper,gold,mint} from './paint.ts'
+import {modes,type Frame} from './model.ts'
+import {extra} from './extra.ts'
+import {story} from './story.ts'
+import {harbor} from './harbor.ts'
+import {scene} from './scene.ts'
+import {controls,deckHeight} from './deck.ts'
+
+function panel(p:Paint,u:Frame,w:number,h:number) {
+  if(racingPanel(p,u,w,h)||extra(p,u,w,h))return
+  const m=u.model
+  const x=(w-Math.min(430,w-22))/2,W=w-2*x,L=x+19,R=w-L,B=R-L
+  const header=(title:string,height:number,closable=true)=>{
+    p.heading=title
+    const top=(h-height)/2
+    p.box(x,top+6,W,height,22,'#01101d99')
+    p.box(x,top,W,height,22,p.grad(top,height,'#1a485f','#0a2539'),gold,2)
+    p.box(x+5,top+5,W-10,height-10,18,'transparent','#437582',1)
+    p.text(title,w/2,top+38,23,paper)
+    p.line([L,top+68,R,top+68],'#417281',1)
+    if(closable){
+      const r=x+W-34,y=top+35+p.button('close','关闭',r-24,top+11,48,48)
+      p.circle(r,y,17,'#0b2c42','#548590');p.icon('exit',r,y,18)
+    }
+    return top+84
+  }
+  const words=(s:string,y:number,color=white,sz=17)=>p.text(s,w/2,y,sz,color,'center',B)
+  const all=(id:string,s:string,y:number,primary=false)=>p.pill(id,s,L,y,B,49,primary)
+  const pair=(id:string,label:string,id2:string,label2:string,y:number,primary=true)=>{
+    p.pill(id,label,L,y,(B-12)/2,49)
+    p.pill(id2,label2,L+(B+12)/2,y,(B-12)/2,49,primary)
+  }
+  switch(u.panel){
+    case 'pause':{
+      const fighting=m.screen==='fight'
+      const y=header(m.lap>1?'第 '+m.lap+' 轮':'航行暂停',m.isVoyage?487:450)
+      words((m.hasLibrary?m.library?.title??(m.isVoyage?'内部样题':'桥洞演练'):modes.find(o=>o.mode===m.mode)!.title)+'  ·  '+(u.temporary?'临时试玩，不保存':'进度已在本机保存'),y+6,mint,15)
+      all('back','继续游戏',y+31,true)
+      p.sprite(m.player.index,L+67,y+75,43)
+      pair('profiles','切换试玩档','help','怎么玩',y+94,false)
+      pair('sound',u.muted?'声音  关':'声音  开','motion',u.reduced?'动效  弱':'动效  开',y+157,false)
+      if(m.isVoyage){
+        if(fighting&&!m.afterWin){
+          pair('harbor','先回港',m.phase==='lost'?'again':'restart',m.phase==='lost'?'再试一次':'重开本场',y+220,false)
+        }else words(m.land.number+'  ·  '+m.land.name,y+242,gold)
+        if(m.hasLibrary&&(fighting||m.screen==='story'||m.screen==='map'))pair('go-permit','家长设置','books','换教材',y+283,false)
+        else all('go-permit','家长设置',y+283)
+        if(m.lap>1||m.canReplay||m.lap<(u.furthest??1)){
+          const next=m.lap<(u.furthest??1)
+          const id=next?'nextLap':'newLap',title=next?'下一轮 ›':'再玩一遍'
+          if(m.lap>1&&(next||m.canReplay))pair('prevLap','‹ 上一轮',id,title,y+344)
+          else if(m.lap>1)all('prevLap','‹ 回到第 '+(m.lap-1)+' 轮',y+344)
+          else all(id,title,y+344,true)
+        }else if(m.scheduled)words('下场  ·  '+m.scheduled.title,y+365,mint,15)
+        break
+      }
+      pair(m.afterWin||m.phase==='lost'?'again':'restart',m.afterWin||m.phase==='lost'?'再玩一场':'重开本场','reset','重置此档',y+220,false)
+      words('雾海灯塔队    ·    1-2 桥洞救援',y+307,gold,16)
+      words('内部试玩  /  仅使用自编练习题',y+332,'#9abacf',13)
+      break
+    }
+    case 'help':{
+      const y=header(m.isVoyage?'冒险指南':'怎么救出苔帽蟹？',453)
+      const lights=m.screen==='map'&&!m.suspended?m.isVoyage&&m.area===0:!!m.reef
+      const rows=lights?[['点灯','每题可划两桨。'],['挡浪','有大浪时用盾，连用要歇一下。'],['满环开大','轻击和挡大浪都能蓄力。'],['救援','点发光的物件，收尾时可以结伴。']]:[['轻击蓄能','消雾并积攒 1 格能量。'],['守击防护',m.isVoyage?'通常挡 8，连续守击失去防护。':'少消 3 点雾，抵挡 8 点反击。'],['两格开大','大招更强，泡盔獭还能回 4 体力。'],['邀请结伴',m.isVoyage?'野外雾剩三成或清零可邀请。':'剩雾不超过 7 时，答熟题邀请。']]
+      rows.forEach(([s,t],i)=>{
+        p.sprite(i,L+23,y+i*59+47,46,true)
+        p.text(s,L+57,y+i*59+11,17,gold,'left')
+        p.text(t,L+57,y+i*59+35,15,white,'left',B-57)
+      })
+      words(lights?'点问号，看一招。':'答错可以订正，选对才出招。',y+254,mint,15)
+      all('back','明白了',y+291,true)
+      break
+    }
+    case 'profiles':{
+      const y=header('选择试玩档',503)
+      modes.forEach(({title,mode,subtitle,image},j)=>{
+        const top=y+63*j
+        const active=mode===m.mode
+        const ty=top+p.button('mode-'+mode,title,L,top,B,55)
+        p.box(L,ty,B,55,12,active?'#20605f':'#0c3047',active?mint:'#426a84')
+        p.sprite(image,L+30,ty+53,46)
+        p.text(m.hasLibrary&&j<2?(j?'星光号':'蓝帆号')+' · 教材冒险':title,L+63,ty+18,17,white,'left')
+        p.text(j>=2?'演练场  ·  固定样题':m.hasLibrary?'四岛航行，可选 48 册教材':subtitle,L+63,ty+42,14,'#c7e5e7','left',B-116)
+        p.text(active?'当前':'›',R-13,ty+30,active?14:26,gold,'right')
+      })
+      words('演练场只用固定样题',y+391,mint,14)
+      break
+    }
+    case 'journal':{
+      const y=header('航行手帐',470)
+      const party=m.squad.length?m.squad:m.party
+      party.forEach((a,i)=>p.sprite(a.index,L+B*(i+.5)/party.length,y+112,Math.min(B/party.length,112)))
+      words('伙伴 '+m.roster.length+'      灯贝 '+m.shells,y+142,mint,18)
+      const count=m.stars.reduce((n,a)=>n+a.count,0)
+      words('★   '+count,y+193,gold,28)
+      if(m.details.some(a=>a.tasks.includes('mail')))p.icon('post',w/2,y+254,43,gold)
+      else p.icon('ship',w/2,y+254,43,mint)
+      if(m.isVoyage)pair('back','返回','records','本机战绩',y+311)
+      else all('back','返回',y+311,true)
+      break
+    }
+    case 'records':{
+      const y=header('本机战绩',492)
+      if(u.tab&&m.docking){
+        const allRows=Object.values(m.results)
+        const both=allRows.some(r=>r.edition)&&allRows.some(r=>!r.edition)
+        const old=u.tab===2||!allRows.some(r=>r.edition)
+        words(old?'旧航程规则':'吊桥 · 本轮各路线最佳',y+1,mint,17)
+        const records=allRows.filter(r=>old?!r.edition:r.edition).sort((a,b)=>Number(a.aid)-Number(b.aid)||a.pattern.localeCompare(b.pattern)||a.route.localeCompare(b.route))
+        records.forEach((r,i)=>{
+          p.text(describe(r),L,y+36+i*32,15,r.stable?gold:paper,'left',B-57)
+          p.text(r.hp+'/'+r.limit,R,y+36+i*32,14,mint,'right',54)
+        })
+        if(m.oldBridgeBest)words('旧航程规则 · 巨蟹   '+m.oldBridgeBest+' 回合',y+299,paper,15)
+        if(both)pair('page-0','返回战绩',old?'page-1':'page-2',old?'新战绩':'旧航程规则',y+331)
+        else all('page-0','返回战绩',y+331,true)
+        break
+      }
+      words('本档战绩 · 仅保存在本机',y+2,mint,15)
+      m.island.forEach((d,i)=>{
+        const cy=y+41+i*39,best=m.best[d.node]
+        p.line([L,cy+19,R,cy+19],'#30596f',1)
+        p.text(d.node+'  '+story[i+m.area*6].title,L,cy,16,paper,'left')
+        p.text(d.node==='1-6'&&m.docking?'分航道记录':best?(d.node==='1-6'?'旧航程规则 ':'')+best+' 回合':'未完成',R,cy,16,best?gold:'#a8b4be','right')
+      })
+      words(m.last?.stageId==='1-6'&&!m.last.mission&&m.last.outcome==='clear'&&m.docking?describe(m.docking):m.last?(m.last.mission?'救援  ':'上次  ')+m.last.stageId+'   ·   '+m.last.turns.length+' 回合   ·   '+
+        (m.last.outcome==='lost'?'再接再厉':m.last.outcome==='invite'?'结伴成功':'消雾成功'):'出发后，战绩会记录在这里。',y+290,mint,16)
+      if(!m.area&&m.docking)pair('back','返回','page-1','吊桥战绩',y+331)
+      else all('back','返回',y+331,true)
+      break
+    }
+    case 'switch':{
+      const y=header('换个伙伴出场',365)
+      m.party.forEach((a,j)=>{
+        const top=y+j*68,active=a.id===m.player.id
+        const ty=top+p.button('swap-'+a.id,'换成'+a.name,L,top,B,58,active)
+        p.box(L,ty,B,58,12,active?'#173748':'#23546b',active?'#386177':'#83bdc8')
+        p.sprite(a.index,L+30,ty+51,46)
+        p.text(a.name,L+60,ty+20,18,white,'left')
+        p.text(a.burst+' · '+a.role,L+60,ty+41,14,mint,'left')
+        p.text(active?'出场中':'换上',R-16,ty+29,16,gold,'right')
+      })
+      words('每回合限换一次，体力和能量共享。',y+225,mint,15)
+      break
+    }
+    case 'blocked':{
+      const y=header('进度已暂停',280,false)
+      p.sprite(m.player.index,w/2-29,y+57,65)
+      p.icon('book',w/2+30,y+25,32,mint)
+      words('这个档案正在另一页使用',y+82,mint,15)
+      pair('profiles','换档','take','家长接管',y+110,false)
+      break
+    }
+    case 'reset':
+    case 'restart':{
+      const reset=u.panel==='reset'
+      const y=header(reset?'重置这个试玩档？':'重开本场？',256)
+      words(reset?'本档的答题、伙伴和奖励将被清空。':'体力、能量和雾量回到初始值。',y+10)
+      words(reset?'其他试玩档会保留。此操作不可撤销。':'未完成的攻击题和提示仍会保留。',y+45,mint,15)
+      pair('back','取消',reset?'doReset':'doRestart',reset?'确认重置':'确认重开',y+94,false)
+      break
+    }
+    case 'error':
+    case 'unavailable':{
+      const write=u.panel==='error'
+      const y=header(write?'还没保存好':'无法读取本机进度',252,false)
+      words(write?'这次操作没有结算。':'请检查存储权限和可用空间。',y+11)
+      words(write?'请腾出一点空间后重试。':'临时试玩不会覆盖旧档，也不保存。',y+50,mint,15)
+      const failed=u.lapFailed&&!write
+      pair(write?'back':failed?'backToLap':'memory',write?'暂不提交':failed?'回到原轮':'临时玩','retry','再试一次',y+95)
+      break
+    }
+    case 'rest':{
+      const y=header('小船靠岸了',236,false)
+      words('让眼睛也休息一会儿吧。',y+18)
+      words(Math.floor(u.rest/60)+' 分 '+String(u.rest%60).padStart(2,'0')+' 秒',y+73,gold,24)
+      break
+    }
+  }
+}
+export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
+  p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
+  const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
+  if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
+  else if(ui.model.screen==='fight'){
+    const quay=bankSize(ui,field)
+    scene(p,ui,w,field-quay,mobile,now)
+    if(quay)waterfront(p,ui,w,field-quay,quay,now)
+    controls(p,ui,w,field,dh,mobile)
+  }else harbor(p,ui,w,h,now)
+  if(ui.panel!=='play'){
+    p.buttons=[]
+    p.box(0,0,w,h,0,'rgba(1,17,35,.66)')
+    if(['flowers','rehearsal','roots','reunion'].includes(ui.panel))encounter(p,ui,w,h,now)
+    else panel(p,ui,w,h)
+  }
+  if(ui.toast || ui.busy){
+    const s=ui.busy?(ui.panel.startsWith('week')?'正在连接…':'正在保存…'):ui.toast
+    const width=Math.min(w-30,Math.max(150,s.length*18+52))
+    const line=ui.panel==='play'&&ui.model.screen==='fight'?field:h-20
+    p.box((w-width)/2,line-53,width,42,20,'#091f35f5','#ebbd74')
+    p.text(s,w/2,line-32,16,paper,'center',width-14)
+  }
+  if(ui.temporary){
+    p.box(w/2-43,0,86,18,6,'#853d35')
+    p.line([w/2-37,4,w/2-27,14,w/2-37,14,w/2-27,4],'#ffe496',1.6)
+    p.text('不保存',w/2+6,8,12,paper)
+  }
+}

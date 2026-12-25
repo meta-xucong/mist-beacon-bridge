@@ -1,0 +1,63 @@
+{
+  "description": "以固定输入的副本为基础，按点分隔的字段路径逐项覆盖。eligibleBaseOverride 为 null 时不额外筛选。仅用于测试环境。",
+  "cases": [
+    {
+      "id": "math-route",
+      "start": "bridge-start.json",
+      "overrides": {},
+      "eligibleBaseOverride": null,
+      "expectedFirst": "M01",
+      "description": "第 58 页主线。"
+    },
+    {
+      "id": "language-only",
+      "start": "bridge-start.json",
+      "overrides": {
+        "selection.subjects": [
+          "Y"
+        ],
+        "selection.units": [
+          "CH1"
+        ],
+        "selection.points": [
+          "Y"
+        ],
+        "selection.target": "Y",
+        "selection.nextPoint": "Y",
+        "activity.subject": "Y",
+        "activity.unit": "CH1",
+        "study.seen": [],
+        "study.history": []
+      },
+      "eligibleBaseOverride": null,
+      "expectedFirst": "Y01",
+      "description": "第 10 页。仅选语文，无已见题，失败后提示，再出 Y02。"
+    },
+    {
+      "id": "one-item",
+      "start": "bridge-start.json",
+      "overrides": {
+        "selection.points": [
+          "A"
+        ],
+        "selection.mode": "fixed",
+        "selection.difficultyCap": 1
+      },
+      "eligibleBaseOverride": [
+        "M01"
+      ],
+      "expectedFirst": "M01",
+      "description": "在内部测试装载器限制为这一道题，重复时不计新证据，第一封信待补题。"
+    },
+    {
+      "id": "no-items",
+      "start": "bridge-start.json",
+      "overrides": {
+        "selection.points": []
+      },
+      "eligibleBaseOverride": [],
+      "expectedFirst": null,
+      "description": "家庭缩小范围至无题，原战斗暂停，不发招，不改变首答。"
+    }
+  ]
+}

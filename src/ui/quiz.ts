@@ -1,0 +1,184 @@
+import {figure} from './figure.ts'
+import {picture,drawPicture} from './pictures.ts'
+import {answerCode} from '../domain/response.ts'
+import {Paint,gold,paper,white,ink,mint} from './paint.ts'
+import type {Frame} from './model.ts'
+
+export function lines(value:string,n:number){
+  const result:string[]=[]
+  let part='',used=0
+  for(const ch of value){
+    const add=/[ -~]/.test(ch)?.62:1
+    if(used+add>n&&part&&!/[。，、？）！]/.test(ch)){result.push(part);part='';used=0}
+    part+=ch;used+=add
+  }
+  if(part)result.push(part)
+  return result
+}
+export function paragraph(p:Paint,value:string,x:number,y:number,w:number,h:number,color:string,size:number){
+  let rows=lines(value,w/size)
+  while(size>13&&rows.length*(size+4)>h){size--;rows=lines(value,w/size)}
+  const step=Math.min(size+5,h/rows.length)
+  rows.forEach((s,j)=>p.text(s,x,y+step*(j-(rows.length-1)/2),size,color,'center',w))
+}
+type Option={key:string;label:string;removed:boolean}
+const compact=(options:Option[])=>options.length===2||options.length===3&&options.every(o=>o.label.length<=6)
+export function answers(p:Paint,prefix:string,options:Option[],x:number,y:number,w:number,h:number){
+  const cols=compact(options)?options.length:2
+  const width=(w-8*(cols-1))/cols,rows=Math.ceil(options.length/cols),height=(h-(rows-1)*8)/rows
+  options.forEach(({key,label,removed},j)=>{
+    const span=j===2&&options.length===3&&rows===2?w:width
+    const left=x+(j%cols)*(width+8),id=prefix+key
+    const top=y+Math.floor(j/cols)*(height+8)+p.button(id,key+'  '+label,left,y+Math.floor(j/cols)*(height+8),span,height,removed)
+    p.box(left,top+3,span,height,13,ink)
+    p.box(left,top,span,height,13,removed?'#102f43':p.grad(top,height,'#27697f','#12455c'),removed?'#335069':p.hover===id?gold:'#6ac3ce',1.6)
+    const short=label.length<=6
+    if(short){
+      const pict=({左组:'←',右组:'→',一样多:'=',左边多:'>',右边多:'<',圆形:'●',三角形:'▲',正方形:'■',圆:'●',苹果:'苹果',梨:'梨'} as Record<string,string>)[label]
+      if(removed)p.icon('exit',left+span/2,top+height*.28,21,'#ff9882')
+      else if(pict)p.text(pict,left+span/2,top+height*.33,22,mint)
+      paragraph(p,label,left+span/2,top+height*(removed||pict?.70:.5),span-10,height-19,removed?'#839dad':white,removed||pict?17:25)
+    }else paragraph(p,(removed?'× ':key+'  ')+label,left+span/2,top+height/2,span-10,height-5,removed?'#839dad':white,17)
+  })
+}
+type Activity={
+  title:string;format:string;hint:string;reasons?:string[];removed:string[]
+  choices:{id:string;label:string}[]
+}
+export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x:number,y:number,w:number,h:number){
+  const a=picture(s),cx=x+w/2
+  const aid=(u.model.lesson??u.model.task)?.ref?.aid
+  if(aid){
+    const need=Math.max(31,lines(s,w/17).length*21),help=level?Math.min(h*.44,Math.max(35,lines(hint,w/15).length*19+6)):0
+    const art=h-help-need-6
+    const diagram=art>=(aid.startsWith('@')?55:26)
+    const title=diagram?need:h-help
+    paragraph(p,s,cx,y+title/2,w,title,white,18)
+    if(diagram)figure(p,aid,cx,y+title+art/2+2,w,art)
+    if(help)paragraph(p,hint,cx,y+h-help/2,w,help,paper,15)
+    return
+  }
+  if(a){
+    const prompt=a.kind==='sum'&&/^(?:用口诀算)?\d+(?:[＋×]|加|乘)/.test(s)?0:Math.min(h*.27,39)
+    const verbal=['equal','missing','frame','shape','sum','clock','pair','sticks','fruit','color'].includes(a.kind)
+    const help=level>=3||verbal&&level?Math.max(0,Math.min(h*.35,58,h-prompt-48)):0
+    if(prompt)paragraph(p,s,cx,y+prompt/2,w,prompt,white,17)
+    drawPicture(p,u,a,x,y+prompt,w,h-prompt-help,level)
+    if(help)paragraph(p,hint,cx,y+h-help/2,w,help,paper,15)
+    return
+  }
+  const help=hint?Math.min(h*.46,88):0
+  paragraph(p,s,cx,y+(h-help)/2,w,h-help,white,s.length<15?25:20)
+  if(help){
+    p.box(x,y+h-help,w,help,9,'#08273b')
+    paragraph(p,hint,cx,y+h-help/2,w-12,help-4,paper,16)
+  }
+}
+export function numberTools(book=''){
+  return {signed:!/^math_(?:[1-5][ab]|6a)_/.test(book),decimal:!/^math_(?:[12][ab]|3a)_/.test(book)}
+}
+export const helpLabel=(level:number)=>['帮帮我','看方法','看答案','已讲解'][level]
+export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:number,short=false){
+  const draft=u.draft??'',cx=x+w/2,end=y+h
+  const code=answerCode(q,draft),repeat=!!code&&q.removed.includes(code)
+  const off=!code||repeat
+  const numeric=q.format==='number',pair=q.format==='match'
+  const block=numeric?188:pair?(short?174:228):172
+  const top=end-block,space=top-y-5
+  const help=q.hint?Math.min(68,space*.48):0
+  paragraph(p,q.title,cx,y+(space-help)/2,w,space-help,white,20)
+  if(help){
+    p.box(x,top-help-5,w,help,9,'#08273b')
+    paragraph(p,q.hint,cx,top-5-help/2,w-10,help-3,paper,16)
+  }
+  if(numeric){
+    p.box(x,top,w,29,8,'#052335',repeat?'#ffac80':'#388294')
+    p.text((repeat?'×  ':'')+(draft||'□'),cx,top+14,21,draft?gold:mint,'center',w-12)
+    const limits=numberTools(u.model.library?.id)
+    const keys=['1','2','3',limits.signed?'negate':'','erase','4','5','6',limits.decimal?'.':'','wipe','7','8','9','0','submitDraft']
+    const labels:Record<string,string>={negate:'±',erase:'退格',wipe:'清空',submitDraft:repeat?'改一改':'提交'}
+    const cell=(w-16)/5
+    keys.forEach((k,i)=>{
+      if(!k)return
+      const extend=k==='erase'&&!limits.signed||k==='wipe'&&!limits.decimal
+      p.pill(labels[k]?k:'digit-'+k,labels[k]??k,x+(i%5-Number(extend))*(cell+4),top+34+Math.floor(i/5)*53,extend?2*cell+4:cell,48,i===14&&!off,labels[k]&&k!=='negate'?15:21,i===14?off:(k==='erase'||k==='wipe')&&!draft)
+    })
+    return
+  }
+  const tile=(id:string,label:string,order:string,l:number,t:number,width:number,height:number)=>{
+    const active=!!order
+    t+=p.button(id,label,l,t,width,height)
+    p.box(l,t,width,height,10,active?'#246e6a':'#123851',active?gold:p.hover===id?white:'#428798',active?2:1)
+    const inset=active?18:0
+    if(active)p.text(order,l+12,t+height/2,15,gold)
+    paragraph(p,label,l+(width+inset)/2,t+height/2,width-inset-9,height-4,active?paper:white,16)
+  }
+  if(pair){
+    const choice=q.choices.find(a=>a.id===draft[0])
+    const t=top+(short?0:4)
+    if(!choice){
+      if(!short)p.text('①  判断',cx,t+10,16,mint)
+      q.choices.forEach(({id,label},j)=>tile('concept-'+id,label,'',x,t+22+j*51,w,48))
+    }else{
+      const span=Math.round(w*.32)
+      tile('concept-'+choice.id,choice.label,'↶',x,t+8,span,155)
+      q.choices.forEach(({id},j)=>tile('reason-'+id,q.reasons![j],draft[1]===id?'✓':'',x+span+6,t+9+j*52,w-span-6,48))
+    }
+  }else{
+    const cell=(w-12)/3
+    const card=(j:number,key:string,slot:boolean)=>{
+      const l=x+j*(cell+6),t=top+(slot?0:60)
+      const a=q.choices.find(a=>a.id===key)
+      if(a){
+        const move=u.slide
+        if(move&&move.id==='place-'+key&&!u.reduced){
+          const f=Math.min(1,(Date.now()-move.start)/175),ease=1-(1-f)**3
+          const tx=l+(move.x-l)*(1-ease),ty=t+(move.y-t)*(1-ease)-10*Math.sin(f*Math.PI)
+          tile(move.id,a.label,slot?String(j+1):'',tx,ty,cell,54)
+        }else tile('place-'+key,a.label,slot?String(j+1):'',l,t,cell,54)
+      }else{
+        p.box(l,t,cell,54,10,'#09273b','#48768a')
+        if(slot)p.text(''+(j+1),l+cell/2,t+27,22,'#68949f')
+      }
+    }
+    q.choices.forEach(({id},j)=>{
+      card(j,draft[j],true)
+      card(j,draft.includes(id)?'':id,false)
+    })
+  }
+  if(short){
+    p.pill('submitDraft',repeat?'改一改':'提交',x,y-54,61,48,!off,15,off)
+    p.pill('wipe','清空',x+66,y-54,52,48,false,14,!draft)
+    return
+  }
+  p.pill('wipe','清空',x,end-48,w*.29,48,false,16,!draft)
+  p.pill('submitDraft',repeat?'换个答案':pair?'提交判断和依据':'提交顺序',x+w*.29+6,end-48,w*.71-6,48,!off,16,off)
+}
+export function quizHeight(ui:Frame,w:number,h:number){
+  const t=ui.model.task!,width=Math.min(w-28,740)
+  if(t.format!=='single')return Math.min(h-174,t.hintLevel?458:410)
+  if(t.ref?.aid)return Math.min(h-174,t.hintLevel||!compact(t.choices)?424:345)
+  if(picture(t.prompt))return Math.min(h-174,t.hintLevel>=3?402:344)
+  const n=lines(t.prompt,width/20).length
+  return Math.min(h-174,Math.max(255,96+Math.max(60,n*25)+(compact(t.choices)?74:146)+(t.hintLevel?Math.min(82,lines(t.explanation||t.hint,(width-12)/16).length*22+10):0)))
+}
+export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
+  const m=u.model,t=m.task!,ref=t.ref!,width=Math.min(w-26,752),x=(w-width)/2
+  const kind=m.reef&&t.skill?'点灯 ×2':t.purpose==='mail'?'来信':t.purpose==='diagnostic'?'摸底':t.purpose==='transfer'?'迁移':t.purpose==='tower'?'守塔':!t.skill?'结伴':
+    ref.rank&&ref.rank<m.area*6||m.limited?'复习':t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
+  const short=t.format==='match'&&h<405
+  const lr=t.skill?0:75
+  if(!short){
+    const side=147+lr
+    p.sprite(t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+17,y+55,38,true)
+    if(width>side+90)p.text(ref.tag+' · '+kind,x+43,y+37,15,gold,'left',width-side-45)
+  }
+  if(!t.skill)p.pill('cancel','跳过',x+width-68,y+14,68,48,false,14)
+  if(!short||width>=285)p.pill('original','原题',x+width-146-lr,y+14,63,48,false,15)
+  p.pill('hint',helpLabel(t.hintLevel),x+width-76-lr,y+14,76,48,false,15,t.hintLevel===3)
+  if(t.format!=='single')return handsOn(p,u,{...t,title:t.prompt,removed:t.rejected,
+    choices:t.choices.map(c=>({id:c.key,label:c.label}))},x,y+68,width,h-78,short)
+  const a=compact(t.choices)?75:Math.min(148,h*.39),bottom=y+h-16-a
+  originalTask(p,u,t.prompt,t.explanation||t.hint,t.hintLevel,x,y+69,width,bottom-y-75)
+  answers(p,'option-',t.choices,x,bottom,width,a)
+}

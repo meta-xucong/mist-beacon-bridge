@@ -1,0 +1,277 @@
+import {canSignal,orderFor,validFleet,type Fleet} from './seas.ts'
+import {validPets,needsPractice,visit,type Companions} from './companions.ts'
+import {course,filled,validNight,type NightLog,better,recordKey,score,type Sailing} from './crossing.ts'
+import {validReef} from './reef.ts'
+import {family,campaign,decoration,island,rankOf,rules,stage,lands,home,maxForm} from './content.ts'
+import {paired,mission,replay,team,unlocked,validRescue,type Rescue} from './rescue.ts'
+import {bonus,lowFog} from './battle.ts'
+import {version} from './records.ts'
+import type {Game,Command} from './model.ts'
+import type {LocalRecord} from './records.ts'
+
+export type Screen='title'|'starter'|'map'|'story'|'fight'|'finish'|'crew'|'evolved'|'shop'
+export interface Voyage {
+  fleet?:Fleet
+  pets?:Companions
+  rescue?:Rescue
+  area?:number
+  wear?:string[]
+  school?:import('./school.ts').School
+  screen:Screen
+  starter?:string
+  evolved?:string
+  suspended:boolean
+  last?:LocalRecord
+  oldBridgeBest?:number
+  night?:NightLog
+  crossings?:Record<string,Sailing>
+  docking?:Sailing
+  beforeDock?:Sailing
+  guide?:'flag'|'star'
+  best:Record<string,number>
+}
+export const knots=lands[0].order
+export const sequence=(id:string)=>lands[home(id)].order
+export const isBoss=(s:Game)=>stage(s.activity.node).type==='守塔'
+export const knotNeeded=(a:Game['activity'])=>!a.reef&&stage(a.node).type==='守塔' && a.fog>0 && a.fog*2<=(a.startFog??stage(a.node).initialFog) && (a.knots??0)<sequence(a.node).length && a.health>0
+export const medal='苔桥守灯章'
+export const trophy=(id:string)=>stage(id).type==='守塔'?lands[home(id)].medal:'灯镜·'+id
+export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
+  const a=s.activity,g=s.growth,t=s.voyage!,p=t.screen
+  const {family:id,node,key}=v.args
+  const area=t.area??0
+  const complete=g.clears.length>=(area+1)*6
+  const shops=g.clears.length>=6
+  const free=!t.suspended
+  if(t.pets&&p==='crew'&&(v.type==='harbor'||v.type==='evolve'))delete t.pets.drill
+  switch(v.type){
+    case 'start':
+      if(p!=='title')return false
+      t.screen='starter'
+      break
+    case 'adopt':
+      if(p!=='starter'||!id||!rules.starters.includes(id))return false
+      t.starter=id
+      g.squad=[id];g.families={[id]:1}
+      begin(island[0].node)
+      t.screen='map'
+      break
+    case 'travel':
+      if(!free||!['map','finish'].includes(p)||!Number.isInteger(v.args.area)||!lands[v.args.area!]||v.args.area!*6>g.clears.length)return false
+      t.area=v.args.area;t.screen='map'
+      break
+    case 'mission':{
+      const task=mission(key)
+      if(p!=='map'||!free||!task||unlocked(s,task)||node!==undefined||id!==undefined)return false
+      t.area=home(task.node)
+      begin(task.node,task.id)
+      t.screen='story'
+      break
+    }
+    case 'giveUp':
+      if(p!=='fight'||!a.mission||a.phase!=='choose'||a.issued||knotNeeded(a))return false
+      begin(a.node)
+      t.screen='map'
+      break
+    case 'train':{
+      const r=t.rescue
+      if(!r||!id||!family(id)||!free||p!=='map'||!r.prizes[id]||key!=='signature'&&key!=='support'||
+        (r.styles[id]??'signature')===key)return false
+      r.styles[id]=key
+      break
+    }
+    case 'sail':{
+      const dest=stage(node!)
+      if(p!=='map'||!free||!dest||(dest.needClear&&!g.clears.includes(dest.needClear)))return false
+      t.area=home(dest.node)
+      const goal=v.args.option
+      if(goal==='night'){
+        if(dest.node!=='1-6'||filled(t.crossings??{})!==4||key!==undefined)return false
+        begin(dest.node)
+        const n=t.night?.count??0,{pattern,target}=course(n),b=s.activity
+        Object.assign(b.reef!,{pattern,target,night:n})
+        b.id=b.id.slice(0,-6)+'/night14-'+n+'/goal-'+pattern+'-'+target+'/r11-'+pattern
+        t.screen='story'
+        break
+      }
+      if((goal!==undefined||key!==undefined)&&(dest.node!=='1-6'||!g.clears.includes('1-6')||
+        key!=='A'&&key!=='B'||goal!=='fast'&&goal!=='escort'))return false
+      begin(dest.node)
+      if(goal==='fast'||goal==='escort'){
+        const b=s.activity
+        b.reef!.pattern=key as 'A'|'B';b.reef!.target=goal
+        b.id=b.id.slice(0,-6)+'/goal-'+key+'-'+goal+'/r11-'+key
+      }
+      t.screen='story'
+      break
+    }
+    case 'land':
+      if(p!=='story')return false
+      if(key==='coast'&&a.sea&&area===3){
+        a.sea.coast=true
+        a.id=a.id.replace(/\/sea14$/,'/coast/sea14')
+      }else if(key!==undefined){
+        if(a.reef?.target||key!=='B'||!a.reef?.pattern||!g.clears.includes('1-6'))return false
+        a.reef.pattern=key;a.id=a.id.slice(0,-1)+key
+      }
+      t.screen='fight'
+      break
+    case 'harbor':
+      if(p==='fight'){
+        if(a.phase==='won')return false
+        t.suspended=a.phase!=='lost'
+      }else if(!['shop','crew','finish','story'].includes(p))return false
+      t.screen='map'
+      break
+    case 'resume':
+      if(p!=='map'||free)return false
+      t.suspended=false;t.screen='fight'
+      break
+    case 'signal':
+      if(p!=='fight'||!canSignal(a)||key!==undefined)return false
+      a.sea!.signal=a.roundsDone
+      break
+    case 'knot':
+      if(p!=='fight'||a.phase!=='choose'||!knotNeeded(a)||key!==orderFor(a)[a.knots??0])return false
+      a.knots=(a.knots??0)+1
+      break
+    case 'claim':
+      if(p!=='fight'||a.phase!=='won'||!a.outcome)return false
+      delete a.pausedInvite
+      t.screen=isBoss(s)&&a.reward?'finish':'map'
+      break
+    case 'ending':
+      if(!free||!complete||p!=='map')return false
+      t.screen='finish'
+      break
+    case 'shop':
+      if(!free||!shops||!['map','finish'].includes(p))return false
+      t.screen='shop'
+      break
+    case 'conduct':
+      if(!free||p!=='shop'||key!=='flag'&&key!=='star'||!g.purchased.includes(key)||t.guide===key)return false
+      t.guide=key
+      break
+    case 'equip':
+    case 'buy':{
+      const item=decoration.find(x=>x.id===key)
+      if(!free||p!=='shop'||!item||g.clears.length<(item.area+1)*6)return false
+      if(v.type==='buy'){
+        if(g.purchased.includes(item.id)||g.shells<item.price)return false
+        g.purchased.push(item.id);g.shells-=item.price
+        if(key==='flag'||key==='star')t.guide=key
+      }else if(!g.purchased.includes(item.id)||t.wear?.includes(item.id))return false
+      t.wear=[...(t.wear??g.purchased).filter(k=>decoration.find(i=>i.id===k)!.slot!==item.slot),item.id]
+      break
+    }
+    case 'crew':
+      if(!free||!['map','finish','evolved'].includes(p))return false
+      t.screen='crew';delete t.evolved
+      break
+    case 'exchange':{
+      if(!free||p!=='crew'||!id||!key||key===id||!Object.hasOwn(g.families,id)||!Object.hasOwn(g.families,key))return false
+      const i=g.squad.indexOf(id),j=g.squad.indexOf(key)
+      if(j<0)return false
+      g.squad[j]=id
+      if(i>=0)g.squad[i]=key
+      break
+    }
+    case 'lead':
+      if(!free||p!=='crew'||!id||!Object.keys(g.families).includes(id)||g.squad[0]===id)return false
+      g.squad=[id,...g.squad.filter(k=>k!==id)].slice(0,rules.maxTeam)
+      break
+    case 'rehearse':
+    case 'garland':return visit(s,v)
+    case 'evolve':
+      if(id&&needsPractice(s,id))return false
+      if(!free||p!=='crew'||!id||!Object.keys(g.families).includes(id)||g.families[id]>=maxForm(g.xp))return false
+      g.families[id]++;t.evolved=id;t.screen='evolved'
+      break
+    default: return false
+  }
+  return true
+}
+
+// Re-evaluate the current encounter from its own opening stats. These checks
+// catch accidental cross-run restores. They are not online score verification.
+function matchesRun(s:Game){
+  const a=s.activity,t=s.voyage!,d=stage(a.node),g=s.growth
+  const played=a.turns!,party=a.party
+  if(a.balance!==undefined&&a.balance!==4&&a.balance!==5||a.courseStep!==undefined&&(!Number.isInteger(a.courseStep)||a.courseStep<1||a.courseStep>24))return false
+  if(a.opening&&(!Array.isArray(a.opening)||a.opening.length!==Math.min(d.type==='守塔'?2:0,a.reef?.bulbs.length??(paired(a)?Math.ceil(a.roundsDone/2):a.roundsDone))))return false
+  if(!Array.isArray(played)||typeof a.id!=='string'||!a.id||!party.length||party.length>rules.maxTeam||
+    new Set(party).size!==party.length||a.rank!==rankOf(g.xp-(a.reward?d.xp:0)))return false
+  if((t.suspended||t.screen==='story'||t.screen==='fight')&&!a.outcome&&party.join()!==team(s,mission(a.mission)).join())return false
+  const failures=g.failures[d.node]??0
+  const bonusHP=a.limit-rules.startHp-rules.hpGain*(a.rank-1)
+  if(!validRescue(s))return false
+  if(!a.mission&&(!Number.isSafeInteger(failures)||failures<0||!rules.failureBonus.includes(bonusHP)||
+    (!a.outcome&&bonusHP!==bonus(failures-Number(a.phase==='lost')))))return false
+  if(!a.reef&&a.id.includes('/r11-'))return false
+  if(a.reef){
+    if(!validReef(s))return false
+  }else{
+    const state=replay(a)
+    if(!state||state.fog!==a.fog||state.health!==a.health||state.energy!==a.energy||state.roundsDone!==a.roundsDone)return false
+  }
+  if(a.phase==='invite'&&(!d.invite||g.families[d.family]||a.fog&&!lowFog(a.fog,d.initialFog)))return false
+  if(a.outcome){
+    if(!g.clears.includes(d.node)||!a.roundsDone||!t.last||t.last.source!=='offline'||![version,'voyage-0.13.0/'+rules.version,'voyage-0.12.0/'+rules.version,'voyage-0.11.0/'+rules.version,'voyage-0.10.1/'+rules.version,'voyage-0.10.0/'+rules.version,'voyage-0.9.0/'+rules.version,'voyage-0.8.0/'+rules.version,'voyage-0.7.0/'+rules.version,'voyage-0.6.0/'+rules.version,'voyage-0.5.0/'+rules.version,'voyage-0.4.0/'+rules.version,'voyage-0.3.0/'+rules.version,'harbor-0.2.0/'+rules.version].includes(t.last.ruleVersion)||
+      t.last.mission!==a.mission||t.last.runId!==a.id||t.last.stageId!==a.node||t.last.outcome!==a.outcome||t.last.firstClear!==a.reward||
+      JSON.stringify(t.last.turns)!==JSON.stringify(played)||a.reward&&g.clears[g.clears.length-1]!==d.node)return false
+    if(a.outcome==='invite'?(!a.joined||!lowFog(a.fog,d.initialFog)):a.outcome!=='clear'||a.fog!==0)return false
+    if(a.joined&&(!d.invite||!g.families[d.family]))return false
+  }else if(a.reward||a.joined)return false
+  return true
+}
+
+export function validVoyage(s:Game){
+  const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
+  const done=campaign.slice(0,n),area=t.area??0
+  if(!validPets(s)||!validFleet(s))return false
+  if(t.oldBridgeBest!==undefined&&(!Number.isSafeInteger(t.oldBridgeBest)||t.oldBridgeBest<1||!t.crossings))return false
+  if(t.guide!==undefined&&(t.guide!=='flag'&&t.guide!=='star'||!g.purchased.includes(t.guide)))return false
+  if(t.crossings||t.docking||t.beforeDock){
+    if(n<6||!t.docking||!t.crossings||!t.crossings[recordKey(t.docking)])return false
+    const latest=recordKey(t.docking)
+    if(t.beforeDock&&recordKey(t.beforeDock)!==latest||better(t.docking,t.crossings[latest]))return false
+    if(t.beforeDock&&JSON.stringify(better(t.docking,t.beforeDock)?t.docking:t.beforeDock)!==JSON.stringify(t.crossings[latest]))return false
+    const rows=Object.entries(t.crossings)
+    rows.push([latest,t.docking])
+    if(t.beforeDock)rows.push([latest,t.beforeDock])
+    for(const [key,row] of rows){
+      if(row.edition===undefined?row.relays!==undefined:row.edition!==13||!Number.isInteger(row.relays)||row.relays!<0||row.relays!>=row.moves)return false
+      if(key!==recordKey(row)||!['A','B'].includes(row.pattern)||!['escort','fast'].includes(row.route)||
+        !Number.isSafeInteger(row.moves)||row.moves<(row.route==='escort'?8:7)||!Number.isInteger(row.hp)||
+        !Number.isInteger(row.limit)||row.hp<1||row.hp>row.limit||typeof row.stable!=='boolean'||typeof row.aid!=='boolean')return false
+    }
+  }
+  if(!validNight(s,rules.startHp+rules.hpGain*(a.rank-1)))return false
+  if(a.reef?.night===undefined&&a.reef?.pattern&&a.outcome&&JSON.stringify(t.docking)!==JSON.stringify(score(a,rules.startHp+rules.hpGain*(a.rank-1))))return false
+  if(!Number.isInteger(area)||!lands[area]||n<area*6||
+    (p==='finish'&&n<(area+1)*6)||((p==='fight'||p==='story'||t.suspended)&&home(a.node)!==area)||
+    g.purchased.some(id=>!decoration.some(k=>k.id===id&&(k.area+1)*6<=n))||
+    t.wear?.some(id=>!g.purchased.includes(id)))return false
+  if(!['title','starter','map','story','fight','finish','crew','shop','evolved'].includes(p) ||
+    typeof t.suspended!=='boolean'||(t.suspended&&p!=='map')||n>campaign.length ||
+    done.some((d,i)=>g.clears[i]!==d.node||g.awards[i]!==trophy(d.node))||g.awards.length!==n||
+    g.xp!==done.reduce((v,d)=>v+d.xp,0)||new Set(g.purchased).size!==g.purchased.length||
+    g.shells!==done.reduce((v,d)=>v+d.shells,0)-g.purchased.reduce((v,k)=>v+decoration.find(x=>x.id===k)!.price,0)||
+    g.shells<0||n<6&&(g.purchased.length||['shop','finish'].includes(p)))return false
+  if(!t.starter)return ['title','starter'].includes(p)&&!t.suspended&&!n&&!Object.keys(g.families).length&&!g.squad.length&&
+    a.node==='1-1'&&a.phase==='choose'&&!a.issued
+  const ids=Object.keys(g.families)
+  if(!rules.starters.includes(t.starter)||!ids.includes(t.starter)||['title','starter'].includes(p)||
+    ids.some(id=>(id!==t.starter&&!done.some(d=>d.invite&&d.family===id))||![1,2,3].includes(g.families[id])||g.families[id]>maxForm(g.xp))||
+    g.squad.length!==Math.min(ids.length,rules.maxTeam)||new Set(g.squad).size!==g.squad.length||g.squad.some(id=>!ids.includes(id))||
+    (p==='evolved'&&(!t.evolved||!(g.families[t.evolved]>=2)))||
+    Object.keys(t.best).length!==n||Object.entries(t.best).some(([id,r])=>!g.clears.includes(id)||!Number.isSafeInteger(r)||r<1))return false
+  if(!stage(a.node)||campaign.indexOf(stage(a.node))>n||a.party.some(id=>!ids.includes(id))||
+    !Number.isInteger(a.knots)||(a.knots??0)<0||(a.knots??0)>sequence(a.node).length||(!isBoss(s)&&a.knots)||
+    (a.fog*2>(a.startFog??stage(a.node).initialFog)&&a.knots)||!a.reef&&isBoss(s)&&a.phase==='won'&&a.knots!==sequence(a.node).length||
+    (knotNeeded(a)&&(a.phase!=='choose'||a.issued))||a.roundsDone!==a.turns?.length||
+    (p==='story'&&(a.phase!=='choose'||a.issued||a.roundsDone))||
+    (a.phase==='won'&&!g.clears.includes(a.node))||t.suspended&&['won','lost'].includes(a.phase)||
+    (a.issued&&p!=='fight'&&!t.suspended))return false
+  return matchesRun(s)
+}

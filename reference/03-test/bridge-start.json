@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "buildMode": "internal-test",
+  "design": "3.0.0",
+  "deck": "harbor-demo-zh@3.0.0",
+  "profile": "local-example-1",
+  "rev": 0,
+  "writerEpoch": 1,
+  "day": "2026-12-24",
+  "zone": "Asia/Shanghai",
+  "nextIssue": 1,
+  "nextAction": 1,
+  "selection": {
+    "subjects": [
+      "M"
+    ],
+    "units": [
+      "MA1"
+    ],
+    "points": [
+      "T",
+      "A"
+    ],
+    "learned": [],
+    "difficultyCap": 2,
+    "mode": "rotate",
+    "target": "A",
+    "nextPoint": "A",
+    "diagnostic": "ended",
+    "subjectCursor": 0,
+    "slots": {
+      "M": 1,
+      "Y": 1
+    }
+  },
+  "growth": {
+    "clears": [
+      "1-1"
+    ],
+    "xp": 10,
+    "shells": 6,
+    "purchased": [],
+    "families": {
+      "F02": 1
+    },
+    "squad": [
+      "F02"
+    ],
+    "failures": {},
+    "awards": []
+  },
+  "study": {
+    "seen": [
+      "E-M29",
+      "E-M30"
+    ],
+    "evidence": [],
+    "stars": {},
+    "masteryWindows": {},
+    "difficultyWindows": {},
+    "mail": {},
+    "transfer": {},
+    "remedy": null,
+    "history": [
+      {
+        "kind": "diagnostic",
+        "id": "M29",
+        "first": "correct"
+      },
+      {
+        "kind": "diagnostic",
+        "id": "M30",
+        "first": "help"
+      }
+    ]
+  },
+  "activity": {
+    "id": "bridge",
+    "kind": "battle",
+    "node": "1-2",
+    "subject": "M",
+    "unit": "MA1",
+    "rank": 1,
+    "party": [
+      "F02"
+    ],
+    "roundsDone": 0,
+    "active": "F02",
+    "swapped": false,
+    "health": 30,
+    "limit": 30,
+    "energy": 0,
+    "fog": 24,
+    "phase": "choose",
+    "subjectCursorAdvanced": false,
+    "issued": null
+  },
+  "pauseReasons": []
+}

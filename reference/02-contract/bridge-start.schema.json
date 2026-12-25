@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "雾海灯塔队 3.0 桥洞起始档",
+  "type": "object",
+  "required": [
+    "schema",
+    "buildMode",
+    "design",
+    "deck",
+    "profile",
+    "rev",
+    "writerEpoch",
+    "day",
+    "zone",
+    "nextIssue",
+    "nextAction",
+    "selection",
+    "growth",
+    "study",
+    "activity",
+    "pauseReasons"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "buildMode": {
+      "const": "internal-test"
+    },
+    "design": {
+      "type": "string",
+      "minLength": 1
+    },
+    "deck": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "writerEpoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "day": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "zone": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nextIssue": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nextAction": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "selection": {
+      "type": "object",
+      "required": [
+        "subjects",
+        "units",
+        "points",
+        "learned",
+        "difficultyCap",
+        "mode",
+        "target",
+        "nextPoint",
+        "diagnostic",
+        "subjectCursor",
+        "slots"
+      ],
+      "properties": {
+        "subjects": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "M",
+              "Y"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "learned": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "difficultyCap": {
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        "mode": {
+          "enum": [
+            "rotate",
+            "fixed"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nextPoint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "diagnostic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subjectCursor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slots": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "growth": {
+      "type": "object",
+      "required": [
+        "clears",
+        "xp",
+        "shells",
+        "purchased",
+        "families",
+        "squad",
+        "failures",
+        "awards"
+      ],
+      "properties": {
+        "clears": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "xp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "shells": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "purchased": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "families": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "squad": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "maxItems": 3
+        },
+        "failures": {
+          "type": "object"
+        },
+        "awards": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "study": {
+      "type": "object",
+      "required": [
+        "seen",
+        "evidence",
+        "stars",
+        "masteryWindows",
+        "difficultyWindows",
+        "mail",
+        "transfer",
+        "remedy",
+        "history"
+      ],
+      "properties": {
+        "seen": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^E-[MY][0-9]{2}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "evidence": {
+          "type": "array"
+        },
+        "stars": {
+          "type": "object"
+        },
+        "masteryWindows": {
+          "type": "object"
+        },
+        "difficultyWindows": {
+          "type": "object"
+        },
+        "mail": {
+          "type": "object"
+        },
+        "transfer": {
+          "type": "object"
+        },
+        "remedy": {
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "history": {
+          "type": "array"
+        }
+      },
+      "additionalProperties": false
+    },
+    "activity": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "node",
+        "subject",
+        "unit",
+        "rank",
+        "party",
+        "roundsDone",
+        "active",
+        "swapped",
+        "health",
+        "limit",
+        "energy",
+        "fog",
+        "phase",
+        "subjectCursorAdvanced",
+        "issued"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "const": "battle"
+        },
+        "node": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subject": {
+          "enum": [
+            "M",
+            "Y"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "party": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "maxItems": 3
+        },
+        "roundsDone": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active": {
+          "type": "string",
+          "minLength": 1
+        },
+        "swapped": {
+          "type": "boolean"
+        },
+        "health": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "energy": {
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "fog": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "phase": {
+          "const": "choose"
+        },
+        "subjectCursorAdvanced": {
+          "type": "boolean"
+        },
+        "issued": {
+          "type": "null"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pauseReasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": false
+}

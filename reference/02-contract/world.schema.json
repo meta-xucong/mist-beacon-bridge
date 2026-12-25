@@ -1,0 +1,265 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "雾海灯塔队 3.0 四岛与伙伴",
+  "type": "object",
+  "required": [
+    "version",
+    "islands",
+    "families",
+    "stages"
+  ],
+  "properties": {
+    "version": {
+      "const": "3.0.0"
+    },
+    "islands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "problem",
+          "npc",
+          "returnScene",
+          "boss",
+          "shop"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "problem": {
+            "type": "string",
+            "minLength": 1
+          },
+          "npc": {
+            "type": "string",
+            "minLength": 1
+          },
+          "returnScene": {
+            "type": "string",
+            "minLength": 1
+          },
+          "boss": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shop": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "cost",
+                "unlock"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "cost": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "unlock": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "uniqueItems": true,
+            "maxItems": 2
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 4,
+      "uniqueItems": true,
+      "maxItems": 4
+    },
+    "families": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "forms",
+          "element",
+          "role",
+          "burst",
+          "trait",
+          "first"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 3,
+            "uniqueItems": true,
+            "maxItems": 3
+          },
+          "element": {
+            "enum": [
+              "芽",
+              "焰",
+              "潮"
+            ]
+          },
+          "role": {
+            "enum": [
+              "攻",
+              "愈",
+              "守"
+            ]
+          },
+          "burst": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trait": {
+            "type": "string",
+            "minLength": 1
+          },
+          "first": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 10,
+      "uniqueItems": true,
+      "maxItems": 10
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "node",
+          "name",
+          "family",
+          "enemy",
+          "element",
+          "type",
+          "intent",
+          "xp",
+          "shells",
+          "initialFog",
+          "referenceRank",
+          "needClear",
+          "invite",
+          "tactic",
+          "teachingPreference",
+          "sceneIntro",
+          "onClear"
+        ],
+        "properties": {
+          "node": {
+            "type": "string",
+            "pattern": "^[1-4]-[1-6]$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "family": {
+            "type": "string",
+            "minLength": 1
+          },
+          "enemy": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "野外",
+              "守塔",
+              "序章"
+            ]
+          },
+          "intent": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "shells": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "initialFog": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "referenceRank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "needClear": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "invite": {
+            "type": "boolean"
+          },
+          "tactic": {
+            "type": "string",
+            "minLength": 1
+          },
+          "teachingPreference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sceneIntro": {
+            "type": "string",
+            "minLength": 1
+          },
+          "onClear": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 24,
+      "uniqueItems": true,
+      "maxItems": 24
+    }
+  },
+  "additionalProperties": false
+}

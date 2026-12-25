@@ -1,0 +1,779 @@
+{
+  "version": "3.0.0",
+  "stages": [
+    {
+      "node": "1-1",
+      "name": "第一次回应",
+      "family": "F04",
+      "enemy": "苔帽蟹",
+      "element": "芽",
+      "type": "序章",
+      "intent": [
+        3,
+        6,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 18,
+      "referenceRank": 1,
+      "needClear": null,
+      "invite": false,
+      "tactic": "轻击",
+      "teachingPreference": "可选摸底",
+      "sceneIntro": "桥下有人在敲木头。",
+      "onClear": "蟹钳印指向桥洞"
+    },
+    {
+      "node": "1-2",
+      "name": "桥洞的爪印",
+      "family": "F04",
+      "enemy": "苔帽蟹",
+      "element": "芽",
+      "type": "野外",
+      "intent": [
+        3,
+        6,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 24,
+      "referenceRank": 1,
+      "needClear": "1-1",
+      "invite": true,
+      "tactic": "低雾邀请",
+      "teachingPreference": "熟题结伴",
+      "sceneIntro": "绳子还在动。",
+      "onClear": "桥头接上木板"
+    },
+    {
+      "node": "1-3",
+      "name": "落叶小径",
+      "family": "F01",
+      "enemy": "芽绒鼠",
+      "element": "芽",
+      "type": "野外",
+      "intent": [
+        3,
+        6,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 26,
+      "referenceRank": 1,
+      "needClear": "1-2",
+      "invite": true,
+      "tactic": "看属性",
+      "teachingPreference": "说一步办法",
+      "sceneIntro": "叶子底下压着什么？",
+      "onClear": "绳扣套住桥柱"
+    },
+    {
+      "node": "1-4",
+      "name": "水下气泡",
+      "family": "F02",
+      "enemy": "泡盔獭",
+      "element": "潮",
+      "type": "野外",
+      "intent": [
+        3,
+        6,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 30,
+      "referenceRank": 2,
+      "needClear": "1-3",
+      "invite": true,
+      "tactic": "小额防守",
+      "teachingPreference": "看图拆解",
+      "sceneIntro": "顺着泡泡找。",
+      "onClear": "桥绳绷紧"
+    },
+    {
+      "node": "1-5",
+      "name": "钟楼余音",
+      "family": "F03",
+      "enemy": "炉铃雀",
+      "element": "焰",
+      "type": "野外",
+      "intent": [
+        3,
+        6,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 32,
+      "referenceRank": 2,
+      "needClear": "1-4",
+      "invite": true,
+      "tactic": "攒能量",
+      "teachingPreference": "回看易错点",
+      "sceneIntro": "雾里还有一声铃。",
+      "onClear": "铜铃归位"
+    },
+    {
+      "node": "1-6",
+      "name": "放下吊桥",
+      "family": "F04",
+      "enemy": "榕桥巨蟹",
+      "element": "芽",
+      "type": "守塔",
+      "intent": [
+        4,
+        9,
+        4
+      ],
+      "xp": 20,
+      "shells": 15,
+      "initialFog": 50,
+      "referenceRank": 2,
+      "needClear": "1-5",
+      "invite": false,
+      "tactic": "防重击点灯",
+      "teachingPreference": "本单元小结",
+      "sceneIntro": "它也在帮忙。",
+      "onClear": "吊桥落稳，第一班船进港"
+    },
+    {
+      "node": "2-1",
+      "name": "一片碎月",
+      "family": "F05",
+      "enemy": "雨点鳍",
+      "element": "潮",
+      "type": "野外",
+      "intent": [
+        4,
+        8,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 34,
+      "referenceRank": 3,
+      "needClear": "1-6",
+      "invite": true,
+      "tactic": "看预告",
+      "teachingPreference": "接到期来信",
+      "sceneIntro": "月亮怎么碎成了好几片？",
+      "onClear": "收好一片镜面"
+    },
+    {
+      "node": "2-2",
+      "name": "反着走的潮",
+      "family": "F04",
+      "enemy": "苔帽蟹",
+      "element": "芽",
+      "type": "野外",
+      "intent": [
+        4,
+        8,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 36,
+      "referenceRank": 3,
+      "needClear": "2-1",
+      "invite": true,
+      "tactic": "比较伙伴",
+      "teachingPreference": "同类换数",
+      "sceneIntro": "把信放稳，水正往回走。",
+      "onClear": "旧船桨停止打转"
+    },
+    {
+      "node": "2-3",
+      "name": "浮岛午茶",
+      "family": "F06",
+      "enemy": "炭球羊",
+      "element": "焰",
+      "type": "野外",
+      "intent": [
+        4,
+        8,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 38,
+      "referenceRank": 4,
+      "needClear": "2-2",
+      "invite": true,
+      "tactic": "试治疗",
+      "teachingPreference": "找漏读条件",
+      "sceneIntro": "小羊替我们守着这只信袋。",
+      "onClear": "找回一只信袋"
+    },
+    {
+      "node": "2-4",
+      "name": "旋流出口",
+      "family": "F02",
+      "enemy": "泡盔獭",
+      "element": "潮",
+      "type": "野外",
+      "intent": [
+        4,
+        8,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 42,
+      "referenceRank": 4,
+      "needClear": "2-3",
+      "invite": true,
+      "tactic": "先守后击",
+      "teachingPreference": "补一个基础",
+      "sceneIntro": "等第二道浪过去再划。",
+      "onClear": "水流露出航线"
+    },
+    {
+      "node": "2-5",
+      "name": "没寄出的信",
+      "family": "F07",
+      "enemy": "蒲绒兔",
+      "element": "芽",
+      "type": "野外",
+      "intent": [
+        4,
+        8,
+        3
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 44,
+      "referenceRank": 4,
+      "needClear": "2-4",
+      "invite": true,
+      "tactic": "自由结伴",
+      "teachingPreference": "换个问法",
+      "sceneIntro": "这封信少了地址。",
+      "onClear": "邮袋补上地址"
+    },
+    {
+      "node": "2-6",
+      "name": "扶正航标",
+      "family": "F05",
+      "enemy": "映月飞鳐",
+      "element": "潮",
+      "type": "守塔",
+      "intent": [
+        5,
+        11,
+        6
+      ],
+      "xp": 20,
+      "shells": 15,
+      "initialFog": 72,
+      "referenceRank": 5,
+      "needClear": "2-5",
+      "invite": false,
+      "tactic": "扶正航标",
+      "teachingPreference": "对比两种表示",
+      "sceneIntro": "把亮的一面翻向天空。",
+      "onClear": "航标扶正，邮船出发"
+    },
+    {
+      "node": "3-1",
+      "name": "石阶微光",
+      "family": "F08",
+      "enemy": "灯芯螺",
+      "element": "焰",
+      "type": "野外",
+      "intent": [
+        4,
+        10,
+        4
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 46,
+      "referenceRank": 5,
+      "needClear": "2-6",
+      "invite": true,
+      "tactic": "蓄能开盾",
+      "teachingPreference": "看第二种解法",
+      "sceneIntro": "石阶藏着一点余光。",
+      "onClear": "拾到一缕灯芯"
+    },
+    {
+      "node": "3-2",
+      "name": "渡口旧窑",
+      "family": "F06",
+      "enemy": "炭球羊",
+      "element": "焰",
+      "type": "野外",
+      "intent": [
+        4,
+        10,
+        4
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 48,
+      "referenceRank": 6,
+      "needClear": "3-1",
+      "invite": true,
+      "tactic": "判断回血",
+      "teachingPreference": "选择理由",
+      "sceneIntro": "窑底还有温度。",
+      "onClear": "窑门缓缓打开"
+    },
+    {
+      "node": "3-3",
+      "name": "烟里的星点",
+      "family": "F09",
+      "enemy": "墨点鲸",
+      "element": "潮",
+      "type": "野外",
+      "intent": [
+        4,
+        10,
+        4
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 50,
+      "referenceRank": 6,
+      "needClear": "3-2",
+      "invite": true,
+      "tactic": "稳住体力",
+      "teachingPreference": "倒过来问",
+      "sceneIntro": "烟里亮的是谁的眼睛？",
+      "onClear": "墨点鲸吹散残烟"
+    },
+    {
+      "node": "3-4",
+      "name": "一缕新风",
+      "family": "F01",
+      "enemy": "芽绒鼠",
+      "element": "芽",
+      "type": "野外",
+      "intent": [
+        4,
+        10,
+        4
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 54,
+      "referenceRank": 6,
+      "needClear": "3-3",
+      "invite": true,
+      "tactic": "换宠克制",
+      "teachingPreference": "解释给伙伴",
+      "sceneIntro": "让风从桥缝里穿过。",
+      "onClear": "风吹进通风口"
+    },
+    {
+      "node": "3-5",
+      "name": "钟声引路",
+      "family": "F03",
+      "enemy": "炉铃雀",
+      "element": "焰",
+      "type": "野外",
+      "intent": [
+        4,
+        10,
+        4
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 56,
+      "referenceRank": 7,
+      "needClear": "3-4",
+      "invite": true,
+      "tactic": "预留能量",
+      "teachingPreference": "复测旧错题",
+      "sceneIntro": "钟楼那边有船在等。",
+      "onClear": "钟声穿过海雾"
+    },
+    {
+      "node": "3-6",
+      "name": "重燃灯芯",
+      "family": "F08",
+      "enemy": "巡夜灯塔螺",
+      "element": "焰",
+      "type": "守塔",
+      "intent": [
+        6,
+        14,
+        5
+      ],
+      "xp": 20,
+      "shells": 15,
+      "initialFog": 96,
+      "referenceRank": 7,
+      "needClear": "3-5",
+      "invite": false,
+      "tactic": "重燃灯芯",
+      "teachingPreference": "组合已练内容",
+      "sceneIntro": "灯芯要一盏盏送回去。",
+      "onClear": "暖窑复明，灯船列队"
+    },
+    {
+      "node": "4-1",
+      "name": "松林回电",
+      "family": "F10",
+      "enemy": "松果狸",
+      "element": "芽",
+      "type": "野外",
+      "intent": [
+        5,
+        11,
+        5
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 56,
+      "referenceRank": 8,
+      "needClear": "3-6",
+      "invite": true,
+      "tactic": "遇松果狸",
+      "teachingPreference": "复习易混点",
+      "sceneIntro": "松林里传来三个短音。",
+      "onClear": "收到一张半透明的星图"
+    },
+    {
+      "node": "4-2",
+      "name": "纸鸢偏航",
+      "family": "F07",
+      "enemy": "蒲绒兔",
+      "element": "芽",
+      "type": "野外",
+      "intent": [
+        5,
+        11,
+        5
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 60,
+      "referenceRank": 8,
+      "needClear": "4-1",
+      "invite": true,
+      "tactic": "选择攻守",
+      "teachingPreference": "比较两种办法",
+      "sceneIntro": "纸鸢把线缠在树梢上了。",
+      "onClear": "纸鸢升空标记风向"
+    },
+    {
+      "node": "4-3",
+      "name": "月光试航",
+      "family": "F05",
+      "enemy": "雨点鳍",
+      "element": "潮",
+      "type": "野外",
+      "intent": [
+        5,
+        11,
+        5
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 62,
+      "referenceRank": 8,
+      "needClear": "4-2",
+      "invite": true,
+      "tactic": "主动克制",
+      "teachingPreference": "跨情境新题",
+      "sceneIntro": "月光投在海面上，先试一段。",
+      "onClear": "月光照出航线的一角"
+    },
+    {
+      "node": "4-4",
+      "name": "返航暗流",
+      "family": "F09",
+      "enemy": "墨点鲸",
+      "element": "潮",
+      "type": "野外",
+      "intent": [
+        5,
+        11,
+        5
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 64,
+      "referenceRank": 9,
+      "needClear": "4-3",
+      "invite": true,
+      "tactic": "保留能量",
+      "teachingPreference": "查漏补缺",
+      "sceneIntro": "把船头朝着最亮的地方。",
+      "onClear": "星图贴合船首"
+    },
+    {
+      "node": "4-5",
+      "name": "最后一班船",
+      "family": "F08",
+      "enemy": "灯芯螺",
+      "element": "焰",
+      "type": "野外",
+      "intent": [
+        5,
+        11,
+        5
+      ],
+      "xp": 10,
+      "shells": 6,
+      "initialFog": 68,
+      "referenceRank": 9,
+      "needClear": "4-4",
+      "invite": true,
+      "tactic": "换宠再守",
+      "teachingPreference": "重看关键一步",
+      "sceneIntro": "船尾还留着一个空位。",
+      "onClear": "最后的灯船驶离码头"
+    },
+    {
+      "node": "4-6",
+      "name": "星图合拢",
+      "family": "F09",
+      "enemy": "星图长须鲸",
+      "element": "潮",
+      "type": "守塔",
+      "intent": [
+        7,
+        15,
+        7
+      ],
+      "xp": 20,
+      "shells": 15,
+      "initialFog": 120,
+      "referenceRank": 9,
+      "needClear": "4-5",
+      "invite": false,
+      "tactic": "四岛点灯",
+      "teachingPreference": "回顾航行记录",
+      "sceneIntro": "四盏灯都亮了，连起来试试。",
+      "onClear": "星桥合拢，伙伴返航"
+    }
+  ],
+  "families": [
+    {
+      "id": "F01",
+      "forms": [
+        "芽绒鼠",
+        "风帆鼯",
+        "花冠翼鼯"
+      ],
+      "element": "芽",
+      "role": "守",
+      "burst": "叶伞旋风",
+      "trait": "叶翼从一片嫩芽长成花帆",
+      "first": "初选或 1-3"
+    },
+    {
+      "id": "F02",
+      "forms": [
+        "泡盔獭",
+        "听潮獭",
+        "深潜领航獭"
+      ],
+      "element": "潮",
+      "role": "愈",
+      "burst": "螺音涌泉",
+      "trait": "气泡盔里映出失散的航线",
+      "first": "初选或 1-4"
+    },
+    {
+      "id": "F03",
+      "forms": [
+        "炉铃雀",
+        "焰尾雀",
+        "赤羽鸣钟鸟"
+      ],
+      "element": "焰",
+      "role": "攻",
+      "burst": "焰羽齐鸣",
+      "trait": "铃声把熄灭的灯芯唤醒",
+      "first": "初选或 1-5"
+    },
+    {
+      "id": "F04",
+      "forms": [
+        "苔帽蟹",
+        "藤甲蟹",
+        "榕桥巨蟹"
+      ],
+      "element": "芽",
+      "role": "守",
+      "burst": "榕根架桥",
+      "trait": "背上的树根为小船搭桥",
+      "first": "1-2"
+    },
+    {
+      "id": "F05",
+      "forms": [
+        "雨点鳍",
+        "水镜鳐",
+        "映月飞鳐"
+      ],
+      "element": "潮",
+      "role": "攻",
+      "burst": "月弧掠水",
+      "trait": "翅面接住水波里的月光",
+      "first": "2-1"
+    },
+    {
+      "id": "F06",
+      "forms": [
+        "炭球羊",
+        "暖绒羊",
+        "云灶盘角羊"
+      ],
+      "element": "焰",
+      "role": "愈",
+      "burst": "暖云回旋",
+      "trait": "弯角间藏着一枚陶制茶壶",
+      "first": "2-3"
+    },
+    {
+      "id": "F07",
+      "forms": [
+        "蒲绒兔",
+        "花信兔",
+        "风邮长耳兔"
+      ],
+      "element": "芽",
+      "role": "愈",
+      "burst": "花雨来信",
+      "trait": "长耳像一对送信的风筝",
+      "first": "2-5"
+    },
+    {
+      "id": "F08",
+      "forms": [
+        "灯芯螺",
+        "灯舱螺",
+        "巡夜灯塔螺"
+      ],
+      "element": "焰",
+      "role": "守",
+      "burst": "环火灯墙",
+      "trait": "螺壳长出有窗的小灯塔",
+      "first": "3-1"
+    },
+    {
+      "id": "F09",
+      "forms": [
+        "墨点鲸",
+        "织浪鲸",
+        "星图长须鲸"
+      ],
+      "element": "潮",
+      "role": "守",
+      "burst": "星海折光",
+      "trait": "长须能在雾里织出星图",
+      "first": "3-3"
+    },
+    {
+      "id": "F10",
+      "forms": [
+        "松果狸",
+        "松针狸",
+        "松涛巡林狸"
+      ],
+      "element": "芽",
+      "role": "攻",
+      "burst": "松果连星",
+      "trait": "尾巴像装满种子的松塔",
+      "first": "4-1"
+    }
+  ],
+  "islands": [
+    {
+      "id": 1,
+      "name": "苔桥港",
+      "problem": "码头的吊桥落不下来，第一班渡船还困在雾里。",
+      "npc": "小修船匠禾禾",
+      "returnScene": "桥面展开，渡船靠岸",
+      "boss": "榕桥巨蟹",
+      "shop": [
+        {
+          "id": "I1-flag",
+          "name": "晨芽旗",
+          "cost": 15,
+          "unlock": "1-6"
+        },
+        {
+          "id": "I1-ornament",
+          "name": "榕木船舵",
+          "cost": 30,
+          "unlock": "1-6"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "镜潮湾",
+      "problem": "潮水在打转，给小岛送信的航标只照着海底。",
+      "npc": "邮差风岚",
+      "returnScene": "倒影归位，邮船恢复",
+      "boss": "映月飞鳐",
+      "shop": [
+        {
+          "id": "I2-flag",
+          "name": "潮纹旗",
+          "cost": 15,
+          "unlock": "2-6"
+        },
+        {
+          "id": "I2-ornament",
+          "name": "月贝窗灯",
+          "cost": 30,
+          "unlock": "2-6"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "炉火岬",
+      "problem": "风把灯芯吹进了空窑，巡夜船找不到回程。",
+      "npc": "守窑人陶伯",
+      "returnScene": "窑炉复明，灯船列队",
+      "boss": "巡夜灯塔螺",
+      "shop": [
+        {
+          "id": "I3-flag",
+          "name": "焰羽旗",
+          "cost": 15,
+          "unlock": "3-6"
+        },
+        {
+          "id": "I3-ornament",
+          "name": "暖陶风铃",
+          "cost": 30,
+          "unlock": "3-6"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "星帆屿",
+      "problem": "最后的灯亮了，却没有星图把四束光连起来。",
+      "npc": "领航员澄澄",
+      "returnScene": "星桥亮起，船队返航",
+      "boss": "星图长须鲸",
+      "shop": [
+        {
+          "id": "I4-flag",
+          "name": "星帆旗",
+          "cost": 15,
+          "unlock": "4-6"
+        },
+        {
+          "id": "I4-ornament",
+          "name": "星轨罗盘",
+          "cost": 30,
+          "unlock": "4-6"
+        }
+      ]
+    }
+  ]
+}

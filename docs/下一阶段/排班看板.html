@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雾海灯塔队 · 主线优化排班</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152f3c;--a:#08685f;--muted:#586e78;--line:#d8e2e1;--paper:#f5f7f5}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.72 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+main,header>div{max-width:1130px;margin:auto;padding:0 30px}
+header{background:#102f3e;color:white;border-top:5px solid #eead51}
+.top{padding-top:20px;display:flex;align-items:center;justify-content:space-between;color:#c5dbde;gap:14px;font-size:14px}
+.top b{letter-spacing:.13em;color:#ffda90}
+h1{text-wrap:balance;margin:20px 0 3px;font-size:clamp(26px,3.3vw,39px);line-height:1.42;letter-spacing:.015em}
+header p{color:#c5dbde;margin:7px 0 19px}
+nav{display:flex;gap:27px;align-items:stretch}
+button,input,select{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button{border:0;background:none;padding:0}
+nav button{font-size:16px;color:#bbd4d8;border-bottom:4px solid transparent;padding:10px 0}
+nav button[aria-pressed=true]{color:white;border-color:#ffca68;font-weight:700}
+nav a{margin-left:auto;align-self:center;font-size:14px;color:#ffe2ae;text-decoration:none}
+main{padding-bottom:52px}
+.periods{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:25px 0 15px}
+.period{background:white;text-align:left;padding:10px 14px;border:1px solid var(--line);border-top:4px solid #16847b;border-radius:6px}
+.period:nth-child(n+5){border-top-color:#7990a1}
+.period:is(:hover,[aria-pressed=true]){background:#e1f3ec;border-color:var(--a)}
+.period>*{display:block}.period b{font-size:16px;margin:1px 0}.period span,.period small{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.hint{font-size:14px;color:var(--muted);margin:13px 0 20px}
+.hint b{color:var(--a)}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select,.filters button{padding:8px 12px;border-radius:6px;background:white;border:1px solid #bdcdcc;font-size:14px;min-height:42px}
+input{flex:1;min-width:174px}
+.filters button{color:var(--a)}#all{background:var(--a);color:white}
+#amount{margin:12px 0 0;color:var(--muted);font-size:14px}
+.week{display:grid;grid-template-columns:176px 1fr;gap:18px;margin:17px 0 23px}
+aside{border-left:3px solid #82bdb2;padding:2px 0 0 14px;align-self:start}
+aside span{display:block;font-weight:bold;font-size:23px;line-height:1.35;color:var(--a)}
+aside time,aside small{display:block;color:var(--muted);font-size:13px}
+.block{background:white;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.block h3{margin:0;padding:12px 18px;background:#e5efed;color:#154c4e;font-size:16px;line-height:1.6}
+details{border-top:1px solid var(--line);scroll-margin-top:20px}
+summary{padding:12px 16px;display:grid;grid-template-columns:39px 37px 1fr 40px 60px 16px;gap:10px;align-items:center;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{background:#f5faf9}
+.id,.mod,.eff{font-size:13px;color:var(--muted)}.id{font-family:Consolas,monospace;font-size:14px}
+.rank{font-size:12px;text-align:center;font-weight:bold;color:#58697e;background:#ecf1f6;border-radius:4px;line-height:23px}
+.P0{color:#8a3417;background:#ffebdd}.P1{color:#126252;background:#dcf2eb}
+.toggle:after{content:"+";font-size:21px;color:var(--a)}details[open] .toggle:after{content:"−"}
+.detail{padding:3px 24px 19px;background:#f5faf9}
+.detail>div{margin:7px 0;line-height:1.85}.detail b{color:var(--a);margin-right:16px}
+.meta{font-size:13px;color:var(--muted)}.jump{color:var(--a);text-decoration:underline;min-width:40px}
+article{max-width:960px;margin:18px auto;padding:12px 28px 44px;background:white;border-radius:12px;border:1px solid var(--line)}
+article h2{font-size:22px;margin-top:30px;line-height:1.45;color:#0a5d54}article h3{font-size:17px;margin:25px 0 8px}article p{margin:12px 0}
+article a{color:#02675d;text-underline-offset:4px}code{color:#8b4424;background:#f8efe4;overflow-wrap:anywhere}
+.tablebox{overflow:auto}table{border-collapse:collapse;font-size:14px;width:100%}td,th{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;min-width:95px}th{background:#e5efed}
+[hidden]{display:none!important}
+@media(max-width:800px){.periods{grid-template-columns:repeat(3,1fr)}.week{grid-template-columns:1fr;gap:8px}aside{display:flex;align-items:center;gap:12px}aside span{font-size:18px}.top{font-size:12px}main,header>div{padding-left:14px;padding-right:14px}article{padding:5px 14px 25px}}
+@media(max-width:560px){nav{gap:14px}nav button{font-size:14px}nav a{font-size:12px}.period{padding:6px 8px}.period b{font-size:14px}.period small,.period span{font-size:12px}.periods{gap:5px;margin-top:16px}header p,.hint{font-size:13px}summary{padding:11px 9px;grid-template-columns:31px 27px 1fr 14px;gap:6px;font-size:14px}.mod,.eff{display:none}.detail{font-size:14px;padding:4px 13px 12px}.filters input{flex-basis:100%}.filters select,.filters button{flex:1;font-size:13px;padding:5px 6px}article{font-size:14px}.block h3{padding:10px 12px}article h2{font-size:19px}.top{flex-wrap:wrap;gap:3px}.period:nth-child(5) b{font-size:13px}}
+@media print{.filters,.periods,nav{display:none}.week,details,figure{break-inside:avoid}body{background:white}header{background:white;color:#123}header p,.top,.top b{color:#123}article{padding:0;border:0}}
+</style>
+<header><div><div class="top"><b>雾海灯塔队　/　优化蓝图 V3.1</b><span>当前 V0.14　·　对照 V0.13</span></div>
+<h1><span style="white-space:nowrap">让孩子想换只伙伴，</span><wbr><span style="white-space:nowrap">再救一次船</span></h1>
+<p>T01–19 与 T25–29 已完成内部开发和复测。新增夜航、救援一题两招与三岛双船。T20–24 仍需家庭观察、手机实机和独立学科复核。</p>
+<nav><button data-page="agenda" aria-pressed="true">按周排班</button><button data-page="plan" aria-pressed="false">融合蓝图</button><button data-page="audit" aria-pressed="false">三轮审计</button><a href="../../artifacts/playthrough-014-personal/六夜归航试玩手记.html">六夜归航</a><a href="V0.14-验收记录.md">V0.14 验收</a><a href="V0.13-观察任务卡.md">观察任务卡</a><a href="优化清单.csv" download>清单 CSV ↓</a></nav>
+</div></header>
+<main><div id="agenda" class="pane">
+<div class="periods"><button class="period" data-name="V0.10.1"><small>W01 – 02</small><b>先修误导</b><span>V0.10.1</span></button><button class="period" data-name="V0.11"><small>W03 – 05</small><b>战斗与巨蟹</b><span>V0.11</span></button><button class="period" data-name="V0.12"><small>W06 – 07</small><b>收宠和成长</b><span>V0.12</span></button><button class="period" data-name="V0.13"><small>W08 – 10</small><b>重玩与验证</b><span>V0.13</span></button><button class="period" data-name="V0.14"><small>W11 – 14</small><b>四岛与夜航</b><span>V0.14</span></button><button class="period" data-name="V0.15"><small>W15 – 16</small><b>补教学缺口</b><span>V0.15</span></button></div>
+<div class="hint"><b>39 项　·　33 项已排期，6 项暂缓</b>　每周 4 个净人日，另留 1 日审计返工。W01 从 2026 年 12 月 28 日起算，日期为原排期估算。点版本筛选，点任务查看改法和验收。</div>
+<div class="filters"><input id="query" placeholder="搜索编号、问题或改法" aria-label="搜索"><select id="priority" aria-label="优先级"><option value="">全部优先级</option><option>P0</option><option>P1</option><option>P2</option></select><select id="mod" aria-label="模块"><option value="">全部模块</option><option>回归</option><option>学习</option><option>战斗</option><option>交互</option><option>伙伴</option><option>回报</option><option>实测</option><option>扩岛</option><option>平台</option><option>探索</option></select><select id="ver" aria-label="版本"><option value="">全部版本</option><option>V0.10.1</option><option>V0.11</option><option>V0.12</option><option>V0.13</option><option>V0.14</option><option>V0.15</option><option>后续</option></select><button id="reset">重置</button><button id="all">展开全部</button></div>
+<div id="amount" role="status"></div><section class="week"><aside><span>W01</span><time>12/28 – 01/03</time><small>V0.10.1 · 已完成</small></aside>
+    <div class="block"><h3>冻结对照，修复连答和空反馈</h3><details data-p="P0" data-mod="回归" data-ver="V0.10.1" id="T01">
+      <summary><span class="id">T01</span><span class="rank P0">P0</span><strong>保存两场巨蟹对照战报和三种收宠路线</strong><span class="mod">回归</span><span class="eff">1 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　规则与测试　·　依赖 可先启动</div>
+      <div><b>问题</b>旧回归挡住了旧七招，新七招仍能稳过巨蟹。全册统计漏看结伴，改过玩法后又容易把旧档当坏档。</div><div><b>改法</b>保留 V0.10 开局、答错、刚放船、进化预览、已通关五类匿名测试档。固定三级单獭与三宠，另跑三初始伙伴在早邀、晚邀、跳过时的路线。按题、招、换宠、实物操作各记一次。</div>
+      <div><b>验收</b>先复现 7 回合、25 与 32 点余血及 315 次紧邻重复。历史两条战报可重算。复测用临时档，不接管家庭档。</div><div><b>证据或阻塞</b>见两版验收记录 · 冻结档 v010.json 和 frozen.test.mjs，九路线及 25 / 32 余血</div></div></details><details data-p="P0" data-mod="学习" data-ver="V0.10.1" id="T02">
+      <summary><span class="id">T02</span><span class="rank P0">P0</span><strong>结伴不再连答同题</strong><span class="mod">学习</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　选题与记录　·　依赖 <button class="jump" data-id="T01">T01</button></div>
+      <div><b>问题</b>同一路线首岛 144 次结伴有 122 次紧接上一题，熟题倒序选择容易命中刚做完的卡。</div><div><b>改法</b>同册同范围先选此前独立答对、避开最近两道题干和计分组的最久未邀基础卡。无合适候选时放宽到隔一题，仍不行则用本局已完成且仍有效的题作凭据，点伙伴回应，不再弹原题。</div>
+      <div><b>验收</b>48 册标准路线紧邻同题为零。记熟题与凭据两类，标准路线合计仍为 432 次。只开一组、答错订正、战后补邀、切书和旧锁题均有出口，不能虚构首答。</div><div><b>证据或阻塞</b>见两版验收记录 · 48 册 432 次紧邻题干、同组均零，单组退回凭据</div></div></details><details data-p="P0" data-mod="战斗" data-ver="V0.10.1" id="T03">
+      <summary><span class="id">T03</span><span class="rank P0">P0</span><strong>让有效追击直接表现为破浪放船</strong><span class="mod">战斗</span><span class="eff">1 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　本次　·　战斗与表现　·　依赖 <button class="jump" data-id="T01">T01</button></div>
+      <div><b>问题</b>余火成功放船却跳出消雾 0，首战尾击仅余 6 点时，满蓄力与轻击的差别不明显。</div><div><b>改法</b>先看技能引起的事件。零雾伤害但成功时直接演破浪和船过桥，真正无效时画受阻处。大招收尾有扩散、退雾和伙伴回应，展示实际扣除量。</div>
+      <div><b>验收</b>用余火命中 17 点分界两次复现，再看 1-1 尾击。无成功报零、假伤害或重复入账。静音弱动效仍能区分。</div><div><b>证据或阻塞</b>见两版验收记录 · 17 雾余火边界双回算，尾击截图 004</div></div></details></div></section><section class="week"><aside><span>W02</span><time>01/04 – 01/10</time><small>V0.10.1 · 已完成</small></aside>
+    <div class="block"><h3>让桨、蓄力和浪头一眼分清</h3><details data-p="P0" data-mod="交互" data-ver="V0.10.1" id="T04">
+      <summary><span class="id">T04</span><span class="rank P0">P0</span><strong>区分行动次数和大招蓄力</strong><span class="mod">交互</span><span class="eff">1 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　本次　·　触控与美术　·　依赖 <button class="jump" data-id="T03">T03</button></div>
+      <div><b>问题</b>点灯两颗星和大招两格能量容易混淆。一次攻击后行动减少，大招反而亮起。</div><div><b>改法</b>行动用两枚桨片，出手划掉一枚。蓄力沿大招外环填充，满环才亮。换宠和操作物件都不扣桨。</div>
+      <div><b>验收</b>320 宽、静音、灰度下，两次行动、一格余量退港、零桨满环、满桨空环能分辨。按键热区至少 48×48。</div><div><b>证据或阻塞</b>见两版验收记录 · 320 灰度低动效、390 静音触控，截图 016</div></div></details><details data-p="P0" data-mod="交互" data-ver="V0.10.1" id="T05">
+      <summary><span class="id">T05</span><span class="rank P0">P0</span><strong>把盾牌留给真正能挡的浪</strong><span class="mod">交互</span><span class="eff">1 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　本次　·　战场与引导　·　依赖 <button class="jump" data-id="T03">T03</button></div>
+      <div><b>问题</b>首回合旁边已画盾，打小浪时举盾却解不开扣子。连续守时还可能浪费下一次行动。</div><div><b>改法</b>常驻物件用绳结轮廓，当前能解锁才联动浪头与盾。临近重浪显示方向和抬钳，连盾疲劳显示收盾。点问号才演一次，演示不提交。</div>
+      <div><b>验收</b>小浪不提示能扣绳，大浪有效守击立刻反馈。连守、慢点、重载和求助后画面与可执行动作一致。</div><div><b>证据或阻塞</b>见两版验收记录 · 有效挡浪、疲劳与直接点浪，截图 041</div></div></details><details data-p="P0" data-mod="学习" data-ver="V0.10.1" id="T06">
+      <summary><span class="id">T06</span><span class="rank P0">P0</span><strong>修正等号和双空题的第一步提示</strong><span class="mod">学习</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　教学交互　·　依赖 <button class="jump" data-id="T02">T02</button></div>
+      <div><b>问题</b>3＝3 答错后只复述题目。9＋？＝□5 让孩子猜该填哪处。</div><div><b>改法</b>先覆盖低年级等量、凑十、缺项三类。等号两边各放三枚筹码可配对，未知量只用一个可操作空槽，十位用成捆图示。保留原题和语义，改义另立题号。</div>
+      <div><b>验收</b>对每个改动模板查相等与不等、进位与不进位、撤回与重开。题干、图、答案一致，保留首错，不能点图直接得星。复扫 12,272 卡。</div><div><b>证据或阻塞</b>见两版验收记录 · 等量与凑十实玩 019、031，12272 卡自动筛查</div></div></details></div></section><section class="week"><aside><span>W03</span><time>01/11 – 01/17</time><small>V0.11 · 已完成</small></aside>
+    <div class="block"><h3>把浪序、换手和恢复写在同一份记录里</h3><details data-p="P0" data-mod="回归" data-ver="V0.11" id="T07">
+      <summary><span class="id">T07</span><span class="rank P0">P0</span><strong>让旧战斗和新战斗都能按原过程恢复</strong><span class="mod">回归</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　规则与存档　·　依赖 <button class="jump" data-id="T01">T01</button> <button class="jump" data-id="T04">T04</button> <button class="jump" data-id="T05">T05</button></div>
+      <div><b>问题</b>第一岛新旧战斗、后三岛、救援和周赛的结算协议不同。新场景若只在屏幕上变化就会丢进度。</div><div><b>改法</b>开战冻结版本、潮型、编队和形态。统一预览、执行、逐步回算，记录目标、有效动作和场景选择，沿用原子保存。旧局打完再切换。</div>
+      <div><b>验收</b>旧锁题、剩一桨、机关刚露出、断电、写满、双窗口、重开和换轮都复原。改潮型、顺序、能量或跨档投递均拒绝。</div><div><b>证据或阻塞</b>见两版验收记录 · 旧档回算、锁题、失效写入、篡改与重载</div></div></details><details data-p="P0" data-mod="战斗" data-ver="V0.11" id="T08">
+      <summary><span class="id">T08</span><span class="rank P0">P0</span><strong>把固定七招变成看浪再出手</strong><span class="mod">战斗</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　规则与关卡　·　依赖 <button class="jump" data-id="T07">T07</button></div>
+      <div><b>问题</b>两套队伍按同一顺序都轻松取胜，首领的重击位置容易背熟。</div><div><b>改法</b>先做两种看得见的浪序，决定第二拍或第三拍出现巨浪。预告现在和下一拍，首战固定，完成后重访可在两种水纹中挑。只推进有效出招。</div>
+      <div><b>验收</b>两种浪序都存在单宠路线。固定七招不能在两种浪序都完成无失误救援。读题、切后台和刷新均不换浪。</div><div><b>证据或阻塞</b>见两版验收记录 · 两潮三宠，旧打法偏航截图 049</div></div></details></div></section><section class="week"><aside><span>W04</span><time>01/18 – 01/24</time><small>V0.11 · 已完成</small></aside>
+    <div class="block"><h3>让两条航路带来不同结果</h3><details data-p="P0" data-mod="战斗" data-ver="V0.11" id="T09">
+      <summary><span class="id">T09</span><span class="rank P0">P0</span><strong>巨蟹能护送也能抢渡</strong><span class="mod">战斗</span><span class="eff">3 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　本次　·　关卡与动作　·　依赖 <button class="jump" data-id="T08">T08</button></div>
+      <div><b>问题</b>只把雾压到分界，再依次点三个发光物件，船本身不会改变决定。</div><div><b>改法</b>在同一个 1-6 里，首段稳索，中段可用盾护小艇或打断浪头抢行，末段看船的位置再压闸。用船、桥和浪代替看不见的锁血线。</div>
+      <div><b>验收</b>两条完整示例均需 4 道战斗题，动作和船位不同。强攻不能越过落桥，错一步有补救，重开和补助仍可用。</div><div><b>证据或阻塞</b>见两版验收记录 · 两条路各四题，实玩 036、046</div></div></details><details data-p="P0" data-mod="战斗" data-ver="V0.11" id="T10">
+      <summary><span class="id">T10</span><span class="rank P0">P0</span><strong>给失误后一次挽回的机会</strong><span class="mod">战斗</span><span class="eff">1 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　本次　·　平衡与测试　·　依赖 <button class="jump" data-id="T09">T09</button></div>
+      <div><b>问题</b>健康值宽松，也可靠试按。直接加血加伤会把挑战转给阅读慢的孩子。</div><div><b>改法</b>浪会推偏小艇，下一次有效动作可拉回。错过只失本次完美护送资格，主线可继续。保留失败援助，首错订正不消耗行动。</div>
+      <div><b>验收</b>对同档全对与先错后改比较，操作一致则船位相同。盲按丢护送表现。三个初始宠都能无进化过关，连续失利后仍有出口。</div><div><b>证据或阻塞</b>见两版验收记录 · 拉回与平稳分开记录，实玩 055</div></div></details></div></section><section class="week"><aside><span>W05</span><time>01/25 – 01/31</time><small>V0.11 · 已完成</small></aside>
+    <div class="block"><h3>把伙伴接力带进六站</h3><details data-p="P0" data-mod="战斗" data-ver="V0.11" id="T11">
+      <summary><span class="id">T11</span><span class="rank P0">P0</span><strong>让四只宠物改变场面</strong><span class="mod">战斗</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　本次　·　技能与表现　·　依赖 <button class="jump" data-id="T09">T09</button></div>
+      <div><b>问题</b>换手通常只是多打几点伤害。水下关的闪避、反击和扶稳最能让玩家感到自己做了决定。</div><div><b>改法</b>芽系连击避浪，獭托住绳，雀借余火吹开雾门，蟹压住桥桩。做獭接蟹、鼯接雀两组合作，每次只亮一个可接的场上目标，单宠用浮木。</div>
+      <div><b>验收</b>同一帧换人预览可以看到不同对象与后续动作。实战对得上。旁观宠不能触发，换人不送能量，接力只消费一次。</div><div><b>证据或阻塞</b>见两版验收记录 · 獭蟹、鼯雀接力测试，实玩 025、026</div></div></details><details data-p="P0" data-mod="战斗" data-ver="V0.11" id="T12">
+      <summary><span class="id">T12</span><span class="rank P0">P0</span><strong>把六关教成一条完整的救援线</strong><span class="mod">战斗</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　六站整合　·　依赖 <button class="jump" data-id="T10">T10</button> <button class="jump" data-id="T11">T11</button></div>
+      <div><b>问题</b>部分普通关只要连续点同一招。先看到机关答案，没机会形成自己的打法。</div><div><b>改法</b>依次教桨片、挡浪、接力、水下救援、蓄力敲钟、护船。获胜后留住桥板、绳扣和船的位置，故事里巨蟹始终在撑桥。</div>
+      <div><b>验收</b>每站一个新决定。三位初始伙伴各走单宠与收集路线，静音、只点不拖、错答后续玩均能到 2-1。普通关至少两处有主动改变局面的选择。</div><div><b>证据或阻塞</b>见两版验收记录 · 六类队伍到 2-1，实玩 056，真人儿童待测</div></div></details></div></section><section class="week"><aside><span>W06</span><time>02/01 – 02/07</time><small>V0.12 · 已完成</small></aside>
+    <div class="block"><h3>让伙伴记住共同做成的第一件事</h3><details data-p="P0" data-mod="伙伴" data-ver="V0.12" id="T13">
+      <summary><span class="id">T13</span><span class="rank P0">P0</span><strong>把领宠变成一次相识</strong><span class="mod">伙伴</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　伙伴与交互　·　依赖 <button class="jump" data-id="T02">T02</button> <button class="jump" data-id="T12">T12</button></div>
+      <div><b>问题</b>所有伙伴都靠同一颗心与同一份熟题入队，图鉴提早泄露外形。</div><div><b>改法</b>点心后在现场帮蟹垫木楔、给鼠递叶、跟獭配对气泡、陪雀敲铃。表现喜好与靠近，不计时、不抽签。未见显示足迹及地点，已拥有保留图鉴。</div>
+      <div><b>验收</b>低雾、清雾、暂不邀请、再回来、满队留港、连点与断电均走通。首遇能看到四种回应，已确认的伙伴可跳过演出且只入队一次。</div><div><b>证据或阻塞</b>四家招呼均已亲手试玩，低雾、战后、满队和重载见 V0.12 验收</div></div></details><details data-p="P0" data-mod="伙伴" data-ver="V0.12" id="T14">
+      <summary><span class="id">T14</span><span class="rank P0">P0</span><strong>进化要留下伙伴自己的经历</strong><span class="mod">伙伴</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　本次　·　成长与存档　·　依赖 <button class="jump" data-id="T07">T07</button> <button class="jump" data-id="T13">T13</button></div>
+      <div><b>问题</b>从未出招的新宠和一直带队的宠物能同时批量进化。</div><div><b>改法</b>保留共享等级与二阶 30 经验门槛，单独记每家参与的第一次有效救援。基础形态即可做。未上场的伙伴在港口用一次自己的本领即可补，进化预览显示新动作。</div>
+      <div><b>验收</b>刚收的伙伴不会直接跳阶。首宠第三站后可进化，晚到和满通关档不必刷关，旧资格和已进化形态均保留，原十家三十形态仍可达。</div><div><b>证据或阻塞</b>30 经验及本人记录、四种港口练习、迟到和旧档，十家三十形态回归</div></div></details></div></section><section class="week"><aside><span>W07</span><time>02/08 – 02/14</time><small>V0.12 · 已完成</small></aside>
+    <div class="block"><h3>试一次稀有相遇，带走巨蟹的本领</h3><details data-p="P0" data-mod="伙伴" data-ver="V0.12" id="T15">
+      <summary><span class="id">T15</span><span class="rank P0">P0</span><strong>在主线路上先试一次稀有相遇</strong><span class="mod">伙伴</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　遭遇与收藏　·　依赖 <button class="jump" data-id="T13">T13</button> <button class="jump" data-id="T14">T14</button></div>
+      <div><b>问题</b>看完图鉴就知道每站会碰见谁，重复相遇很快失去意义。</div><div><b>改法</b>在现有桥洞、林间、钟楼的回港画面埋花瓣。三个不同站点之内出现花冠苔帽蟹。认出它并递花，收获可换下的花冠和招手动作，未养蟹则保存在港。</div>
+      <div><b>验收</b>不增加关卡、任务或战力。旧档可回看，漏点可找回，跳过不挡下一岛。切书、改时钟、重复刷同处均不能改变出现位置或重复得奖。</div><div><b>证据或阻塞</b>三处上限、跨日、无蟹先收、换装与战力对照见 V0.12 验收</div></div></details><details data-p="P0" data-mod="回报" data-ver="V0.12" id="T16">
+      <summary><span class="id">T16</span><span class="rank P0">P0</span><strong>打赢巨蟹后马上用一次新本领</strong><span class="mod">回报</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　奖励与跨岛　·　依赖 <button class="jump" data-id="T09">T09</button> <button class="jump" data-id="T14">T14</button></div>
+      <div><b>问题</b>守塔胜利只有经验、灯贝和章，玩家缺少想马上试的东西。</div><div><b>改法</b>获得可用的榕根，巨蟹示范一次，玩家可亲手拖回漂船。重战巨蟹时能主动稳船，T25 再接入 2-1。无门票，首胜资源和 18 个旧任务奖品各自独立。</div>
+      <div><b>验收</b>领奖中断后从首通标记恢复。首胜、旧档和跳过演出都能试，单局只用一次，不能伪造有效格挡、自动开机关或进周榜。</div><div><b>证据或阻塞</b>巨蟹首胜拖船与点按、重战漏守只免一次偏移，R1 和 T1 各自结算</div></div></details></div></section><section class="week"><aside><span>W08</span><time>02/15 – 02/21</time><small>V0.13 · 已完成</small></aside>
+    <div class="block"><h3>把重战、换队和奖品放到眼前</h3><details data-p="P1" data-mod="回报" data-ver="V0.13" id="T17">
+      <summary><span class="id">T17</span><span class="rank P1">P1</span><strong>让重打看得出哪里打得更好</strong><span class="mod">回报</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　战报与地图　·　依赖 <button class="jump" data-id="T10">T10</button> <button class="jump" data-id="T16">T16</button></div>
+      <div><b>问题</b>余血提升 7 点仍只有同一句 7 回合。已有救援藏在另一套入口内。</div><div><b>改法</b>桥上挂两条水纹与护送船影。按规则版本、潮型、路线保存是否护到船及最佳表现。R1 灯、T1 星章从原证明点亮，海图直达原入口。</div>
+      <div><b>验收</b>同回合不同救援结果可见，旧战报标为旧航程规则。普通重打不发 R1 或首通奖，原 18 项仍能完成。地图上下一岛与再玩一遍都可达。</div><div><b>证据或阻塞</b>四格船影与同路战报、原任务直达。独立档六站后五次重战并单独领取护桥灯</div></div></details><details data-p="P1" data-mod="回报" data-ver="V0.13" id="T18">
+      <summary><span class="id">T18</span><span class="rank P1">P1</span><strong>让装扮值得选择</strong><span class="mod">回报</span><span class="eff">1 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　本次　·　港口与美术　·　依赖 <button class="jump" data-id="T16">T16</button></div>
+      <div><b>问题</b>45 贝恰好买 15 贝的旗和 30 贝的舵，选择顺序没有意义。</div><div><b>改法</b>买齐后可随时在两种领航演出间切换，旗召伙伴列队或船舵让巨蟹托船。保留两件已买外形和先试穿后购买。</div>
+      <div><b>验收</b>不改 45 贝和全程 180 贝的收支。零余额可切换已有演出，取消不扣款，两次确认不重复购买。</div><div><b>证据或阻塞</b>首岛两件买齐后余额为零可换领航。满星船迹重载可见</div></div></details><details data-p="P1" data-mod="交互" data-ver="V0.13" id="T19">
+      <summary><span class="id">T19</span><span class="rank P1">P1</span><strong>让声音、动画和无声操作传达同一件事</strong><span class="mod">交互</span><span class="eff">1 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　声音与触控　·　依赖 <button class="jump" data-id="T12">T12</button> <button class="jump" data-id="T14">T14</button></div>
+      <div><b>问题</b>连击、进化与机关的区分仍需要靠字。换上第四只会挤走谁也不直观。</div><div><b>改法</b>用浪头方向、轮廓、敲击反馈区分预告和成功。入队前亮出会回港的头像，点两席直接交换。给伙伴页固定头像入口，进化只作角标。</div>
+      <div><b>验收</b>关声音、弱动效、灰度和单指慢点可完成。无本地读音也能返回，答键不会被读出。换宠预览关闭不写档。</div><div><b>证据或阻塞</b>头像交换取消和接力已验证。320 灰度少动效及 390 触屏通过。儿童理解另列 T20</div></div></details></div></section><section class="week"><aside><span>W09</span><time>02/22 – 02/28</time><small>V0.13 · 待补证据</small></aside>
+    <div class="block"><h3>观察第一次独玩，核对家庭和设备</h3><details data-p="P0" data-mod="实测" data-ver="V0.13" id="T20">
+      <summary><span class="id">T20</span><span class="rank P0">P0</span><strong>看孩子会不会自己继续</strong><span class="mod">实测</span><span class="eff">1 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">待家庭观察　·　新旧　·　家庭观察　·　依赖 <button class="jump" data-id="T15">T15</button> <button class="jump" data-id="T17">T17</button> <button class="jump" data-id="T19">T19</button></div>
+      <div><b>问题</b>18 岁爱好者视角和脚本通关均不能证明 8 岁孩子玩得懂、愿意玩。</div><div><b>改法</b>先以约 5 名儿童做形成性观察，原蓝图的家庭观察单列。记录首次独玩、主动换招、遇宠反应、愿否重战。试完让家长换册并说明何时生效。</div>
+      <div><b>验收</b>留匿名分子与分母，分自发、看演示、成人介入。没有参与者时只交任务卡与空表，不能标成体验通过。</div><div><b>证据或阻塞</b>已备任务卡、空表和统计脚本。形成与验证分别为 0 人</div></div></details><details data-p="P1" data-mod="实测" data-ver="V0.13" id="T21">
+      <summary><span class="id">T21</span><span class="rank P1">P1</span><strong>补手机和微信真机证据</strong><span class="mod">实测</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">待真机　·　遗留　·　设备与性能　·　依赖 <button class="jump" data-id="T19">T19</button></div>
+      <div><b>问题</b>已有微信适配模拟，缺开发者工具、真实机型、低内存与弱网验证。</div><div><b>改法</b>核对安卓与 iOS 的 H5、微信内置页和小游戏。测首次可操作、分包失败重试、音频中断、存储不足、后台和横竖切换。</div>
+      <div><b>验收</b>记录机型、系统、网络、包版、首开与战斗帧率。中档机以 5 秒可操作和 30 帧为内部目标。缺设备的格子保持待验，不影响离线单独评审。</div><div><b>证据或阻塞</b>已测桌面首开帧率与微信适配模拟。六个手机组合缺实机证据</div></div></details><details data-p="P1" data-mod="学习" data-ver="V0.13" id="T22">
+      <summary><span class="id">T22</span><span class="rank P1">P1</span><strong>看懂学习报告并找到下一步</strong><span class="mod">学习</span><span class="eff">1 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">待家庭观察　·　遗留　·　家庭与报告　·　依赖 <button class="jump" data-id="T06">T06</button> <button class="jump" data-id="T20">T20</button></div>
+      <div><b>问题</b>有七天报告，仍缺长假、跨周与家长是否看懂的证据。</div><div><b>改法</b>从本周难点跳到作答轨迹与一道同类练习。分开首答、借助、订正、隔日独立、结伴。试跨两周和换册，未满一周显示实际天数。</div>
+      <div><b>验收</b>家长可说出本周困难与下一题。第 31、32、60 天、日期回拨和预约换册时按原册统计，无自动补星、漏计或结伴抬高正确率。</div><div><b>证据或阻塞</b>报告到轨迹和同类练习已接通。跨周换册及回拨通过。家长理解待验</div></div></details></div></section><section class="week"><aside><span>W10</span><time>03/01 – 03/07</time><small>V0.13 · 待补证据</small></aside>
+    <div class="block"><h3>看第 11 天表现，决定是否扩岛</h3><details data-p="P1" data-mod="学习" data-ver="V0.13" id="T23">
+      <summary><span class="id">T23</span><span class="rank P1">P1</span><strong>把题型、难度和讲解风险按册排队</strong><span class="mod">学习</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">待学科复核　·　遗留　·　内容与质检　·　依赖 <button class="jump" data-id="T06">T06</button> <button class="jump" data-id="T12">T12</button></div>
+      <div><b>问题</b>当前首通有 25 册接触不足 30 个基础计分组。通用提示覆盖广，真实难度与答案唯一性仍需复核。</div><div><b>改法</b>按册导出基础组数、题型、提示、摸底、前置、慢打法重复与低龄图示。先抽查最薄的 3 册和低龄 4 册，每册 10 道，错误和歧义留题号与替换去向。</div>
+      <div><b>验收</b>交付 48 行覆盖表及 70 道抽样记录。结构扫描和独立学科复核分列。确认错误先隔离，重算可用题、锁题恢复和升级回滚。</div><div><b>证据或阻塞</b>48 册两种打法、70 题逐题核算、37 题更新辅助。详见两份 CSV</div></div></details><details data-p="P0" data-mod="实测" data-ver="V0.13" id="T24">
+      <summary><span class="id">T24</span><span class="rank P0">P0</span><strong>决定是否值得扩到后三岛</strong><span class="mod">实测</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">缺证　·　新旧　·　验收与决策　·　依赖 <button class="jump" data-id="T17">T17</button> <button class="jump" data-id="T19">T19</button> <button class="jump" data-id="T20">T20</button> <button class="jump" data-id="T22">T22</button> <button class="jump" data-id="T23">T23</button></div>
+      <div><b>问题</b>盲目推广会把同一套问题复制三遍。</div><div><b>改法</b>汇总第 2、4、11 天的来信和新情境表现。对照 A、B 两浪和单宠、进化队，合并 48 册、旧档、触屏与家长体验结果。微信状态另记。</div>
+      <div><b>验收</b>输出扩岛、局部返工或缺证三种裁决。无家庭结果仍可内部迭代。确认丢档、越级、错判或重复结算时优先修复。</div><div><b>证据或阻塞</b>第 2、4、11 天及到期日已按规则模拟。无家庭证据，V0.14 已按委托扩到后三岛内部版，家庭观察仍未验收</div></div></details></div></section><section class="week"><aside><span>W11</span><time>03/08 – 03/14</time><small>V0.14 · 已完成</small></aside>
+    <div class="block"><h3>镜潮湾 · 倒影与换位</h3><details data-p="P1" data-mod="扩岛" data-ver="V0.14" id="T25">
+      <summary><span class="id">T25</span><span class="rank P1">P1</span><strong>镜潮湾让换位改变倒影</strong><span class="mod">扩岛</span><span class="eff">4 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　遗留　·　镜潮湾　·　依赖 <button class="jump" data-id="T24">T24</button></div>
+      <div><b>问题</b>第二岛仍有旧节奏和固定配对，原有换宠收益容易被忽略。</div><div><b>改法</b>先在 2-1 接续榕根能力。2-6 让倒影随换手偏转，单宠可拨镜。给雨点鳍、炭球羊、蒲绒兔做引鱼、温壶、送信回应。守塔授映月。</div>
+      <div><b>验收</b>六站过关与单宠重试通过。图形配对错一次可恢复，旧机关接续，R2 和 T2 的双宠条件仅属于原挑战。记录是否自发换位。</div><div><b>证据或阻塞</b>V0.14 内部版六站双船。单宠拨镜纠错、旧机关和 R2/T2 限制已复验。自发换位待儿童观察</div></div></details></div></section><section class="week"><aside><span>W12</span><time>03/15 – 03/21</time><small>V0.14 · 已完成</small></aside>
+    <div class="block"><h3>炉火岬 · 留火与爆发</h3><details data-p="P1" data-mod="扩岛" data-ver="V0.14" id="T26">
+      <summary><span class="id">T26</span><span class="rank P1">P1</span><strong>炉火岬让蓄力时机影响救援</strong><span class="mod">扩岛</span><span class="eff">4 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　遗留　·　炉火岬　·　依赖 <button class="jump" data-id="T25">T25</button></div>
+      <div><b>问题</b>旧玩法多为半雾开大和补形，存火缺少可见取舍。</div><div><b>改法</b>在炉口画温度位置。早开大救一条船，留火可点亮第二个炉口。灯芯螺靠灯、墨点鲸循回声。用巡夜守塔者独有的灯塔演出授引火。</div>
+      <div><b>验收</b>3-1 至 3-6 三初始伙伴可通，两个开大时机有不同结果。单色和静音可辨，旧三阶不收回，R3 和 T3 不自动领奖。</div><div><b>证据或阻塞</b>V0.14 三位初始伙伴通关。巡夜塔同档早放一船、半雾双船、映月补救双船通过</div></div></details></div></section><section class="week"><aside><span>W13</span><time>03/22 – 03/28</time><small>V0.14 · 已完成</small></aside>
+    <div class="block"><h3>星帆屿 · 判断航线</h3><details data-p="P1" data-mod="扩岛" data-ver="V0.14" id="T27">
+      <summary><span class="id">T27</span><span class="rank P1">P1</span><strong>星帆屿把星图变成能做决定的航路</strong><span class="mod">扩岛</span><span class="eff">4 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　遗留　·　星帆屿　·　依赖 <button class="jump" data-id="T26">T26</button></div>
+      <div><b>问题</b>旧星图已能演示，照着点完仍缺主动选路。</div><div><b>改法</b>保留桥月火星图标及重播。先预览目的港和船向，再用轻守接力或沿途点灯。松果狸回应敲击。巨鲸背上四岛点亮，授织星路。</div>
+      <div><b>验收</b>4-1 至 4-6 两种引航均能到港。没有文字谜面，点错保留已点亮部分。重播、终章、补收、原轮和再玩一遍均走通。</div><div><b>证据或阻塞</b>V0.14 六站双向引航、错触、复播、点亮四岛、原轮与再玩通过</div></div></details></div></section><section class="week"><aside><span>W14</span><time>03/29 – 04/04</time><small>V0.14 · 已完成</small></aside>
+    <div class="block"><h3>串起重逢、合影和四岛回归</h3><details data-p="P1" data-mod="伙伴" data-ver="V0.14" id="T28">
+      <summary><span class="id">T28</span><span class="rank P1">P1</span><strong>给晚加入的伙伴和旧地点留价值</strong><span class="mod">伙伴</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　新旧　·　图鉴与剧情　·　依赖 <button class="jump" data-id="T27">T27</button></div>
+      <div><b>问题</b>初见前可看终阶，后期收齐后再遇同族没有新鲜感。</div><div><b>改法</b>十家都保留初遇小画、一次工作动作和重逢回应。守塔演出与同族三阶分开。合影随已救的船更新，未收齐也能看结局。</div>
+      <div><b>验收</b>十家三十形态、原工作章、三阶纪念、老图鉴与满队读档兼容。缺合影素材时用已有姿态，不把未获得内容算作拥有。</div><div><b>证据或阻塞</b>V0.14 十家三十形态、十次图鉴工作回放前后存档相同、单宠结局与合影通过</div></div></details><details data-p="P1" data-mod="回归" data-ver="V0.14" id="T29">
+      <summary><span class="id">T29</span><span class="rank P1">P1</span><strong>四岛难度、旧档、学习覆盖一起复查</strong><span class="mod">回归</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">已完成　·　遗留　·　四岛集成　·　依赖 <button class="jump" data-id="T28">T28</button></div>
+      <div><b>问题</b>改变战斗次数会挤掉基础题或小结，旧数据未必能重放。</div><div><b>改法</b>逐岛跑三初始宠、两种策略、48 册首通和重访，额外跑 18 个旧任务及周榜。对低覆盖册复查稀缺题和首次开场。</div>
+      <div><b>验收</b>24 站与全部首胜奖励不漂移。按蓝图保留原覆盖门槛，每册均值递增，未验证设备与真人报告独列，单岛不达标就留在旧规则。</div><div><b>证据或阻塞</b>V0.14 六条全程、48 册两种打法、18 任务、夜航 13 胜和本地周榜。见验收记录，真机另列</div></div></details></div></section><section class="week"><aside><span>W15</span><time>04/05 – 04/11</time><small>V0.15 · 计划</small></aside>
+    <div class="block"><h3>补摸底与薄弱题组样例</h3><details data-p="P1" data-mod="学习" data-ver="V0.15" id="T30">
+      <summary><span class="id">T30</span><span class="rank P1">P1</span><strong>补少量高价值摸底和前置关系</strong><span class="mod">学习</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">待开发　·　遗留　·　题库与摸底　·　依赖 <button class="jump" data-id="T23">T23</button></div>
+      <div><b>问题</b>个人版仅 2 道摸底覆盖 1 个主题，49 条同册前置无法覆盖所有困难。</div><div><b>改法</b>先选低年级四册每册一个确有基础分歧的主题，补到每点至少两个独立入口例，审核真实前置与回原点出口。按证据扩册，未配置可跳过。</div>
+      <div><b>验收</b>每点保留首次判断和允许跳过，单科、单点、禁止前置和重复摸底不会越界、循环或送掌握星。输出其余册缺口。</div></div></details><details data-p="P1" data-mod="学习" data-ver="V0.15" id="T31">
+      <summary><span class="id">T31</span><span class="rank P1">P1</span><strong>让基础题的解法和反馈真正多样</strong><span class="mod">学习</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">待开发　·　遗留　·　题库与审校　·　依赖 <button class="jump" data-id="T23">T23</button></div>
+      <div><b>问题</b>11,376 道基础卡仍以单选为主，迁移的输入、排序、判断依据未充分进入日常。</div><div><b>改法</b>从数学选必二、物理选必三、物理必修二各挑两个薄弱组，设计不同情境和可操作的图。复用输入控件，换数仍共用身份。</div>
+      <div><b>验收</b>交六组小样和复核表。可撤销、误触不计、草稿不出招。每组通过正确性、教学审读、最小屏和学习记录检查再启用。</div></div></details></div></section><section class="week"><aside><span>W16</span><time>04/12 – 04/18</time><small>V0.15 · 计划</small></aside>
+    <div class="block"><h3>做独立复核和长档回归</h3><details data-p="P1" data-mod="学习" data-ver="V0.15" id="T32">
+      <summary><span class="id">T32</span><span class="rank P1">P1</span><strong>把补题、讲解和难度校准做成连续流程</strong><span class="mod">学习</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">待开发　·　遗留　·　学习验证　·　依赖 <button class="jump" data-id="T30">T30</button> <button class="jump" data-id="T31">T31</button></div>
+      <div><b>问题</b>12,272 题结构扫描不能证明每题唯一可解。学生样本和第二人独立审校缺失。</div><div><b>改法</b>让第二人先盲解再核对题、图和提示。改错保留修订号。分学科按争议、重复和首错集中度排序批量复核，按实测产能估后续批次。</div>
+      <div><b>验收</b>输出已核、待核、隔离三列与分母。仅更换选项不新增证据。缺第二人时不宣称审校完成，不把样本外推为全库结果。</div></div></details><details data-p="P1" data-mod="回归" data-ver="V0.15" id="T33">
+      <summary><span class="id">T33</span><span class="rank P1">P1</span><strong>补齐更新与长期反复使用检查</strong><span class="mod">回归</span><span class="eff">2 人日</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">待开发　·　遗留　·　兼容与回归　·　依赖 <button class="jump" data-id="T32">T32</button></div>
+      <div><b>问题</b>换版、失效题、跨周、旧轮重玩叠加时，短流程不代表长期可靠。</div><div><b>改法</b>从 V0.10 和最新版本各抽半局、待换册、双题复验第二题与结局新轮。验证撤题补发、恢复旧轮和只读家庭记录。</div>
+      <div><b>验收</b>48 册回归与跨轮串档检查通过，新增资料与普通包隔离，未测设备和未审题量明示。作出下一批选题或返工决定。</div></div></details></div></section><section class="week"><aside><span>待排</span><time>时机待定</time><small>后续 · 暂缓</small></aside>
+    <div class="block"><h3>保留方向，按前置条件另排</h3><details data-p="P2" data-mod="平台" data-ver="后续" id="T34">
+      <summary><span class="id">T34</span><span class="rank P2">P2</span><strong>离线换设备与备份</strong><span class="mod">平台</span><span class="eff">待估</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">暂缓　·　遗留　·　本机与恢复　·　依赖 <button class="jump" data-id="T33">T33</button></div>
+      <div><b>问题</b>网址、文件和微信分开保存，暂无跨设备恢复。</div><div><b>改法</b>先评估家长发起的单向备份、版本预检和导入新槽。显示来源版本与轮次，冲突由成人选副本，不自动覆盖。</div>
+      <div><b>验收</b>损坏包、旧版、错槽、磁盘满可撤销。原档、周赛身份、其他孩子的数据不被覆盖或导出。需先确定目标设备。</div></div></details><details data-p="P2" data-mod="平台" data-ver="后续" id="T35">
+      <summary><span class="id">T35</span><span class="rank P2">P2</span><strong>给本机周赛更多战术区分</strong><span class="mod">平台</span><span class="eff">待估</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">暂缓　·　遗留　·　本机周赛　·　依赖 <button class="jump" data-id="T29">T29</button></div>
+      <div><b>问题</b>已有独立判分与断线续局，但长期固定一关和固定队伍。</div><div><b>改法</b>主线稳定后试两组统一规则的周轮换。预告相同，按救援目标、体力和操作效率比较，保留同分并列，题速和家庭学习不计。</div>
+      <div><b>验收</b>重跑双档、断线、同分、跨周与服务器复算。旧榜分版留存。个人题、报告和宠物进度不入榜。</div></div></details><details data-p="P2" data-mod="平台" data-ver="后续" id="T36">
+      <summary><span class="id">T36</span><span class="rank P2">P2</span><strong>为异地好友保留公平的接入方式</strong><span class="mod">平台</span><span class="eff">待估</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">暂缓　·　遗留　·　联网设计　·　依赖 <button class="jump" data-id="T34">T34</button> <button class="jump" data-id="T35">T35</button></div>
+      <div><b>问题</b>本机周榜不能直接支持异地朋友。</div><div><b>改法</b>明确异地需求后单独设计匿名船号、身份恢复、榜期、保留与删除。先在隔离测试环境双设备联调，离线主线照常可用。</div>
+      <div><b>验收</b>只有统一挑战数据进入榜，恢复失败可回本机，同周重复提交仅一次。公网部署、账号与运营另立项，本排班不启动。</div></div></details><details data-p="P2" data-mod="探索" data-ver="后续" id="T37">
+      <summary><span class="id">T37</span><span class="rank P2">P2</span><strong>保留折叶鼬和桥下发现</strong><span class="mod">探索</span><span class="eff">待估</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">暂缓　·　遗留　·　稀有伙伴　·　依赖 <button class="jump" data-id="T15">T15</button> <button class="jump" data-id="T24">T24</button> <button class="jump" data-id="T29">T29</button></div>
+      <div><b>问题</b>V0.9 的稀有新家族有价值，但现在扩图会分散主线试验。</div><div><b>改法</b>主线愿意回玩后再试叶船引路、根须拦船、主动伸手。独立奇遇页先做一种形态，桥缝打捞月牙票，回港打捞纸船。</div>
+      <div><b>验收</b>老十家满收集不回退。无蟹、无獭、已满队均可完成，不添答题负担。仅在重新决定做隐藏内容后启动。</div></div></details><details data-p="P2" data-mod="探索" data-ver="后续" id="T38">
+      <summary><span class="id">T38</span><span class="rank P2">P2</span><strong>保留选船试炼和纸船赛</strong><span class="mod">探索</span><span class="eff">待估</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">暂缓　·　遗留　·　附加挑战　·　依赖 <button class="jump" data-id="T17">T17</button> <button class="jump" data-id="T29">T29</button> <button class="jump" data-id="T37">T37</button></div>
+      <div><b>问题</b>原提案里的护船与运货可形成更长的挑战，但会新增任务。</div><div><b>改法</b>有主动重战证据后，分开验证客船护送与快递靠岸。纸船赛另需先完成折叶鼬及原 R1。只以行动步数比较。</div>
+      <div><b>验收</b>先试一种选船目标，成功各领一次装饰。纸船赛单独排在 37 之后。读题不计时，重复不刷灯贝或学习星。</div></div></details><details data-p="P2" data-mod="探索" data-ver="后续" id="T39">
+      <summary><span class="id">T39</span><span class="rank P2">P2</span><strong>保留船尾的灯和四岛伏笔</strong><span class="mod">探索</span><span class="eff">待估</span><span class="toggle"></span></summary>
+      <div class="detail"><div class="meta">暂缓　·　遗留　·　跨岛故事　·　依赖 <button class="jump" data-id="T37">T37</button> <button class="jump" data-id="T38">T38</button></div>
+      <div><b>问题</b>隐藏任务和传说伙伴已提过，现阶段不抢占主线。</div><div><b>改法</b>沿架桥、映月、引火、织星路回收月牙票、茶壶、背灯兽与合影。每段可独立回看，剧情与原救援记录衔接。</div>
+      <div><b>验收</b>通关前后都能接续，漏线索能回找。无全三星、签到、联网或全精英门槛。先有跨岛需求再估工。</div></div></details></div></section>
+</div>
+<article id="plan" class="pane" hidden><p><strong>决策版 · 2026-12-25 · 适用基线为个人试玩版 V0.10.0</strong></p>
+<p><a href="排班看板.html">打开逐周看板</a>　<a href="优化清单.csv">编辑 39 项清单</a>　<a href="三轮审计.md">查三轮审计和验证边界</a>　<a href="V0.10-结伴复测.csv">看 48 册复测</a></p>
+<p><strong>第一岛的目标是让孩子能自己救下船，又想换只宠物再救一次。</strong> 先修妨碍判断的反馈和重复作答，接着让选择改变船走哪条路，再让收来的伙伴、打赢巨蟹后的奖品马上有用。四岛照常可玩。隐藏关卡和附加任务暂缓。</p>
+<p>这份文件接在<a href="../../方案与素材/雾海灯塔队_开发定稿_v3.0.md">开发定稿 V3.0</a>第 60 节之后。V3.1 是设计文档版本，V0.10.1 至 V0.15 是拟议的游戏版本。<strong>当前版本 V0.14。</strong> T01–19 与 T25–29 已完成内部开发。见 <a href="V0.14-验收记录.md">六夜归航验收</a>。T20–24 的内部验证与交付物见 <a href="V0.13-验收记录.md">V0.13 验收记录</a>。家庭观察、手机实机与独立学科复核仍缺证。本轮按委托把后三岛新机制纳入内部试玩。 原资料、已交付的试玩版本和旧档回算依据保留不改。</p>
+<h2>61　为什么先改这六件事</h2>
+<p><a href="../../artifacts/playthrough-010-18/苔桥港试玩手记.html">独立试玩实录</a>记录了一次六站首通和两次三级重战。5.5/10 是一次按 18 岁爱好者口味的主观评价。下面把它拆成可以复测的玩家行为，孩子的理解和意愿单独观察。</p>
+<div class="tablebox"><table>
+<tr><th>来自试玩的质疑</th><th>准备改变的行为</th><th>指向清单</th></tr>
+<tr><td>单獭和三宠都是轻轻守大轻轻轻，都是 7 招。余血 25 和 32，却没有别的结果差异</td><td>看见不同的浪会改变出招，让换宠改变船位、行动对象和救援结果</td><td>T01、T07–12、T17</td></tr>
+<tr><td>三次遇宠都紧接着再答上一题，图鉴提前露底</td><td>先观察伙伴，做一个它喜欢的动作。熟题有间隔，图鉴留下生态线索，在现有站点试一次稀有外观</td><td>T02、T13、T15、T28</td></tr>
+<tr><td>新宠未上阵就能跟全队一起进化</td><td>让每家有一次自己做成的事，进化后在下一站能看见本领发生变化</td><td>T11、T14、T19</td></tr>
+<tr><td>开场小浪就画盾，照着做却没拴住。正确追击跳出“消雾 0”</td><td>看得出何时有用、打中了什么、打错后如何救回来。船和桥是战斗目标</td><td>T03–05、T08–10</td></tr>
+<tr><td>45 灯贝买完两件就没了，打完巨蟹没有新招想试</td><td>把巨蟹的榕根带走，现场试一次，再到下一岛主动用。船饰提供可换的互动</td><td>T16、T18、T25</td></tr>
+<tr><td>从进站到领奖大多按顺序点，通关后没理由主动回头</td><td>第一次保船，回来可以试抢渡。保存不同航路的成绩，原委托与救援在熟悉的地点可见</td><td>T12、T15、T17、T20、T24</td></tr>
+</table></div>
+<h3>一个旧指标漏掉的实际问题</h3>
+<p>按现有全册回归的策略，泡盔獭起步，每册新档，默认全册，首答全对，清雾后邀请。独立在内存中跑过 48 册各 24 站。原统计只计战斗基础题，因此“首通无重复题干”与“招募又问同一题”可以同时成立。</p>
+<div class="tablebox"><table>
+<tr><th>范围</th><th>结伴</th><th>紧邻同一题号</th><th>占比</th><th>其中另有较早的基础卡候选</th></tr>
+<tr><td>苔桥港</td><td>144</td><td>122</td><td>84.7%</td><td>106</td></tr>
+<tr><td>镜潮湾</td><td>144</td><td>87</td><td>60.4%</td><td>86</td></tr>
+<tr><td>炉火岬</td><td>96</td><td>67</td><td>69.8%</td><td>67</td></tr>
+<tr><td>星帆屿</td><td>48</td><td>39</td><td>81.3%</td><td>39</td></tr>
+<tr><td>全程</td><td>432</td><td>315</td><td>72.9%</td><td>298</td></tr>
+</table></div>
+<p>“有候选”按当时已有历史，找最近两道基础题之前、未被邀伴用过、与这两道题干和计分组都不同的卡。每次独立回看，后续选题会随历史变化，298 次不能直接当作改完后的降幅。48 册都遇到过紧邻重复。其他起始宠、先错后改、只开一个主题等另验。</p>
+<h2>62　哪些延用，哪些要改</h2>
+<div class="tablebox"><table>
+<tr><th>原依据与当前进度</th><th>这次裁决</th><th>后续</th></tr>
+<tr><td>V3.0 §07–12、§46–48 原为一题一招、共享升级、熟题结伴。<a href="../V0.10-第一岛主线重构与三轮审计.md">V0.10</a>已在第一岛做一题两招与 30 经验进化</td><td>保留第一岛答一题点亮两桨。锁题、执行动作、场景操作各有独立身份。原战斗按开场版本收尾。暂不动其余岛屿的出题节奏</td><td>T01–14。后三岛逐岛验证后采用</td></tr>
+<tr><td>V3.0 §13–25、§49–53。<a href="../V0.4-V0.5-验收记录.md">V0.4–0.5</a>已修分册、日期、守塔小结与长假恢复。<a href="../V0.6-验收记录.md">V0.6</a>和<a href="../V0.7-验收记录.md">V0.7</a>已补迁移、复验、图解和七天报告</td><td>149 主题均有三星途径，894 道迁移题及双题复验保留。继续处理低龄提示、摸底、薄册、前置与独立审读。星级和通关分离</td><td>T02、T06、T22–23、T29–33</td></tr>
+<tr><td>V3.0 §09、§27–28、§54。<a href="../V0.8-验收记录.md">V0.8</a>已可四次触摸同组换册，<a href="../V0.9-验收记录.md">V0.9</a>已加三岛机关演示、星图重播、再玩一遍与分轮保留</td><td>保持预约下一场、取消不写入、重复点不重计、旧轮可返回。复查队伍换位、静音、跨周理解和真机效果</td><td>T04–05、T19–24、T33</td></tr>
+<tr><td>V3.0 §26、§55。<a href="../V0.9-游戏性复盘与下一版方案.md">旧游戏性提案</a>原拟先做桥下折叶鼬，<a href="../V0.9-主线可玩性诊断.html">主线诊断</a>另列桥洞、水下、守塔三场</td><td>采纳主线优先。把习性、花冠相遇、榕根和护船带入已有六站。保留十家族、三十形态、十个委托、四救援、四精英挑战。旧提案中未实施的内容仍是候选</td><td>T12–18、T25–28。折叶鼬、纸船赛和船尾的灯归 T37–39</td></tr>
+<tr><td>V3.0 §33–37、§41、§57–59。现用 TypeScript、Canvas 和本地存储，<a href="../四岛-周榜与离线.md">本机周赛</a>已有独立裁判、并列与续局</td><td>原型继续用现有引擎、图集和音效。恢复、适龄实测与部署分开。普通样题、个人题库、周挑战三者隔离</td><td>T07、T19–24、T29、T33–36。全角色逐帧美术、全程配音、引擎迁移、第五岛及公开发行不纳入本期</td></tr>
+</table></div>
+<h2>63　从第一场战斗到带着奖品离开</h2>
+<p><strong>一屏一次只突出一个可做的决定。</strong> 上方看伙伴与目标，中间操作绳、叶、浮木和船，下方只有当前招式或题目。两枚桨片代表行动，大招独立用圆环蓄力。画方向、姿势、轨迹与结果。第一次示范一次，同一无效操作两次才加强指向，也可主动点问号。演示不提交，读题不计时，颜色、声音和拖动都不能成为唯一线索。</p>
+<div class="tablebox"><table>
+<tr><th>站点</th><th>玩家当场要决定什么</th><th>做对后看见什么</th><th>没有特定宠物也能做</th></tr>
+<tr><td>1-1 码头</td><td>用两桨连击，满环后可选大招或普通收尾</td><td>船穿雾靠岸。满蓄力清出一整条航道，尾数照实显示。答题后不会自动出手</td><td>三位初始伙伴都能做。第一次只演一桨</td></tr>
+<tr><td>1-2 桥洞</td><td>浪大时先挡稳再拉，或先抢拉让板靠近，等下一次小浪补稳</td><td>有挡浪就扣紧，抢拉先倾斜再扶正。蟹松开钳子，木楔出现</td><td>抢拉失败保留已经拉回的半段，浮木也能稳住</td></tr>
+<tr><td>1-3 林间</td><td>连击吹开叶片，或中途换手接住叶扣</td><td>飘叶落在接手伙伴身上，亲手取扣。领队可在回港预览新形态</td><td>连续轻击可行，不要求上一站结伴</td></tr>
+<tr><td>1-4 水下</td><td>托绳、压绳或借浮木捞绳。一次只能托住一处</td><td>浮起的绳头不会自己回到底下。接上蟹可带起木板，扶稳和用力各留不同的船位</td><td>獭可在此首次结伴，未拥有时有先挡暗流再点浮木的完整路线</td></tr>
+<tr><td>1-5 钟楼</td><td>留大招震钟，或在风口把余火传到钟摆</td><td>钟摆推开雾，末班船出现在桥外。没有声音也能看到钟摆和水纹</td><td>用通用蓄力就能敲响。重逢同族改为彼此应答</td></tr>
+<tr><td>1-6 吊桥</td><td>看浪稳索，选航道，等船离桥才压闸</td><td>巨蟹撑住桥，选的船从对应航道出发，地图保留结果。巨蟹赠榕根</td><td>单宠、无进化、零贝、求助和订正均可完成</td></tr>
+</table></div>
+<p><strong>战斗里保留取舍。</strong> 场景操作不扣桨。用力把船推近一格或多清雾，扶稳先回血，满血则补能。没有收益的选项隐藏。已到最后一步只留实际目标。已经脱险的船不能再次用来回血。1-1 至 1-5 保留现有清雾数值与通用解法，场景推进不替代必要的作答。</p>
+<h2>64　把巨蟹战做成两条可实测的路线</h2>
+<p><strong>先改“消雾 0”，再换巨蟹的胜负判断。</strong> V0.10.1 沿用现有伤害算法，成功开船就播开船，未达条件就表现绳扣受力。V0.11 新开 1-6 用三段真实救援进度取代固定雾量下限。巨蟹撑桥，玩家在对付浪和卡住的部件。旧 50 点雾量战报仍用原算法。下面数值供第一次试做对照，属于设计预期。</p>
+<h3>输入、动作与反馈</h3>
+<p>1. <strong>稳索。</strong> 新档首战用 A 浪序，小、小、大。首胜后可在桥边点两张水纹图选择 A 或 B，B 是小、大、小。小浪基础伤害 2，大浪 9。每遇小浪可轻击拉一扣并蓄一格，大浪有效守击固定桥桩并蓄一格，也可在大浪打出满环大招击散浪头。两枚扣子和一根稳桩齐了才可点绳。用两条短绳和一根桩显示缺哪件，已固定的不会被冲掉。缺哪种机会就重复该三拍浪序，已完成目标不重复入账。</p>
+<p>2. <strong>过桥。</strong> 扣紧后，画出靠岸的浮木与迎浪的缺口。下一招直接选路。轻击推浮木走内湾，随后守住来浪、轻击拖船，护送小艇一起过。满环时可用大招打断迎浪，走外侧，轻击接住缆绳，提前一回合通过。外侧只带主船，看到小艇在安全码头等下一趟。两条路线最后都要亲手点船。没蓄满时只提供可以完成的内湾。选路前悬停或按住可看轨迹，单点设备用船的朝向和浮标表达。</p>
+<p>3. <strong>落桥。</strong> 内湾船靠岸时用两次轻击拉下两侧闸绳。外侧船冲出后先守住回浪，再轻击带回闸绳。到位后点桥落下。提前点桥，桥下船影挡住落点且不耗行动。没有计时失败。守住两船和抢先渡过都可以得章，分别留下不同的靠港画面。</p>
+<p>4. <strong>失手。</strong> 未防住的有效来浪造成体力损失，船偏移一格，显示侧向缆绳。下一次轻击拉回，或由可用的托绳、稳桩接住，然后从缺失的步骤继续。偏移最多一格，拉回时给一次平浪，不连续倒退。无效连盾沿用疲劳规则，空挥不刷新救援目标。因行动耗尽而再点灯走正常节奏，绝不单独发罚题。未被推偏记为平稳，不计答错、提示或耗时。体力为零则先结算失败，禁止同时落桥。继续沿用失败后援助，不因重开主动增加援助。</p>
+<div class="tablebox"><table>
+<tr><th>参考局</th><th>稳索</th><th>过桥</th><th>落桥</th><th>预期结算</th></tr>
+<tr><td>A 抢渡</td><td>轻、轻、守、点绳</td><td>大、轻、点船</td><td>守、轻、点桥</td><td>7 招，4 道题，主船先到</td></tr>
+<tr><td>B 护送</td><td>轻、守、轻、点绳</td><td>轻、守、轻、点船</td><td>轻、轻、点桥</td><td>8 招，4 道题，两船同到</td></tr>
+</table></div>
+<p>两种浪序各自都能选两条路。7 招与 8 招都只点 4 次灯，最后一桨不带进下一局。对照组包括旧七招、V0.10 试玩七招、纯轻、纯盾、自动照提示和临场行动。过关者都保留首胜，最佳表现按同航程、站点、规则版、潮型、路线记录。先比船是否偏移，再比有效出招更少，再比剩余体力占比。援助局另列，不与无援助争纪录。旧记录可回看，切版本不重新领资源。</p>
+<h3>伙伴怎样改变这两条路</h3>
+<div class="tablebox"><table>
+<tr><th>伙伴</th><th>首阶保留</th><th>二阶与场景的关系</th><th>能试出来的差别</th></tr>
+<tr><td>芽绒鼠</td><td>两击追风</td><td>风帆鼯第二击闪避，顺风抬起漂叶</td><td>抬叶后下一次换雀轻击能把余火递到钟摆，不用先存满环。单宠仍可蓄力敲钟</td></tr>
+<tr><td>泡盔獭</td><td>大招回血</td><td>听潮獭水盾托起绳头和浮木</td><td>水下不必等第二次暗流。接蟹压住，可让船停在有利一侧</td></tr>
+<tr><td>炉铃雀</td><td>大招点火</td><td>焰尾雀下一击余火破开挡路的雾门</td><td>过桥时破浪开路，命中的是雾门就画门散开。结束后清掉余火</td></tr>
+<tr><td>苔帽蟹</td><td>挡浪反击</td><td>藤甲蟹蓄星、稳桩</td><td>护送中有效挡浪把浮木固定。下一次推偏可抵消一次，不能连续叠加</td></tr>
+</table></div>
+<p>一次有效出招最多产生一个合作机会，只延续到下一次实际出招，换宠、读题、休息与刷新不消耗机会。接力用掉后不能反复切人重生。场景限定生效，不能代替守塔必做的扣绳、点船和落桥。不存在对应伙伴时始终有通用路线。额外动作先在 1-4、1-5 测，未验证的能力不迁入旧委托和周赛。</p>
+<h2>65　让玩家认识、带上、培养一只伙伴</h2>
+<h3>结伴的题和操作分开</h3>
+<p>- 继续遵守野外可邀、未持有、有体力、完成本场目标、剩雾至多三成或已清雾的条件。点击爱心后才进入邀请。没有新鲜熟题也能看到爱心，避免旧入口先被过滤掉。</p>
+<p>- 新邀请只从仍在家长范围、同册、已完成且独立答对的有效基础卡中选。先剔除最近两道战斗题相同题干或计分组，再按从未用于结伴、上次结伴最早、最早完成、题号排序。缺题时仅避开紧邻一道。后来切换的教材到下场生效。旧档已发的结伴题照原题原顺序恢复。</p>
+<p>- 仍无候选时，复用本局最近一次有效已完成的战斗凭据作<strong>免重问</strong>，保留其原有首答、订正和提示。用真实的伙伴回应完成结伴，单记方式和本局凭据号，绝不新造作答。没有有效凭据时保留战后邀请机会，沿用撤题与补题路径，结束主线不受阻。两个版本之间先用爱心和伸手，T13 再补四种习性。</p>
+<p>- 先决定是否邀请，再做可逆的伙伴接近动作，最后完成熟题或凭据确认。答错可以改，求助不赶跑伙伴。未确认前退出回原雾量，重进沿用本场同一候选和已保存的首错。确认后结伴、图鉴、入队或留港一次提交，之后演出可跳过。战后补邀不再调用首胜。家庭报告把熟题作答和免重问相遇分开，均不作为新掌握、迁移、来信或难度证据。</p>
+<h3>让进化有来历，让稀有来自发现</h3>
+<p>- <strong>先有一次合作。</strong> V0.12 起先试首岛四家。队伍共享经验，30 经验和 7 级仍分别开放二、三阶。二阶另需一次本人在获胜局实际完成的有效行动，如击散雾、挡浪、救船。仅站在队内不计。第一次记录家族、站点与动作。首宠只要在胜局有效出过手，第三站后就能进化。三阶沿用现有逐阶确认。后三岛六家在各岛试做前维持旧资格。</p>
+<p>- <strong>晚来不罚。</strong> 没上场的伙伴可在港口亲手完成一次同类短动作，如用蟹钳压住跳动的木楔。无题、无货币、无经验、可随时返回，做成后再预览进化。老档已经开放的资格按迁移时已持有家族逐一保留，后收家族不继承这次豁免。锁在旧战斗的档案等结算后再迁移，避免旧伙伴或旧形态被收回。</p>
+<p>- <strong>先试一次稀有外观。</strong> 在 1-2、1-3、1-5 已有场景中记录不同已完成地点。新航程创建时把第几处见到花冠蟹固定在 1 至 3，旧档第一次空闲时只生成一次并按已有进度补可见资格。花瓣和探头动作可回看，不靠限时、概率捕获或反复重开。递花后花冠归收藏，缺蟹先保留，结伴后可换上。它不算第十一家，也不改变数值。真正的新稀有伙伴放在 T37。</p>
+<p>- <strong>奖励马上能用。</strong> 巨蟹首胜赠榕根，来自本轮 1-6 首通，旧档同样可领用，无额外灯贝。结算先让根须托船，孩子可手动再试。在首岛重战巨蟹时点根须可固定一次船位，挡一次推偏。每场只用一次。在 2-1 点榕根能接回第二艘船。它不挡伤害、不算有效守击、不替人落桥。已挂起战斗沿开场快照。</p>
+<p>- <strong>三种回港结果。</strong> 普通重战只更新本地表现，原 R1 仍要在实际落下的重击上有效守击一次并取胜，点亮护桥灯。原 T1 仍需四岛通关及 R1，再按原规则守住两次重击、独立首答至少两次并取胜。资格、独立首答、奖品和回放均沿用 <a href="../../src/domain/rescue.ts">rescue.ts</a>。不把原有委托改成主线必经的关卡。</p>
+<h2>66　研发边界与合并方式</h2>
+<div class="tablebox"><table>
+<tr><th>对应位置</th><th>输入与状态变化</th><th>成功输出与回归</th></tr>
+<tr><td><a href="../../src/domain/study.ts">选题</a>、<a href="../../src/domain/coaching.ts">教学提示</a>、<a href="../../src/domain/family-report.ts">报告</a></td><td>读有效册、范围、计分组和历史。只替换新开个人冒险局的结伴选择。新增凭据回指已完成的本局记录，不占轮练位</td><td>单列结伴次数，保持原首答与课本进度。普通演练及周赛隔离。复跑 48 册、短练、来信、预约切换与双题复验</td></tr>
+<tr><td><a href="../../src/domain/game.ts">战斗</a>、<a href="../../src/domain/reef.ts">潮汐</a>、<a href="../../src/domain/records.ts">回合记录</a></td><td>预览、真正出招、恢复三处使用同一个纯规则函数。每答完一题发两桨，出招扣一，合法换手每次出招前最多一次。场景只消费当前露出的目标</td><td>新局分版记录出手、目标、结果、船位、偏移、连携、护送和榕根使用。旧局用旧值重算。拒收客户端自报伤害、纪录和奖品</td></tr>
+<tr><td><a href="../../src/domain/voyage.ts">航程</a>、<a href="../../src/domain/rescue.ts">救援</a>、<a href="../../src/platform/save.ts">平台保存</a></td><td>开局版本与形态冻结。首胜、资格、收藏和新能力按档案与轮次隔离。已有首胜、勋章及任务证明派生地图表现。成长经历从该家族真实行动或一次港口动作生成</td><td>提交用原号、版本和写入代次，先持久化再播。双击、旧页、错档、存储不足不得发两次。新轮沿用原教材设置，旧轮可回，新战绩不串轮</td></tr>
+<tr><td><a href="../../src/ui/waterfront.ts">战场</a>、<a href="../../src/ui/harbor.ts">海图</a>、<a href="../../src/ui/quiz.ts">答题</a></td><td>只读预告、可执行对象与按键。读题时现场冻结，动效跳过、静音与小屏用同一结果</td><td>320×568 和 390×844 都能单指完成，大屏复查。不能靠添加教程弹窗解决。区分已得、可用和未开放</td></tr>
+</table></div>
+<p><strong>升级次序。</strong> V0.10.1 已需要给新邀请方式加兼容标记及恢复测试，不能等到 T07。V0.11 再扩战斗记录，V0.12 扩成长和奖励，V0.13 扩可见战报。旧档先校验，迁移写副本，成功切换后才读新版。旧局含锁题、已答待用的桨、已露出的机关或邀请时，整个对局沿用旧协议到结算。旧版不识别新档时禁止覆盖，回退用迁移前副本并明示分界。只有原始资料副本或独立测试档可作夹具。</p>
+<p><strong>学习底线。</strong> 不靠额外罚题或减少学习覆盖来换爽感。保留原 <a href="../../tests/all-books.mjs">48 册校验</a> 的首通各册战斗题干不重、相邻计分组不重、四岛平均设计难度严格上升、合计至少 1,848 组、至少 139 场小结、同条件重访遇旧至多 16 次。V0.10 实际为 4,363 次、1,850 组、140 场小结、重访 16/3,888。任何改变出题频次的版本都同时报总量与比例。标准结伴路线保持 432 次机会，逐次查紧邻重复与应有学习记录。特殊范围、旧题复习、错题来信和摸底独立报分母。变动若撞门槛，先回调选题与战斗设计，复审前不下调旧用例。</p>
+<p><strong>剩余教学工作。</strong> 12,272 张中有 11,376 基础、894 迁移、2 摸底，摸底仅覆盖一个主题。对当前全部卡分别调用一级提示函数，8,312 次落到“带着……回看条件”的兜底表达，数学一二年级四册有 484 次。这只表示代码路径，实际界面还有图解，不能把全部命中认作错题。先改本次遇到的三类，随后按模板、题量和人工复核排队。48 册中有 25 册首通接触少于 30 个不同基础组，最少的数学选必二 12 组、物理选必三 15 组、物理必修二 16 组。30 组是筛查线，不能据此认定教材缺了多少题。</p>
+<h2>67　排班与转向条件</h2>
+<p><strong>排期假设。</strong> 以 2026 年 12 月 28 日所在周为 W01。单人串行、复用现有素材，每周排 4 个净人日，另留 1 日给三轮复核、返工和构建。日期是连续自然周的容量估计，未扣假期。外部学科复核、家庭参与和设备等待不折入开发人日。每周结尾可根据实际工作量顺延。没有创建任何日历、自动执行任务或对外约定。</p>
+<div class="tablebox"><table>
+<tr><th>窗口</th><th>计划版本和人日</th><th>工作顺序与交付</th></tr>
+<tr><td>W01–02 · 12/28–01/10</td><td>V0.10.1 · 8</td><td>T01–06。先建对照和去重，再修成功反馈、行动图形、盾牌及题目图解。交一版可以对照旧档的小样</td></tr>
+<tr><td>W03–05 · 01/11–01/31</td><td>V0.11 · 12</td><td>T07–12。先分版存档，后双浪序、两条过桥路线和组合技能。整合六站并验证不被固定连招包办</td></tr>
+<tr><td>W06–07 · 02/01–02/14</td><td>V0.12 · 8</td><td>T13–16。四种结伴、伙伴经历、花冠相遇、守塔能力。收来的新伙伴和首通奖都要能现场使用</td></tr>
+<tr><td>W08 · 02/15–02/21</td><td>V0.13 试玩候选 · 4</td><td>T17–19。两个重战目标、船饰表现和低识字交互复验。冻结供观察的同一构建</td></tr>
+<tr><td>W09–10 · 02/22–03/07</td><td>V0.13 观察与修订 · 8</td><td>T20–24。W09 第一天开始观察，W10 第四天为第 11 天。核对跨日结果、学习报告、低覆盖册和设备问题，决定扩岛或返工</td></tr>
+<tr><td>W11–14 · 03/08–04/04</td><td>V0.14 内部实现 · 16</td><td>T25 镜潮湾、T26 炉火岬、T27 星帆屿、T28 图鉴与合影、T29 四岛回归已交付。追加夜航与救援节奏。新规则只在新局启用</td></tr>
+<tr><td>W15–16 · 04/05–04/18</td><td>V0.15 首批学习改造 · 8</td><td>T30–33。四个摸底样点、六组薄弱题试做、独立复核和长档恢复，按实测速度重新排剩余批次</td></tr>
+<tr><td>未定日期</td><td>T34–39 · 不占上表工期</td><td>备份恢复、本机周赛轮换、异地好友、折叶鼬、附加挑战、跨岛隐藏故事。分别满足前置条件并重新确认范围后再排</td></tr>
+</table></div>
+<p>首批 8 周 32 人日。含观察和有条件的后续批次共 64 人日，另留 16 个复核日。P0 直接影响能否看懂、是否值得玩或结果可信，P1 在核心可玩后补足，P2 保留构想。W01 按 T01 一天、T02 两天、T03 一天和一天审计执行。清单编号给出同周顺序，责任栏是工作角色，不代表另有人员到位。</p>
+<p><strong>若观察不通过。</strong> W11 用 T04、05、09 修看不懂的时机，W12 用 T11、13、14 修换宠与成长，W13 用 T16、17 修领奖和重玩，W14 对同一组问题复测。只返工未过项。若缺家庭或设备，优先把 T30–33 前移，余量用于对照复测和可逆试做。已前移部分不重复占 W15–16，扩岛重新估时。真机缺证只挂起微信验收，不阻断 H5 故障修复和内部试做。</p>
+<h3>V0.13 定稿补充</h3>
+<p>- 两条航线与两种浪序组成四个目标。地图上的桥、首胜点灯页、重战战报都能再选。目标只改变预告，结算以实际选择为准。同规则、潮型、航线和援助状态内，比较平稳、招数、剩余体力比例。非援助平稳航行点亮船影，四格全齐，船后出现星光。旧成绩和委托分开。</p>
+<p>- 本岛守塔以实际连续两招接力。轻击后迎大浪，换獭挡浪回体力，换蟹挡浪可留一次稳船。挡浪后接小浪，换鼠轻击避浪，或换雀开大给下一拍留火盾。静音时由头像上的招式和船上效果表示。单只伙伴仍可完成四格。</p>
+<p>- 船坞的旗和舵各自保留，列队与托船可随时切换。题卡、环节、状态和复验条件见 <a href="V0.13-方案与审计.md">方案修订记录</a>。观察日与来信到期日分别登记，见 <a href="V0.13-观察任务卡.md">观察卡</a>。</p>
+<h3>V0.14 定稿补充</h3>
+<p>- <strong>夜航。</strong> A、B 的抢渡与护送四格全亮时，开放六盏夜灯。第一轮交替换船数和重浪拍，第二轮换落桥时机。六夜挂灯，十二夜星光绕灯，再循环时比较同局用招与体力。只收指定航道、平稳且无援助的成绩，独立于白天战绩与周榜。</p>
+<p>- <strong>后三岛。</strong> 2-1 榕根、换位或拨镜，3 岛双炉和映月备火，4 岛连星或引火反航。按站保留救得最多的一次，合影最多 36 船。补第二船没有额外灯贝，老档不补造历史行动。</p>
+<p>- <strong>伙伴和挑战。</strong> 六家补上初遇互动。十家可在图鉴里重新一起工作。新开 18 个特殊任务都是答一题选两招，第二招可换位，不记额外学习。后三岛普通战每题一招，保留原题量与难度门槛。详见<a href="V0.14-方案与审计.md">三轮审计和试玩裁决</a>、<a href="V0.14-48册复测.csv">全册比对</a>。</p>
+<p>- <strong>范围。</strong> 以上为本轮明确委托的内部迭代。T20–24 的真人缺证仍独立保留。后续安排按 T30–33 补摸底、薄弱题组与复核。</p>
+<h3>家庭试玩如何判断</h3>
+<p>延用 V3.0 §41。先做约 5 名儿童的小范围观察，记录每个停顿与恢复动作，随后以 8–12 组自愿家庭为目标独立验证。监护人许可后匿名记录，单次不超过 15 分钟，可随时退出，不默认录音录像。新档和指定关卡试玩分开，不将被要求重打计为主动重打。D1、D2、D4、D11 分次观察，未凑齐只写已观察人数、日期和缺口。</p>
+<div class="tablebox"><table>
+<tr><th>判断</th><th>记录口径</th><th>试做标准与处理</th></tr>
+<tr><td>能上手</td><td>无成人指点或代点过 1-1 人数 / 开始人数，另分自发与游戏内演示</td><td>至少 80%。不足先修桨片、点灯或题图</td></tr>
+<tr><td>会看浪</td><td>首次看见大浪能采取有效动作或用手指出合适招式的人数 / 看过大浪的人数</td><td>至少 70%。不足修浪型、动作时机和有效目标</td></tr>
+<tr><td>想继续</td><td>第一次回港后自主再出航人数 / 可以自由选择继续或退出的人数</td><td>至少 60%。没有选择机会的不入分母</td></tr>
+<tr><td>愿换方法再玩</td><td>首次过巨蟹后主动重战并换路线或换宠的人数 / 有足够时间自由选择的首次通关者</td><td>新设试验目标至少一半，同时记录去下一岛、结束与改日主动返回。少于 5 次有效选择只作线索，不能据此通过</td></tr>
+<tr><td>学习与家庭</td><td>首次换册成功、能否说明生效时机。来信按独立首答 / 已尝试，新情境按两次成功 / 有两次机会</td><td>记录原始人数和题数。缺题、中断、脚本与真人分开。不得推断提分效果</td></tr>
+</table></div>
+<p>扩岛采用形成性判断。先看小样是否反复出现同一阻塞，正式推广再核对家庭组前三项与重玩目标、覆盖底线和丢档等严重缺陷。无数据记待验，不把孩子去下一岛说成失败。低于目标先核对观察条件再定位设计问题，不用加长游戏时长或锁住出口换数字。</p>
+<h2>68　怎么继续维护</h2>
+<p><a href="优化清单.csv">优化清单</a>是逐项排班来源。修改状态、证据、依赖或工作周后，从项目根目录运行 <code>python -X utf8 docs/下一阶段/生成看板.py</code>。它检查唯一编号、依赖、每周容量，并重建只读的离线看板。日期和版本跨度调整时同步更新本页。确认解决必须附构建版本、三轮复验依据和剩余限制。每项实作前仍须按 <a href="../../AGENTS.md">AGENTS.md</a> 展开该版规则、数据和用例，做三轮审计，发现问题修订再审。</p></article>
+<article id="audit" class="pane" hidden><p>本轮受托直接推进 T25–29 和两项追加问题。范围是内部 H5、单机版与小游戏工程。沿用本轮存档，保留旧局开场规则和原素材边界。家庭观察、微信真机和公开发布没有凭据，分开验收。此页先定稿，实际运行另记。</p>
+<h2>初案</h2>
+<div class="tablebox"><table>
+<tr><th>范围</th><th>输入与状态</th><th>可见输出与验收</th></tr>
+<tr><td>满四格</td><td>A、B 两种浪序的两条航线都平稳完成后，开放循环夜航</td><td>新浪序、新目标、点灯和个人最好成绩，能反复挑战</td></tr>
+<tr><td>特殊救援</td><td>10 委托、4 救援、4 精英，一题两招</td><td>第二招仍由人选。检查出题次数、任务章与订正</td></tr>
+<tr><td>T25 镜潮湾</td><td>榕根稳船、轮换出招、拨镜</td><td>六站能多救一船，塔中光路变化，单宠能过，首胜映月</td></tr>
+<tr><td>T26 炉火岬</td><td>炉温、蓄力与开大</td><td>六站看得出早用和留火的结果，守夜塔点灯，首胜引火</td></tr>
+<tr><td>T27 星帆屿</td><td>出海选航线、轻守接力或沿途点灯</td><td>六站均可选，目的港、行船方向及四图案可重看，巨鲸亮岛，首胜织星路</td></tr>
+<tr><td>T28 同伴</td><td>十家初见、工作、重逢、船队合影</td><td>既有十家三十形态、工作章、三阶和旧档都能用。遮住未获形态。少伙伴也能看终章</td></tr>
+<tr><td>T29 回归</td><td>三初始、两打法、24 站、48 册首通重访、18 任务、周榜和续局</td><td>沿用 V3.1 全部学习下限与初次奖励。分开报自动化、手动浏览器、实机和儿童观察</td></tr>
+</table></div>
+<h2>初案三轮质疑与修订</h2>
+<div class="tablebox"><table>
+<tr><th>轮次</th><th>质疑与复现</th><th>影响</th><th>修订与验收</th></tr>
+<tr><td>正常</td><td>四格后只涨计数，连续再打两轮，操作相同。救援第二招若自动攻击会错过守击</td><td>没新决策，失去换手与卡时机</td><td>六夜轮换目标和大浪位置，每夜独立最好。发亮的第二桨可换手、守或开大，不自动出招。对照逐招轨迹</td></tr>
+<tr><td>正常</td><td>只换岛屿配色，和过去一样照点。未收齐看结局、收齐后再遇</td><td>无行动收益或图鉴剧透</td><td>倒影落点、双炉、两条方向相反的星路直接改变救到的船。每站留最高值，图鉴重逢可操作，合影按记录生长，守塔者用场景区分</td></tr>
+<tr><td>边界</td><td>旧局中途升级，单宠无换位，早已满级或错过结伴，长题和小屏</td><td>卡关、收回三阶或入口压住题目</td><td>按开局标记启用，旧战收尾不变。单宠手拨，主线不强制救第二船。提升只加纪念，不改进化门槛。战斗选招、题面、机关分屏，320 宽复核</td></tr>
+<tr><td>边界</td><td>雾量恰一半、最后一招、机关卡在两招中间。精英只答一题</td><td>过早开大误判、白送首答</td><td>按出招前雾量判定，存档保留剩下一桨，奇数招向上取整，机关不消耗。精英仍需至少两次真实独立正确</td></tr>
+<tr><td>找漏洞</td><td>双击领奖、伪造援助四格、跳夜、重启换题、把第二招塞成独立答对</td><td>虚增进度、污染学习与榜</td><td>四格只认原版稳定无援助成绩。夜航另册，规则按已过夜数推导。活动版本、命令序号、题号、学习行、招序和回放一起校验。旧回调拒绝。战绩、学习与奖励原子提交</td></tr>
+<tr><td>找漏洞</td><td>反复点赠礼、任务冒领主线、旧档回到未获得的航线</td><td>重复领贝、绕过主线、锁死</td><td>按本轮首通推导赠礼，单局动作限次，普通任务与原榜不发新成绩，重开与再玩一遍各走现有边界</td></tr>
+</table></div>
+<h2>修订定稿与判定口径</h2>
+<p>- 夜航六关按顺序循环。三种锚桩重浪位与两种进桥重浪位配合抢渡、护送。船型、浪高与航标同时预告。成功到港仍可收尾，只有指定路线、平稳、无援助点亮一盏。错路可重来。只留各夜最好，六盏齐后保留全灯，下一圈仍能超越原成绩。无新货币、不串周榜或日间纪录。</p>
+<p>- 新任务首招锁题，订正后也能行动。偶数招复用这次机会，无新题号、证据、槽位和独立分。按实际题数挑选守塔开场。重开按已有锁题，旧版普通救援与凭证沿原规则。</p>
+<p>- 后三岛普通局增加一行可操作的图形。第一船随通关，第二船在镜湾由换手出招或主动稳船、拨镜获得。镜塔图形位置随换手和拨镜变化，已点亮的不会灭。炉岬第一发大招留到半雾或以下能点双炉，映月可预先留一份火，早放后再晚放仍可追回。星屿顺航用轻、守接大招，逆航用引火点灯后轻击，星图按航向重排，错误不扣灯。织星路在合影中连起四岛。只计普通胜场，按站留最好一次的依据。沿用原战斗数值和结伴选题，额外动作不换题。</p>
+<p>- 六家追加引鱼、温壶、送信、靠灯、循回声、敲击的实物回应，独立于原四家工作训练。已收可重玩动作看工作姿态，无重复学习和奖励。低识字优先用动作、形状、方向和船数，不靠文字规则、声音或颜色解谜。</p>
+<p>- 学习回归以 48 册 4,363 次基线作对照，至少 1,848 组和 139 场小结，逐册四岛均值严格递增，首通题干重复、紧邻证据重复均为零，重访同条件不超过 16/3,888，432 次标准结伴核对学习行与紧邻重复。18 个任务另报实招和实际答题数。</p>
+<h2>定稿复审 · 设计推演</h2>
+<div class="tablebox"><table>
+<tr><th>轮次</th><th>复现与质疑</th><th>影响及处置</th><th>实现后复验依据</th></tr>
+<tr><td>正常</td><td>满格出海、点灯再来，过三岛、结伴、回港看照片，精英中途换宠</td><td>用船型、光路、双炉、星线和第二桨反馈，重复挑战有下一目标</td><td>走六夜及下一圈，两路首胜同奖，18 任务逐场对账</td></tr>
+<tr><td>边界</td><td>零收集、少一格、单宠、半雾、错触、暂停、旧题、旧三阶、收齐再开一轮</td><td>不把支线绑进主线。初遇和路线按版本冻结，回港和读档留下出口</td><td>旧局回放、单宠两路、部分合影与重新开局，静音及窄屏检查</td></tr>
+<tr><td>找漏洞</td><td>伪造第二招、冒领奖章、重复拨镜、错误夜数、旧提交</td><td>以活动身份和实招重放验证。只凭本地状态校验一致性，不承诺防止整份离线档被重写</td><td>畸形输入、双击、失败写入、重复胜场、版本隔离测试</td></tr>
+</table></div>
+<p>以上为设计复审。修订后本次范围无已知未处理的设计缺口，进入实现。运行中若发现冲突，先在此追加裁决和三轮再审。</p>
+<h3>裁决一 · 结伴与第二船的提示优先级</h3>
+<p>六条双船测试在 3-1 暴露雾量降到可邀请后原高亮覆盖收尾大招，若继续打，容易在普通轻击中失去第二艘。正常复审走 3-1 首遇，双炉或连星最后一招高亮时保留邀请按钮，战后仍可补收。边界复审检查高等级和短雾量，轻守轻会提前结束时先轻轻蓄满，四岛可选另一条点灯航路。找漏洞复审确认提示不替玩家提交，不改伤害、题数与证据，任一招仍走原事务。以三位初始伙伴独行和结伴共六次全站双船、普通结伴回归验收。</p>
+<h3>裁决二 · 真实触控的进化前置</h3>
+<p>整条浏览器回归在十家三阶断言停住。脚本只查进化按钮，漏了老四家未上阵时必须先完成的港口练习，三个伙伴留在一阶。正常复审逐个点真实练习动作再进化。边界复审包括本页有人已上阵、有人需练习、末页不足四家。找漏洞复审保留十家三阶的原断言，不注入经验或伪造练习。重跑整条真实流程。</p>
+<h3>裁决三 · 实玩后的图形与操作校正</h3>
+<p>独立触控玩过第一夜、R1、单宠镜塔、半雾炉塔和逆航星塔后发现，预告在分岔前把护送的重浪也画给抢渡，目标按钮的“再出招”像攻击键，星图向左出海后在机关里向右走，鲸背先亮了桥。合影与图鉴重逢没有进入持续绘制名单。正常复审把第二桨移到出招区，目标键只开目标，分岔按选中航线预演，夜色和灯随夜数变化，六盏后解锁随船的夜灯。任务用招式图和信物回馈。逆航三处方向一致，整张航线可点，连线画在图标后。边界复审检查 320 宽、静止模式、静音、余桨中断、重逢返回、少伙伴照片。找漏洞复审限定相册互动只改展示状态，复播不重发信物，灯不进战斗数值，按压预演不左右实际结算。以真实浏览器复玩、十家回放前后存档对照和原测试复跑验收。</p>
+<h3>裁决四 · 窄屏和领奖复查</h3>
+<p>第七夜窄屏截图显示灯挂在了船帆背面，重战牌碰到站名；2-1 开场两根手指同时指路。正常复审把夜灯移到船体前层，已满四格时在夜航卡上预览灯。优先演示可用的赠礼，其余招式仍保留边框，救援目标使用灯图案。边界复审按 320 × 530 缩短站名底板、让重战牌避开航点，检查有无船饰和减动的截图。找漏洞复审确保只是调整图层与热区，预览不算已获得，重复点进卡片不改变夜数。回归同时核查第六夜前后和下一局。</p><p><a href="优化蓝图V3.1.md">回到蓝图</a>　<a href="排班看板.html">打开排班</a>　<a href="优化清单.csv">逐项清单</a></p>
+<p>审计对象是后续工作方案、优先顺序和资源安排。审计日期 2026-12-25。当前版本 V0.10.0，个人题库 personal-1.7.3-5。未改游戏规则、素材、源题和玩家档案。所有“预期”都要在对应版本做完后再次验证。</p>
+<h2>第一稿的三轮质疑</h2>
+<div class="tablebox"><table>
+<tr><th>轮次</th><th>具体复现与影响</th><th>修订及以后要复验的依据</th></tr>
+<tr><td>正常</td><td>给巨蟹多加体力，未进化单獭和三宠仍可按同一七招，最多多答几题</td><td>改为可预告的两种浪序、两条航路。先看玩家有没有改变时机、保护到谁，再看成本。T08–12 的四例见下</td></tr>
+<tr><td>正常</td><td>用总回合夸奖所有打法，护送慢一招永远吃亏。让稀有宠物进支线又与主线优先冲突</td><td>战绩依航路与浪序分开。先在已有三站试花冠，保留新物种、附加任务给 T37–39。T15、T17 查同样回合能否区分结果</td></tr>
+<tr><td>正常</td><td>现有全册报告称首通无重题，实际结伴连续问同一题。只抽战斗卡会错误验收</td><td>独立统计上一道与结伴题身份。标准 432 次邀请不能被减少来达标。按 T02 同报熟题和免重问</td></tr>
+<tr><td>边界</td><td>只有一道能用的熟题时，严格去重可能把爱心藏掉。满队、旧档、没上过场的伙伴也可能被锁死</td><td>当前已完成的合法凭据保留结伴机会。新宠留港，基础动作补进化经历，旧资格继承。T02、T13–14 分别测无候选、窄范围和老档</td></tr>
+<tr><td>边界</td><td>先换规则后补存档会使邀请中或开船前的旧局无法恢复。等到扩岛才测儿童和微信会把缺陷复制到四岛</td><td>兼容从首个改动开始，不等 T07。W09 至 W10 独立安排观察，扩岛看 T24。缺设备、家庭或学科复核时留空缺，不宣称通过</td></tr>
+<tr><td>专门找漏洞</td><td>刷新换浪、重开刷花冠、用免重问冒充答对、旧回调重复发榕根、普通护船骗 R1</td><td>潮型与本局绑定，相遇与轮次绑定，凭据来自已完成记录，首胜与挑战分开取证。T07、T15–17、T33 复核伪造、重复和串档</td></tr>
+<tr><td>专门找漏洞</td><td>为压低重复率跳过邀请，为提高重玩率强制多打一次，或者把被要求试玩的人计入自发</td><td>分母固定并输出绝对次数、跳过原因和未观察项。与 48 册旧回归并列，脚本、指定关卡和自由选择分开</td></tr>
+</table></div>
+<h2>修订后重新审计</h2>
+<div class="tablebox"><table>
+<tr><th>轮次</th><th>复现条件、影响</th><th>处理结果和验收依据</th></tr>
+<tr><td>正常</td><td>以三位初始宠单独打 A、B 两种浪序，另用进化队换手。若安全路线恰好多一道题，孩子可能被迫只选抢渡</td><td>3 个稳索动作、2 或 3 个过桥动作、2 个落桥动作。7 和 8 都取 4 次点灯。下面列出预期序列。实作后需把船位、体力、夹具与视觉反馈逐步对照</td></tr>
+<tr><td>正常</td><td>T16 比 T25 早四周，2-1 还没有新战斗协议，展示一个不能用的跨岛奖励会失信</td><td>V0.12 先在首胜演出和首岛重访兑现，T25 才扩至镜潮湾。2-1 在此之前不展示未开放动作</td></tr>
+<tr><td>正常</td><td>旧材料对救援和精英首答条件描述不完全一致，照搬会暗中提高门槛</td><td>依当前 rescue.ts 的 goalMet 处理。R1 需有效挡一次实际重击并获胜，T1 另需两次有效重击防守、两次独立首答、原解锁和胜利。普通 1-6 不写挑战证明</td></tr>
+<tr><td>边界</td><td>单宠、未蓄满、误按失去本次大浪、满体力、旧轮已通关，或者第 11 天观察缺席</td><td>保留内湾、恢复浪序、非必要场景奖励和旧档入口。无收益按钮不显示。观察缺席标为待验，优先调入 T30–33。缺失不按成功或失败处理</td></tr>
+<tr><td>边界</td><td>同一人同周做四岛或同时做家庭与设备观察，计划超载。第二人学科审校也不在开发容量内</td><td>每周安排 4 个净人日，留 1 日返工，扩岛每周只迁一个岛。家庭、设备和第二人结果分别记录，外部等待顺延。未通过则冻结推广</td></tr>
+<tr><td>专门找漏洞</td><td>两个窗口同时确认成长、同一只宠重复切入、战斗失败后重领、跨轮带花冠、篡改剩余桨数，或把离线分数送入周榜</td><td>规则层按当前档案、轮次和版本重算，资格与首胜一次写入。先存后播。周赛保留独立裁判。T07、T14–17、T29、T33 必须包含失败回滚和旧写入拒绝</td></tr>
+<tr><td>专门找漏洞</td><td>脚本能过就宣布八岁独玩，状态手动标完成但没证据，没通过就改统计门槛</td><td>家庭记录单列，计划与实测分离。看板校验编号、依赖及容量，标完成须带证据。门槛变动须另行说明和复审</td></tr>
+</table></div>
+<p><strong>本次裁决</strong>　修订后可以作为排班依据，未发现仍会使首批计划相互冲突的已知缺口。实战伤害、补救节奏、知识效果和偏好仍是待验证项。各版本动手前要写当版数据、失败分支和验收样例，修订后重做三轮，实作后以三种视角复验。</p>
+<h3>纸面动作核算</h3>
+<p>轻表示普通攻击，守表示有效防守，大表示两格蓄力大招。分隔符位置各点绳、点船、点桥，不消耗桨。初始零能量，小浪轻击和大浪成功防守各给一格，最多两格。表内仅核对顺序、开大前能量、无连盾和取整题数，不声称平衡已通过。</p>
+<div class="tablebox"><table>
+<tr><th>浪序与航路</th><th>稳索</th><th>放船</th><th>落桥</th><th>招式 / 题数</th></tr>
+<tr><td>A 抢渡</td><td>轻轻守</td><td>大轻</td><td>守轻</td><td>7 / 4</td></tr>
+<tr><td>B 抢渡</td><td>轻守轻</td><td>大轻</td><td>守轻</td><td>7 / 4</td></tr>
+<tr><td>A 护送</td><td>轻轻守</td><td>轻守轻</td><td>轻轻</td><td>8 / 4</td></tr>
+<tr><td>B 护送</td><td>轻守轻</td><td>轻守轻</td><td>轻轻</td><td>8 / 4</td></tr>
+</table></div>
+<p>故意套用 V0.10 实测七招，在 B 浪序第二拍错过大浪，在 A 抢渡末段少了一次有效守击。错过可以补救，不能记作同等平稳。新规则的真正判定还须跑完整战斗模拟和触屏对照，不能拿表格替代。</p>
+<h2>已执行与未执行</h2>
+<p>- <strong>旧版试玩证据</strong>　<a href="../../artifacts/playthrough-010-18/苔桥港试玩手记.html">现场截图和手记</a>与<a href="../V0.10-第一岛主线验收记录.md">V0.10 验收</a>是此前的记录。前者是一次按画面操作的评估，后者含 106 项测试与自动触屏。两者没有测过未来的改动。</p>
+<p>- <strong>本次规则复测</strong>　Windows PowerShell、Node.js 24.14.1，在项目根目录运行 <code>node docs/下一阶段/复测结伴.mjs --check</code>。此前已生成的本机个人题库只读。48 册、1,152 站均完成，4,363 次战斗基础题，1,850 组。432 次结伴中 315 次同上一题号，按题干核对也为 315 次。与<a href="V0.10-结伴复测.csv">冻结明细</a>逐字一致。脚本只向控制台输出，使用 <code>--csv</code> 可打印新版本结果，不会改基线。</p>
+<p>- <strong>范围限制</strong>　复测用原 <a href="../../tests/all-books.mjs">all-books.mjs</a> 的首通策略，每册新档、默认范围、泡盔獭开局、全部首答正确、清雾后邀请。没有模拟第二人核题、真实儿童选择或微信硬件。V0.10 的脚本只识别旧邀请。T01 需保留此快照，另测“问熟题、凭据、跳过、取消”四条新路径。</p>
+<p>- <strong>文档验收</strong>　运行 <code>python -X utf8 docs/下一阶段/生成看板.py</code> 检查排班。Chrome 159 在 1180、390、320 宽下切换三视图，页面无横向溢出。模块、版本、优先级、搜索、展开、无结果与依赖跳转均通过，生成时检查了本地引用。未发布游戏、未创建自动排程，也未联系家庭或外部人员。</p></article>
+</main>
+<script>
+const one=s=>document.querySelector(s), many=s=>Array.from(document.querySelectorAll(s))
+const list=many('details'), q=one('#query'), p=one('#priority'), m=one('#mod'), v=one('#ver')
+function switchPage(page){
+  many('.pane').forEach(n=>n.hidden=n.id!==page)
+  many('nav button').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.page===page)))
+}
+many('nav button').forEach(b=>b.onclick=()=>{switchPage(b.dataset.page);window.scrollTo(0,0)})
+function sync(){
+ const visible=list.filter(d=>!d.hidden)
+ one('#all').textContent=visible.length&&visible.every(d=>d.open)?'收起全部':'展开全部'
+ one('#all').disabled=!visible.length
+}
+function filter(){
+ let count=0
+ for(let d of list){
+   d.hidden=!!((p.value&&d.dataset.p!==p.value)||(m.value&&d.dataset.mod!==m.value)||(v.value&&d.dataset.ver!==v.value)||(/^T\d{2}$/i.test(q.value.trim()) ? d.id!==q.value.trim().toUpperCase() : !d.textContent.toLowerCase().includes(q.value.trim().toLowerCase())))
+   if(!d.hidden)count++
+ }
+ many('.week').forEach(w=>w.hidden=!w.querySelector('details:not([hidden])'))
+ many('.period').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.name===v.value)))
+ one('#amount').textContent=count?'显示 '+count+' / '+list.length+' 项　·　P0 优先解决　/　P1 后续完善　/　P2 暂缓':'没有匹配项，请重置筛选或更换关键词。'
+ sync()
+}
+function reset(){q.value=p.value=m.value=v.value='';list.forEach(d=>d.open=false);filter()}
+one('#reset').onclick=reset
+one('#all').onclick=()=>{const shown=list.filter(d=>!d.hidden),open=shown.some(d=>!d.open);shown.forEach(d=>d.open=open);sync()}
+many('.jump').forEach(b=>b.onclick=()=>{const d=document.getElementById(b.dataset.id);reset();d.open=true;d.scrollIntoView({block:'center'});d.querySelector('summary').focus({preventScroll:true})})
+many('.period').forEach(b=>b.onclick=()=>{v.value=v.value===b.dataset.name?'':b.dataset.name;filter()})
+list.forEach(d=>d.ontoggle=sync)
+for(const sel of [p,m,v])sel.onchange=filter
+q.oninput=filter
+filter()
+</script></html>

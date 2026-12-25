@@ -1,0 +1,175 @@
+import {friendly,exercises} from './hello.ts'
+import {lamp,pathHint,exposed} from '../src/domain/reef.ts'
+import {solve} from './answer-ui.mjs'
+import {readFileSync} from 'node:fs'
+import {personal,launch,page,tap,status,errors,shot} from './browser.mjs'
+import {boardRead} from './voyage-state.mjs'
+import {installLibrary,campaign,question,lands,decoration} from '../src/domain/content.ts'
+import {knotNeeded} from '../src/domain/voyage.ts'
+import assert from 'node:assert/strict'
+if(personal)installLibrary(JSON.parse(readFileSync('.local-bank/bank.json','utf8')))
+const browser=await launch()
+try{
+  const p=await page(await browser.newContext({reducedMotion:'reduce',hasTouch:true,isMobile:true}),390,844)
+  p.useTouch=true
+  const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>shot(p,(personal?'course-':'full-')+id)
+  const hit=async(id,ms=260)=>{
+    try{await tap(p,id,ms)}catch(err){await pic('error');console.log(await status(p),id,await p.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.action)));throw err}
+  }
+  const reload=async()=>{
+    const before=await read()
+    await p.reload()
+    await p.waitForSelector('#loading',{state:'hidden'})
+    const after=await read()
+    assert.equal(before.rev,after.rev)
+    assert.deepEqual(before.voyage,after.voyage)
+    assert.deepEqual(before.activity,after.activity)
+  }
+  await hit('start');await hit('adopt-F02')
+  if(personal){
+    await hit('keep-book')
+    assert.equal((await read()).voyage.school.library,'math_1a_rjb')
+    await pic('fresh')
+  }else{
+  await hit('hub');await pic('hub')
+  await hit('go-permit');await hit('adult-94');await pic('family')
+  await hit('go-scope');await hit('scope-S');await hit('scope-Y');await hit('know-T');await pic('scope')
+  await hit('stageScope');await hit('set-check');await hit('applyPlan')
+  assert.equal((await read()).selection.learned.includes('T'),true)
+  await hit('hub');await hit('go-permit');await hit('adult-94');await hit('go-report')
+  await hit('tagFor-T');await hit('tag-1');await pic('report')
+  await hit('close');await hit('close')
+  await hit('go-study');await hit('study-A');await hit('guide');await hit('page-1');await pic('guide');await hit('back')
+  await hit('learn-remedy');await hit('lessonHint');await reload()
+  let q=(await read()).voyage.school.card
+  assert.equal(q.first,'help')
+  await pic('lesson');await hit('studyPick-'+question(q.item).answer)
+  await hit('learn-retry');await hit('lessonPause');await hit('go-confirmEnd');await hit('leaveLesson')
+  assert.equal((await read()).voyage.school.card,undefined)
+  await hit('hub');await hit('go-atlas');await pic('atlas');await hit('area-0')
+  }
+  const draws=[]
+  const answer=async()=>{
+    const a=(await read()).activity,q=question(a.issued.item)
+    if(personal){
+      assert.ok(q.ref)
+      if(a.issued.skill&&q.ref.rank)draws.push([a.node,q.ref.rank])
+      if(a.roundsDone===0&&a.issued.skill)await pic('card-'+a.node)
+    }
+    await solve(hit,q)
+  }
+  for(const [i,d] of campaign.entries()){
+    const area=Math.floor(i/6)
+    if(i%6===0){
+      if(i)await hit('area-'+area)
+      await pic('map-'+area)
+    }
+    await hit('sail-'+d.node)
+    if(i%6===0)await pic('story-'+area)
+    await hit('land')
+    if(i%6===0||d.type==='守塔')await pic('battle-'+d.node)
+    if(i===23){
+      await p.setViewportSize({width:320,height:568});await p.waitForTimeout(210)
+      await pic('boss-320');await p.setViewportSize({width:390,height:844});await p.waitForTimeout(210)
+    }
+    for(let n=0;n<30;n++){
+      const a=(await read()).activity
+      assert.equal(a.node,d.node)
+      if(a.phase==='won')break
+      if(a.phase==='lost'){await hit('again');continue}
+      if(a.reef){
+        if(exposed(a))await hit('secure-'+exposed(a),430)
+        else if(lamp(a))await hit(pathHint(a),330)
+        else {await hit('charge');await answer()}
+        continue
+      }
+      if(knotNeeded(a)){
+        if(!a.knots){
+          await pic('puzzle-'+area);await reload()
+          if(area){
+            await hit('showPath')
+            assert.equal((await read()).activity.knots,0)
+            await p.setViewportSize({width:320,height:568});await p.waitForTimeout(220)
+          }
+          await hit('knot-'+lands[area].order[1])
+          if(area){
+            await pic('retry-'+area)
+            await p.setViewportSize({width:390,height:844});await p.waitForTimeout(220)
+          }
+          assert.equal((await read()).activity.knots,0)
+        }else if(a.knots===1)await reload()
+        if(a.knots)await pic('puzzle-'+area+'-'+a.knots)
+        await hit('knot-'+lands[area].order[a.knots])
+      }else{
+        await hit(d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light')
+        await answer()
+      }
+    }
+    assert.equal((await read()).activity.phase,'won')
+    if(await p.locator('[data-action="invite"]:enabled').count()){
+      await hit('invite');await friendly(read,hit);if((await read()).activity.issued)await answer()
+      assert.ok((await read()).activity.joined)
+    }
+    await hit('claim')
+    assert.equal((await read()).growth.clears.length,i+1)
+    if(d.type!=='守塔')continue
+    await pic('ending-'+area)
+    await reload()
+    if(area===3){
+      await hit('photo');await hit('closePhoto')
+      const old=await read(),next=()=>boardRead(p,(personal?'personal-v1/':'')+'island/lap-2')
+      await hit('newLap');await hit('adopt-F01')
+      const fresh=await next()
+      assert.deepEqual([fresh.voyage.screen,fresh.growth.xp,fresh.growth.clears.length,fresh.study.history.length],['map',0,0,0])
+      assert.equal(fresh.voyage.school?.library,old.voyage.school?.library)
+      await pic('lap2');await p.reload();await p.waitForSelector('#loading',{state:'hidden'})
+      await hit('pause');await pic('laps');await hit('prevLap')
+      assert.deepEqual((await read()).growth,old.growth)
+      assert.deepEqual((await read()).study,old.study)
+      await hit('newLap')
+      assert.equal((await next()).voyage.starter,'F01')
+      await hit('pause');await hit('prevLap')
+    }
+    await hit('shop')
+    for(const item of decoration.filter(o=>o.area===area)){await hit('tryOn-'+item.id);await hit('buy-'+item.id)}
+    assert.equal((await read()).growth.shells,0)
+    await pic('shop-'+area);await hit('harbor')
+    console.log('PASS',d.node,(await read()).growth.xp)
+  }
+  await hit('crew')
+  for(let tab=0;tab<3;tab++){
+    if(tab)await hit('page-'+tab)
+    for(let n=0;n<9;n++){
+      const practice=await p.locator('button[data-action^="practice-F"]').first().getAttribute('data-action',{timeout:120}).catch(()=>null)
+      if(practice){
+        await hit(practice)
+        for(const key of exercises[practice.slice(9)])await hit('pet-'+key,370)
+      }
+      const id=await p.locator('button[data-action^="evolve"]').first().getAttribute('data-action',{timeout:400}).catch(()=>null)
+      if(!id)break
+      await hit(id);await hit('grow-'+id.slice(7));await hit('crew')
+    }
+    await pic('crew-'+tab)
+  }
+  await hit('harbor');await hit('hub');await hit('collection');await hit('go-photo');await pic('photo');await hit('closePhoto')
+  await hit('back');await hit('go-book');await hit('page-1');await hit('detail-F10');await pic('detail')
+  await hit('close');await hit('close');await hit('collection');await hit('records');await pic('records');await hit('back');await hit('back')
+  await hit('go-atlas');await hit('area-1');await reload()
+  const final=await read()
+  assert.deepEqual([final.growth.xp,final.growth.purchased.length,final.voyage.area],[280,8,1])
+  assert.deepEqual(Object.values(final.growth.families),Array(10).fill(3))
+  if(personal){
+    const avg=[1,2,3,4].map(i=>{
+      const cards=draws.filter(([n])=>n.startsWith(i+'-'))
+      return cards.reduce((a,[,rank])=>a+rank,0)/cards.length
+    })
+    console.log('各岛实测平均序位',avg)
+    assert.ok(avg.every((v,i)=>!i||avg[i-1]<v))
+  }
+  if(process.argv.includes('--rescue')){
+    const {completeJobs}=await import('./rescue-ui.mjs')
+    await completeJobs({p,read,pic,hit,reload})
+  }
+  assert.deepEqual(errors,[])
+  console.log(personal?'PASS 个人题库手机触控、四岛、全收集、重访':'PASS 手机触控全流程、家庭设置、短练恢复与退出、全收集、重访',final.rev)
+}finally{await browser.close()}

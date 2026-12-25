@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#082539">
+<title>雾海灯塔队 V0.14 · 四岛归航</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c3649'/%3E%3Cpath d='M8 26h16L20 11h-8Z' fill='%23fff2cb'/%3E%3Cpath d='M7 9h18L16 3Z M11 16h10l1 4H10Z' fill='%23fa8050'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#082437;color:#fff4d7;overflow:hidden;font-family:"Microsoft YaHei",sans-serif}
+body:before{content:"";position:fixed;inset:-40px;background:linear-gradient(#092b40ad,#051d32e0),url(__COVE__) center/cover;filter:blur(22px)}
+#wrap{display:grid;place-items:center;position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#play{position:relative;overflow:hidden;box-shadow:0 0 70px #021726a6;touch-action:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-touch-callout:none}
+#targets{position:absolute;inset:0;pointer-events:none}
+button{position:absolute;box-shadow:none;color:transparent;background:transparent;border:0;pointer-events:auto;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:disabled{pointer-events:none;cursor:default}
+button:focus-visible{outline:4px solid #ffe179;outline-offset:-5px;border-radius:14px}
+#loading{position:fixed;top:45%;text-align:center;font-weight:700;background:#082437;padding:15px 25px;border-radius:18px}
+#status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body><main id="wrap"><div id="play"><canvas aria-label="雾海灯塔队 · 四岛归航"></canvas><div id="targets" role="group"></div><span id="status" role="status"></span></div><div id="loading">小船正在靠岸…</div></main>
+<script>__APP__</script>
+</body></html>

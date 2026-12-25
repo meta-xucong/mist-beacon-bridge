@@ -1,0 +1,35 @@
+import {chromium} from 'playwright'
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
+import {mkdir} from 'node:fs/promises'
+import assert from 'node:assert/strict'
+export const personal=process.argv.includes('--personal')
+export const url=process.env.PLAY_URL||pathToFileURL(resolve(personal?'dist/雾海灯塔队-个人题库.html':'dist/桥洞救援.html')).href
+export const launch=()=>chromium.launch({headless:true,channel:process.env.BROWSER||'chrome',args:['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']})
+export const errors=[]
+export async function page(context,width,height) {
+ const p=await context.newPage()
+ if(process.env.BRIDGE_FIXTURE==='1')await p.addInitScript(()=>{if(!localStorage.getItem('harbor-voyage-mode'))localStorage.setItem('harbor-voyage-mode','math')})
+ p.on('pageerror',err=>{errors.push(String(err));console.error(err)})
+ p.on('console',msg=>{if(msg.type()==='error')console.error(msg.text().slice(0,180))})
+ await p.setViewportSize({width,height})
+ await p.goto(url)
+ await p.waitForSelector('#loading',{state:'hidden',timeout:10000})
+ return p
+}
+export const status=async p=>p.locator('#status').textContent()
+export async function tap(p,id,wait=340){
+ const b=p.locator('[data-action="'+id+'"]')
+ await b.waitFor({state:'attached',timeout:3500})
+ assert.equal(await b.isDisabled(),false,id)
+ const box=await b.boundingBox()
+ assert.ok(box,id)
+ const x=box.x+box.width/2,y=box.y+box.height/2
+ if(p.useTouch)await p.touchscreen.tap(x,y)
+ else await p.mouse.click(x,y)
+ await p.waitForTimeout(wait)
+}
+export async function shot(p,name){
+ await mkdir('artifacts',{recursive:true})
+ await p.screenshot({path:'artifacts/'+name+'.jpg',quality:90})
+}

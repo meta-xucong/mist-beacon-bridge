@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>雾海灯塔队 · 个人题库清册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f3;color:#17374a;font:15px/1.62 "Microsoft YaHei",sans-serif}
+header{background:linear-gradient(115deg,#082337,#104d62);color:#fffbef;padding:34px 0 68px}
+.wrap{max-width:1100px;width:93%;margin:auto}h1{margin:4px 0 9px;font-size:clamp(26px,5vw,38px);letter-spacing:1px}
+small,.meta{color:#50727b;font-size:13px}header small{color:#82e2d2;font-weight:bold;letter-spacing:2px}p{margin:6px 0;overflow-wrap:anywhere}
+section{background:white;padding:18px;border:1px solid #d6e4e6;border-radius:14px;margin-top:-46px;box-shadow:0 8px 20px #102c4210}
+#filters,#counts,nav,.tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#counts{margin-bottom:14px}
+button,input,select{font:inherit;font-size:14px;border:1px solid #cbdcdd;background:white;border-radius:8px;color:#17374a;padding:9px 12px;max-width:100%}
+button,summary,select{cursor:pointer}input{flex:2 1 99%}select{flex:1 1 130px}button:hover,summary:hover{background:#eefaf7}button.on{background:#085868;color:white;border-color:transparent}
+button:disabled{opacity:.45;cursor:default}button b{font-size:18px;padding-left:7px}#counts button{flex:auto}
+nav{margin:20px 0 12px}#summary{margin-right:auto}details{background:#fff;border:1px solid #d7e3e5;margin:9px 0;border-radius:11px;overflow:hidden}
+summary{padding:14px 18px;list-style:none}summary:after{content:'展开判分与处理依据  ＋';font-size:12px;color:#537580}details[open] summary:after{content:'收起  −'}
+.badge{color:#116753;background:#d9f6ed;font-weight:bold}.flag{color:#8c5221;background:#fff0d6}span.badge,span.flag{padding:2px 8px;border-radius:6px;font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));padding:0 18px 12px;gap:15px}
+article{padding:12px 16px;border-radius:8px;background:#f1f6f8;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}article+article{background:#edf9f4}h3{margin:0 0 6px;font-size:15px}
+footer{padding:28px 0 50px;white-space:pre-wrap;font-size:13px;color:#4c6870;overflow-wrap:anywhere}.foot{padding:0 18px 15px}
+@media(max-width:520px){header{padding-top:24px}section{padding:11px}button,select{padding:7px 8px}summary{padding:12px}.cols{padding:0 10px 10px}.meta{font-size:12px;overflow-wrap:anywhere}}
+</style>
+<header><div class="wrap"><small>雾海灯塔队　 /　个人学习档案</small><h1>题库清册</h1>
+<p id="intro"></p><p>按原始题号追溯改编和合并。展开查看游戏答键、讲解与文件位置。另编的分层补练见《全册练习》。</p></div></header>
+<main class="wrap">
+<section><div id="counts"></div><div id="filters">
+<input type="search" id="query" placeholder="查题号、改编题干、讲解或处理依据" aria-label="搜索题库">
+<button id="clear">清空筛选</button></div>
+<p class="meta">直用保留题意和答项，改造包含修订答案或补选项。待改造、暂缓和合并均不单独出题。未接入项为初筛结果。</p></section>
+<nav><strong id="summary" aria-live="polite"></strong><button id="prev">上一页</button><button id="next">下一页</button></nav>
+<div id="results"></div><footer>__NOTICE__</footer></main>
+<script type="application/json" id="source">__ROWS__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const all=JSON.parse($('source').textContent)
+const keys=all.map(q=>[q.id,q.method,q.topic,q.reason,q.card?.prompt,q.card?.explanation,q.chapter,...q.flags].join(' ').toLowerCase())
+const node=(tag,value,box,css='')=>{const el=document.createElement(tag);el.className=css;el.textContent=value;box.appendChild(el);return el}
+const tags=['全部','已接入','合并','不纳入']
+const controls=[]
+let tab='全部',page=0
+const size=18,ok=(q,k)=>k==='全部'||(k==='已接入'?!!q.card:q.status===k)
+$('intro').textContent=all.length.toLocaleString('zh-CN')+' 道原题　 /　'+all.filter(q=>q.card).length+' 道已接入个人版　 /　离线查阅'
+for(const label of tags){
+  const b=node('button',label,$('counts'));b.dataset.status=label
+  b.onclick=()=>{tab=label;refresh()}
+}
+for(const [id,title,read] of [['subject','学科',q=>q.name],['stage','学段',q=>q.stage],['book','教材',q=>q.name+' · '+q.book],['type','题型',q=>q.type],['role','游戏用途',q=>q.card?.role],['flag','复核标记',q=>q.flags]]){
+  const sel=node('select','',$('filters'));sel.id=id;sel.setAttribute('aria-label',title)
+  sel.add(new Option('全部'+title,''))
+  for(const k of new Set(all.flatMap(read).filter(Boolean)))sel.add(new Option(k,k))
+  sel.onchange=()=>{if(['subject','stage'].includes(id))$('book').value='';refresh()}
+  controls.push([sel,read])
+}
+function refresh(reset=true){
+  if(reset)page=0
+  const term=$('query').value.trim().toLowerCase()
+  const group=all.filter((q,i)=>(!term||keys[i].includes(term))&&controls.every(([sel,read])=>!sel.value||[read(q)].flat().includes(sel.value)))
+  for(const b of $('counts').children){
+    const k=b.dataset.status
+    b.textContent=k;node('b',group.filter(q=>ok(q,k)).length,b)
+    b.className=tab===k?'on':'';b.setAttribute('aria-pressed',String(tab===k))
+  }
+  const data=group.filter(q=>ok(q,tab)),max=Math.max(1,Math.ceil(data.length/size))
+  page=Math.min(Math.max(0,page),max-1)
+  $('summary').textContent=data.length+' 条　 ·　第 '+(page+1)+' / '+max+' 页'
+  $('prev').disabled=page===0;$('next').disabled=page>=max-1
+  $('results').replaceChildren()
+  if(!data.length)node('p','没有匹配项，可以清空筛选后再试。',$('results'))
+  for(const r of data.slice(page*size,(page+1)*size)){
+    const c=r.card,box=node('details','',$('results')),s=node('summary','',box)
+    const line=node('div','',s,'tags')
+    node('span',r.status,line,c?'badge':'flag')
+    node('strong',r.name+' · '+r.book+'　'+r.chapter,line)
+    node('span',r.type+'   /   '+r.id,line,'meta')
+    node('p',c?.prompt??r.reason,s)
+    node('p',r.reason,s,'meta')
+    const cols=node('div','',box,'cols'),a=node('article','',cols),b=node('article','',cols)
+    node('h3','原始记录　·　原难度 '+r.difficulty,a)
+    node('p',r.method,a)
+    node('p',r.file+'　/　'+r.pointer,a,'meta')
+    node('h3',c?r.topic+'　·　'+c.role:'处理建议',b)
+    if(c){
+      node('p',c.prompt,b);node('p',c.labels,b)
+      node('p','游戏判分　'+c.key,b);node('p','提示　'+c.hint,b);node('p','讲解　'+c.explanation,b)
+      node('p','难度档 '+c.level+'　·　复杂度 '+c.score+(c.rank?'　·　册内序位 '+c.rank+'/24':''),b,'meta')
+      node('p',c.id+'　v'+c.revision+'　'+c.evidence,b,'meta')
+    }
+    node('p',r.reason,b)
+    if(r.flags.length)node('p','原材料标记　'+r.flags.join('、'),b,'meta')
+    if(r.similar)node('p','近似题干　'+r.similar.join('、'),b,'meta')
+    node('p',r.file+'　/　'+r.pointer+'　·　'+r.digest,box,'meta foot')
+  }
+}
+$('query').oninput=()=>refresh()
+$('prev').onclick=()=>{page--;refresh(false)}
+$('next').onclick=()=>{page++;refresh(false)}
+$('clear').onclick=()=>{tab='全部';$('query').value='';for(const [sel] of controls)sel.value='';refresh()}
+refresh()
+</script></html>
