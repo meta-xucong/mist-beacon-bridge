@@ -10,6 +10,8 @@
     "check": "tsc --noEmit && node scripts/check.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs",
     "build": "npm run check && node scripts/build.mjs",
+    "build:pages": "npm run check && node scripts/pages.mjs",
+    "test:pages": "node tests/pages-ui.mjs",
     "start": "node scripts/serve.mjs --full",
     "start:demo": "node scripts/serve.mjs",
     "bank": "node scripts/compile-bank.mjs",

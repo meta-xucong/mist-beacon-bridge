@@ -1,7 +1,9 @@
 import {labels} from '../domain/reef.ts'
 import {createApp,viewport,type Tone} from '../app.ts'
 import {indexed} from './indexed.ts'
+import {pageWeek} from './pages-week.ts'
 import {art,type Images} from '../ui/paint.ts'
+declare const GITHUB_PAGES:boolean
 declare const EMBED:Record<string,string>
 const canvas=document.querySelector('canvas')!
 const root=document.getElementById('play')!
@@ -28,11 +30,14 @@ function tone(name:Tone){
 }
 async function play(){
   const images={} as Images
+  const meter=document.querySelector<HTMLProgressElement>('#loading progress')
+  if(meter)meter.max=art.length
   await Promise.all(art.map(async key=>{
     const image=new Image()
     image.src=EMBED[key]
     await image.decode()
     images[key]=image
+    if(meter)meter.value++
   }))
   let vw=390,vh=844,signature=''
   let previousDepth=0
@@ -51,7 +56,8 @@ async function play(){
       utterance.lang=local.lang;utterance.voice=local;utterance.rate=.86;speech.speak(utterance)
       return true
     }:undefined,
-    week:location.protocol.startsWith('http')?async body=>{
+    localWeek:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?pageWeek:undefined,
+    week:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:location.protocol.startsWith('http')?async body=>{
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500)
       try{
         const r=await fetch('/api/week',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal})

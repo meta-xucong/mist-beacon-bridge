@@ -642,20 +642,25 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       p.icon('cup',c+67,Y+134,43,gold)
       msg('固定数学题   ·   泡盔獭 Lv.2',246,gold,19)
       msg('按剩余体力与回合计分，答错可订正。',285,white,15)
-      msg('进入后将分配匿名船号，服务器逐招判定。',317,white,15)
-      msg('每周一换榜。不会上传主线学习档案。',349,mint,15)
-      msg(u.online?'成绩只与连接同一服务的玩家比较。':'请从本机预览网址进入联网模式。',383,gold,15)
-      if(u.online)btn('net-open','进入本周排行榜',431,true)
+      if(u.localWeek){
+        msg('同一浏览器里的小船一起比',330,mint,16)
+        msg('每周一换榜',375,gold,17)
+      }else{
+        msg('进入后将分配匿名船号，服务器逐招判定。',317,white,15)
+        msg('每周一换榜。不会上传主线学习档案。',349,mint,15)
+        msg(u.online?'成绩只与连接同一服务的玩家比较。':'请从本机预览网址进入联网模式。',383,gold,15)
+      }
+      if(u.online)btn('net-open',u.localWeek?'本机周榜':'进入本周排行榜',431,true)
       else btn('home','回到海图',431,true)
       break
     case 'week':case 'league':case 'weekly':{
       if(u.weekMsg||!week){
         title('周挑战')
         msg(u.weekMsg||'正在连接…',205,mint)
-        btn('net-open','重新连接',323)
+        btn('net-open',u.localWeek?'再试一次':'重新连接',323)
         btn('home','回到海图',409,true)
       }else if(u.panel!=='weekly'||!run){
-        title('守塔周榜')
+        title(u.localWeek?'本机周榜':'守塔周榜')
         msg(week.period+' 开始    ·    '+week.alias,91,mint,15)
         msg(week.best?'我的最佳 '+week.best+' 分   ·   第 '+week.rank+' 名':'本周还没有成绩',122,gold,18)
         if(!week.rows.length)msg('挑战成功，就能留下本周第一条记录。',238)

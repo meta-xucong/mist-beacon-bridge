@@ -7,7 +7,7 @@ import {memory,today,type Saves} from './platform/save.ts'
 import {type Frame,present,type Panel} from './ui/model.ts'
 import {Paint,type Images} from './ui/paint.ts'
 import {render} from './ui/render.ts'
-import {weekClient,type Order,type Transport} from './platform/week.ts'
+import {weekClient,type Order,type Transport,type WeeklyClient} from './platform/week.ts'
 import {reconcile} from './domain/updates.ts'
 import {recordDay} from './domain/study.ts'
 import {shelfFor} from './ui/family.ts'
@@ -24,6 +24,7 @@ export interface Host {
   canRead?:()=>boolean
   reduced?:boolean
   week?:Transport
+  localWeek?:WeeklyClient
 }
 export function viewport(width:number,height:number) {
   // Use a single design space on the web and mini-game. Small devices can scroll
@@ -36,7 +37,7 @@ export function viewport(width:number,height:number) {
 }
 export function createApp(host:Host) {
   checkContent('internal-test')
-  const weekly=host.week?weekClient(host.week,host.pref):null
+  const weekly=host.localWeek??(host.week?weekClient(host.week,host.pref):null)
   const view=new Paint(host.context,host.images)
   let store:Saves|undefined
   let mode:Profile='island',state:Game=initial(mode,today()),w=390,h=844
@@ -48,6 +49,7 @@ export function createApp(host:Host) {
     muted:host.pref('muted')==='1',reduced:host.pref('reduced')?host.pref('reduced')==='1':!!host.reduced,
     motion:null,toast:'',busy:false,rest:0,since:Date.now()}
   ui.voice=!!host.read
+  ui.localWeek=!!host.localWeek
   let scopeBefore:typeof ui.plan,dirtyBefore=false
   function startPlan(){
     ui.plan=preferences(state)
@@ -255,8 +257,8 @@ export function createApp(host:Host) {
       ui.tab=0
       show(op==='start'||op==='move'&&ui.week.match?'weekly':'week')
       if(op==='move')tone(ui.week.match?.phase==='win'?'win':'bubble')
-    }catch{
-      ui.weekMsg='连接中断或进度已变，重连可找回最新进度。'
+    }catch(e){
+      ui.weekMsg=host.localWeek?(e instanceof Error&&e.message==='CLOCK'?'请检查设备日期':'本机进度已变或无法保存，请重试。'):'连接中断或进度已变，重连可找回最新进度。'
       show('week')
     }
     gate=Date.now()+160

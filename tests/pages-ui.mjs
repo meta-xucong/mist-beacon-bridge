@@ -1,0 +1,108 @@
+// Exercise the public URL in fresh profiles. No access to a private course library is required.
+import {chromium,webkit,devices} from 'playwright'
+import {mkdir} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+import {question,stage,lands} from '../src/domain/content.ts'
+import {boardRead} from './voyage-state.mjs'
+import {tap} from './browser.mjs'
+
+const url=process.env.PLAY_URL||'https://meta-xucong.github.io/mist-beacon-bridge/'
+const out='artifacts/pages-online'
+await mkdir(out,{recursive:true})
+const kit=process.argv.includes('--webkit')
+const browser=kit?await webkit.launch():await chromium.launch({channel:process.env.BROWSER||'chrome'})
+async function run(name,opts){
+  const ctx=await browser.newContext({...opts,locale:'zh-CN',reducedMotion:'reduce'})
+  const p=await ctx.newPage(),errors=[],requests=[],assets=new Map()
+  p.useTouch=!!opts.hasTouch
+  const shot=step=>p.screenshot({path:out+'/'+name+'-'+step+'.png',scale:'css'})
+  const read=()=>boardRead(p,'personal-v1/island')
+  const ready=()=>p.waitForSelector('#loading',{state:'hidden',timeout:30000})
+  const reload=async()=>{await p.reload({timeout:90000});await ready();await p.waitForTimeout(300)}
+  p.on('pageerror',err=>errors.push(err.message))
+  p.on('request',r=>{if(!r.url().startsWith(url)||r.method()!=='GET')requests.push(r.url())})
+  p.on('requestfailed',r=>errors.push([r.url(),r.failure()?.errorText]))
+  p.on('response',r=>{
+    if(r.status()>=400)errors.push([r.status(),r.url()])
+    const hash=r.url().match(/-([a-f0-9]{12})\.(js|jpg|png)$/)
+    if(hash&&!assets.has(hash[1]))assets.set(hash[1],r.body().then(buf=>createHash('sha256').update(buf).digest('hex').slice(0,12)).catch(()=>null))
+  })
+  const press=async(...ids)=>{
+    for(const id of ids){
+      const btn=p.locator('[data-action="'+id+'"]')
+      await btn.waitFor({state:'attached',timeout:4000})
+      const rect=await btn.boundingBox(),v=p.viewportSize()
+      assert.ok(rect&&rect.x>=-1&&rect.y>=-1&&rect.x+rect.width<=v.width+1&&rect.y+rect.height<=v.height+1,id)
+      await tap(p,id,430)
+    }
+  }
+  try{
+    const res=await p.goto(url,{timeout:90000})
+    assert.equal(res.status(),200)
+    await ready()
+    await shot('start')
+    assert.equal(assets.size,15)
+    for(const [hash,bytes] of assets)assert.equal(await bytes,hash)
+    await press('start','adopt-F02','keep-book','sail-1-1','land','charge')
+    const before=await read()
+    assert.equal(before.voyage.school.library,'math_1a_rjb')
+    assert.match(before.activity.issued.item,/^Q_math_1a_/)
+    await shot('question')
+    if(opts.hasTouch){
+      await p.setViewportSize({width:844,height:390})
+      await p.waitForTimeout(350)
+      await shot('landscape')
+      assert.deepEqual((await read()).activity,before.activity)
+    }
+    await reload()
+    assert.deepEqual((await read()).activity,before.activity)
+    await press('option-A')
+    if(opts.hasTouch){await p.setViewportSize(opts.viewport);await p.waitForTimeout(350)}
+    if((await read()).activity.issued)await press('option-B')
+    if((await read()).activity.issued)await press('option-C')
+    await press('light','light','charge')
+    for(const id of ['option-A','option-B','option-C']){
+      if(!(await read()).activity.issued)break
+      await press(id)
+    }
+    await press('burst','claim')
+    await shot('map')
+    await press('hub','go-weekInfo','net-open','net-start','move-light')
+    const current=()=>p.evaluate(async()=>{
+      const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
+      const db=await req(indexedDB.open('mist-beacon-bridge-week-v1'))
+      const data=await req(db.transaction('board').objectStore('board').get('current'))
+      db.close()
+      return data.players[0]
+    })
+    const pending=await current()
+    await reload()
+    await press('hub','go-weekInfo','net-open','net-start')
+    assert.deepEqual(await current(),pending)
+    for(let i=0;i<35;i++){
+      const {run:r}=await current()
+      if(r.phase==='win')break
+      const key=r.phase==='rope'?lands[0].order[r.rope]:r.phase==='ask'?question(r.quiz[r.roundsDone]).answer:
+        stage('1-6').intent[r.roundsDone%3]>=8&&r.fog>15?'guard':r.energy===2?'burst':'light'
+      await press('move-'+key)
+    }
+    assert.equal((await current()).best,265)
+    await press('net-open')
+    await shot('ranking')
+    assert.deepEqual(errors,[])
+    assert.deepEqual(requests,[])
+    console.log('PASS',name,browser.version(),opts.viewport,assets.size,'assets, reload, first rescue, weekly 265')
+  }catch(e){
+    await shot('error').catch(()=>{})
+    console.error(name,errors,requests,await p.locator('#status').textContent({timeout:3000}).catch(()=>''))
+    throw e
+  }finally{await ctx.close()}
+}
+try{
+  if(kit)await run('webkit',{...devices['iPhone 13']})
+  else{
+    await run('chrome',{viewport:{width:1366,height:768}})
+    await run('narrow',{...devices['Pixel 7'],viewport:{width:320,height:568}})
+  }
+}finally{await browser.close()}

@@ -1,0 +1,70 @@
+import {cardsFor,stage,question,type Skill} from './content.ts'
+import {resolve} from './battle.ts'
+import {sequence} from './voyage.ts'
+import type {Weekly,Order} from '../platform/week.ts'
+
+const d=stage('1-6')
+const day=86400000
+export function period(now:number){
+  const ms=now+8*3600000
+  const date=new Date(ms)
+  return new Date(ms-((date.getUTCDay()+6)%7)*day).toISOString().slice(0,10)
+}
+const bank=cardsFor().filter(q=>q.kind==='base'&&q.subject==='M'&&q.unit==='MA1')
+export type Run={id:string;step:number;phase:'fight'|'ask'|'rope'|'win'|'loss'
+  health:number;fog:number;roundsDone:number;energy:number;rope:number;skill?:Skill;quiz:string[];removed:string[];score?:number}
+function start(id:string,draw:(n:number)=>number):Run{
+  const pool=bank.slice(),quiz:string[]=[]
+  while(pool.length)quiz.push(pool.splice(draw(pool.length),1)[0].id)
+  return {id,step:0,phase:'fight',health:32,fog:d.initialFog,roundsDone:0,energy:0,rope:0,quiz,removed:[]}
+}
+function advance(r:Run,key:string){
+  if(r.phase==='fight'){
+    if(!['light','guard','burst'].includes(key)||key==='burst'&&r.energy!==2)throw Error('MOVE')
+    r.skill=key as Skill;r.phase='ask'
+  }else if(r.phase==='ask'){
+    const q=question(r.quiz[r.roundsDone])
+    if(!q.choices.some(c=>c.id===key)||r.removed.includes(key))throw Error('OPTION')
+    if(q.answer!==key)r.removed.push(key)
+    else{
+      Object.assign(r,resolve({...r,active:'F02',rank:2,limit:32},r.skill!,d.intent[r.roundsDone%3],d.element))
+      delete r.skill;r.removed=[]
+      if(!r.fog){
+        r.phase='win'
+        // Only tactics count. No bonus for speed, first answers or grinding.
+        r.score=100+5*r.health+(10-r.roundsDone)*10
+      }else if(r.health<=0)r.phase='loss'
+      else r.phase=r.fog<=d.initialFog/2&&r.rope<3?'rope':'fight'
+    }
+  }else if(r.phase==='rope'){
+    if(sequence(d.node)[r.rope]!==key)throw Error('ROPE')
+    if(++r.rope===3)r.phase='fight'
+  }else throw Error('DONE')
+  r.step++
+}
+
+export const alias=(p:number)=>['珊瑚','晨风','潮汐','星光','蓝鲸','贝壳'][p%6]+'号'+String(p).padStart(3,'0')
+
+export function validateOrder(body:Order & {token?:string}){
+  if(!body||!['open','start','move','exit'].includes(body.op)||Object.keys(body).some(k=>!['op','id','step','key','token'].includes(k)))throw Error('INPUT')
+}
+
+// Only operate on a transaction's private snapshot. Never expose quiz or answer keys.
+export function playWeek(run:Run|undefined,body:Order,fresh:()=>string,draw:(n:number)=>number){
+  if(body.op==='open')return run
+  if(body.op==='start')return !run||run.phase==='win'||run.phase==='loss'?start(fresh(),draw):run
+  if(!run||run.id!==body.id||run.step!==body.step||['win','loss'].includes(run.phase))throw Error('STALE')
+  if(body.op==='exit'){run.phase='loss';run.step++}
+  else{
+    if(typeof body.key!=='string')throw Error('KEY')
+    advance(run,body.key)
+  }
+  return run
+}
+
+export function matchView(run:Run):NonNullable<Weekly['match']>{
+  const q=run.phase==='ask'?question(run.quiz[run.roundsDone]):undefined
+  return {id:run.id,step:run.step,phase:run.phase,hp:run.health,fog:run.fog,energy:run.energy,
+    round:run.roundsDone+1,incoming:d.intent[run.roundsDone%3],rope:run.rope,removed:run.removed,
+    prompt:q?.prompt,options:q?.choices,score:run.score}
+}
