@@ -1,0 +1,71 @@
+"""Repackage the verified, prebuilt full game. No private build inputs required."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+root = Path(__file__).resolve().parents[1]
+version = json.loads((root / 'package.json').read_text(encoding='utf-8'))['version']
+page = '雾海灯塔队.html'
+notice = '题库来源与许可.txt'
+# Release fingerprints refer to the tested personal HTML and its accompanying notice.
+expected = {
+    '0.14.0': {
+        page: '53354dc733eb14a21434a2ee0ab0f5cb0c067e52dec53678a846c962132c4ec6',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    }
+}
+files = {}
+for name, digest in expected[version].items():
+    data = (root / name).read_bytes()
+    if sha256(data).hexdigest() != digest:
+        raise ValueError(f'请复核全册版及来源说明，文件摘要不符 {name}')
+    files[name] = data
+if len(set(re.findall(rb'Q_[a-z0-9_]+_rjb_[a-z0-9_]+', files[page]))) != 12272:
+    raise ValueError('全册题卡数不符')
+
+# The optional server uses Node built-ins only. Its database is created on first launch.
+build = """
+import {build} from 'esbuild'
+const app = await build({entryPoints:['scripts/serve.mjs'], platform:'node',
+  target:'node24', format:'esm', bundle:true, charset:'utf8', write:false})
+process.stdout.write(app.outputFiles[0].contents)
+"""
+files['scripts/serve.mjs'] = subprocess.check_output(
+    ['node', '--input-type=module', '-e', build], cwd=root)
+files['package.json'] = (json.dumps({
+    'name': 'mist-beacon-bridge-play', 'version': version, 'private': True,
+    'scripts': {'start': 'node scripts/serve.mjs --full'},
+}, indent=2) + '\n').encode()
+files['启动周榜.cmd'] = (
+    '@echo off\r\ncd /d "%~dp0" || exit /b 1\r\nset "PORT=4173"\r\n'
+    'set "WEEK_DB="\r\nnode scripts/serve.mjs --full\r\npause\r\n'
+).encode('ascii')
+files['开始试玩.txt'] = f"""雾海灯塔队 · 四岛归航 v{version}
+
+解压整个文件夹，再用 Chrome 或 Edge 打开「{page}」。
+选蓝帆号，选伙伴，点书封就能换教材。四岛和全册题库均可离线玩。
+
+想玩本机周榜，请先安装 Node.js 24。Windows 双击「启动周榜.cmd」，
+其他系统在解压目录运行 npm start。打开 http://127.0.0.1:4173/ 进入港口。
+保留服务窗口。按 Ctrl+C 可停止。周榜仅在本机运行。
+
+继续游戏时请使用同一浏览器、同一文件位置或同一网址。
+直接打开文件和使用网址分别存档。不要将新生成的 .runtime 目录发给他人。
+题库改编自 K12-KGraph，供非商业试玩。详见「{notice}」。
+""".replace('\n', '\r\n').encode('utf-8-sig')
+
+dest = root / 'dist' / f'mist-beacon-bridge-v{version}-full.zip'
+dest.parent.mkdir(exist_ok=True)
+with ZipFile(dest, 'w') as archive:
+    for name, data in files.items():
+        info = ZipInfo(name)
+        info.create_system = 3
+        info.external_attr = 0o100644 << 16
+        archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=6)
+with ZipFile(dest) as archive:
+    if archive.namelist() != list(files) or any(archive.read(k) != v for k, v in files.items()):
+        raise ValueError('解压校验未通过')
+print(dest.name, dest.stat().st_size, sha256(dest.read_bytes()).hexdigest())

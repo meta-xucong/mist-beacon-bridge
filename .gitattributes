@@ -1,0 +1,3 @@
+# Preserve the exact bytes of the tested offline build on every platform.
+/雾海灯塔队.html -text -diff
+/题库来源与许可.txt -text

@@ -3,6 +3,9 @@ import {readFile,mkdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {league} from '../server/league.ts'
 const port=Number(process.env.PORT||4173)
+const full=process.argv.includes('--full')
+const page=new URL(full?'../雾海灯塔队.html':process.env.PERSONAL==='1'?'../dist/雾海灯塔队-个人题库.html':'../dist/雾海灯塔队.html',import.meta.url)
+const packaged=full?await readFile(page):null
 const storage=new URL('../.runtime/',import.meta.url)
 await mkdir(storage,{recursive:true})
 const weekly=league(process.env.WEEK_DB||fileURLToPath(new URL('harbor.sqlite',storage)))
@@ -25,10 +28,10 @@ const server=createServer(async(req,res)=>{
   }
   if(!routes.includes(req.url.split('?')[0])){res.writeHead(404);res.end();return}
   try{
-    const html=await readFile(new URL(process.env.PERSONAL==='1'?'../dist/雾海灯塔队-个人题库.html':'../dist/雾海灯塔队.html',import.meta.url))
+    const html=packaged??await readFile(page)
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
     res.end(html)
-  }catch{res.writeHead(503);res.end('Run npm run build first.')}
+  }catch{res.writeHead(503);res.end(full?'Restore the full game HTML from the release archive.':'Run npm run build first.')}
 })
 server.listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port+'/'))
 server.on('close',()=>weekly.close())

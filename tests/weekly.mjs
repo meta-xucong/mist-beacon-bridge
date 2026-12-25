@@ -5,7 +5,8 @@ import {allQuestions,lands} from '../src/domain/content.ts'
 const port=process.env.TEST_WEEK_PORT||'48174'
 process.env.PLAY_URL='http://127.0.0.1:'+port+'/'
 const {launch,page,tap,errors,shot}=await import('./browser.mjs')
-const server=spawn(process.execPath,[process.env.TEST_WEEK_SCRIPT||'scripts/serve.mjs'],{env:{...process.env,PORT:port,WEEK_DB:':memory:'},windowsHide:true})
+const full=process.argv.includes('--full')
+const server=spawn(process.execPath,[process.env.TEST_WEEK_SCRIPT||'scripts/serve.mjs',...full?['--full']:[]],{env:{...process.env,PORT:port,WEEK_DB:':memory:'},windowsHide:true})
 let b
 try{
   await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('test server exited')})])
@@ -20,6 +21,7 @@ try{
     const hit=id=>tap(p,id,300)
     const connect=async()=>{await hit('hub');await hit('go-weekInfo');await hit('net-open')}
     await hit('start');await hit('adopt-F01')
+    if(full)await hit('keep-book')
     assert.equal(net,0)
     await connect()
     assert.ok(v.alias)
