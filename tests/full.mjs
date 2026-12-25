@@ -14,7 +14,10 @@ try{
   p.useTouch=true
   const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>shot(p,(personal?'course-':'full-')+id)
   const hit=async(id,ms=260)=>{
-    try{await tap(p,id,ms)}catch(err){await pic('error');console.log(await status(p),id,await p.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.action)));throw err}
+    try{
+      await p.locator('[data-action="'+id+'"]:enabled').first().waitFor({timeout:4200})
+      await tap(p,id,ms)
+    }catch(err){await pic('error');console.log(await status(p),id,await p.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.action)));throw err}
   }
   const reload=async()=>{
     const before=await read()
@@ -102,7 +105,9 @@ try{
         await hit('knot-'+lands[area].order[a.knots])
       }else{
         await hit(d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light')
-        await answer()
+        const b=(await read()).activity
+        if(b.issued)await answer()
+        else assert.equal(b.turns.at(-1).echo,true)
       }
     }
     assert.equal((await read()).activity.phase,'won')

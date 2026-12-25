@@ -17,7 +17,8 @@ export function soundFormat(q:Question){
   const unique=(a:string[])=>a.every(v=>typeof v==='string'&&v.trim()&&v.length<=24)&&new Set(a.map(v=>v.trim())).size===a.length
   if(answerCode(q,q.answer)!==q.answer||!q.answer||!unique(choices.map(c=>c.label))||choices.some((c,i)=>c.id!=='ABCD'[i]))return false
   if(format==='single')return !reasons&&choices.length>=2&&choices.length<=4
-  if(q.kind!=='transfer'||!q.changedContext||!q.ref?.variant)return false
+  const hands=q.kind==='base'&&q.id.startsWith('H20_')&&q.source==='harbour-20/'+q.id.slice(4)
+  if(!q.ref?.variant||!hands&&(q.kind!=='transfer'||!q.changedContext))return false
   if(format==='number')return choices.length===0&&!reasons
   return choices.length===3&&(format==='sequence'&&!reasons||format==='match'&&!!reasons&&reasons.length===3&&unique(reasons))
 }

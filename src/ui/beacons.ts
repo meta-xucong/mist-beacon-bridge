@@ -1,3 +1,5 @@
+import {flare,glow} from './shine.ts'
+import {artPart,tablet} from './atelier.ts'
 import {Paint,ink,mint,gold,paper,clamp} from './paint.ts'
 import {mark,marks} from './locks.ts'
 
@@ -13,15 +15,19 @@ export function beacon(p:Paint,area:number,x:number,y:number,size:number,t:numbe
       p.circle(side*72,-93,10,ink,gold,2)
       p.star(side*72,-93,5+Math.sin(t*4),paper)
     }
-    p.circle(0,-119,18,'#173050',mint,2);mark(p,'月',0,-119,14,gold)
+    glow(p,-14,-119,33,'#a1ecff',.64);flare(p,-24,-126,5+Math.sin(t*3),gold)
   }else if(area===2){
     const s=Math.sin(t*1.7)*15
-    p.line([-6,-130,-94,-138+s,-86,-108+s,-6,-120],'#fff7ad8c',0,true)
-    p.line([6,-130,94,-138-s,86,-108-s,6,-120],'#fff7ad8c',0,true)
-    p.line([-17,-90,-10,-122,10,-122,17,-90],'#fc9760',0,true)
-    p.box(-15,-135,30,23,3,'#a64628',gold,3)
-    p.line([-21,-136,0,-149,21,-136],gold,0,true)
-    mark(p,'火',0,-125,10,paper)
+    const c=p.c
+    c.save();c.translate(14,-120);c.rotate(s*.014)
+    for(const d of [-1,1]){
+      const g=c.createLinearGradient(0,0,d*105,0)
+      g.addColorStop(0,'#ffffbdda');g.addColorStop(1,'#ffd26200')
+      c.beginPath();c.moveTo(0,-4);c.lineTo(d*105,-21);c.lineTo(d*103,19);c.lineTo(0,4);c.closePath()
+      c.fillStyle=g;c.fill()
+    }
+    c.restore()
+    glow(p,14,-120,30,'#ffb634',.74);flare(p,14,-120,8,gold)
     for(const k of [-1,1])mark(p,'火',k*56,-87+Math.sin(t*3)*4,15,k<0||lit>=3?'#ff9232':mint)
   }else{
     const high=(i:number)=>-102-Math.sin(i*Math.PI/3)*23
@@ -42,7 +48,7 @@ export function seaRoutes(p:Paint,x:number,y:number,w:number,h:number,t:number){
     const at=by+p.button(k?'land-coast':'land',k?'沿途点灯，驶向桥港':'轻守接力，驶向星港',cx-W/2,y+105,W,by+56-y-105)
     const col=k?mint:gold
     const y0=y+105
-    p.box(cx-W/2,y0,W,at-y0+56,14,k?'#103953':'#302c60',col,2)
+    tablet(p,cx-W/2,y0,W,at-y0+56,k?'#13516c':'#462c66','#092b45',col,p.hover===(k?'land-coast':'land'))
     const span=W*.66
     p.line([cx-span/2,y0+24,cx+span/2,y0+24],col,2)
     for(const j of [-1,1]){
@@ -50,7 +56,7 @@ export function seaRoutes(p:Paint,x:number,y:number,w:number,h:number,t:number){
       mark(p,j<0?'桥':'星',cx+j*span*.5,y0+24,10,j===dir?gold:'#77b5ca')
     }
     const rel=clamp((t%2.6)/1.9,0,1)
-    p.icon('ship',cx+dir*(rel-.5)*(span-39),y0+12,19,paper)
+    artPart(p,'boat',cx+dir*(rel-.5)*(span-39),y0+13,22)
     p.icon(k?'back':'go',cx,y0+36,19,col)
     p.box(cx-W/2+3,at,W-6,53,12,k?'#137376':'#674897')
     if(k){

@@ -64,6 +64,12 @@ export function assignSubject(s:Game){
     return {subject,unit}
   }
 }
+export function prerequisiteFor(s:Game,p:string){
+  if(s.selection.mode==='fixed')return
+  const keys=points.find(k=>k.id===p)?.prerequisites??[]
+  return (p==='Kmath_2b_rjb_2'?['Kmath_2b_rjb_1']:keys).find(id=>id!==p&&s.selection.points.includes(id)&&
+    cardsFor(s.voyage?.school?.library).some(q=>q.point===id&&q.kind==='base'&&allowed(s,q)))
+}
 export function taskFor(s:Game,p:string,kind:string){
   if(!s.selection.points.includes(p))return
   const study=s.study
@@ -100,9 +106,10 @@ export function taskFor(s:Game,p:string,kind:string){
     return
   }else if(kind==='remedy'){
     if(s.voyage?.school?.lastRemedy?.[p]===s.day)return
-    const prerequisite=points.find(k=>k.id===p)!.prerequisites.find(id=>s.selection.points.includes(id))
+    const prerequisite=prerequisiteFor(s,p)
     return (prerequisite?pick(prerequisite):undefined)??pick(p)
-  }else if(kind==='retry')return pick(p,true)
+  }else if(kind==='hands')return candidates(p).find(q=>q.id.startsWith('H20_'))
+  else if(kind==='retry')return pick(p,true)
   else if(kind==='practice')return pick(p)
 }
 export function mistakes(s:Game){
@@ -137,7 +144,7 @@ function settings(s:Game,k:string,p:string,d:School){
   if(k==='permits')d.permits=!d.permits
   else if(k==='rest')d.rest=(d.rest??15)===15?5:(d.rest===5?10:15)
   else if(k==='check'){
-    const known=sel.learned.filter(id=>sel.points.includes(id)).slice(0,3)
+    const known=d.library?sel.points:sel.learned.filter(id=>sel.points.includes(id)).slice(0,3)
     d.check=d.check?.length?[]:known.flatMap(id=>cardsFor(s.voyage?.school?.library).filter(q=>q.point===id&&allowed(s,q)&&q.kind==='diagnostic'&&!s.study.seen.includes(q.evidenceId)).map(q=>q.id))
     if(!d.check.length&&(!known.length||d.library&&!known.some(id=>cardsFor(s.voyage?.school?.library).some(q=>q.kind==='diagnostic'&&q.point===id))))return false
   }else if(k==='level')sel.difficultyCap=sel.difficultyCap%3+1
@@ -322,7 +329,7 @@ export function lessonAction(s:Game,c:Command){
     d.follow=point
   }else delete d.follow
   delete d.result
-  const purpose=key==='revisit'?'practice':q.kind==='transfer'?(untried(s,q)?'transfer':'verify'):key
+  const purpose=key==='revisit'||key==='hands'?'practice':q.kind==='transfer'?(untried(s,q)?'transfer':'verify'):key
   openLesson(s,d,q,purpose as Purpose)
   return true
 }

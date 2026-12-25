@@ -1,3 +1,5 @@
+import {panel,tablet,medallion} from './atelier.ts'
+import {emblem} from './emblem.ts'
 import {petPlans} from './tower.ts'
 import {mark} from './locks.ts'
 import {type Frame,person} from './model.ts'
@@ -8,7 +10,7 @@ import {family,home,lands,stage} from '../domain/content.ts'
 import {gifts,skillLabel} from '../domain/tactics.ts'
 
 const chapters=[['F','伙伴委托','带一位伙伴出海，解锁新本领'],['R','灯塔救援','重返点亮的塔，救回迷航小船'],['T','终章挑战','集齐四枚星章，升起星帆']]
-function moveStrip(p:Paint,id:string,x:number,y:number){
+function moveStrip(p:Paint,id:string,x:number,y:number,lead:string){
   const patterns:Record<string,string>={R1:'wg',T1:'wgwg',R2:'xs',T2:'xxb',R3:'hb',T3:'bhb',R4:'lgb',T4:'lgb2'}
   const pattern=patterns[id]??petPlans[id]
   for(const [j,k] of [...pattern].entries()){
@@ -25,7 +27,7 @@ function moveStrip(p:Paint,id:string,x:number,y:number){
       p.box(xx-14,y+6,14,5,3,gold)
       mark(p,'火',xx,y-6,10,'#ff8243')
     }else if(k==='2')p.text('×2',xx,y,19,gold)
-    else p.sprite('lgb'.indexOf(k),xx,y+19,38,true)
+    else emblem(p,id.startsWith('F')?id:lead,'lgb'.indexOf(k),xx,y+19,38)
   }
 }
 export function dispatch(p:Paint,u:Frame,w:number,h:number){
@@ -39,11 +41,10 @@ export function dispatch(p:Paint,u:Frame,w:number,h:number){
   const label=(s:string,top:number,col=paper,sz=16)=>p.text(s,c,y+top,sz,col,'center',B-8)
   const title=(t:string)=>{
     p.heading=t
-    p.box(x,y+5,W,512,22,'#011b2f86')
-    p.box(x,y,W,512,22,p.grad(y,512,'#174c64','#08283d','#0b1f37'),gold,2)
+    panel(p,x,y,W,512)
     p.text(t,c,y+33,22,paper,'center',W-104)
     const b=y+32+p.button('close','返回',x+W-56,y+8,48,48)
-    p.circle(x+W-32,b,17,ink,'#81a1b2');p.icon('exit',x+W-32,b,18)
+    medallion(p,x+W-32,b,17);p.icon('exit',x+W-32,b,18)
     p.line([L,y+62,L+B,y+62],'#39697e')
   }
   const art=(id:string)=>m.roster.find(f=>f.id===id)??person(id)
@@ -63,7 +64,7 @@ export function dispatch(p:Paint,u:Frame,w:number,h:number){
     chapters.forEach(([key,name,desc],i)=>{
       const list=m.quests.filter(q=>q.id.startsWith(key))
       const by=y+206+79*i+p.button('jobs-'+key,name,L,y+206+79*i,B,70)
-      p.box(L,by,B,70,13,p.grad(by,70,'#235770','#103950'),i===0?gold:'#497488',1.5)
+      tablet(p,L,by,B,70,'#235770','#103950',i===0?gold:'#497488',i===0)
       p.sprite(i===0?4:i===1?15:42,L+36,by+61,54)
       p.text(name,L+70,by+21,18,gold,'left',B-140)
       p.text(list.filter(q=>q.done).length+' / '+list.length+'  ›',L+B-12,by+21,15,mint,'right')
@@ -112,7 +113,7 @@ export function dispatch(p:Paint,u:Frame,w:number,h:number){
   p.text(q.node+'    '+stage(q.node).name,L+B*.68,y+157,15,paper,'center',B*.58,700,ink)
   if(inBattle){
     label(m.achieved?'目标达成，继续消雾！':'本次救援目标',227,gold,18)
-    moveStrip(p,q.id,c,y+267)
+    moveStrip(p,q.id,c,y+267,m.player.id)
     label(q.goal,310,white,15)
     label(q.elite?m.answerGoal+'  ·  '+(m.tactic||'战术已达标'):'完成目标并清雾即可领取信物',345,mint)
     label(m.art||'每次委托由一位伙伴独自完成。',384,paper,15)
@@ -134,7 +135,7 @@ export function dispatch(p:Paint,u:Frame,w:number,h:number){
     p.pill('train-support',style==='support'?'同舟  ✓':'同舟 · 治疗',L+bw+9,y+345,bw,48,style==='support',16,style==='support')
   }else{
     label((q.done?'已收藏  ':'奖励  ')+q.prize+(pet?' · 解锁'+gifts[pet.id][0]:''),280,gold,17)
-    moveStrip(p,q.id,c,y+322)
+    moveStrip(p,q.id,c,y+322,m.player.id)
     label(q.goal,361,white,15)
     if(q.lock||!m.eligible)label(q.lock||'请先在家庭区开放练习',391,mint,15)
     else if(q.elite)label('还需独立答对两道题',391,mint,15)

@@ -11,7 +11,10 @@ export function period(now:number){
   return new Date(ms-((date.getUTCDay()+6)%7)*day).toISOString().slice(0,10)
 }
 const bank=cardsFor().filter(q=>q.kind==='base'&&q.subject==='M'&&q.unit==='MA1')
-export type Run={id:string;step:number;phase:'fight'|'ask'|'rope'|'win'|'loss'
+export const stormWeek=(week:string)=>(Date.parse(week)-Date.UTC(2026,11,21))%(14*day)!==0
+const waves=[2,9,4,9]
+const incoming=(r:Run)=>r.storm?waves[r.roundsDone%4]:d.intent[r.roundsDone%3]
+export type Run={storm?:boolean;saved?:number;id:string;step:number;phase:'fight'|'ask'|'rope'|'win'|'loss'
   health:number;fog:number;roundsDone:number;energy:number;rope:number;skill?:Skill;quiz:string[];removed:string[];score?:number}
 function start(id:string,draw:(n:number)=>number):Run{
   const pool=bank.slice(),quiz:string[]=[]
@@ -27,12 +30,13 @@ function advance(r:Run,key:string){
     if(!q.choices.some(c=>c.id===key)||r.removed.includes(key))throw Error('OPTION')
     if(q.answer!==key)r.removed.push(key)
     else{
-      Object.assign(r,resolve({...r,active:'F02',rank:2,limit:32},r.skill!,d.intent[r.roundsDone%3],d.element))
+      if(r.storm&&incoming(r)>=8&&r.skill==='guard')r.saved=(r.saved??0)+1
+      Object.assign(r,resolve({...r,active:r.storm?'F03':'F02',rank:2,limit:32},r.skill!,incoming(r),d.element))
       delete r.skill;r.removed=[]
       if(!r.fog){
         r.phase='win'
         // Only tactics count. No bonus for speed, first answers or grinding.
-        r.score=100+5*r.health+(10-r.roundsDone)*10
+        r.score=100+5*r.health+(10-r.roundsDone)*10+(r.saved??0)*10
       }else if(r.health<=0)r.phase='loss'
       else r.phase=r.fog<=d.initialFog/2&&r.rope<3?'rope':'fight'
     }
@@ -50,9 +54,9 @@ export function validateOrder(body:Order & {token?:string}){
 }
 
 // Only operate on a transaction's private snapshot. Never expose quiz or answer keys.
-export function playWeek(run:Run|undefined,body:Order,fresh:()=>string,draw:(n:number)=>number){
+export function playWeek(run:Run|undefined,body:Order,fresh:()=>string,draw:(n:number)=>number,storm=false){
   if(body.op==='open')return run
-  if(body.op==='start')return !run||run.phase==='win'||run.phase==='loss'?start(fresh(),draw):run
+  if(body.op==='start')return !run||run.phase==='win'||run.phase==='loss'?{...start(fresh(),draw),storm}:run
   if(!run||run.id!==body.id||run.step!==body.step||['win','loss'].includes(run.phase))throw Error('STALE')
   if(body.op==='exit'){run.phase='loss';run.step++}
   else{
@@ -65,6 +69,6 @@ export function playWeek(run:Run|undefined,body:Order,fresh:()=>string,draw:(n:n
 export function matchView(run:Run):NonNullable<Weekly['match']>{
   const q=run.phase==='ask'?question(run.quiz[run.roundsDone]):undefined
   return {id:run.id,step:run.step,phase:run.phase,hp:run.health,fog:run.fog,energy:run.energy,
-    round:run.roundsDone+1,incoming:d.intent[run.roundsDone%3],rope:run.rope,removed:run.removed,
+    round:run.roundsDone+1,incoming:incoming(run),storm:run.storm,saved:run.saved,rope:run.rope,removed:run.removed,
     prompt:q?.prompt,options:q?.choices,score:run.score}
 }

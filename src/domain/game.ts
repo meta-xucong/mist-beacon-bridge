@@ -78,6 +78,8 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
     s.activity.training=loadout(s,s.activity.party)
     if(s.voyage.pets&&!task)s.activity.id+='/pets12'
     if(!task&&objects[id]&&(!restart||prev.reef)){
+      if(/^1-[2-5]$/.test(id)&&(!restart||prev.id.includes('/buoy15/')))s.activity.id+='/buoy15'
+      if(id==='1-1'&&(!restart||prev.id.includes('/dawn15/')))s.activity.id+='/dawn15'
       const forms=Object.fromEntries(s.activity.party.map(k=>[k,g.families[k]]))
       const r=s.activity.reef={forms,start:pending?.issue??s.nextIssue,bulbs:[]} as NonNullable<Game['activity']['reef']>
       if(!restart||prev.reef?.edition){
@@ -94,7 +96,7 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
             if(retry&&prev.reef?.target){
               if(prev.reef.night!==undefined){
                 r.night=prev.reef.night
-                s.activity.id+='/night14-'+r.night
+                s.activity.id=s.activity.id.replace('/c13',prev.id.includes('/wake15/')?'/wake15/c13':'/c13')+'/night14-'+r.night
               }
               r.target=prev.reef.target
               s.activity.id+='/goal-'+r.pattern+'-'+r.target
@@ -108,7 +110,9 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
     if(!task&&!objects[id]&&(!restart||prev.sea)){
       const coast=prev.node===id&&(restart||prev.phase==='lost'&&s.voyage.screen==='fight')&&prev.sea?.coast
       s.activity.sea=coast?{coast:true}:{}
-      s.activity.id+=coast?'/coast/sea14':'/sea14'
+      const dual=!restart||prev.id.endsWith('/sea15')
+      if(dual)s.activity.sea.forms=Object.fromEntries(s.activity.party.map(k=>[k,g.families[k]]))
+      s.activity.id+=(coast?'/coast':'')+(dual?'/sea15':'/sea14')
     }
     if(task){
       Object.assign(s.activity,{mission:task.id,startFog:task.fog,fog:task.fog})
@@ -127,7 +131,7 @@ function stroke(s:Game,skill:Skill,i?:Issued){
   if(i?.purpose==='tower'&&a.opening&&a.opening.length<2)a.opening.push(question(i.item).point)
   if(i&&paired(a))s.study.history.find(h=>h.issue===i.issue)!.battleRun=a.id
   Object.assign(a,resolve(a,skill,incoming,node.element,a))
-  const proof=!a.mission?{}:i?{independent:i.first==='right',issue:i.issue,item:i.item}:{echo:true as const}
+  const proof=!a.mission&&!paired(a)?{}:i?{independent:i.first==='right',issue:i.issue,item:i.item}:{echo:true as const}
   a.turns?.push({active:a.active,skill,...proof,incoming:a.fog?incoming:0,health:a.health,fog:a.fog})
   a.swapped=false
   if(!a.fog)win(s,false)
@@ -155,6 +159,13 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
   const battleOps=['befriend','moor','charge','secure','begin','restart','switch','attack','invite','cancelInvite','hint','pick']
   if(actions.includes(c.type)){
     if(!lessonAction(s,c))return reject('INVALID_LESSON')
+    if(c.type==='stopCheck'&&a.issued?.purpose==='diagnostic'&&a.issued.skill&&s.voyage?.screen==='fight'){
+      const skill=a.issued.skill
+      a.issued=null;a.phase='choose'
+      const draw=next(s)
+      if(!draw||draw.purpose==='diagnostic')return reject('NO_ELIGIBLE_CONTENT')
+      issue(s,draw.q,draw.purpose,skill)
+    }
     // Legacy single-field commands must not bypass the family form's last-topic check.
     if(c.type==='settings'&&['scope','know','level','library','enroll','target'].includes(v.key??'')&&!assignSubject(s))return reject('NO_ELIGIBLE_CONTENT')
   }else if(s.voyage?.school?.card||s.voyage?.school?.result)return reject('PENDING_LESSON')
@@ -178,7 +189,7 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       a.reef!.moor=a.roundsDone
       break
     case 'secure':
-      if(!a.reef||a.phase!=='choose'||a.issued||!touch(a,v.key,v.option))return reject('INVALID_PHASE')
+      if(!a.reef||a.phase!=='choose'||a.issued||v.option!=='float'&&!exposed(a)||!touch(a,v.key,v.option))return reject('INVALID_PHASE')
       if(!a.fog)win(s,false)
       break
     case 'charge': {
@@ -208,7 +219,7 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       if(a.reef){
         if(a.issued||exposed(a)||lamp(a)<=0)return reject('INVALID_PHASE')
         strike(a,v.skill)
-        if(!a.fog)win(s,false)
+        if(!a.fog&&!exposed(a))win(s,false)
         else if(!a.health){
           a.phase='lost'
           g.failures[node.node]=(g.failures[node.node]||0)+1
@@ -337,7 +348,7 @@ export function valid(s:Game):boolean {
       a.fog<0 || a.fog>(a.startFog??node.initialFog) || a.health<0 || a.health>a.limit ||
       (!s.voyage&&(g.xp!==10+(cleared?node.xp:0)||g.shells!==6+(cleared?node.shells:0)))||
       (a.phase==='lost')!==(a.health===0)||!!a.outcome!==(a.phase==='won'||a.phase==='invite'&&i?.returnPhase==='won')||
-      (!a.outcome&&!a.fog))return false
+      (!a.outcome&&!a.fog&&!(a.reef&&a.id.includes('/buoy15/')&&exposed(a))))return false
     if(s.study.bonds){
       const used=new Set<string>()
       for(const b of s.study.bonds){

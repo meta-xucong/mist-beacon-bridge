@@ -76,7 +76,9 @@ test('题库 · 六个来源、答键、证据、题量、缺陷修订和文件�
     assert.equal(p.capacity!.base,new Set(base.map(q=>q.evidenceId)).size)
     assert.ok(base.filter(q=>!q.mailOrder).length>=Math.min(4,base.length))
   }
-  assert.equal(allQuestions.length,56+lib.items.length)
+  const workshop=allQuestions.filter(q=>q.id.startsWith('H20_'))
+  assert.deepEqual(['diagnostic','base'].map(kind=>workshop.filter(q=>q.kind===kind).length),[6,6])
+  assert.equal(allQuestions.length,56+lib.items.length+12)
 })
 test('题库 · 逐册逐站各档上限、回访、固定主题和空池',()=>{
   let s=start()
@@ -130,12 +132,13 @@ test('题库 · 真四岛战斗、结伴、领过不重领、各岛由浅入深�
       if(a.reef&&exposed(a)){s=step(s,'secure',{key:exposed(a)});continue}
       if(a.reef&&lamp(a)){s=step(s,'attack',{skill:pathHint(a)});continue}
       s=hit(s,d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light')
+      if(!s.activity.issued){assert.equal(s.activity.turns!.at(-1)?.echo,true);continue}
       const r=q(s).ref!
       assert.equal(r.book,courses[0].id)
       if(r.rank){ranks[home(d.node)].push(r.rank);draws.push(r.rank);ids.push(q(s).id)}
       s=ans(s)
     }
-    if(d.type==='守塔')assert.ok(new Set(ids).size>=4,d.node+' '+draws)
+    if(d.type==='守塔')assert.ok(new Set(ids).size>=Math.min(4,Math.ceil(s.activity.roundsDone/2)),d.node+' '+draws)
     log.push(d.node+' '+draws.join('/'))
     if(canInvite(s))s=ans(hello(s,step))
     s=step(s,'claim');refuse(s,'claim')

@@ -11,7 +11,7 @@ start = date(2026, 12, 28)
 with (root / "优化清单.csv").open(encoding="utf-8-sig", newline="") as f:
     tasks = list(csv.DictReader(f))
 
-weeks = [f"W{i:02d}" for i in range(1, 17)] + ["待排"]
+weeks = [f"W{i:02d}" for i in range(1, 23)] + ["待排"]
 goals = [
     "冻结对照，修复连答和空反馈", "让桨、蓄力和浪头一眼分清",
     "把浪序、换手和恢复写在同一份记录里", "让两条航路带来不同结果",
@@ -20,7 +20,9 @@ goals = [
     "观察第一次独玩，核对家庭和设备", "看第 11 天表现，决定是否扩岛",
     "镜潮湾 · 倒影与换位", "炉火岬 · 留火与爆发", "星帆屿 · 判断航线",
     "串起重逢、合影和四岛回归", "补摸底与薄弱题组样例", "做独立复核和长档回归",
-    "保留方向，按前置条件另排"
+    "战斗、伙伴和结伴道具", "收集与成长", "四岛机关和航行",
+    "家长备份与周赛换队", "接续船号和桥下奇遇", "三条试航与船尾的灯",
+    "另排"
 ]
 effort, known = Counter(), {}
 for row in tasks:
@@ -99,12 +101,12 @@ def week_block(idx):
     dt=start+timedelta(weeks=idx)
     when=dt.strftime('%m/%d')+' – '+(dt+timedelta(days=6)).strftime('%m/%d') if w!='待排' else '时机待定'
     ver=' · '.join(dict.fromkeys(t['版本'] for t in rows))
-    label='已完成' if all(t['状态']=='已完成' for t in rows) else '待补证据' if any(t["版本"]=="V0.13" for t in rows) else '条件排班' if 10<=idx<14 else '暂缓' if idx==16 else '计划'
+    label='已完成' if all(t['状态']=='已完成' for t in rows) else '待补证据' if any(t["状态"] in ('待家庭观察','待真机','待学科复核','缺证','待双机验证') for t in rows) else '条件排班' if 10<=idx<14 else '暂缓' if w=="待排" else '计划'
     return f'''<section class="week"><aside><span>{w}</span><time>{when}</time><small>{ver} · {label}</small></aside>
     <div class="block"><h3>{goals[idx]}</h3>{''.join(task(t) for t in rows)}</div></section>'''
 
 def periods():
-    ranges=[(1,2,'先修误导'),(3,5,'战斗与巨蟹'),(6,7,'收宠和成长'),(8,10,'重玩与验证'),(11,14,'四岛与夜航'),(15,16,'补教学缺口')]
+    ranges=[(1,2,'先修误导'),(3,5,'战斗与巨蟹'),(6,7,'收宠和成长'),(8,10,'重玩与验证'),(11,14,'四岛与夜航'),(15,16,'补教学缺口'),(17,17,'战斗与角色'),(18,18,'奖励与进化'),(19,19,'四岛场景'),(20,22,'备份与奇遇')]
     result=[]
     for a,b,label in ranges:
         v=next(t['版本'] for t in tasks if t['周次']==f'W{a:02d}')
@@ -173,10 +175,10 @@ article a{color:#02675d;text-underline-offset:4px}code{color:#8b4424;background:
 @media(max-width:560px){nav{gap:14px}nav button{font-size:14px}nav a{font-size:12px}.period{padding:6px 8px}.period b{font-size:14px}.period small,.period span{font-size:12px}.periods{gap:5px;margin-top:16px}header p,.hint{font-size:13px}summary{padding:11px 9px;grid-template-columns:31px 27px 1fr 14px;gap:6px;font-size:14px}.mod,.eff{display:none}.detail{font-size:14px;padding:4px 13px 12px}.filters input{flex-basis:100%}.filters select,.filters button{flex:1;font-size:13px;padding:5px 6px}article{font-size:14px}.block h3{padding:10px 12px}article h2{font-size:19px}.top{flex-wrap:wrap;gap:3px}.period:nth-child(5) b{font-size:13px}}
 @media print{.filters,.periods,nav{display:none}.week,details,figure{break-inside:avoid}body{background:white}header{background:white;color:#123}header p,.top,.top b{color:#123}article{padding:0;border:0}}
 </style>
-<header><div><div class="top"><b>雾海灯塔队　/　优化蓝图 V3.1</b><span>当前 V0.14　·　对照 V0.13</span></div>
+<header><div><div class="top"><b>雾海灯塔队　/　优化蓝图 V3.1</b><span>V0.20　·　三轮试玩复验</span></div>
 <h1><span style="white-space:nowrap">让孩子想换只伙伴，</span><wbr><span style="white-space:nowrap">再救一次船</span></h1>
-<p>T01–19 与 T25–29 已完成内部开发和复测。新增夜航、救援一题两招与三岛双船。T20–24 仍需家庭观察、手机实机和独立学科复核。</p>
-<nav><button data-page="agenda" aria-pressed="true">按周排班</button><button data-page="plan" aria-pressed="false">融合蓝图</button><button data-page="audit" aria-pressed="false">三轮审计</button><a href="../../artifacts/playthrough-014-personal/六夜归航试玩手记.html">六夜归航</a><a href="V0.14-验收记录.md">V0.14 验收</a><a href="V0.13-观察任务卡.md">观察任务卡</a><a href="优化清单.csv" download>清单 CSV ↓</a></nav>
+<p>T40–48 覆盖伙伴、战斗、成长与四岛场景。T20–24 仍需家庭观察、手机实机和独立学科复核。</p>
+<nav><button data-page="agenda" aria-pressed="true">按周排班</button><button data-page="plan" aria-pressed="false">融合蓝图</button><button data-page="audit" aria-pressed="false">三轮审计</button><a href="V0.20-验收与三次试玩迭代.md">V0.20 验收</a><a href="../../artifacts/playthrough-014-personal/六夜归航试玩手记.html">六夜归航</a><a href="V0.14-验收记录.md">V0.14 验收</a><a href="V0.13-观察任务卡.md">观察任务卡</a><a href="优化清单.csv" download>清单 CSV ↓</a></nav>
 </div></header>
 <main><div id="agenda" class="pane">
 <div class="periods">__periods__</div>
@@ -208,7 +210,7 @@ function filter(){
  }
  many('.week').forEach(w=>w.hidden=!w.querySelector('details:not([hidden])'))
  many('.period').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.name===v.value)))
- one('#amount').textContent=count?'显示 '+count+' / '+list.length+' 项　·　P0 优先解决　/　P1 后续完善　/　P2 暂缓':'没有匹配项，请重置筛选或更换关键词。'
+ one('#amount').textContent=count?'显示 '+count+' / '+list.length+' 项　·　P0 优先解决　/　P1 后续完善　/　P2 扩展':'没有匹配项，请重置筛选或更换关键词。'
  sync()
 }
 function reset(){q.value=p.value=m.value=v.value='';list.forEach(d=>d.open=false);filter()}
@@ -225,7 +227,7 @@ for key,value in {
     'periods':periods(), 'p':option('优先级'), 'mod':option('模块'), 'ver':option('版本'),
     'total':str(len(tasks)), 'scheduled':str(len(tasks)-sum(r['周次']=='待排' for r in tasks)),
     'later':str(sum(r['周次']=='待排' for r in tasks)), 'board':board,
-    'plan':read_article('优化蓝图V3.1.md'), 'audit':read_article('V0.14-方案与审计.md')+read_article('三轮审计.md')
+    'plan':read_article('优化蓝图V3.1.md'), 'audit':read_article('V0.20-验收与三次试玩迭代.md')+read_article('V0.20-收尾方案与三轮审计.md')+read_article('V0.17至V0.19-验收与试玩复盘.md')+read_article('V0.17-巨蟹救援补充审计.md')+read_article('V0.17至V0.19-方案与三轮审计.md')+read_article('V0.14-方案与审计.md')+read_article('三轮审计.md')
 }.items():
     html=html.replace('__'+key+'__',value)
 (root / "排班看板.html").write_text(html,encoding="utf-8")

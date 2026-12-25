@@ -13,7 +13,7 @@ const routes=['/','/index.html',...['雾海灯塔队','苔桥港','桥洞救援'
 const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
-  if(req.url==='/api/week'){
+  if(req.url==='/api/week'||req.url==='/api/boat'){
     res.setHeader('Content-Type','application/json; charset=utf-8')
     if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json')||
         req.headers.origin&&!['http://127.0.0.1:'+port,'http://localhost:'+port].includes(req.headers.origin)){
@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{
     try{
       let data=''
       for await(const chunk of req){data+=chunk;if(data.length>2048)throw Error('SIZE')}
-      res.end(JSON.stringify(weekly.request(JSON.parse(data))))
+      res.end(JSON.stringify((req.url==='/api/boat'?weekly.boat:weekly.request)(JSON.parse(data))))
     }catch(error){res.writeHead(error.message==='IDENTITY'?401:409);res.end('{}')}
     return
   }

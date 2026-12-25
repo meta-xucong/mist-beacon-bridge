@@ -30,11 +30,11 @@ def bundle(name, files, aliases=()):
 
 def project(folder, personal=False):
     directory = dist / folder
-    include = ['game.js', 'game.json', 'project.config.json', 'expansion/game.js']
+    include = ['game.js', 'game.json', 'project.config.json', 'expansion/game.js', 'craft/game.js']
     if personal:
         include += ['lessons/game.js', 'NOTICE.txt']
     files = {name: directory / name for name in include}
-    for sub in ['assets', 'expansion/assets']:
+    for sub in ['assets', 'expansion/assets', 'craft/assets']:
         for f in sorted((directory / sub).iterdir()):
             if f.suffix in {'.png', '.jpg', '.wav'}:
                 files[f.relative_to(directory)] = f

@@ -1,3 +1,4 @@
+import {emblem} from './emblem.ts'
 import {Paint,white,ink,mint,paper,gold} from './paint.ts'
 import {root} from './keepsakes.ts'
 import {finger} from './pictures.ts'
@@ -15,7 +16,7 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
   const link=(x:number)=>p.icon('go',x,y,21,'#79bec7')
   const skill=(k:number,x:number,lit:boolean)=>{
     p.circle(x,y,21,lit?'#216657':'#14344b',lit?mint:'#46718c',1.8)
-    p.sprite(k,x,y+17,35,true)
+    emblem(p,m.player.id,k,x,y+17,35)
     if(lit){p.circle(x+14,y+13,8,ink);p.icon('check',x+14,y+13,15,mint)}
   }
   p.box(c-146,y-27,292,54,18,'#081f36','#375d76')
@@ -35,11 +36,11 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
       else if(area===1)p.icon('swap',x,top,27,white)
       else mark(p,area===2?'月':'火',x,top,15,area===2?paper:'#ffa445')
       if(b.used)p.icon('check',x+17,top+13,19,mint)
-      else if(!m.index||b.coast)finger(p,x+12,top+4,t)
+      else if(!u.gated&&!partner&&(!m.index||b.coast))finger(p,x+12,top+4,t)
     }
-    if(area===1){
+    if(area===1||partner){
       const prev=m.lastMoves.at(-1)
-      if(!b.available&&!b.used)mark(p,'月',x,y,15,paper)
+      if(!b.available&&!b.used)mark(p,area===1?'月':area===2?'火':'星',x,y,15,paper)
       const next=partner??(!m.swapped&&prev?m.party.find(q=>q.id!==m.player.id):undefined)
       if(next){
         p.sprite(m.player.index,c-64,y+20,43)
@@ -47,7 +48,7 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
         const top=y+p.button('swap-'+next.id,'换上'+next.name,c-6,y-25,50,50)
         p.circle(c+19,top,22,'#1a6272',gold,2)
         p.sprite(next.index,c+19,top+20,42)
-        if(partner)finger(p,c+31,top+4,t)
+        if(!u.gated&&partner)finger(p,c+31,top+4,t)
       }else{
         p.sprite(m.player.index,c-55,y+20,43)
         p.line([c-27,y-15,c-33,y+15],mint,2)
@@ -65,7 +66,7 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
       for(let i=0;i<2;i++)mark(p,'火',start+18+i*49,y-12,10,i===0||hot?'#ff9f42':dim)
       p.circle(start+2+83*heat,y+2,5,white)
       if(hot&&m.energy===2)p.circle(c+32,y,22,'#d65022',gold,2)
-      p.sprite(2,c+32,y+19,38,true)
+      emblem(p,m.player.id,2,c+32,y+19,38)
       if(b.fired&&!lit&&!b.used)p.icon('lock',c+119,y-12,14,paper)
     }else if(b.coast){
       link(c-77)
@@ -78,7 +79,9 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
       skill(1-first,c-44,lit||linked);link(c-8)
       skill(2,c+27,lit)
     }
-    link(c+61)
+    if(b.beacon){p.star(c+61,y,10,gold);p.star(c+61,y,5,white)}
+    else if(b.relay){p.star(c+61,y,9,gold);p.star(c+61,y,6,ink)}
+    else link(c+61)
     ship(0,b.fired||lit||m.round>1);ship(1,lit)
     return
   }
@@ -114,7 +117,7 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
       const top=partner?p.button('swap-'+partner.id,'换上'+partner.name,x-26,y-25,52,50):0
       p.circle(x,y+top,23,partner?'#286b77':'#16334c',partner?gold:swapped?mint:'#416782',2)
       p.sprite(other.index,x,y+20+top,42)
-      if(partner)finger(p,x+12,y-1,t)
+      if(!u.gated&&partner)finger(p,x+12,y-1,t)
       else if(swapped)p.icon('check',x+19,y+12,20,mint)
       link(c+34)
       p.icon('fog',c+73,y,27,'#b9c8ff');p.text('−5',c+111,y,19,paper)
@@ -129,7 +132,7 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
     link(c+18)
     const ready=lit&&m.energy===2
     if(ready)p.circle(c+55,y,23+1.6*Math.sin(t*4),'#ffb65555',gold,2)
-    p.sprite(2,c+55,y+21,42,true)
+    emblem(p,m.player.id,2,c+55,y+21,42)
     p.icon('heart',c+92,y,19,ready?'#ff8e8d':'#8b7689')
     p.text('+3',c+119,y,18,lit?paper:'#96a6b6')
   }else{
@@ -142,7 +145,7 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
     link(c+68)
     const lit=pair&&m.energy===2
     p.circle(c+104,y,22,lit?'#a5592c':'#122c43',lit?gold:'#496483',2)
-    p.sprite(2,c+104,y+18,38,true)
+    emblem(p,m.player.id,2,c+104,y+18,38)
     if(lit)mark(p,'星',c+119,y-12,10)
   }
   if(m.job?.elite||m.achieved){

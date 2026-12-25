@@ -4,6 +4,7 @@ export type Style='signature'|'support'
 export type Training={style:Style;level:number}
 export type Loadout=Record<string,Training>
 export type Context={
+  sea?:{forms?:Record<string,number>}
   node?:string;balance?:number;fog?:number;startFog?:number
   turns?:{skill:Skill;active:string}[];training?:Loadout
 }
@@ -35,6 +36,19 @@ export function skillLabel(id:string,load:Training){
   const [name,tip]=gifts[id]
   return name+' · '+tip+' '+(load.level+1)+' 点'
 }
+// Evolution is a party property, distinct from earned mission training.
+export const talentsAtSea:Record<string,[Skill,string,'damage'|'heal'|'shield'|'energy']>={
+  F01:['light','叶舞','shield'], F02:['burst','潮愈','heal'],
+  F03:['burst','焰羽','damage'], F04:['guard','蓄星','energy'],
+  F05:['light','折光','damage'], F06:['guard','暖云','heal'],
+  F07:['light','回旋','energy'], F08:['burst','焰甲','shield'],
+  F09:['guard','星幕','shield'], F10:['light','松果','damage']
+}
+export function talentAtSea(id:string,form:number){
+  const [skill,name,key]=talentsAtSea[id]
+  const value=form<2?0:key==='energy'?form-1:key==='damage'?form*2:form+1
+  return {name,skill,key,value}
+}
 // Forecast, resolution and save replay all use the same immutable opening loadout.
 export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=false){
   const turns=c.turns??[],n=turns.length,prev=turns[n-1],guard=skill==='guard',big=skill==='burst'
@@ -50,6 +64,15 @@ export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=fal
   if(c.node==='2-6'&&swap)bonus('破镜',5,2)
   if(c.node==='3-6'&&big&&2*(c.fog??d.initialFog)<=(c.startFog??d.initialFog))bonus('炉心',6,0,3)
   if(c.node==='4-6'&&big&&chain(turns))bonus('连星',6,4)
+  const form=c.sea?.forms?.[active]??1
+  if(c.sea?.forms&&swap)bonus('接力',2,3)
+  if(form>1){
+    const t=talentAtSea(active,form)
+    if(t.skill===skill){
+      info[t.key]+=t.value
+      bonus(t.name)
+    }
+  }
   const perk=c.training?.[active]
   if(!perk)return info
   if(perk.style==='support'){

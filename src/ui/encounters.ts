@@ -1,3 +1,5 @@
+import {artPart} from './atelier.ts'
+import {emblem} from './emblem.ts'
 import {age,corona,glow,elementLight,stream,spray,whirl} from './shine.ts'
 import {braid,crestWave} from './rigging.ts'
 import {greetings,drills} from '../domain/companions.ts'
@@ -9,10 +11,7 @@ import {flower,crown,root,crest} from './keepsakes.ts'
 const labels:Record<string,string>={shoal:'引来鱼群',ember:'火苗',pot:'茶壶',letter:'信封',post:'邮箱',lamp:'提灯',ring:'水纹',echo:'回声',nut:'松果',log:'木头',leaf:'嫩叶',dry:'枯叶',wedge:'木楔',rock:'石头',tap:'敲进去',sun:'太阳铃',moon:'月亮铃',fish:'小鱼泡泡',star:'星星泡泡',flower:'递花'}
 function bell(p:Paint,x:number,y:number,moon:boolean,t:number){
   p.c.save();p.c.translate(x,y);p.c.rotate(t)
-  p.circle(0,-30,8,'#483521',gold,4)
-  p.circle(0,29,8,gold,'#693822',2)
-  p.box(-26,-29,52,52,23,p.grad(-29,55,'#fff1ae','#e68f26'),'#77421b',2)
-  p.box(-32,15,64,12,6,'#ffdb74','#874428',2)
+  artPart(p,'bell',6,-6,65)
   p.circle(0,-4,19,'#255188',paper,1.5);crest(p,0,-4,16,moon?'moon':'sun')
   p.c.restore()
 }
@@ -36,12 +35,8 @@ function choice(p:Paint,u:Frame,id:string,key:string,x:number,y:number,r:number,
 }
 function skiff(p:Paint,x:number,y:number,lift:number,t:number){
   p.c.save();p.c.translate(x,y+Math.sin(t*3)*2);p.c.rotate(-.25*(1-lift))
-  p.line([-39,-3,39,-3,24,17,-23,17,-39,-3],'#643827',5)
-  p.line([-39,-3,39,-3,24,17,-23,17],'#df8545',1,true)
-  p.line([-39,-3,39,-3],gold,5)
-  p.line([0,-6,0,-52],ink,4)
-  p.line([3,-50,30,-10,3,-10],paper,1,true)
-  p.line([-4,-42,-26,-10,-4,-10],'#ff655e',1,true)
+  artPart(p,'boat',0,-17,76)
+  p.line([-27,15,-12,18,11,17,26,16],'#adfff3',1.6)
   p.c.restore()
 }
 function handRail(p:Paint,x:number,y:number,t:number){
@@ -143,7 +138,7 @@ function rehearsal(p:Paint,u:Frame,id:string,x:number,y:number,b:number,h:number
     const xx=x+(j-(path.length-1)/2)*70
     p.circle(xx,rowY,25,ink,j===i?gold:mint,j===i?3:1)
     if(j<i)p.icon('check',xx,rowY,29,mint)
-    else p.sprite(moves.indexOf(k),xx,rowY+20,41,true)
+    else emblem(p,id,moves.indexOf(k),xx,rowY+20,41)
     if(j)p.icon('go',x,rowY,15,white)
   })
   p.box(x-b*.45,base-4,b*.9,17,8,'#a4642f',gold,2)
@@ -198,7 +193,7 @@ function rehearsal(p:Paint,u:Frame,id:string,x:number,y:number,b:number,h:number
     const at=y+h*.808+p.button('pet-'+k,['轻击','挡浪','大招'][j],cx-r,y+h*.808-r,2*r,2*r)
     if(glow)p.circle(cx,at,r+5+beat*2,'#ffde7080',gold,2)
     p.circle(cx,at,r,glow?'#166565':'#10394e',bad?'#f98d89':glow?paper:'#78b8c2',2)
-    p.c.globalAlpha=bad?.42:1;p.sprite(j,cx,at+r*.68,r*1.37,true);p.c.globalAlpha=1
+    p.c.globalAlpha=bad?.42:1;emblem(p,id,j,cx,at+r*.68,r*1.37);p.c.globalAlpha=1
   })
 }
 // Each reunion plays the original encounter, then shows the family on duty.
@@ -299,7 +294,7 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
     else whirl(p,xx,yy-sz*.45,sz*.6,entered*3,color,1-entered)
     spray(p,xx,yy-sz*.47,sz*.76,entered,color)
   }
-  p.box(x-b*.37,floor-20,b*.74,32,15,'#023343ab')
+  if(!crab)p.box(x-b*.37,floor-20,b*.74,32,15,'#023343ab')
   p.sprite(crab?4:a.index,xx,yy,sz,false,mouse)
   if(i)p.icon('heart',xx+sz*.45,yy-sz*.7,29,'#ff7087')
   const row=(bells||later?steps:[key])
@@ -315,20 +310,49 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
     }
   })
   if(crab){
-    p.box(x-89,floor-7,178,20,5,'#b36c3e','#ffe2a8',2)
-    p.box(x-77,floor+12,36,34,4,'#8e5130',gold,2)
-    if(i)crest(p,x+45,floor+30+Math.sin(t*5)*3,19,'wedge')
-    else p.line([x+29,floor+16,x+62,floor+16,x+62,floor+44,x+29,floor+16],gold,3)
-    p.line([x-98,floor+46,x+98,floor+46],paper,3)
+    const c=p.c
+    // A diagonal brace makes the matching empty half of the joint visible.
+    const f=i?(memory&&u.demoAt&&!u.reduced?clamp((now-u.demoAt)/370,0,1):Math.min(1,entered*2.3)):0
+    const settle=1-(1-f)**3
+    c.save();c.translate(x,floor-5)
+    const scale=Math.min(1,H/560)
+    c.scale(scale,scale)
+    artPart(p,'board',0,61,216,19)
+    c.drawImage(p.images.dockyard,65,83,88,95,-82,10,34,44)
+    artPart(p,'cord',-65,26,42,10)
+    c.save();c.beginPath();c.moveTo(23,15);c.lineTo(23,53);c.lineTo(70,53);c.closePath();c.clip()
+    c.drawImage(p.images.dockyard,39,83,119,103,22,12,59,43);c.restore()
+    p.line([23,15,23,53,70,53,23,15],'#75421b',2)
+    p.circle(32,44,3,gold,'#653613')
+    c.save();c.translate(-65,6);c.rotate(.052*(1-settle))
+    artPart(p,'board',65,0,215,22);c.restore()
+    if(i){
+      const travel=1-settle
+      crest(p,46.5+44*travel,34+46*travel,27,'wedge')
+      if(f<1)spray(p,65,21,34,f,'#ffd779',13)
+    }else{
+      glow(p,56,25,45,'#ffc341',.38+.15*Math.sin(4*t))
+      p.line([23,15,70,15,70,53,23,15],gold,2.5)
+      p.star(70,15,5+2*Math.sin(t*4),white)
+    }
+    c.restore()
   }else if(bells){
     for(let j=0;j<i;j++)p.star(x-22+j*44,floor+21,13,gold)
   }else if(later){
     if(id==='F05')for(let j=0;j<=i*2;j++)crest(p,x-45+(t*43+j*37)%116,floor+19+Math.sin(t*4+j)*8,14,'fish')
     if(id==='F06'){
-      crest(p,x,floor+11,23,'pot')
-      if(i)for(let j=0;j<3;j++)p.circle(x-16+Math.sin(t*4)*3,floor-3-9*j,6,'#faf9f996')
+      crest(p,x,floor+11,25,'pot')
+      if(i)for(let j=0;j<3;j++){
+        const k=(t*.83+j/3)%1
+        p.c.save();p.c.globalAlpha*=1-k
+        p.circle(x-22+Math.sin(t*4+j)*4,floor-42*k,4+6*k,'#faf9f9af');p.c.restore()
+      }
     }
-    if(id==='F07'){crest(p,x+43,floor+9,23,'post');crest(p,x-52+i*66,floor+4,18,'letter')}
+    if(id==='F07'){
+      const f=i?Math.min(1,entered*1.65):0
+      crest(p,x+43,floor+9,26,'post')
+      crest(p,x-52+f*94,floor+4-17*Math.sin(Math.PI*f),18-9*f,'letter')
+    }
     if(id==='F08'){p.circle(x-60,floor,32,'#fff69436',gold,2);crest(p,x-60,floor,20,'lamp')}
     if(id==='F09')for(let j=0;j<=i*2;j++)p.circle(x,floor,12+j*10+Math.sin(t*4)*3,'#71eff615',mint,2)
     if(id==='F10')for(let j=0;j<3;j++)crest(p,x+(j-1)*46,floor+17-(j===i?Math.abs(Math.sin(t*4))*18:0),16,steps[j])

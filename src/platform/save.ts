@@ -3,7 +3,9 @@ import {initial,resetProfile,lapSuffix,type Game} from '../domain/model.ts'
 import {clone, type Profile} from '../domain/content.ts'
 
 export interface Saves {
-  open(mode:Profile,day:string,force?:boolean,lap?:number,seed?:Game):Promise<{game:Game;readonly:boolean;recovered?:boolean}>
+  copies?:(mode:Profile)=>Promise<import('./archive.ts').Copy[]>
+  addCopy?:(s:Game)=>Promise<import('./archive.ts').Copy>
+  open(mode:Profile,day:string,force?:boolean,lap?:number,seed?:Game,copy?:number):Promise<{game:Game;readonly:boolean;recovered?:boolean}>
   write(state:Game):Promise<void>
 }
 export function firstSave(mode:Profile,day:string,lap:number,seed?:Game){

@@ -240,7 +240,7 @@ test('0.7 · 862 题均可在窄屏两种入口操作，三级提示、数字和
     assert.equal(answerCode(q,input),q.answer)
     for(const level of [0,1,2,3])for(const [w,h] of [[320,530],[390,762],[960,700]]){
       const hint=coach(q,level),choices=q.choices.map(c=>({...c,key:c.id,removed:false}))
-      const frame={draft:input,model:{task:{...q,skill:'light',hintLevel:level,hint,choices,rejected:[],purpose:'transfer'}}}
+      const frame={draft:input,model:{player:{id:'F03'},task:{...q,skill:'light',hintLevel:level,hint,choices,rejected:[],purpose:'transfer'}}}
       const probe=()=>{
         assert.ok(paint.buttons.some(b=>b.id==='submitDraft'&&!b.disabled))
         for(const b of paint.buttons){

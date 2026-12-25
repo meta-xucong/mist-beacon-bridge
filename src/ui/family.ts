@@ -1,3 +1,4 @@
+import {panel,tablet,medallion} from './atelier.ts'
 import {courses,type Course,rules} from '../domain/content.ts'
 import {Paint,gold,paper,white,mint,ink} from './paint.ts'
 import type {Frame} from './model.ts'
@@ -13,11 +14,11 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,B=Math.min(w-32,440),x=(w-B)/2,c=w/2,y=(h-516)/2
   const title=(text:string)=>{
     p.heading=text
-    p.box(x-14,y,B+28,516,21,p.grad(y,516,'#194f64','#09283e','#0a2036'),gold,2)
+    panel(p,x-14,y,B+28,516)
     p.icon('family',x+22,y+32,28,mint)
     p.text(text,c,y+31,21,paper,'center',B-99)
     const r=x+B-23,t=y+31+p.button('close','取消并返回',r-24,y+7,48,48)
-    p.circle(r,t,18,'#09273b','#55869c');p.icon('exit',r,t,18)
+    medallion(p,r,t,18);p.icon('exit',r,t,18)
   }
   const line=(s:string,dy:number,col=mint,size=15)=>p.text(s,c,y+dy,size,col,'center',B-6)
   const row=(id:string,s:string,dy:number,hot=false,off=false)=>p.pill(id,s,x,y+dy,B,48,hot,16,off)
@@ -49,7 +50,7 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
         const current=m.library?.id===a.id,pending=m.waiting?.id===a.id
         const bx=x+j%cols*span,by=y+165+Math.floor(j/cols)*49,bw=span-7
         const top=by+p.button('readcourse-'+a.id,'预览'+a.title,bx,by,bw,48)
-        p.box(bx,top+3,bw,42,7,current?'#1e6968':'#204c62',pending?gold:current?mint:'#42708a',current?2:1)
+        tablet(p,bx,top+3,bw,42,current?'#278078':'#20566c','#11374e',pending?gold:current?mint:'#42708a',pending||current)
         const hue=group==='M'?(j%2?'#ea916b':'#64d3bc'):'#8abde8'
         p.box(bx+7,top+10,18,27,3,hue,paper)
         p.line([bx+11,top+11,bx+11,top+36],ink,1)
@@ -131,12 +132,39 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
     }
     case 'manage':
       title('档案管理')
-      p.sprite(m.player.index,c,y+203,110)
-      line(old,245)
-      row('profiles','切换档案',293)
+      p.sprite(m.player.index,c,y+135,93)
+      line(old,184)
+      row('profiles','切换档案',215)
+      if(u.portable&&m.isVoyage)row('copy-menu','备份与导入',275,true)
       row('reset','清除本轮记录…',353)
       row('back','返回',432,true)
       break
+    case 'copies':{
+      const preview=u.copyPreview,list=[{id:0},...u.copies??[]]
+      title(preview?'核对备份':'备份与导入')
+      const label=(id=0)=>id?'副本 '+id:'原档'
+      line('当前 · '+label(u.copy)+'    第 '+m.lap+' 轮',84)
+      if(preview){
+        p.box(x,y+124,B,169,16,'#0a3046','#396c80')
+        line((m.hasLibrary?'全册版':'演练版')+'  V0.20.0  ·  '+preview.day,159,paper,14)
+        line('第 '+preview.lap+' 轮     '+preview.clears+' / 24 关',207,gold,21)
+        line('保留原档，另存一份',262)
+        row('confirmCopy','存为副本并打开',329,true)
+        row('cancelCopy','取消',398)
+      }else{
+        half('exportCopy','导出本轮',115,false,true)
+        half('previewCopy','导入文件',115,true)
+        line('切换进度',200)
+        list.slice(u.tab*4,u.tab*4+4).forEach(({id},j)=>{
+          const active=id===(u.copy??0)
+          const entry=u.copies?.find(r=>r.id===id)
+          row('useCopy-'+id,label(id)+(entry?'  ·  '+entry.day:'')+(active?'  ✓':''),222+j*53,false,active)
+        })
+        if(u.tab)half('prev-'+(u.tab-1),'上一页',447)
+        if((u.tab+1)*4<list.length)half('page-'+(u.tab+1),'下一页',447,true)
+      }
+      break
+    }
     case 'scope':{
       title('学习范围')
       line('开放练习                         已经学过',82)

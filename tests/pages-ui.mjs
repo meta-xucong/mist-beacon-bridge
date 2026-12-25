@@ -1,9 +1,11 @@
+import {art} from '../src/ui/paint.ts'
 // Exercise the public URL in fresh profiles. No access to a private course library is required.
 import {chromium,webkit,devices} from 'playwright'
 import {mkdir} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
-import {question,stage,lands} from '../src/domain/content.ts'
+import {matchView} from '../src/domain/contest.ts'
+import {question,lands} from '../src/domain/content.ts'
 import {boardRead} from './voyage-state.mjs'
 import {tap} from './browser.mjs'
 
@@ -42,7 +44,7 @@ async function run(name,opts){
     assert.equal(res.status(),200)
     await ready()
     await shot('start')
-    assert.equal(assets.size,15)
+    assert.equal(assets.size,art.length+1)
     for(const [hash,bytes] of assets)assert.equal(await bytes,hash)
     await press('start','adopt-F02','keep-book','sail-1-1','land','charge')
     const before=await read()
@@ -84,15 +86,17 @@ async function run(name,opts){
       const {run:r}=await current()
       if(r.phase==='win')break
       const key=r.phase==='rope'?lands[0].order[r.rope]:r.phase==='ask'?question(r.quiz[r.roundsDone]).answer:
-        stage('1-6').intent[r.roundsDone%3]>=8&&r.fog>15?'guard':r.energy===2?'burst':'light'
+        matchView(r).incoming>=8&&r.fog>15?'guard':r.energy===2?'burst':'light'
       await press('move-'+key)
     }
-    assert.equal((await current()).best,265)
+    const {run,best}=await current()
+    assert.equal(run.phase,'win')
+    assert.equal(best,run.storm?100+5*run.health+(10-run.roundsDone)*10+10*(run.saved??0):265)
     await press('net-open')
     await shot('ranking')
     assert.deepEqual(errors,[])
     assert.deepEqual(requests,[])
-    console.log('PASS',name,browser.version(),opts.viewport,assets.size,'assets, reload, first rescue, weekly 265')
+    console.log('PASS',name,browser.version(),opts.viewport,assets.size,'assets, reload, first rescue, weekly',best)
   }catch(e){
     await shot('error').catch(()=>{})
     console.error(name,errors,requests,await p.locator('#status').textContent({timeout:3000}).catch(()=>''))

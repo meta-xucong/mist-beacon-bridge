@@ -50,6 +50,7 @@ function clear(d,method='ok',invite=true){
       if(a.reef&&lamp(a)){step('attack',{skill:pathHint(a)});continue}
       if(a.reef)step('charge')
       else step('attack',{skill:d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light'})
+      if(!s.activity.issued){assert.equal(s.activity.turns.at(-1)?.echo,true);continue}
       const q=question(s.activity.issued.item)
       qs.push(q)
       if(method==='help')step('hint')
@@ -351,11 +352,12 @@ test('0.5 · 开局、通关后切换 47 册，求助或订正走完整条主线
   for(const method of ['help','wrong']){
     start()
     const before=s
-    for(const d of campaign)clear(d,method)
+    const fought=campaign.map(d=>clear(d,method))
     const after=s
     assert.equal(s.growth.xp,280)
     const rows=s.study.history.filter(h=>h.kind!=='invite')
-    assert.ok(rows.length>=90&&rows.every(r=>r.done&&r.first===method))
+    assert.equal(rows.length,fought.flat().length)
+    assert.ok(fought.every(cards=>cards.length>=1)&&rows.every(r=>r.done&&r.first===method))
     if(method==='help')for(const [base,d] of [[before,campaign[0]],[after,campaign[23]]]){
       for(const c of courses.slice(1)){
         s=base

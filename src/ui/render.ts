@@ -1,3 +1,8 @@
+import {panel as framePanel,medallion} from './atelier.ts'
+import {cove} from './cove.ts'
+import {crossingChart} from './crossingView.ts'
+import {discovery} from './discovery.ts'
+import {trial} from './escort.ts'
 import {flare} from './shine.ts'
 import {encounter} from './encounters.ts'
 import {racingPanel} from './regatta.ts'
@@ -13,20 +18,20 @@ import {scene} from './scene.ts'
 import {controls,deckHeight} from './deck.ts'
 
 function panel(p:Paint,u:Frame,w:number,h:number) {
-  if(racingPanel(p,u,w,h)||extra(p,u,w,h))return
+  if(u.panel==='discovery')return discovery(p,u,w,h)
+  if(u.panel==='trial')return trial(p,u,w,h,Date.now())
+  if(cove(p,u,w,h)||racingPanel(p,u,w,h)||extra(p,u,w,h))return
   const m=u.model
   const x=(w-Math.min(430,w-22))/2,W=w-2*x,L=x+19,R=w-L,B=R-L
   const header=(title:string,height:number,closable=true)=>{
     p.heading=title
     const top=(h-height)/2
-    p.box(x,top+6,W,height,22,'#01101d99')
-    p.box(x,top,W,height,22,p.grad(top,height,'#1a485f','#0a2539'),gold,2)
-    p.box(x+5,top+5,W-10,height-10,18,'transparent','#437582',1)
-    p.text(title,w/2,top+38,23,paper)
+    framePanel(p,x,top,W,height)
+    p.text(title,w/2,top+38,23,paper,'center',W-110)
     p.line([L,top+68,R,top+68],'#417281',1)
     if(closable){
       const r=x+W-34,y=top+35+p.button('close','关闭',r-24,top+11,48,48)
-      p.circle(r,y,17,'#0b2c42','#548590');p.icon('exit',r,y,18)
+      medallion(p,r,y,17,p.hover==='close');p.icon('exit',r,y,18)
     }
     return top+84
   }
@@ -51,11 +56,11 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
         }else words(m.land.number+'  ·  '+m.land.name,y+242,gold)
         if(m.hasLibrary&&(fighting||m.screen==='story'||m.screen==='map'))pair('go-permit','家长设置','books','换教材',y+283,false)
         else all('go-permit','家长设置',y+283)
-        if(m.lap>1||m.canReplay||m.lap<(u.furthest??1)){
+        if(m.lap>(u.minLap??1)||m.canReplay||m.lap<(u.furthest??1)){
           const next=m.lap<(u.furthest??1)
           const id=next?'nextLap':'newLap',title=next?'下一轮 ›':'再玩一遍'
-          if(m.lap>1&&(next||m.canReplay))pair('prevLap','‹ 上一轮',id,title,y+344)
-          else if(m.lap>1)all('prevLap','‹ 回到第 '+(m.lap-1)+' 轮',y+344)
+          if(m.lap>(u.minLap??1)&&(next||m.canReplay))pair('prevLap','‹ 上一轮',id,title,y+344)
+          else if(m.lap>(u.minLap??1))all('prevLap','‹ 回到第 '+(m.lap-1)+' 轮',y+344)
           else all(id,title,y+344,true)
         }else if(m.scheduled)words('下场  ·  '+m.scheduled.title,y+365,mint,15)
         break
@@ -66,6 +71,12 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
       break
     }
     case 'help':{
+      if(m.screen==='fight'&&m.phase==='choose'&&m.reef?.current){
+        const y=header('吊桥救援',453)
+        crossingChart(p,u,L,y,B)
+        all('guideMove','看下一步',y+291,true)
+        break
+      }
       const y=header(m.isVoyage?'冒险指南':'怎么救出苔帽蟹？',453)
       const lights=m.screen==='map'&&!m.suspended?m.isVoyage&&m.area===0:!!m.reef
       const rows=lights?[['点灯','每题可划两桨。'],['挡浪','有大浪时用盾，连用要歇一下。'],['满环开大','轻击和挡大浪都能蓄力。'],['救援','点发光的物件，收尾时可以结伴。']]:[['轻击蓄能','消雾并积攒 1 格能量。'],['守击防护',m.isVoyage?'通常挡 8，连续守击失去防护。':'少消 3 点雾，抵挡 8 点反击。'],['两格开大','大招更强，泡盔獭还能回 4 体力。'],['邀请结伴',m.isVoyage?'野外雾剩三成或清零可邀请。':'剩雾不超过 7 时，答熟题邀请。']]
@@ -186,15 +197,27 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
   }
 }
 export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
+  // Downsample detail from the full atlases before blending fine ropes and bezels.
+  if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
-  p.time=ui.reduced||!['play','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo'].includes(ui.panel)?0:now*.001
+  p.time=ui.reduced||!['play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','cove'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
   else if(ui.model.screen==='fight'){
     const quay=bankSize(ui,field)
     scene(p,ui,w,field-quay,mobile,now)
     if(quay)waterfront(p,ui,w,field-quay,quay,now)
-    controls(p,ui,w,field,dh,mobile)
+    if(ui.gated&&ui.model.lighting&&ui.motion&&!ui.reduced&&now-ui.motion.start<520){
+      // Keep the impact on the boss until the next target can actually be hit.
+      p.box(0,field,w,dh,0,p.grad(field,dh,'#163d58','#071c30'))
+      const k=Math.min(1,(now-ui.motion.start)/510)
+      const x=w*(.73-.23*k),r=9+5*k
+      p.line([w*.73,field,x,field+k*dh*.37],gold,2)
+      p.star(x,field+k*dh*.37,r,gold)
+    }else controls(p,ui,w,field,dh,mobile)
+    if(ui.gated&&ui.panel==='play'&&!ui.reduced&&ui.model.phase!=='won'){
+      p.box(0,field,w,dh,0,'#06182e78')
+    }
   }else harbor(p,ui,w,h,now)
   if(ui.panel!=='play'){
     p.buttons=[]

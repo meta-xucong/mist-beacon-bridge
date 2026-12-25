@@ -74,3 +74,23 @@ test('Pages rejects duplicate and stale orders, never exposes the next answer, r
   assert.equal(blank.match,undefined)
   assert.equal(blank.best,0)
 })
+
+test('第二周换宠与挡浪奖励，两个环境等分，归档不带答题记录且保留八周',()=>{
+  const db=league(':memory:'),call=fixture(),now=monday+604800000
+  try{
+    const token=db.request({op:'open'},now).token!
+    call('first',{op:'open'},now)
+    const a=win(order=>call('first',order,now))
+    const b=win(order=>db.request({...order,token},now).view)
+    assert.ok(a.match?.storm&&a.match.saved)
+    assert.equal(a.best,b.best)
+    assert.notEqual(a.best,265)
+    let board:Parameters<typeof updateBoard>[0]
+    for(let i=0;i<13;i++){
+      board=updateBoard(board,'a',{op:'open'},now+i*604800000,()=>'',()=>0).board
+    }
+    assert.ok(board)
+    assert.equal(board.history?.length,8)
+    assert.ok(!JSON.stringify(board.history).includes('profile'))
+  }finally{db.close()}
+})

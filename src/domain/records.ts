@@ -18,7 +18,7 @@ export interface Turn {
   health:number
   fog:number
 }
-export const version='voyage-0.14.0/'+rules.version
+export const version='voyage-0.15.0/'+rules.version
 export interface LocalRecord {
   source:'offline'
   runId:string
@@ -38,7 +38,7 @@ export function settleRecord(s:Game) {
   if(a.reef?.pattern&&a.outcome){
     if(!t.crossings&&t.best[a.node])t.oldBridgeBest=t.best[a.node]
     const result=score(a,rules.startHp+rules.hpGain*(a.rank-1))
-    if(a.reef.night!==undefined){nightResult(t,a.reef.night,result);return}
+    if(a.reef.night!==undefined){nightResult(t,a.reef.night,result,a);return}
     const best=t.crossings??={},key=recordKey(result)
     if(best[key])t.beforeDock=best[key]
     else delete t.beforeDock

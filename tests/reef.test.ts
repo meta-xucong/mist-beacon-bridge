@@ -36,8 +36,13 @@ function fight(s:Game,style='pull',recruit=false){
       no(s,'attack',{skill:'light'})
       no(s,'secure',{key:'bad'})
       no(s,'secure',{key,option:'faster'})
-      if(key==='bridge')no(s,'secure',{key,option:'steady'})
-      s=step(reload(s),'secure',{key,option:key!=='bridge'&&style==='steady'?'steady':'pull'})
+      if(!a.fog){
+        no(s,'charge');no(s,'claim');no(s,'invite')
+        assert.equal(a.phase,'choose')
+        assert.equal(a.turns!.at(-1)!.incoming,0)
+      }
+      if(key==='bridge'||!a.fog)no(s,'secure',{key,option:'steady'})
+      s=step(reload(s),'secure',{key,option:a.fog&&key!=='bridge'&&style==='steady'?'steady':'pull'})
       no(s,'secure',{key});continue
     }
     if(!lamp(a)){
@@ -65,8 +70,13 @@ for(const family of rules.starters)for(const style of ['pull','steady']){
   for(const d of island){
     const first=enter(s,d.node)
     const bad=fight(first,'spam')
-    // Leaf wings are deliberately opened by a pair of light hits.
-    assert.equal(bad.activity.phase,['1-1','1-3'].includes(d.node)?'won':'lost',d.node+' · '+family)
+    // Ordinary stations allow raw damage followed by the actual rescue.
+    // The bridge still tests steering, wave timing and a controlled landing.
+    assert.equal(bad.activity.phase,d.node==='1-6'?'lost':'won',d.node+' · '+family)
+    if(['1-2','1-4','1-5'].includes(d.node)){
+      assert.equal(bad.activity.turns!.at(-1)?.secured,'pull')
+      assert.equal(bad.activity.turns!.at(-1)?.incoming,0)
+    }
     if(d.node==='1-6'){
       const fixed=fight(first,'fixed')
       if(fixed.activity.phase==='won'){

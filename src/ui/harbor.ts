@@ -1,4 +1,12 @@
-import {age,corona,celebration,elementLight,glow,flare,islandLight,rays,spray,stream,whirl} from './shine.ts'
+import {badge,weasel} from './leafFriend.ts'
+import {panel,medallion,tablet,artPart} from './atelier.ts'
+import {shipWake} from './coast.ts'
+import {grow} from './prizes.ts'
+import {itinerary} from './crossingView.ts'
+import {trailOnMap,adorn} from './discovery.ts'
+import {pier} from './escort.ts'
+import {emblem} from './emblem.ts'
+import {age,corona,celebration,elementLight,ease,glow,flare,islandLight,rays,spray,stream,whirl} from './shine.ts'
 import {crestWave} from './rigging.ts'
 import {weather} from './surge.ts'
 import {beacon,seaRoutes} from './beacons.ts'
@@ -19,7 +27,15 @@ import {decoration,lands,rules,family} from '../domain/content.ts'
 
 export function backdrop(p:Paint,index:number,w:number,h:number,focus=.5){
   const c=p.c
-  if(index===-1){c.drawImage(p.images.cove,0,0,w,h);return}
+  if(index===-1){
+    const z=Math.max(w/1586,h/992)
+    c.drawImage(p.images.cove,(w-1586*z)*focus,(h-992*z)*.43,1586*z,992*z);return
+  }
+  if(index===0){
+    const s=Math.max(w/1536,h/1024)
+    c.drawImage(p.images.vista,(w-1536*s)*focus,(h-1024*s)*.43,1536*s,1024*s)
+    return
+  }
   const sw=764,sh=508,scale=Math.max(w/sw,h/sh)
   c.drawImage(index<4?p.images.scenes:index<8?p.images.horizon:p.images.night,2+768*(index%2),2+512*Math.floor(index%4/2),sw,sh,(w-sw*scale)*focus,(h-sh*scale)*.43,sw*scale,sh*scale)
 }
@@ -38,22 +54,19 @@ function top(p:Paint,u:Frame,w:number,book=true){
   const list=book?['pause','book']:['pause']
   list.forEach((ic,j)=>{
     const x=w-36-j*53,y=37+p.button(ic==='book'?'journal':'pause',ic==='book'?'航行手帐':'暂停与设置',x-24,13,48,48)
-    p.circle(x,y+2,21,'#07203bb0')
-    p.circle(x,y,20,'#0c314bee','#f2cb82',1.7);p.icon(ic,x,y,22)
+    medallion(p,x,y,20);p.icon(ic,x,y,22)
   })
 }
 function card(p:Paint,x:number,y:number,w:number,h:number){
-  p.box(x,y+5,w,h,22,'#00132c88')
-  p.box(x,y,w,h,22,p.grad(y,h,'#18435cf9','#08273ffb','#081e35'),'#efd08a',2)
-  p.box(x+5,y+5,w-10,h-10,18,'transparent','#5173849c')
+  panel(p,x,y,w,h)
 }
 function heading(p:Paint,title:string,x:number,y:number,sz:number,w:number){
   p.text(title,x,y+4,sz,'#071e30','center',w,900,'#071e30')
-  p.text(title,x,y,sz,paper,'center',w,900,'#144666')
+  p.text(title,x,y,sz,p.grad(y-sz*.48,sz,'#fffff4','#fffadc','#ffcf76'),'center',w,900,'#103551')
 }
 function banner(p:Paint,text:string,x:number,y:number,max:number) {
   const w=Math.min(max,text.length*18+72)
-  p.box(x-w/2,y-18,w,36,18,'#102f48ee','#f2c376',1.5)
+  tablet(p,x-w/2,y-18,w,36,'#1c5166','#092439','#eac47a')
   p.star(x-w/2+18,y,7,gold);p.star(x+w/2-18,y,7,gold)
   p.text(text,x,y,16,gold,'center',w-51)
 }
@@ -96,6 +109,7 @@ function boat(p:Paint,u:Frame,x:number,y:number,size:number,t=0,parade=false){
   if(u.model.starSail){
     for(let i=0;i<9;i++)p.star(x+size*(i/9-.54),y-size*(.06+.06*Math.sin(i*2)),size*(i%2?.04:.065),i%2?mint:gold)
   }
+  shipWake(p,x,y-size*.05,size,t,parade?.86:.28)
   p.sprite(14,x,y,size)
   if(parade){
     const count=u.model.night?.count??0
@@ -115,17 +129,19 @@ function boat(p:Paint,u:Frame,x:number,y:number,size:number,t=0,parade=false){
   const flag=style(0),ornament=style(1)
   if(flag){
     p.line([x-size*.075,y-size*.96,x-size*.075,y-size*1.1],ink,3)
-    p.line([x-size*.075,y-size*1.1,x-size*.36,y-size*1.04,x-size*.08,y-size*.97],['#dd3743','#17bedd','#ec781c','#7150eb'][flag.area],1,true)
+    const dy=.045*Math.sin(t*4),dx=.03*Math.cos(t*4)
+    p.line([x-size*.075,y-size*1.1,x-size*.2,y-size*(1.09+dy*.45),x-size*(.38+dx),y-size*(1.04+dy),x-size*.2,y-size*(.99+dy*.45),x-size*.08,y-size*.97],['#dd3743','#17bedd','#ec781c','#7150eb'][flag.area],1,true)
     p.star(x-size*.17,y-size*1.04,size*.036,paper)
   }
   if(ornament){
     p.circle(x+size*.24,y-size*.205,size*.083,ink,'#ffbf55',2)
-    p.text(['✦','☾','火','✧'][ornament.area],x+size*.24,y-size*.205,size*.122,lands[ornament.area].color)
+    artPart(p,(['sun','moon','flame','star'] as const)[ornament.area],x+size*.24,y-size*.205,size*.134)
+    if(t)flare(p,x+size*.284,y-size*.25,size*.041*Math.max(0,Math.cos(t*3)),gold)
   }
 }
 // Project the lantern with the same crop as the lighthouse painting.
 function lighthouse(p:Paint,w:number,h:number,focus:number,t:number){
-  const s=Math.max(w/764,h/508),x=(w-764*s)*focus+669*s,y=(h-508*s)*.43+85*s
+  const s=Math.max(w/768,h/512),x=(w-768*s)*focus+661*s,y=(h-512*s)*.43+98*s
   if(y<0||x>w+25)return
   const c=p.c,r=Math.max(w,h)*1.12
   c.save();c.translate(x,y);c.rotate(-.28+Math.sin(t*.87)*.33)
@@ -147,9 +163,9 @@ function lighthouse(p:Paint,w:number,h:number,focus:number,t:number){
 }
 function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
   const x=w/2,wide=w>800
-  backdrop(p,0,w,h,wide?.5:.89)
+  backdrop(p,0,w,h,wide?.5:.865)
   shade(p,w,h,'#02305c99','#11395c13','#082f4812','#032032db')
-  lighthouse(p,w,h,wide?.5:.89,t)
+  lighthouse(p,w,h,wide?.5:.865,t)
   glints(p,w,h,t)
   const size=Math.min(w*.323,h*.275)
   const base=h*.73
@@ -162,8 +178,20 @@ function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
     if(t)stream(p,x+side*radius,base-25,x,base-size*.96,(t*.48)%1,size*.63,col,2.3)
   }
   glow(p,x,base-size*.45,size*.84,'#42ddff',.93)
-  // A rough wooden pier grounds all three starter sprites.
+  // Project the top boards into depth and face the pier with the real timber strip.
   const deckY=base-24, span=size*1.48
+  const c=p.c
+  // Timber piles descend behind the front rail and fade into the water.
+  for(const d of [-1,1]){
+    const px=x+span*.84*d
+    for(const off of [-16,16]){
+      c.drawImage(p.images.foundry,212,462,73,150,px+off-12,deckY+13,24,58)
+      crestWave(p,px+off,deckY+69,30,t+1)
+    }
+    artPart(p,'tower',x+span*.895*d,deckY-21,21)
+    glow(p,x+span*.895*d,deckY-46,24,'#ffb142',.9)
+    flare(p,x+span*.895*d,deckY-46,5,gold)
+  }
   p.line([x-span*.91,deckY-7,x+span*.91,deckY-7,x+span,deckY+24,x-span,deckY+24],'#58322b',0,true)
   for(let j=0;j<17;j++){
     const left=x-span+span*2*j/17,dx=span*2/17
@@ -172,7 +200,7 @@ function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
     p.line([a,deckY-4,left,deckY+18],'#e2ac60',1)
     p.circle(left+dx/2,deckY+14,1.8,'#673b28')
   }
-  p.line([x-span,deckY+18,x+span,deckY+18],'#f1bd79',2)
+  artPart(p,'board',x,deckY+18,2*span,Math.min(28,span*.12))
   const draw=(id:number,cx:number,y:number,k:number)=>{
     const c=p.c;c.save();c.translate(cx,y);c.scale(1,.16)
     p.circle(0,0,k*.44,'#19233571');c.restore()
@@ -188,13 +216,13 @@ function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
   for(const j of [-1,1])flare(p,x+j*fs*2.58,ty+fs*j*.35,fs*(.115+.038*Math.cos(t*3+j)),gold)
   const y=ty+fs*.87+7
   const bw=Math.min(w-32,435)
-  p.box(x-bw/2,y-19,bw,38,18,'#062c44ac')
+  p.box(x-bw/2,y-19,bw,38,18,p.grad(y-19,38,'#062c44ac','#06243cd9','#062c44ac'))
   p.text('吊桥卡住了，最后一班船还在等你。',x,y,wide?19:16,white,'center',bw-8)
   const B=Math.min(w*.76,322),Y=h*.78
   p.pill('start','出发救援   ›',x-B/2,Y,B,wide?64:55,true,wide?26:22)
   const cy=Math.min(h-28,Y+(wide?99:87))
   const yy=cy+p.button('profiles','选择试玩档',x-108,cy-24,216,48)
-  p.box(x-106,yy-18,212,36,18,'#082943cf','#8db5ba')
+  tablet(p,x-106,yy-18,212,36,'#144460','#061e34','#98b9ba')
   p.text((u.model.hasLibrary?'个人题库 '+u.model.count+' 册':u.model.subject==='M'?'数学冒险':'拼音冒险')+'   ·   切换档案  ›',x,yy,15,paper,'center',196)
   top(p,u,w,false)
 }
@@ -214,8 +242,8 @@ function starter(p:Paint,u:Frame,w:number,h:number,t:number){
     const a=person(id),xx=X+(wide?i*(gap+B):0),yy=topY+17+(wide?0:i*(H+gap))
     const key='adopt-'+id,y=yy+p.button(key,'选择'+a.name,xx,yy,B,H)
     const accent=[mint,'#99e0ff','#ffb67e'][i],colors=['#177769','#21699a','#ad5032']
-    p.box(xx,y+5,B,H,18,'#001a26aa')
-    p.box(xx,y,B,H,18,p.grad(y,H,colors[i],'#09273f'),p.hover===key?white:accent,2)
+
+    tablet(p,xx,y,B,H,colors[i],'#09273f',p.hover===key?white:accent,p.hover===key)
     const r=wide?H*.52:Math.min(H*.80,B*.30)
     const cx=xx+(wide?B*.5:r*.58+7)
     const color=elementLight(a.element)
@@ -225,7 +253,7 @@ function starter(p:Paint,u:Frame,w:number,h:number,t:number){
     p.text(a.name+'  ·  '+a.element,tx,ty,wide?24:20,paper,align)
     p.text(a.burst,tx,ty+(wide?35:H*.232),wide?18:16,accent,align)
     const px=wide?tx-23:tx,py=ty+(wide?63:H*.47)
-    p.sprite([1,3,0][i],px+9,py+11,25,true)
+    emblem(p,id,[1,3,0][i],px+9,py+11,25)
     p.text(['+5','+4','+2'][i],px+43,py,17,white)
     if(!wide)p.text('›',xx+B-18,y+H/2,27,gold)
   })
@@ -279,6 +307,10 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
       p.circle(xx,yy,wide?4:3,i<=m.cleared?gold:'#ebf4eea0','#17436399',1)
     }
   })
+  if(m.area){
+    const wins=island.filter(d=>m.fleet[d.node]===2)
+    wins.forEach((d,i)=>pier(p,side*(.245+i*.074),my+mh*(.898+.01*Math.sin(i)),m.beacons.includes(d.node),t,Math.min(52,side*.070)))
+  }
   // Recover boards, fasten the eyelet, tighten the rope, ring the bell and lower the span.
   const c=p.c
   if(m.area===0){
@@ -289,14 +321,12 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   const count=m.cleared
   for(let i=0;i<2;i++){
     c.save();if(i){c.translate(210,0);c.scale(-1,1)}
-    p.line([0,-8,0,20],'#462f2b',8);p.line([0,-6,0,16],'#d89143',4)
-    if(count>=3)p.circle(0,-9,4,'#765349',gold,2)
+    artPart(p,'tower',0,1,13)
     const extent=count===6?105:count>1?65:26
     const angle=count===6?0:count>=4?-.3:count>=2?-.46:.18
     c.rotate(angle)
-    for(let j=0;j<extent;j+=9){
-      p.box(j,3,9,10,1,j%2?'#d88439':'#ffb955','#653929',1.5)
-    }
+    c.drawImage(p.images.dockyard,98,81,extent*9,110,0,4,extent+1,10)
+    artPart(p,'wheel',0,7,13)
     if(count>=4)p.line([0,-8,extent*.5,-3,extent,-5,extent,9],'#693d2c',3)
     if(count>=5)p.star(0,-10,7,'#fff4a0')
     c.restore()
@@ -324,6 +354,9 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     else p.icon('check',x,y2,21,mint)
     if(done&&m.fleet[island[i].node]){
       const n=m.fleet[island[i].node]
+      if(m.beacons.includes(island[i].node)){
+        glow(p,x+r,y2-7,20,gold);p.star(x+r,y2-7,9,gold)
+      }
       for(let j=0;j<2;j++){
         const xx=x+(j-.5)*17,yy=y2-r
         p.circle(xx,yy,9,ink)
@@ -342,6 +375,10 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   crestWave(p,sx,sy-ship*.035,ship*.79,t)
   if(u.earnedGem)celebration(p,side,my+mh,u.reduced?1:t/1.45,islandLight[m.area])
   boat(p,u,sx,sy+Math.sin(t*2)*2,ship,t,complete)
+  if(m.cove.stories[0]==='123'){
+    weasel(p,sx-ship*.26,sy-ship*.30,ship*.58,t,true)
+    if(m.cove.wear!==undefined)badge(p,m.cove.wear,sx+ship*.35,sy-ship*.48,ship*.38,t)
+  }
   if(complete&&!m.area)bridgeBadge(p,m,side*.37,my+Math.max(mh*.448,mh*.236+68),t)
   if(!complete)p.sprite(m.squad[0].index,sx+ship*.13,sy-ship*.12,ship*.43)
   if(!m.area&&!m.suspended&&m.places){
@@ -362,6 +399,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     }
     if(m.all)keepsakeButton(p,'roots',side*.345,my+mh*.79)
   }
+  trailOnMap(p,u,side,my,mh,t)
   if(m.all)p.star(side*.882,my+mh*.077,11+4*Math.sin(2*t),gold)
   const filling=!!u.earnedGem&&!u.reduced&&t<1
   const gemCount=m.cleared-Number(filling)
@@ -379,16 +417,17 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     const gap=Math.min((w-head-4)/nav.length,wide?84:66),mx=w-4-gap*(i+.5)
     const title=({books:'家长',pause:'暂停',journal:'手帐',hub:'港口'} as Record<string,string>)[id]
     const cy=topH/2-2+p.button(id,id==='books'?'家长换教材和设置':title,mx-gap/2,6,gap,topH-13)
-    p.box(mx-gap/2+2,cy-25,gap-5,52,12,id==='hub'?'#17665f':'#123852','#427188')
-    p.icon(({books:'family',pause:'pause',journal:'book',hub:'house'} as Record<string,string>)[id],mx,cy-7,23,paper)
+    tablet(p,mx-gap/2+2,cy-25,gap-5,52,id==='hub'?'#19756d':'#1b4c64','#082739',id==='hub'?gold:'#547e8b',p.hover===id)
+    if(id==='hub')artPart(p,'beacon',mx,cy-8,16)
+    else p.icon(({books:'family',pause:'pause',journal:'book'} as Record<string,string>)[id],mx,cy-7,23,paper)
     p.text(title,mx,cy+13,12,white)
     if(id==='books'&&(m.waiting||m.hold))p.circle(mx+13,cy-14,5,gold,ink)
   })
   card(p,L,Y,W,H)
   const x=L+17,B=W-34,cx=L+W/2
-  const pos=Y+(wide?39:25)
-  p.text('队伍 Lv.'+m.rank,x,pos,wide?22:16,gold,'left')
-  p.text('灯贝  '+m.shells,x+B,pos,wide?20:16,paper,'right')
+  const pos=Y+(wide?39:29)
+  p.text('队伍 Lv.'+m.rank,x+(wide?11:8),pos,wide?22:16,gold,'left')
+  p.text('灯贝  '+m.shells,x+B-(wide?11:8),pos,wide?20:16,paper,'right')
   if(!wide)gems(p,cx-42,pos,106,gemCount,m.area)
   if(u.earnedGem&&filling){
     const [ax,ay]=points[u.earnedGem-1],tx=(wide?w*.4:cx-42)+(u.earnedGem-1)*(wide?164:106)/5
@@ -423,8 +462,10 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   if(!m.suspended&&!m.eligible)p.pill('go-permit','家长恢复练习范围',x,bottom-(wide?75:56),B,wide?59:48,true,17)
   else if(m.canReplay&&m.area===3){
     const yy=bottom-(wide?75:56)
-    p.pill('ending','看结局',x,yy,B*.36,wide?59:48,false,16)
-    p.pill('newLap',m.lap<(u.furthest??1)?'继续下一轮':'再玩一遍',x+B*.36+9,yy,B*.64-9,wide?59:48,true,18)
+    const part=(B-14)/3
+    p.pill('ending','看结局',x,yy,part,wide?59:48,false,15)
+    p.pill('rescueNow','救援站',x+part+7,yy,part,wide?59:48,true,16)
+    p.pill('newLap',m.lap<(u.furthest??1)?'下一轮':'再玩一遍',x+2*part+14,yy,part,wide?59:48,false,15)
   }
   else p.pill(m.suspended?'resume':complete?(m.area<3?'area-'+(m.area+1):'ending'):'sail-'+island[route].node,m.suspended?'继续战斗':complete?(m.area<3?'启程去'+lands[m.area+1].name+'  ›':'回看四岛结局'):route===5?(m.area?'挑战'+island[5].enemy:'帮巨蟹撑桥')+'  ›':'前往下一站  ›',x,bottom-(wide?75:56),B,wide?59:48,true,wide?21:18)
   if(m.suspended){
@@ -441,7 +482,11 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
       p.line([x+mid-18,bottom+9,x+mid-12,bottom+3,x+mid-6,bottom+9],ink,3)
       p.line([x+mid-12,bottom+3,x+mid-12,bottom+15],ink,3)
     }
-    if(m.total>=6)p.pill('shop','装饰小船',x+mid+10,bottom,mid,48,false,16)
+    if(m.total>=6){
+      const part=(mid-6)/2,right=x+mid+10
+      p.pill('shop','船饰',right,bottom,part,48,false,15)
+      p.pill('go-cove','奇遇',right+part+6,bottom,part,48,m.cove.stories[m.area].length<3&&complete,15)
+    }
     else p.pill('go-study','练习',x+mid+10,bottom,mid,48,false,16)
   }
 }
@@ -461,11 +506,8 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
     const bx=x-Math.min(w*.34,size*.63+s*.43)-(u.reduced?0:Math.max(0,1-t)*s*.33)
     const by=Y-size*.13+Math.sin(t*2)*3
     boat(p,u,bx,by,s)
-    for(let j=0;j<5;j++){
-      const xx=bx+s*(.08+j*.12),yy=by-s*(.12+.13*Math.sin(j+2*t))
-      p.circle(xx,yy,s*.2,'#e5eaff96')
-    }
-    p.icon('fog',bx+s*.35,by-s*.17,s*.49,ink)
+    artPart(p,'bank',bx+s*.32,by-s*.18,s*1.19)
+    artPart(p,'veil',bx+s*.3,by-s*.22,s*1.34)
   }
   if(boss)corona(p,x,Y-size*.49,size*.65,t,islandLight[m.area],true)
   else glow(p,x,Y-size*.46,size*.78,islandLight[m.area],.72)
@@ -474,8 +516,8 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
   if(boss)beacon(p,m.area,x,Y-4,size,t,0)
   card(p,L,Y,W,H)
   p.sprite(m.guideArt,L+(wide?65:47),Y+42,wide?103:76)
-  p.text(w<375?m.land.guide:'领航员  '+m.land.guide,L+(wide?123:93),Y+26,wide?20:17,gold,'left')
-  p.text(m.reef?.pattern?'扣绳 · 渡船 · 落桥':m.stage.enemy+'  ·  雾量 '+m.stage.initialFog,L+W-18,Y+26,wide?16:13,'#bfeded','right',W*.40)
+  p.text(w<375?m.land.guide:'领航员  '+m.land.guide,L+(wide?123:93),Y+32,wide?20:17,gold,'left')
+  p.text(m.reef?.pattern?'扣锚 · 开船 · 落桥':m.stage.enemy+'  ·  雾量 '+m.stage.initialFog,L+W-28,Y+32,wide?16:13,'#bfeded','right',W*.40)
   const lines=m.job?[m.job.story,m.job.goal]:m.story.lines
   if(m.area===3&&m.sea){
     p.text(lines[0],x,Y+71,wide?20:17,paper,'center',W-22)
@@ -484,7 +526,9 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
     top(p,u,w);return
   }
   lines.forEach((str,i)=>p.text(str,x,Y+70+i*31,wide?21:17,paper,'center',W-26))
-  if(m.reef?.pattern){
+  if(m.reef?.pattern&&!m.all&&!m.reef.target){
+    itinerary(p,x,Y+143,173,-1,t)
+  }else if(m.reef?.pattern){
     const B=(W-48)/2
     const goal=m.reef.target
     for(const j of (goal?[Number(m.reef.pattern==='B')]:m.all?[0,1]:[0])){
@@ -530,7 +574,7 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
       })
     }
   }else if(!m.job&&!boss){
-    p.sprite(0,x-83,Y+161,39,true)
+    emblem(p,m.player.id,0,x-83,Y+161,39)
     p.icon('go',x-43,Y+143,20,mint)
     p.icon('book',x,Y+143,30,paper)
     p.icon('go',x+43,Y+143,20,mint)
@@ -555,7 +599,7 @@ function crew(p:Paint,u:Frame,w:number,h:number){
   backdrop(p,0,w,h,.8);shade(p,w,h,'#0423447a','#032038a1')
   const cardH=clamp(h-95,442,600),Y=(h-cardH)/2+22
   card(p,L,Y,W,cardH)
-  p.text('我的伙伴    '+m.roster.length+' / 10',x,Y+21,20,gold)
+  p.text('我的伙伴    '+m.roster.length+' / 10',x,Y+27,19,gold)
   for(let i=0;i<3;i++){
     const xx=x+(i-1)*55,member=m.squad[i]
     p.circle(xx,Y+59,19,'#092940',i?mint:gold,i?1.5:2.5)
@@ -573,7 +617,7 @@ function crew(p:Paint,u:Frame,w:number,h:number){
   const data=[...m.squad,...m.roster.filter(a=>!m.squad.some(b=>a.id===b.id))]
   for(let i=0;i<4;i++){
     const a=data[i+4*u.tab],y=Y+83+i*rh,l=L+13,b=W-26
-    p.box(l,y,b,rh-7,13,i===0?'#1b5564':'#0b3048',i===0?'#6fbeb0':'#335e74')
+    tablet(p,l,y,b,rh-7,i===0?'#216476':'#134263','#0b2a40',i===0?'#6fbeb0':'#335e74')
     const mid=y+(rh-7)/2
     if(!a){p.icon('heart',x,mid,23,'#41697f');continue}
     const sz=Math.min(78,rh-15,b*.19),tx=l+sz+10
@@ -581,6 +625,7 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     if(!i)corona(p,l+sz*.54+4,mid,sz*.51,p.time,col)
     else glow(p,l+sz*.54+4,mid,sz*.63,col,.53)
     p.sprite(a.index===1?4:a.index,l+sz*.54+4,mid+sz*.46,sz)
+    adorn(p,u,a.id,l+sz*.54+4,mid+sz*.46,sz)
     if(a.id==='F04'&&m.pets.crown==='worn')crown(p,l+sz*.54+4,mid+sz*.46,sz)
     p.text(a.name,tx,mid-12,18,paper,'left',b*.24)
     const alt=talents[a.id]?trait(a.id,a.form):['','一阶','二阶','三阶'][a.form]+' · '+a.role
@@ -593,13 +638,13 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     else p.pill('lead-'+a.id,u.tab||i>=3?'换上':'带队',area,mid-24,bw,48,false,15)
     if(drills[a.id]&&!memory&&a.form===1){
       const xx=area+bw+7,dy=p.button('practice-'+a.id,'和'+a.name+'练一练',xx,mid-24,bw,48)
-      p.box(xx,mid-24+dy,bw,48,12,'#12645f',m.forms>1?gold:mint,2)
+      tablet(p,xx,mid-24+dy,bw,48,'#198476','#0e464b',m.forms>1?gold:mint,m.forms>1)
       const move=drills[a.id][Number(m.pets.drill===a.id)]
-      p.sprite(['light','guard','burst'].indexOf(move),xx+bw/2-7,mid+dy+14,30,true)
+      emblem(p,a.id,['light','guard','burst'].indexOf(move),xx+bw/2-7,mid+dy+14,30)
       p.icon('heart',xx+bw/2+13,mid-6+dy,16,'#ff8e98')
     }else if(a.form<m.forms){
       const t=p.button('evolve-'+a.id,'预览'+a.name+'进化',area+bw+7,mid-24,bw,48)
-      p.box(area+bw+7,mid-24+t,bw,48,10,'#204963',gold,1.7)
+      tablet(p,area+bw+7,mid-24+t,bw,48,'#276079','#183647',gold,true)
       p.icon('go',area+bw+17,mid+t,14,gold)
       p.sprite(person(a.id,a.form+1).index,area+1.5*bw+14,mid+19+t,39)
     }
@@ -666,7 +711,7 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     const progress=clamp(elapsed/2,0,1)
     boat(p,u,-r+(w*.76+r)*progress,Y+Math.sin(t*2)*3,r)
   }
-  const progress=clamp(elapsed/.85,0,1)
+  const progress=clamp(elapsed/(end?.91:1.26),0,1)
   const col=end?gold:elementLight(m.evolved!.element)
   corona(p,x,y-size*.51,size*.69,t,col,true)
   if(!end&&progress<1)whirl(p,x,y-size*.51,size*.73,t*4,col,1-progress*.68)
@@ -674,16 +719,22 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     spray(p,x,y-size*.51,size*.95,(elapsed-(end?.16:.47))/.85,col,38)
     celebration(p,w,Y,(elapsed-(end?.15:.48))/1.75,col,true)
   }
-  if(!end&&progress<.59)p.sprite(person(m.evolved!.id,m.evolved!.form-1).index,x,y,size*.87)
-  else p.sprite(end?m.medalArt:m.evolved!.index,x,y+Math.sin(t*2)*4,size*(end?.84+.16*progress:1))
-  if(end&&m.area){
+  if(!end)grow(p,u,x,y,size,progress,t)
+  else{
+    const k=u.fx?.type==='claim'?ease(progress*1.47):1
+    const px=x-(x-Math.min(114,w*.22))*(1-k)
+    const py=y+(h-y)*.62*(1-k)-size*.18*Math.sin(k*Math.PI)
+    if(k<1)stream(p,w*.19,h-44,x,y-size*.34,k,52,gold,3)
+    p.sprite(m.medalArt,px,py+Math.sin(t*2)*4,size*(.45+.55*k))
+  }
+  if(end&&m.area&&progress>.46){
     const x0=x-Math.min(size*.59,w*.31),yy=y-size*.40
     p.circle(x0,yy,27,ink,gold,2)
     mark(p,marks[m.area],x0,yy,20,m.area===2?'#ff9250':gold)
   }
-  if(!end&&m.evolved?.id==='F04'&&m.pets.crown==='worn')crown(p,x,y+Math.sin(t*2)*4,size)
+  if(!end&&progress>.62&&m.evolved?.id==='F04'&&m.pets.crown==='worn')crown(p,x,y+Math.sin(t*2)*4,size)
   if(progress<1){
-    p.c.globalAlpha=Math.sin(progress*Math.PI)**6*.83
+    p.c.globalAlpha=Math.sin(progress*Math.PI)**6*(end?.58:.34)
     glow(p,x,y-size*.51,size*.78,'#fff8b5',1)
     flare(p,x,y-size*.51,size*.28,col)
     p.c.globalAlpha=1
@@ -703,9 +754,10 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     const ready=m.roster.some(a=>a.form<m.forms&&(!drills[a.id]||!!m.pets.memories[a.id]))
     if(!m.area)keepsakeButton(p,'roots',L+42,Y-46,29)
     if(m.area===3&&m.canReplay){
-      p.pill('photo','看合影',L+17,Y+124,W*.30,48,false,16)
-      const xx=L+27+W*.30
-      p.pill('newLap',m.lap<(u.furthest??1)?'继续下一轮':'再玩一遍',xx,Y+124,W*.70-44,48,true,18)
+      const part=(W-48)/3
+      p.pill('photo','看合影',L+17,Y+124,part,48,false,15)
+      p.pill('rescueNow','救援站',L+24+part,Y+124,part,48,true,15)
+      p.pill('newLap',m.lap<(u.furthest??1)?'下一轮':'再玩一遍',L+31+part*2,Y+124,part,48,false,15)
     }else if(!m.area){
       const half=(W-44)*.39
       raceAgain(p,L+17,Y+124,half,48)
@@ -714,11 +766,13 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     const bw=(W-54)/3
     p.pill('harbor','回海图',L+17,Y+H-72,bw,52)
     p.pill('shop','装饰船',L+27+bw,Y+H-72,bw,52)
-    p.pill('crew',ready?'进化 ↑':'伙伴',L+37+2*bw,Y+H-72,bw,52,ready&&m.area!==3)
+    p.pill('crew',ready?'进化 ↑':'伙伴',L+37+2*bw,Y+H-72,bw,52,false)
   }else{
     p.text((a!.form===3?'三':'二')+'阶形态    ·    '+trait(a!.id,a!.form),x,Y+80,19,mint,'center',W-30)
     p.text(unlocked?'进化纪念  ·  '+finales[Number(a!.id.slice(1))-1]:family(a!.id).trait,x,Y+124,17,white,'center',W-27)
-    p.pill('crew','回到伙伴队伍',L+21,Y+H-72,W-42,52,true,18)
+    const bw=(W-48)/2
+    p.pill('crew','回到队伍',L+19,Y+H-72,bw,52,false,17)
+    p.pill('trySkill','试一招',L+29+bw,Y+H-72,bw,52,true,18)
   }
   top(p,u,w)
 }

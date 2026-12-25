@@ -59,6 +59,7 @@ export function stream(p:Paint,x:number,y:number,X:number,Y:number,k:number,bend
 export function spray(p:Paint,x:number,y:number,r:number,k:number,col:string,n=22){
   if(k>=1||k<0||r<2)return
   const c=p.c;c.save()
+  if(p.lean)n=Math.min(n,10)
   const a=ease(k),size=clamp(r/17,2.5,11)
   c.globalAlpha*=1-k*k
   glow(p,x,y,r*(.38+.32*k),col,1-k)
@@ -122,7 +123,7 @@ export function celebration(p:Paint,w:number,h:number,t:number,col:string,grand=
   for(const dir of [-1,1]){
     const x=w*(.5+dir*.36)
     spray(p,x,h*.42,Math.min(w*.19,h*.42),t*1.4,col,grand?32:16)
-    for(let j=0;j<(grand?48:19);j++){
+    for(let j=0;j<(p.lean?10:grand?48:19);j++){
       const k=unit((t-(j%9)*.016)*1.24)
       const spread=Math.min(w*.46,h*.72)*(.1+.87*((j*13)%31)/30)
       const xx=x-dir*(k*spread+Math.sin(9*k+j)*11)+dir*((j*7)%33)

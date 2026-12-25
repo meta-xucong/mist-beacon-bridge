@@ -1,6 +1,6 @@
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomInt,createHash} from 'node:crypto'
-import {period,validateOrder,alias,playWeek,matchView,type Run} from '../src/domain/contest.ts'
+import {stormWeek,period,validateOrder,alias,playWeek,matchView,type Run} from '../src/domain/contest.ts'
 import type {Weekly,Order} from '../src/platform/week.ts'
 export {period}
 
@@ -11,13 +11,46 @@ export function league(file:string){
   db.exec(`PRAGMA busy_timeout=2000;
     CREATE TABLE IF NOT EXISTS player(id INTEGER PRIMARY KEY,auth TEXT NOT NULL UNIQUE);
     CREATE TABLE IF NOT EXISTS contest(w TEXT,p INTEGER,body TEXT NOT NULL,best INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(w,p));
+    CREATE TABLE IF NOT EXISTS handoff(p INTEGER PRIMARY KEY,digest TEXT NOT NULL UNIQUE,expires INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS scoreboard ON contest(w,best DESC,p);`)
+  function prune(now:number){
+    db.prepare('DELETE FROM handoff WHERE expires<=?').run(now)
+    db.prepare('DELETE FROM contest WHERE w<?').run(period(now-8*604800000))
+  }
+  function boat(body:{op:'issue'|'restore'|'forget';token?:string;code?:string},now=Date.now()){
+    if(!body||!['issue','restore','forget'].includes(body.op))throw Error('INPUT')
+    const restoring=body.op==='restore',key=restoring?body.code:body.token
+    if(typeof key!=='string'||!key||Object.keys(body).sort().join()!==(restoring?'code,op':'op,token'))throw Error('IDENTITY')
+    db.exec('BEGIN IMMEDIATE')
+    try{
+      prune(now)
+      const user=restoring?db.prepare('SELECT p AS id FROM handoff WHERE digest=? AND expires>?').get(hash(key),now)
+        :db.prepare('SELECT id FROM player WHERE auth=?').get(hash(key))
+      if(!user)throw Error('IDENTITY')
+      const p=Number(user.id),result:{token?:string;code?:string;erased?:boolean}={}
+      db.prepare('DELETE FROM handoff WHERE p=?').run(p)
+      if(restoring){
+        result.token=fresh()
+        db.prepare('UPDATE player SET auth=? WHERE id=?').run(hash(result.token),p)
+      }else if(body.op==='issue'){
+        result.code=fresh()
+        db.prepare('INSERT INTO handoff VALUES(?,?,?)').run(p,hash(result.code),now+600000)
+      }else{
+        db.prepare('DELETE FROM contest WHERE p=?').run(p)
+        db.prepare('DELETE FROM player WHERE id=?').run(p)
+        result.erased=true
+      }
+      db.exec('COMMIT')
+      return result
+    }catch(err){db.exec('ROLLBACK');throw err}
+  }
   const request=(body:Order&{token?:string},now=Date.now())=>{
     validateOrder(body)
     let token=body.token
     const w=period(now)
     db.exec('BEGIN IMMEDIATE')
     try{
+      prune(now)
       if(typeof token!=='string'||!token){
         if(body.op!=='open')throw Error('IDENTITY')
         token=fresh()
@@ -27,7 +60,7 @@ export function league(file:string){
       if(!user)throw Error('IDENTITY')
       const p=Number(user.id)
       const row=db.prepare('SELECT body,best FROM contest WHERE w=? AND p=?').get(w,p)
-      const run=playWeek(row?JSON.parse(String(row.body)) as Run:undefined,body,fresh,randomInt)
+      const run=playWeek(row?JSON.parse(String(row.body)) as Run:undefined,body,fresh,randomInt,stormWeek(w))
       let best=Number(row?.best??0)
       if(run&&body.op!=='open'){
         best=Math.max(best,run.score??0)
@@ -43,5 +76,5 @@ export function league(file:string){
       return {token:body.token?undefined:token,view}
     }catch(err){db.exec('ROLLBACK');throw err}
   }
-  return {request,close:()=>db.close()}
+  return {request,boat,close:()=>db.close()}
 }

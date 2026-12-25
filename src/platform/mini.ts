@@ -4,7 +4,7 @@ declare const GameGlobal:{lessonData?:Compact}
 import {courses,installLibrary} from '../domain/content.ts'
 import {createApp,viewport} from '../app.ts'
 import {miniSaves} from './mini-save.ts'
-import {art,expansion,landscape,type Images} from '../ui/paint.ts'
+import {art,packDir,landscape,type Images} from '../ui/paint.ts'
 declare const wx:any
 declare const WX_WEEK_URL:string
 const canvas=wx.createCanvas()
@@ -45,7 +45,7 @@ function load(name:keyof Images){
   return new Promise<void>((resolve,reject)=>{
     const img=wx.createImage()
     img.onload=()=>{images[name]=img;resolve()};img.onerror=reject
-    img.src=(expansion(name,!!courses.length)?'expansion/':'')+'assets/'+name+(landscape(name)?'.jpg':'.png')
+    img.src=packDir(name,!!courses.length)+'assets/'+name+(landscape(name)?'.jpg':'.png')
   })
 }
 async function main(){
@@ -54,7 +54,7 @@ async function main(){
     installLibrary(expand(GameGlobal.lessonData!))
     delete GameGlobal.lessonData
   }
-  if(wx.loadSubpackage&&!await fetchPack('expansion'))return
+  for(const pack of ['expansion','craft'])if(wx.loadSubpackage&&!await fetchPack(pack))return
   await Promise.all(art.map(load))
   const app=createApp({context:ctx,images,storage:async()=>miniSaves(wx),
     week:WX_WEEK_URL?body=>new Promise((resolve,reject)=>wx.request({

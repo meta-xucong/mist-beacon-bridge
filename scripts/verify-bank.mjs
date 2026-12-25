@@ -1,7 +1,7 @@
 import {readFileSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
-import {installLibrary} from '../src/domain/content.ts'
+import {allQuestions,installLibrary} from '../src/domain/content.ts'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const read=f=>readFileSync(f,'utf8')
 const bank=JSON.parse(read('.local-bank/bank.json'))
@@ -52,6 +52,9 @@ for(const [file,personal] of [['雾海灯塔队-个人题库.html',true],['wecha
   const wanted=personal?new Set(bank.items.map(q=>q.id)):new Set()
   assert.equal(packed.size,wanted.size,file+' 题卡总数不一致');for(const id of wanted)assert.ok(packed.has(id),file+' '+id)
   assert.ok(!html.includes('id="source"'))
-  console.log(file,packed.size,'道个人题')
+  const workshop=allQuestions.filter(q=>q.id.startsWith('H20_'))
+  assert.equal(workshop.length,12)
+  for(const q of workshop)assert.equal(html.includes(q.prompt),personal,file+' '+q.id)
+  console.log(file,packed.size,'道原目录题 +',personal?workshop.length:0,'道自编题')
 }
 console.log('PASS 源题、计分卡、24站、清册与构建隔离')
