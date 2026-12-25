@@ -1,3 +1,4 @@
+import {age as since,glow,islandLight,spray} from './shine.ts'
 import {Paint,ink,mint,white,gold,paper,clamp} from './paint.ts'
 import {token} from './pictures.ts'
 import type {Frame} from './model.ts'
@@ -82,6 +83,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
       const color=on?gold:done?'#56b7af':'#476987'
       const points=[sx,top+15,ex,bot-8]
       p.line(points,sea,on?9:5);p.line(points,color,on?4:2)
+      if(on)glow(p,sx,top,35,'#7ffeff',.57)
       if(on){
         const phase=(t*.78)%1
         p.star(sx+(ex-sx)*phase,top+15+(bot-top-23)*phase,8,white)
@@ -102,6 +104,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
     for(let j=0;j<6;j++){
       const xx=X+(j+.5)*unit,lit=j<start,on=!lit&&j<start+count
       p.box(xx-unit*.39,yy-21,unit*.78,42,7,lit?'#af4726':sea,on?paper:lit?orange:'#335367',1.6)
+      if(lit)glow(p,xx,yy-1,24,'#ff8c29',.82)
       if(on||lit)mark(p,'火',xx,yy,14,lit?orange:dim)
       else p.circle(xx,yy,3,dim)
     }
@@ -118,6 +121,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
     const bg=done?'#132e46':fire?'#7d392c':mirror?'#145978':'#403e83'
     p.box(x-bw/2,by+5,bw,bh,14,'#051629')
     p.box(x-bw/2,top,bw,bh,14,bg,wrong?'#ff916e':guide?gold:done?'#34526c':fire?'#ffba6c':mirror?sky:'#b2baff',guide?3:2)
+    if(done&&u.fx?.target===k)spray(p,x,cy,bh*.57,since(u,'knot',530,now),islandLight[m.area],12)
     if(done)p.icon('check',x,cy,30,mint)
     else if(fire){
       const gap=Math.min(31,(bw-10)/3)

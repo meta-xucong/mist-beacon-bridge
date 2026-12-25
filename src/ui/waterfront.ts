@@ -1,3 +1,5 @@
+import {age,ease,flare,glow,ring as circleRing,spray,stream,unit} from './shine.ts'
+import {braid,cabin,crestWave,fillOars,grip} from './rigging.ts'
 import {root} from './keepsakes.ts'
 import {Paint,clamp,mint,ink,white,paper,gold,tau} from './paint.ts'
 import {finger,paddle} from './pictures.ts'
@@ -81,7 +83,16 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
   const elapsed=u.reduced?1:clamp((now-(u.demoAt??0))/620,0,1)
   const bend=Math.min(w*.235,119),big=m.boss
   c.save();c.beginPath();c.rect(0,y,w,h);c.clip()
-  p.box(0,y,w,h,0,p.grad(y,h,'#137085','#097c96','#07536f','#06364e'))
+  const tint=r.night!==undefined?['#152456','#34437c','#16395f','#102646']:['#116678','#0b90a1','#057d94','#06364e']
+  p.box(0,y,w,h,0,p.grad(y,h,...tint))
+  glow(p,X,y-h*.23,h*1.57,r.night!==undefined?'#9a91f6':'#6bffdd',.48)
+  for(let i=0;i<17;i++){
+    const v=(i*.631+t*.19)%1
+    const a=X+Math.sin(14*v+i)*bend*.88
+    const b=y+h*v,len=(1-v)*29+5
+    p.line([a-len,b,a,b-1,a+len*.65,b],i%3?'#c8fff520':'#fff3b650',1+v*2)
+    if(i%4===0)p.star(a,b,3+Math.sin(t*2+i)*2,white)
+  }
   for(let j=0;j<35;j++){
     const ax=w*((j*.347+t*.025)%1),ay=y+7+(j*23)%(h-11)+Math.sin(t*3+j)*2
     p.line([ax,ay,ax+5+j%11,ay],j%3?'#b9ffec4a':'#eafdfbb8',1.5)
@@ -89,7 +100,24 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
   p.line([0,y+1,w,y+1],'#9de5d7',2)
   const z=r.current
   const progress=big?r.done:0
-  const lowered=big?(progress===3?elapsed:0):m.index===1&&!r.done?0:1
+  const tug=open?(u.tension??0):0
+  const released=u.fx?.target&&u.fx.type==='secure'
+  const wind=released?age(u,'secure',725,now):1
+  const start=unit(u.fx?.pulled??0)
+  const fall=(fraction:number)=>ease(wind)+(1-ease(wind))*fraction*start
+  const lowered=big?(progress===3?fall(.74):progress===2?tug*.74:0):
+    m.index===1?(r.done?fall(.78):tug*.78):1
+  const scrolling=t*1.35
+  for(let i=0;i<3;i++){
+    const wave:number[]=[]
+    for(let j=0;j<=36;j++)wave.push(w*j/36,Y+h*(i-1)*.28+Math.sin(scrolling+i+j*.44)*4)
+    p.line(wave,i===2?'#47ffe01c':'#c4fcff18',2)
+  }
+  if(!m.boss&&m.index===1){
+    const xx=X-bend-24+Math.min(w-44,2*bend+48)*(r.done?ease((wind-.25)/.74):0)
+    crestWave(p,xx,Y+10,41,t)
+    c.save();c.translate(xx,Y+2);c.scale(.78*S,.78*S);skiff(p,0,0,t);c.restore()
+  }
   if(big||m.index===1){
     const deckY=Y+16*S
     for(const sign of [-1,1]){
@@ -98,10 +126,13 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       p.box(xx-7,oy,14,h*.96,6,'#814232','#462c31',2)
       p.box(xx-9,oy-4,18,10,4,gold,oak,2)
       for(let j=0;j<3;j++)p.box(xx-9,oy+15+j*4,18,4,2,'#f6bf6f','#87442b')
-      const tilt=(big?-.48:r.float?.13:.30)*(1-lowered)
+      const tilt=(big?-.48:r.float?.13:Math.min(.30,(h*.46-16*S-15)/bend))*(1-lowered)
       const len=(bend-4)*Math.cos(tilt),yy=deckY+Math.sin(tilt)*(bend-4)
       planks(p,xx,deckY,bend-4,tilt,-sign)
-      rope(p,[xx,oy+9,xx-sign*len*.6,yy-12,xx-sign*len,yy])
+      braid(p,xx,oy+8,xx-sign*len,yy,5+5*(1-lowered),!!(open||wind<1),t)
+      if(key==='rope'||key==='bridge'||key==='anchor'){
+        braid(p,xx,oy+6,X,Y-16*S+tug*23*S,open?3:11,open,t)
+      }
     }
     if(z){
       const dock=bend+Math.min(52,w*.13),out=r.done>=2
@@ -165,7 +196,13 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       }
     }else if(big&&progress!==1)skiff(p,X+(progress===0?-1:1)*(bend+Math.min(58,w*.13)),Y-8,t)
   }else if(m.index===0){
-    skiff(p,X-46+92*(1-m.fog/m.stage.initialFog),Y,t)
+    const moved=1-m.fog/m.stage.initialFog
+    const s=u.motion&&u.motion.damage>0?1-ease((now-u.motion.start-120)/400):0
+    const xx=X-58+116*(moved-s*(u.motion?.damage??0)/m.stage.initialFog)
+    crestWave(p,xx,Y+11,56,t)
+    for(let j=0;j<5;j++)p.line([xx-32-j*11,Y+4+j*3,xx-47-j*11,Y+3+j*3],j%2?'#adfff1b0':'#fffecaab',2)
+    skiff(p,xx,Y,t)
+    if(moved>0)glow(p,xx-5,Y-26,22,'#ffdb4e',.72)
     if(!won)for(let i=0;i<5;i++)p.circle(X-44+21*i,Y+3+(i%2)*6,15,'#dfdff589')
     else if(r.last==='burst'){
       for(let j=0;j<4;j++)for(const sign of [-1,1]){
@@ -177,12 +214,31 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     const xx=X-bend*.8,yy=Y+15
     rope(p,[0,yy-10,xx,yy+6,X,Y+(r.done?-10:9),w-xx,yy+6,w,yy-10])
     for(const a of [xx,w-xx]){p.box(a-6,yy-3,12,25,4,'#965331',oak);p.circle(a,yy,6,gold)}
+    if(key==='bubble')for(const a of [xx,w-xx])braid(p,a,yy,X,Y-8+tug*18,6,open,t)
     if(!key&&r.done){
       prop(p,['','','leaf','bubble','bell'][m.index],X,Y-6,t)
       if(m.index===3||m.index===4){
         c.save();c.translate(X+(r.fixed==='pull'?82:-73),Y+8);c.scale(.78,.78);skiff(p,0,0,t);c.restore()
       }
       if(m.index===4)for(let i=0;i<3;i++)p.circle(X,Y-4,25+7*i,'transparent','#fff6b880',2)
+    }
+  }
+  if(released&&wind<1){
+    const a=u.fx!,col=a.safe?mint:gold
+    spray(p,X,Y,Math.min(bend*1.02,94),wind,col)
+    for(const side of [-1,1]){
+      const xx=X+side*bend
+      stream(p,X,Y,xx,Y-16,ease(wind),30,col,2.3)
+      if(wind>.28)spray(p,xx,Y-16,38,(wind-.28)/.72,col,12)
+    }
+    if(a.target==='bell')for(let i=0;i<3;i++)circleRing(p,X,Y,wind*90+i*12,'#fff4bc99',2)
+    if(a.target==='bubble')for(let i=0;i<10;i++)p.circle(X+Math.cos(i*4)*85,Y+40-105*wind+(i%4)*14,3+i%5,'#63d0ff70',white,1)
+    if(a.target==='leaf')for(let i=0;i<8;i++)p.star(X+Math.sin(i*2)*wind*bend,Y+Math.sin(i*3+wind*7)*28,8-i*.4,mint)
+    if((!key||!open)&&(a.safe||a.amount)){
+      const sy=Y-14-10*wind
+      if(a.energy)ring(p,X,sy,14,m.energy)
+      else if(a.safe)p.icon('heart',X,sy,30,'#ff9fb7')
+      else p.text('−'+a.amount,X,sy,22,white,'center',70,900,ink)
     }
   }
   if(r.float&&m.phase==='choose'){
@@ -196,7 +252,16 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     if(r.scene==='传火')p.sprite(2,X-56,Y+16,34,true)
   }
   if(key){
-    const by=Y-3
+    const physical=['rope','bubble','anchor','bridge'].includes(key)
+    const by=Y-3+(physical?tug*22*S:0)
+    if(open)glow(p,X,by,59*S,'#ffc932',.8)
+    if(open&&physical&&!u.reduced){
+      const v=(t*.88)%1
+      for(const side of [-1,1]){
+        const xx=X+side*(z?74:48)*S,yy=Y-15+30*v
+        for(const k of [-1,1])p.line([xx-6,yy+k*5,xx,yy+5+k*5,xx+6,yy+k*5],k===1?gold:white,2.8)
+      }
+    }
     const shift=key==='ferry'&&z&&!open?(z.route?z.ferry===2?10:0:-14):0
     if(open){
       const off=p.button('secure-'+key,labels[key],X-39,Y-36,78,72)
@@ -218,9 +283,12 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     }
     if(key==='bridge'&&z){
       planks(p,-27,-3,54,0);p.line([-9,-16,0,-5,9,-16],gold,4)
+    }else if(key==='rope'||key==='anchor'||key==='bubble'){
+      if(key==='bubble')p.circle(0,0,27,'#32dbff57','#8ff7ff',2)
+      grip(p,0,2,1,t,tug,open)
     }else prop(p,key,0,0,t)
     c.restore()
-    if(open)finger(p,X+19,Y+6,t)
+    if(open&&!tug)finger(p,X+19,Y+6+(physical?Math.sin(t*3)*7:0),t)
   }
   if(!r.heavy&&r.next>=8&&!(z&&progress===1&&!z.route)&&!open&&m.phase==='choose'){
     const xx=w-39
@@ -300,6 +368,14 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   if(r.ready){
     const final=r.ready==='bridge'||!r.steady?.health&&!r.steady?.energy
     const W2=final?Math.min(260,W):W/2-5
+    const pullable=['rope','bubble','anchor','bridge'].includes(r.ready)
+    if(pullable){
+      for(const side of [-1,1]){
+        const a=mid+side*62
+        p.line([a-6,cy-5,a,cy+1,a+6,cy-5],mint,3)
+        p.line([a-6,cy+2,a,cy+8,a+6,cy+2],gold,3)
+      }
+    }
     p.text(labels[r.ready],mid,cy,22,gold)
     const H=h-87,top=y+68
     for(let j=0;j<(final?1:2);j++){
@@ -308,9 +384,24 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       const yy=top+p.button((j?'steady-':'lift-')+r.ready,title,xx-W2/2,top,W2,H)
       p.box(xx-W2/2,yy+5,W2,H,16,night)
       p.box(xx-W2/2,yy,W2,H,16,p.grad(yy,H,j?'#1c877b':'#276eac',j?'#0d5356':'#153e6e'),j?mint:gold,2)
+      if(!j&&!final){
+        const xx0=xx-W2*.36,yy0=yy+H*.48
+        if(pullable)grip(p,xx0,yy0,Math.min(.61,W2/320),t,0,true)
+        else{
+          const s=Math.min(.59,W2/320)
+          p.c.save();p.c.translate(xx0,yy0);p.c.scale(s,s)
+          prop(p,r.ready!,0,0,t);p.c.restore()
+        }
+      }
       if(j&&r.steady?.energy)ring(p,xx-23,yy+H*.37,14,m.energy+1)
       else if(j)p.icon('heart',xx-23,yy+H*.37,29,'#ff999a')
-      else if(final)prop(p,r.ready==='bridge'?'ferry':r.ready!,xx-40,yy+H*.5,t)
+      else if(final){
+        if(r.ready==='bridge'){
+          const mx=xx-44,my=yy+H*.5
+          planks(p,mx-23,my,46,0)
+          p.line([mx-8,my-18,mx,my-9,mx+8,my-18],gold,4)
+        }else prop(p,r.ready!,xx-40,yy+H*.5,t)
+      }
       else if(r.current)p.icon('go',xx-24,yy+H*.37,29,gold)
       else p.icon('fog',xx-22,yy+H*.37,30,'#dcc4ff')
       if(!final){
@@ -360,10 +451,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     })
   }else if(r.object&&r.left)recipe(p,u,r.left?cx-80:mid,cy)
   if(r.left){
-    for(let i=0;i<2;i++){
-      const xx=x+101+i*22
-      paddle(p,xx,cy,i<r.left,.9)
-    }
+    fillOars(p,u,w,y,Date.now())
   }
   const top=y+66,bottom=y+h-14,H=bottom-top
   if(!r.left){
@@ -371,20 +459,26 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     p.sprite(2,cx-57,cy+13,26,true);ring(p,cx-57,cy,16,m.energy)
     const B=Math.min(330,W-6),hh=Math.min(83,H-4),l=mid-B/2
     const base=top+H/2-hh/2
-    const oy=base+p.button('charge','点灯，行动两次',l,base,B,hh)
+    const oy=base+p.button('charge','点灯，答对后出两招',l,base,B,hh)
     const yy=oy+hh/2
     p.box(l,oy+5,B,hh,20,'#744123')
-    p.box(l,oy,B,hh,20,p.grad(oy,hh,'#fff5b1','#ffc459','#f39b40'),paper,2)
-    p.circle(mid-95,yy,26,'#0e3854',paper,2)
-    lantern(p,mid-95,yy,true)
-    p.text('点灯',mid-32,yy,23,oak)
-    p.icon('go',mid+11,yy,20,oak)
+    p.box(l,oy,B,hh,20,p.grad(oy,hh,'#fffbd0','#ffdc73','#ffae38','#e58629'),paper,2)
+    p.box(l+4,oy+4,B-8,hh-9,16,'transparent','#fffbb790',1.4)
+    const lampX=mid-94
+    glow(p,lampX,yy,46,'#fffcb5',.86)
+    p.circle(lampX,yy,28,'#083252','#fffcc2',2)
+    cabin(p,lampX,yy+2,.86,false,t)
+    p.text('点灯',mid-32,yy,22,oak)
+    const q=mid+17
+    p.circle(q,yy,16,'#12576a',paper,1.6);p.icon('book',q,yy,20,white)
+    p.icon('go',mid+43,yy,16,oak)
     for(const j of [0,1]){
-      const xx=mid+49+j*36
-      p.circle(xx,yy,15,'#123c59',paper,1.5)
-      paddle(p,xx,yy)
+      const xx=mid+69+j*32
+      p.circle(xx,yy,14,'#123c59',paper,1.4)
+      paddle(p,xx,yy,true,.76)
     }
-    if(!m.total||hint)finger(p,mid-75,yy+5,t)
+    flare(p,l+22+(B-44)*(.5+.49*Math.sin(t*1.58)),oy+1,5+2*Math.cos(t*2),gold)
+    if(!m.total||hint)finger(p,mid-76,yy+5,t)
     return
   }
   const B=(W-16)/3,colors=[['#397fb2','#12487d','#81deff'],['#238e83','#105561','#82ffe3'],['#d2552f','#772332','#ffcb7c']]
@@ -402,6 +496,14 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     p.box(l,Y,B,H,15,p.grad(Y,H,from,to),lit||jewel?gold:rim,lit||jewel?3:1.6)
     p.box(l+4,Y+4,B-8,H*.38,12,'#ffffff14')
     const size=Math.min(H*.47,57)
+    if(!off&&(id==='burst'||jewel||lit)){
+      glow(p,mx,Y+size*.52,size*.78,id==='burst'?'#ffb731':j===0?'#70dfff':mint,.50)
+      const ang=t*2+j
+      for(let e=0;e<5;e++){
+        const a=ang+tau*e/5
+        p.star(mx+Math.cos(a)*size*.54,Y+size*.58+Math.sin(a)*size*.41,2+e*.57,e%2?white:gold)
+      }
+    }
     p.c.globalAlpha=off?.53:1
     p.sprite(j,mx,Y+size+4,size,true);p.c.globalAlpha=1
     p.text(title,mx,Y+H*.65,Math.min(18,H*.16),off?'#a1b9cf':white,'center',B-9,800,ink)

@@ -1,3 +1,5 @@
+import {cabin} from './rigging.ts'
+import {glow as shine,corona,flare,islandLight} from './shine.ts'
 import {root,crest} from './keepsakes.ts'
 import {helm} from './waterfront.ts'
 import {ribbon,tower} from './tower.ts'
@@ -97,6 +99,8 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const width=Math.min(stepw*.37,steph*.80)
     const ix=left+width*.5+stepw*.055
     p.c.globalAlpha=enabled?1:.61
+    if(enabled&&j===2)corona(p,ix,center,width*.53,p.time,gold)
+    else if(glow)shine(p,ix,center,width*.75,trim,.67)
     if(m.job&&j===3)crest(p,ix,center,width*.43,'lamp')
     else p.sprite(j,ix,center+width*.48,width,true)
     p.c.globalAlpha=1
@@ -146,7 +150,8 @@ function answer(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
   const title=t.purpose==='mail'?'来信 · ':t.purpose==='diagnostic'?'摸底 · ':t.purpose==='transfer'?'挑战 · ':t.purpose==='tower'?(m.review?'守塔小结 · ':'守塔练习 · '):''
   const info=m.reef&&t.skill?'点灯 ×2':t.first==='wrong'?'再试一次':t.hintLevel?'一起想想':t.skill?'答对后出招':'答对就结伴'
   const width=Math.min(w-24,810),x=(w-width)/2
-  p.sprite(i,x+17,y+52,34,true)
+  if(m.reef&&t.skill)cabin(p,x+17,y+36,.79,false,0,true)
+  else p.sprite(i,x+17,y+52,34,true)
   p.text(!t.skill&&mob?'结伴':m.reef&&t.skill?title+info:title+['轻击','守击','大招','结伴'][i]+'  ·  '+info,x+41,y+35,mob?15:18,gold,'left',width-evtWidth(mob)-48)
   if(!t.skill){
     p.pill('cancel','暂不邀请',x+width-evtWidth(mob),y+13,evtWidth(mob),48,false,mob?14:16)
@@ -212,10 +217,21 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const rescue=log?.last??(m.reef?.pattern?m.docking:undefined)
     const lit=log&&night!==undefined&&log.count>night
     const title=log?(lit?'夜灯亮了！':rescue?.aid?'援助到港':rescue?.route!==m.reef?.target?'试试另一条路':'把小船救回来了！'):rescue?(rescue.route==='fast'?'主船抢先到港！':'两艘船都到啦！'):m.joined?name+(m.atPort?'在港口等你！':'加入队伍！'):m.boss?'灯塔亮起来了！':m.story.repair+'！'
+    if(m.boss&&m.reward){
+      const span=Math.min(w*.41,173)
+      for(const d of [-1,1]){
+        shine(p,w/2+d*span,y+38,39,'#ffaf1b',.81)
+        if(w>=358)p.icon('cup',w/2+d*span,y+38,29,gold)
+      }
+    }
     p.text(title,w/2,y+37,mob?23:29,gold,'center',w-20)
     if(m.reward&&!m.boss){
       for(let j=0;j<5;j++){
         const xx=w/2+(j-2)*37,yy=y+74
+        if(j===m.cleared-1){
+          shine(p,xx,yy,32,islandLight[m.area],.91)
+          flare(p,xx+11,yy-9,5+2*Math.cos(p.time*4),gold)
+        }
         if(m.area){collectible(p,m.area,xx,yy,14,j<m.cleared);continue}
         p.line([xx,yy-14,xx+11,yy,xx,yy+14,xx-11,yy],j<m.cleared?mint:'#3f6476',1,true)
         if(j<m.cleared)p.star(xx,yy,9,white)

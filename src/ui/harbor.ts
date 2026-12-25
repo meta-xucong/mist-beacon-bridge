@@ -1,3 +1,6 @@
+import {age,corona,celebration,elementLight,glow,flare,islandLight,rays,spray,stream,whirl} from './shine.ts'
+import {crestWave} from './rigging.ts'
+import {weather} from './surge.ts'
 import {beacon,seaRoutes} from './beacons.ts'
 import {gifts} from '../domain/seas.ts'
 import {course} from '../domain/crossing.ts'
@@ -54,18 +57,7 @@ function banner(p:Paint,text:string,x:number,y:number,max:number) {
   p.star(x-w/2+18,y,7,gold);p.star(x+w/2-18,y,7,gold)
   p.text(text,x,y,16,gold,'center',w-51)
 }
-function emblem(p:Paint,x:number,y:number,r:number,time:number){
-  const c=p.c
-  c.save();c.translate(x,y);c.rotate(time*.22)
-  const g=c.createRadialGradient(0,0,0,0,0,r)
-  g.addColorStop(0,'#fffac9');g.addColorStop(.42,'#ffde7999');g.addColorStop(1,'#ffdb7022')
-  p.circle(0,0,r,g)
-  for(let n=0;n<16;n++){
-    c.rotate(tau/16)
-    p.line([0,0,r*.95,-r*.09,r*1.06,r*.08],'#ffec9230',0,true)
-  }
-  c.restore()
-}
+
 function boat(p:Paint,u:Frame,x:number,y:number,size:number,t=0,parade=false){
   const act=parade&&(u.dress==='flag'||u.dress==='star'?u.dress:u.model.guideBoat)
   if(parade&&u.model.lights===4){
@@ -131,13 +123,45 @@ function boat(p:Paint,u:Frame,x:number,y:number,size:number,t=0,parade=false){
     p.text(['✦','☾','火','✧'][ornament.area],x+size*.24,y-size*.205,size*.122,lands[ornament.area].color)
   }
 }
+// Project the lantern with the same crop as the lighthouse painting.
+function lighthouse(p:Paint,w:number,h:number,focus:number,t:number){
+  const s=Math.max(w/764,h/508),x=(w-764*s)*focus+669*s,y=(h-508*s)*.43+85*s
+  if(y<0||x>w+25)return
+  const c=p.c,r=Math.max(w,h)*1.12
+  c.save();c.translate(x,y);c.rotate(-.28+Math.sin(t*.87)*.33)
+  for(const dir of [-1,1]){
+    const d=r*dir
+    const g=c.createLinearGradient(0,0,d,0)
+    g.addColorStop(0,'#ffffdac4');g.addColorStop(.37,'#ffe68b44');g.addColorStop(1,'#ffefae00')
+    c.fillStyle=g;c.beginPath();c.moveTo(0,-4);c.lineTo(d,-r*.136);c.lineTo(d,r*.136);c.lineTo(0,4);c.closePath();c.fill()
+    for(let j=-1;j<=1;j++)p.line([0,j*3,d,j*r*.14],'#fffac330',1.7)
+  }
+  c.restore()
+  glow(p,x,y,67*s,'#ffbd37',.88)
+  flare(p,x,y,12*s+3*Math.sin(t*3),gold)
+  for(let j=0;j<4;j++){
+    const a=w*((t*.041+j*.13+.08)%1),b=h*(.38+.052*Math.sin(t*.97+j*.55)),k=Math.min(w/390,1.5)*(5+j)
+    const flap=k*(.4+.38*Math.sin(t*3.7+j))
+    p.line([a-k,b-flap,a-k*.56,b-flap*.88,a,b,a+k*.5,b-flap*.8,a+k,b-flap],white,2)
+  }
+}
 function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
   const x=w/2,wide=w>800
   backdrop(p,0,w,h,wide?.5:.89)
   shade(p,w,h,'#02305c99','#11395c13','#082f4812','#032032db')
+  lighthouse(p,w,h,wide?.5:.89,t)
   glints(p,w,h,t)
   const size=Math.min(w*.323,h*.275)
   const base=h*.73
+  const radius=Math.min(w*.48,size*1.41)
+  glow(p,x,base-size*.58,radius,'#063967',.86)
+  rays(p,x,base-size*.49,radius*1.25,t*.5,'#ffdb7d',.52)
+  for(const side of [-1,1]){
+    const col=side<0?'#a8ff6e':'#ffad4a'
+    glow(p,x+side*size*.85,base-size*.59,size*.76,col,.73)
+    if(t)stream(p,x+side*radius,base-25,x,base-size*.96,(t*.48)%1,size*.63,col,2.3)
+  }
+  glow(p,x,base-size*.45,size*.84,'#42ddff',.93)
   // A rough wooden pier grounds all three starter sprites.
   const deckY=base-24, span=size*1.48
   p.line([x-span*.91,deckY-7,x+span*.91,deckY-7,x+span,deckY+24,x-span,deckY+24],'#58322b',0,true)
@@ -159,7 +183,9 @@ function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
   const ty=Math.max(133,h*.22)
   banner(p,'四岛归航   ·   第一章',x,ty-(wide?78:49),w-44)
   const fs=Math.min(w*.145,h*.095)
+  glow(p,x,ty,fs*3.1,'#024574',.45)
   heading(p,'雾海灯塔队',x,ty+5,fs,w*.87)
+  for(const j of [-1,1])flare(p,x+j*fs*2.58,ty+fs*j*.35,fs*(.115+.038*Math.cos(t*3+j)),gold)
   const y=ty+fs*.87+7
   const bw=Math.min(w-32,435)
   p.box(x-bw/2,y-19,bw,38,18,'#062c44ac')
@@ -192,6 +218,8 @@ function starter(p:Paint,u:Frame,w:number,h:number,t:number){
     p.box(xx,y,B,H,18,p.grad(y,H,colors[i],'#09273f'),p.hover===key?white:accent,2)
     const r=wide?H*.52:Math.min(H*.80,B*.30)
     const cx=xx+(wide?B*.5:r*.58+7)
+    const color=elementLight(a.element)
+    corona(p,cx,y+(wide?H*.327:H*.5),r*.526,t+i,color,p.hover===key||p.pressed===key)
     p.sprite(a.index,cx,y+(wide?H*.58:H*.5+r*.46)+Math.sin(t*2+i)*2,r)
     const tx=wide?cx:xx+r*1.12+15,ty=y+H*(wide?.677:.275),align=wide?'center':'left'
     p.text(a.name+'  ·  '+a.element,tx,ty,wide?24:20,paper,align)
@@ -228,6 +256,9 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   else p.c.drawImage(p.images.oceans,2+(m.area-1)%2*768,2+Math.floor((m.area-1)/2)*512,764,508,0,my,side,mh)
   p.box(0,my,side,22,0,p.grad(my,22,'#0b5170a8','#0b517000'))
   p.box(0,my+mh-24,side,25,0,p.grad(my+mh-24,24,'#0b486200','#0b4862bd'))
+  p.c.save();p.c.translate(0,my);p.c.beginPath();p.c.rect(0,0,side,mh);p.c.clip()
+  weather(p,side,mh,m.area,t)
+  p.c.restore()
   if(!wide&&my-topH>20){
     const pad=my-topH
     if(pad>=30)p.text(m.all?land.done:land.task,side/2,topH+pad/2,15,paper,'center',side-30)
@@ -238,6 +269,10 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   points.forEach(([x,y],i)=>{
     if(i===0)return
     const [ax,ay]=points[i-1]
+    if(t&&i===route&&!complete&&m.eligible){
+      const v=(t*.55)%1
+      stream(p,ax,ay,x,y,v,0,gold,wide?3.4:2.1,.32)
+    }
     const count=Math.round(Math.hypot(x-ax,y-ay)/(wide?13:10))
     for(let j=1;j<count;j++){
       const xx=ax+(x-ax)*j/count,yy=ay+(y-ay)*j/count
@@ -275,6 +310,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     const key=bookmark?'flagResume':'dest-'+island[i].node
     const disabled=!bookmark&&(!!m.suspended||!m.eligible||(!done&&!live))
     const y2=y+p.button(key,bookmark?'继续战斗':island[i].node+' '+story[i+offset].title,x-24,y-24,48,48,disabled)
+    if(live)corona(p,x,y2,r*1.57,t,gold,true)
     if(live)p.circle(x,y2,r+5+Math.sin(t*3)*2,'#ffde796e','#fff3ab')
     p.circle(x,y2+3,r+1,'#001a31aa')
     p.circle(x,y2,r,live?'#ffcc57':done&&!disabled?'#087261':'#25485d',live?paper:done&&!disabled?mint:'#98b8bc',2.5)
@@ -303,6 +339,8 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   const [px,py]=points[route]
   const sx=complete?side*.78:px>side*.7?px-ship*.91:px+ship*.97
   const sy=complete?my+mh*.95:py+ship*.55
+  crestWave(p,sx,sy-ship*.035,ship*.79,t)
+  if(u.earnedGem)celebration(p,side,my+mh,u.reduced?1:t/1.45,islandLight[m.area])
   boat(p,u,sx,sy+Math.sin(t*2)*2,ship,t,complete)
   if(complete&&!m.area)bridgeBadge(p,m,side*.37,my+Math.max(mh*.448,mh*.236+68),t)
   if(!complete)p.sprite(m.squad[0].index,sx+ship*.13,sy-ship*.12,ship*.43)
@@ -412,6 +450,7 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
   const m=u.model,wide=w>800,boss=m.boss,x=w/2
   backdrop(p,m.story.scene,w,h,.56)
   shade(p,w,h,boss?'#240c49bb':'#0423449f','#0f344103','#04132e9c')
+  weather(p,w,h,m.area,t,m.reef?.night!==undefined)
   const topY=wide?72:90
   banner(p,m.reef?.night!==undefined?'第 '+(m.reef.night+1)+' 夜  ·  吊桥':m.job?m.job.pet?'伙伴委托':m.job.elite?'终章挑战':'灯塔救援':m.reef?.pattern?'吊桥救援  ·  BOSS':boss?'守塔战   ·   BOSS':m.land.name+'   ·   '+m.stage.node,x,topY,w-30)
   heading(p,m.job?.title??(boss?m.stage.enemy:m.story.title),x,topY+(wide?65:50),wide?49:32,w*.86)
@@ -428,7 +467,9 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
     }
     p.icon('fog',bx+s*.35,by-s*.17,s*.49,ink)
   }
-  if(boss)emblem(p,x,Y-size*.49,size*.68,t)
+  if(boss)corona(p,x,Y-size*.49,size*.65,t,islandLight[m.area],true)
+  else glow(p,x,Y-size*.46,size*.78,islandLight[m.area],.72)
+  if(!u.reduced)spray(p,x,Y-size*.48,size*.68,t/.8,islandLight[m.area])
   p.sprite(m.enemy,x,Y-4+Math.sin(t*2)*4,size,false,m.enemy===0||m.enemy===2)
   if(boss)beacon(p,m.area,x,Y-4,size,t,0)
   card(p,L,Y,W,H)
@@ -536,6 +577,9 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     const mid=y+(rh-7)/2
     if(!a){p.icon('heart',x,mid,23,'#41697f');continue}
     const sz=Math.min(78,rh-15,b*.19),tx=l+sz+10
+    const col=elementLight(a.element)
+    if(!i)corona(p,l+sz*.54+4,mid,sz*.51,p.time,col)
+    else glow(p,l+sz*.54+4,mid,sz*.63,col,.53)
     p.sprite(a.index===1?4:a.index,l+sz*.54+4,mid+sz*.46,sz)
     if(a.id==='F04'&&m.pets.crown==='worn')crown(p,l+sz*.54+4,mid+sz*.46,sz)
     p.text(a.name,tx,mid-12,18,paper,'left',b*.24)
@@ -574,6 +618,12 @@ function shop(p:Paint,u:Frame,w:number,h:number,t:number){
   heading(p,'港口船坞',x,90,29,w-60)
   const act=u.dress==='flag'||u.dress==='star'?u.dress:m.guideBoat
   const r=Math.min((Y-113)*(act==='star'?.58:.68),w*(act==='flag'?.44:.64),244)
+  corona(p,x,Y-r*.69,r*.68,t,islandLight[u.tab])
+  crestWave(p,x,Y-r*.16,r*.82,t)
+  for(const key of ['buy','equip','conduct']){
+    const q=age(u,key,940,Date.now())
+    if(q<1)spray(p,x,Y-r*.58,r*.85,q,gold)
+  }
   boat(p,u,x+(act==='flag'?r*.31:0),Y-r*.17-8+Math.sin(t*2)*3,r,t,true)
   card(p,L,Y,W,269)
   const pages=Math.floor(m.total/6)
@@ -606,18 +656,7 @@ function shop(p:Paint,u:Frame,w:number,h:number,t:number){
 function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
   const m=u.model,end=m.screen==='finish',x=w/2,wide=w>=835
   backdrop(p,end?[0,5,7,11][m.area]:[0,4,6,9][m.area],w,h,.86)
-  if(!m.area){
-  const beam=p.c
-  beam.save()
-  const scale=Math.max(w/764,h/508)
-  beam.translate((w-764*scale)*.86+669*scale,(h-508*scale)*.43+85*scale)
-  beam.rotate(Math.sin(t*.84)*.15)
-  const fan=beam.createLinearGradient(0,0,-w,0)
-  fan.addColorStop(0,'#fff8afdd');fan.addColorStop(1,'#fee37a00')
-  beam.fillStyle=fan;beam.beginPath();beam.moveTo(0,0);beam.lineTo(-w,-h*.23);beam.lineTo(-w,h*.23);beam.closePath();beam.fill()
-  p.star(0,0,21+Math.sin(t*2)*7,white)
-  beam.restore()
-  }
+  if(!m.area)lighthouse(p,w,h,.86,t)
   shade(p,w,h,'#05224182','#02203522','#092344ab')
   const W=Math.min(w-21,650),L=x-W/2,H=wide?271:253,Y=h-H-18
   const size=Math.min(w*.5,(Y-126)*.90,260)
@@ -628,7 +667,13 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     boat(p,u,-r+(w*.76+r)*progress,Y+Math.sin(t*2)*3,r)
   }
   const progress=clamp(elapsed/.85,0,1)
-  emblem(p,x,y-size*.51,size*.68,t)
+  const col=end?gold:elementLight(m.evolved!.element)
+  corona(p,x,y-size*.51,size*.69,t,col,true)
+  if(!end&&progress<1)whirl(p,x,y-size*.51,size*.73,t*4,col,1-progress*.68)
+  if(!u.reduced){
+    spray(p,x,y-size*.51,size*.95,(elapsed-(end?.16:.47))/.85,col,38)
+    celebration(p,w,Y,(elapsed-(end?.15:.48))/1.75,col,true)
+  }
   if(!end&&progress<.59)p.sprite(person(m.evolved!.id,m.evolved!.form-1).index,x,y,size*.87)
   else p.sprite(end?m.medalArt:m.evolved!.index,x,y+Math.sin(t*2)*4,size*(end?.84+.16*progress:1))
   if(end&&m.area){
@@ -638,8 +683,9 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
   }
   if(!end&&m.evolved?.id==='F04'&&m.pets.crown==='worn')crown(p,x,y+Math.sin(t*2)*4,size)
   if(progress<1){
-    p.c.globalAlpha=Math.sin(progress*Math.PI)**4
-    p.circle(x,y-size*.51,size*.55,'#fffcd5')
+    p.c.globalAlpha=Math.sin(progress*Math.PI)**6*.83
+    glow(p,x,y-size*.51,size*.78,'#fff8b5',1)
+    flare(p,x,y-size*.51,size*.28,col)
     p.c.globalAlpha=1
   }
   glints(p,w,h,t)

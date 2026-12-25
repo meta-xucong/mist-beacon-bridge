@@ -1,3 +1,4 @@
+import {notes} from '../src/platform/chimes.ts'
 import assert from 'node:assert/strict'
 import {expand} from '../src/domain/compact.ts'
 import {art,expansion,landscape} from '../src/ui/paint.ts'
@@ -37,7 +38,7 @@ await Promise.all(art.map(async name=>{
   await writeFile(out+(expansion(name,personal)?'/expansion':'')+'/assets/'+name+'.'+ext,bytes)
 }))
 // Original short chimes for the offline mini-game.
-const notes={crest:[523,330,196],relay:[494,784,494,988],chime:[880,1318],grow:[330,440,494,659,880,988,1318,1760],tap:[620],wrong:[392,330],bubble:[520,780,1040],guard:[440,660],burst:[392,523,659,784,1047],join:[523,659,784,1047,1318],win:[659,784,988,1047]}
+
 for(const [name,sequence] of Object.entries(notes)){
   const rate=16000,n=Math.ceil(rate*(sequence.length*.095+.22)),data=Buffer.alloc(44+n*2)
   data.write('RIFF');data.writeUInt32LE(data.length-8,4);data.write('WAVEfmt ',8);data.writeUInt32LE(16,16)

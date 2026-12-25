@@ -39,6 +39,8 @@ export interface Frame {
   lapFailed?:boolean
   furthest?:number
   dragX?:number
+  tension?:number
+  fx?:{type:string;start:number;target?:string;pulled?:number;safe?:boolean;energy?:boolean;miss?:boolean;win?:boolean;amount?:number}
   demoAt?:number;replay?:boolean
   compass?:boolean
   missed?:string

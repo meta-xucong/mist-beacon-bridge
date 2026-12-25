@@ -1,3 +1,4 @@
+import {cabin} from './rigging.ts'
 import {figure} from './figure.ts'
 import {picture,drawPicture} from './pictures.ts'
 import {answerCode} from '../domain/response.ts'
@@ -31,7 +32,9 @@ export function answers(p:Paint,prefix:string,options:Option[],x:number,y:number
     const left=x+(j%cols)*(width+8),id=prefix+key
     const top=y+Math.floor(j/cols)*(height+8)+p.button(id,key+'  '+label,left,y+Math.floor(j/cols)*(height+8),span,height,removed)
     p.box(left,top+3,span,height,13,ink)
-    p.box(left,top,span,height,13,removed?'#102f43':p.grad(top,height,'#27697f','#12455c'),removed?'#335069':p.hover===id?gold:'#6ac3ce',1.6)
+    const pressed=p.pressed===id
+    p.box(left,top,span,height,13,removed?'#102f43':p.grad(top,height,pressed?'#3693a3':'#28768b','#195872','#113d59'),removed?'#40546a':pressed||p.hover===id?gold:'#6ac3ce',pressed?2.8:1.6)
+    if(!removed)p.line([left+13,top+3,left+span-13,top+3],'#b7ffff49',1.8)
     const short=label.length<=6
     if(short){
       const pict=({左组:'←',右组:'→',一样多:'=',左边多:'>',右边多:'<',圆形:'●',三角形:'▲',正方形:'■',圆:'●',苹果:'苹果',梨:'梨'} as Record<string,string>)[label]
@@ -170,7 +173,8 @@ export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
   const lr=t.skill?0:75
   if(!short){
     const side=147+lr
-    p.sprite(t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+17,y+55,38,true)
+    if(m.reef&&t.skill)cabin(p,x+17,y+38,.82,false,0,true)
+    else p.sprite(t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+17,y+55,38,true)
     if(width>side+90)p.text(ref.tag+' · '+kind,x+43,y+37,15,gold,'left',width-side-45)
   }
   if(!t.skill)p.pill('cancel','跳过',x+width-68,y+14,68,48,false,14)

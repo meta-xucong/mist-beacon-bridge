@@ -1,3 +1,4 @@
+import {flare} from './shine.ts'
 import {encounter} from './encounters.ts'
 import {racingPanel} from './regatta.ts'
 import {describe} from '../domain/crossing.ts'
@@ -186,6 +187,7 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
 }
 export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
+  p.time=ui.reduced||!['play','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
   else if(ui.model.screen==='fight'){
@@ -199,6 +201,12 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
     p.box(0,0,w,h,0,'rgba(1,17,35,.66)')
     if(['flowers','rehearsal','roots','reunion'].includes(ui.panel))encounter(p,ui,w,h,now)
     else panel(p,ui,w,h)
+  }
+  if(p.time&&ui.pressed&&!ui.busy){
+    const b=p.buttons.find(a=>a.id===ui.pressed&&!a.disabled)
+    if(b&&b.w>=48&&b.h>=38&&!ui.tension){
+      for(const dir of [-1,1])flare(p,b.x+b.w*.5+dir*(b.w/2-6),b.y+6,6,'#ffce49')
+    }
   }
   if(ui.toast || ui.busy){
     const s=ui.busy?(ui.panel.startsWith('week')?'正在连接…':'正在保存…'):ui.toast

@@ -1,3 +1,6 @@
+import {lanternField} from './rigging.ts'
+import {battleLight,salvo} from './surge.ts'
+import {celebration,elementLight,islandLight,rays,glow} from './shine.ts'
 import {beacon} from './beacons.ts'
 import {crown,crest} from './keepsakes.ts'
 import {Paint,white,paper,gold,mint,ink,clamp,tau} from './paint.ts'
@@ -112,6 +115,19 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   }
   const arrived=m.joined?clamp(t/.6,0,1):0
   const fx=ex+(sx+size*.82-ex)*arrived,fy=ey+(sy-ey)*arrived
+  battleLight(p,ui,w,h,sx,sy,size,fx,fy,foe,now)
+  if(attack&&magic){
+    const focus=Math.sin(Math.PI*clamp(t/.84,0,1))
+    const col=elementLight(m.player.element)
+    c.save()
+    c.globalAlpha*=focus
+    p.box(0,0,w,h,0,'#03173472')
+    glow(p,sx,sy-size*.42,size*.94,col,.86)
+    rays(p,sx,sy-size*.42,size*1.08,t,col,.65)
+    if(t>.3)rays(p,ex,ey-foe*.42,foe*1.08,t,gold,.54)
+    c.restore()
+  }
+  if(!attack)lanternField(p,ui,w,h,now)
   shadow(fx,fy-1,foe*(.53-.12*arrived));shadow(sx,sy-1,size*.48)
   function mist(layer:number){
     if(friend||!m.fog||m.reef?.pattern)return
@@ -129,7 +145,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   mist(0)
   const bob=mobile?2.5:4
   p.sprite(saved&&m.enemy===1?4:m.enemy,fx+shake,fy-bob*(.5+.5*fidget)-joinJump*foe*.13,foe*(1-.23*arrived),false,m.enemy===2||m.enemy===0)
-  if(m.boss&&m.area)beacon(p,m.area,fx,fy,foe,time,saved?4:m.knots,m.sea?.coast)
+  if(m.boss&&m.area)beacon(p,m.area,fx,fy,Math.min(foe,(w-fx-3)/.56),time,saved?4:m.knots,m.sea?.coast)
   if(m.reef?.pattern&&!saved){
     const z=m.reef.current!,raised=m.reef.heavy||m.reef.next===9
     const dy=fy-foe*(raised?.58:.50)
@@ -140,7 +156,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     }
     if(z.brace)p.icon('check',fx+foe*.34,fy-foe*.68,20,mint)
   }
-  if(m.boss&&!m.reef&&!saved&&h>320&&(!m.area||!m.lighting)){
+  if(!attack&&m.boss&&!m.reef&&!saved&&h>320&&(!m.area||!m.lighting)){
     const caption=m.lighting?m.land.puzzle:m.job?(m.achieved?'救援目标已达成':m.job.title):m.knots===m.land.order.length?'第二阶段 · '+m.land.goal:m.revenge>=8?'重击将至！':'第一阶段 · '+m.land.wave
     const b=mobile?122:178,cy=mobile?82:114
     const center=mobile&&h<430?w*.27:w/2
@@ -157,62 +173,28 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     if(key)crest(p,fx+foe*.28,fy-foe*.16,foe*.15,key)
     else p.icon('heart',fx+foe*.28,fy-foe*.16,foe*.25,'#ff8394')
   }
-  if(magic&&(m.shine||m.reef)&&attack){
-    flourish(p,m.player.id,(sx+ex)/2,(sy+ey)/2-size*.42,size*.53,t)
-    for(let j=0;j<22;j++){
-      const frac=j/21
-      p.star(sx+frac*(ex-sx),sy+(ey-sy)*frac-size*(.2+.32*Math.sin(t*9+frac*9)),6+5*Math.sin(t*5+j),[gold,mint,white][j%3])
-    }
-    p.text(m.player.burst,w/2,h*.37,mobile?24:38,gold,'center',w*.58,900,ink)
-  }
+  if(magic&&(m.shine||m.reef)&&attack)flourish(p,m.player.id,(sx+ex)/2,(sy+ey)/2-size*.42,size*.53,t)
   if(m.joined||m.phase==='invite'||m.canInvite){
     p.sprite(3,fx-foe*.21,fy-foe*.65+Math.sin(time*2.5)*4,Math.max(35,foe*.37),true)
     if(m.canInvite)p.button('friend','邀请'+m.stage.enemy,ex-foe*.43,ey-foe*.87,foe*.86,foe*.87)
   }
   if(attack){
-    if((m.boss||m.reef)&&motion.taken>0&&t>.42&&t<.94){
-      const wave=clamp((t-.42)/.37,0,1),xx=ex+(sx-ex)*wave
-      c.save()
-      c.globalAlpha=Math.min(1,(.94-t)*6)
-      for(let j=0;j<13;j++){
-        const rad=size*(.16-j*.008)
-        p.circle(xx+j*size*.041,sy-size*(.16+.46*Math.sin(j*.28)),rad,'#39bcdcee','#defff5',2)
-      }
-      c.restore()
-    }
-    const r=clamp((t-.10)/.29,0,1),x=sx+(ex-sx)*r,y=sy-size*.48+(ey-sy)*r-Math.sin(Math.PI*r)*h*.135
-    if(t>.09&&t<.39){
-      for(let j=0;j<6;j++)p.circle(x-j*size*.07,y+Math.cos(j*7+t*19)*size*.035,size*(6-j)*.017,'#97edff99','#edffff',1.5)
-      if(m.player.element==='潮')p.sprite(magic?2:0,x,y+size*.17,size*(magic?.53:.38),true)
-      else {
-        const flame=m.player.element==='焰',col=flame?'#ff7738':'#45cf74'
-        for(let i=0;i<7;i++){
-          const a=t*14+i*tau/7,z=magic?size*.23:size*.135
-          p.star(x+z*.71*Math.cos(a),y+z*.71*Math.sin(a),z*.5,col)
-        }
-        p.circle(x,y,size*(magic?.14:.099),col,paper,2)
-        p.star(x,y,size*.09,flame?gold:paper)
-      }
+    salvo(p,ui,sx,sy,size,ex,ey,foe,t)
+    if(magic&&h>286&&t<.78){
+      const bw=Math.min(w*.43,217),cy=mobile?86:47
+      p.box(w/2-bw/2,cy-17,bw,34,17,'#102947f5',gold,1.6)
+      for(const dir of [-1,1])p.star(w/2+dir*(bw/2-13),cy,6,gold)
+      p.text(m.player.burst,w/2,cy,mobile?20:23,paper,'center',bw-39,900)
     }
     if(t>.32&&t<.91){
       const v=(t-.32)/.59
-      c.globalAlpha=1-v
-      for(let j=0;j<19;j++){
-        const theta=j*tau/19, len=foe*(.22+.6*v)*(j%2?.75:1)
-        p.star(ex+Math.cos(theta)*len,ey-foe*.4+Math.sin(theta)*len+v*v*29,(1-v)*foe*.12,j%2?gold:white)
-      }
-      c.globalAlpha=1
-      if(magic&&m.reef&&!m.fog){
-        p.circle(ex,ey-foe*.42,foe*(.25+v*.68),'transparent',gold,4)
-        p.circle(ex,ey-foe*.42,foe*(.20+v*.55),'transparent',mint,2)
-      }
       const event=m.reef?.ready
       const feedback=m.reef?.current?m.reef.current.event||'卡住了':m.reef?.scene??(event==='ferry'?'破浪！':event?'解开了！':motion.damage?'消雾 '+motion.damage:'绳扣卡住')
       p.text(feedback,ex,ey-foe*(.68+v*.25),mobile?23:36,'#fff197','center',w*.45,900,ink)
     }
     if(t>.62&&motion.taken)p.text('−'+motion.taken,sx,sy-size*.95-(t-.62)*34,mobile?23:34,'#ff9e81','center',90,900,ink)
-    if(motion.kind==='guard'&&t>.47)p.sprite(1,sx+size*.3,sy-size*.1,size*.47,true)
-    if(motion.heal>0)p.text('+'+motion.heal,sx,sy-size*.74,mobile?24:34,mint,'center',90,900,ink)
+
+    if(!m.reef&&motion.heal>0)p.text('+'+motion.heal,sx,sy-size*.74,mobile?24:34,mint,'center',90,900,ink)
   }
   const sw=mobile?Math.min(w*.46,187):Math.min(w*.235,230)
   stats(p,sx,sy+5,sw,true,ui,mobile)
@@ -223,25 +205,14 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     const blocked=hit.incoming>0&&!motion.taken
     const text=motion.kind==='guard'&&blocked&&hit.incoming>=8?'挡住了！':motion.heal>0?'+'+motion.heal:
       active.id==='F03'&&m.lastMoves[0]?.skill==='burst'?'余火':blocked&&active.id==='F01'?'闪避':hit.exposed?'好！':''
-    if(text)p.text(text,sx,Math.max(81,sy-size-5),19,gold,'center',w*.44,900,ink)
+    if(text)p.text(text,sx,Math.max(81,sy-size-5),motion.heal?24:19,motion.heal?mint:gold,'center',w*.44,900,ink)
   }
   if(mobile && !m.reef && !m.job && !m.area && !m.lighting && m.phase==='choose' && h-sy>107){
     const s=m.guide
     p.box(w*.06,h-47,w*.88,34,16,'rgba(7,36,54,.84)','#749ca5')
     p.text(s,w/2,h-30,15,paper,'center',w*.84)
   }
-  if(m.phase==='won'&&!ui.reduced){
-    for(let i=0;i<42;i++){
-      const xx=((i*333.89+Math.sin(time*1.4+i)*36)%w+w)%w
-      const yy=(i*57+time*(30+i%5*11))%h
-      p.star(xx,yy,2+i%5,[gold,mint,white,'#ffab89'][i%4])
-    }
-  }
-  for(let i=0;i<14;i++){
-    const yy=h*(1-((time*.04+i*.177)%1)),xx=w*((.17*i)%1)+Math.sin(time+i)*6
-    c.globalAlpha=.5+.36*Math.sin(time*2+i)
-    p.circle(xx,yy,1.3+i%2,'#fff196')
-  }
+  if(ui.fx?.win&&!ui.reduced)celebration(p,w,h,(now-ui.fx.start-260)/1310,islandLight[m.area],m.boss)
   c.globalAlpha=1
   c.restore()
   // Navigation stays in the artwork, outside the play surface.

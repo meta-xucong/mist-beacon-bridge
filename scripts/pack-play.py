@@ -15,6 +15,10 @@ expected = {
     '0.14.0': {
         page: '53354dc733eb14a21434a2ee0ab0f5cb0c067e52dec53678a846c962132c4ec6',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.14.1': {
+        page: '04a178fa29dc916362cc3e9cb701c8b4496196000e923a6e20077ef6412bd2f6',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
     }
 }
 files = {}

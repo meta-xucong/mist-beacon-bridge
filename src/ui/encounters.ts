@@ -1,3 +1,5 @@
+import {age,corona,glow,elementLight,stream,spray,whirl} from './shine.ts'
+import {braid,crestWave} from './rigging.ts'
 import {greetings,drills} from '../domain/companions.ts'
 import {person,type Frame} from './model.ts'
 import {backdrop} from './harbor.ts'
@@ -53,12 +55,14 @@ function tug(p:Paint,u:Frame,x:number,y:number,b:number,h:number,t:number,now:nu
   p.sprite(12,x,sy,b*.40)
   root(p,x-b*.11,sy-11,22)
   const at=x+b*(.34-.37*demo)
-  p.line([x-b*.11,sy,at,sy+33],'#824125',8)
-  p.line([x-b*.11,sy,at,sy+33],gold,3)
+  braid(p,x-b*.11,sy,at,sy+33,11*(1-demo),demo>.65,t)
+  crestWave(p,at,sy+30,47,t)
   skiff(p,at,sy+29,demo,t)
   p.line([x-b*.42,sy+62,x+b*.42,sy+62],mint,2)
   const lift=done?(u.reduced?1:clamp((now-u.lastMiss!)/400,0,1)):u.dragX===undefined?0:clamp((u.dragX-left)/(right-left),0,1)
   const bx=left+(right-left)*lift
+  if(lift>0)glow(p,bx,by,57,gold,.77)
+  if(done&&!u.reduced)spray(p,right,by,68,(now-u.lastMiss!)/740,mint)
   for(let j=-1;j<=1;j++)p.line([right+18*j,by-35,right+18*j,by+35],'#84472e',13)
   p.line([right-28,by+23,right+28,by+23],gold,7)
   root(p,right,by-28,28)
@@ -103,11 +107,8 @@ function blossom(p:Paint,u:Frame,x:number,y:number,b:number,h:number,t:number,no
   }
   const wave=!!u.lastMiss&&now-u.lastMiss<1600,sz=Math.min(b*.61,h*.44)
   const bottom=by+(u.reduced?0:Math.sin(t*3)*(wave?8:3))
-  p.circle(x,by-sz*.39,sz*.56,'#ffef942a',gold,2)
-  for(let j=0;j<10;j++){
-    const a=j*tau/10+t*.28
-    p.star(x+Math.cos(a)*sz*.59,by-sz*.39+Math.sin(a)*sz*.59,4+j%4,paper)
-  }
+  corona(p,x,by-sz*.39,sz*.596,t,'#fff1a8',true)
+  if(wave&&!u.reduced)spray(p,x,by-sz*.56,sz*.72,(now-(u.lastMiss??0))/930,'#ff9ed1')
   const sway=wave&&!u.reduced?Math.sin(t*13)*.095:0
   p.c.save();p.c.translate(x,bottom);p.c.rotate(sway)
   p.sprite(4,0,0,sz)
@@ -147,6 +148,8 @@ function rehearsal(p:Paint,u:Frame,id:string,x:number,y:number,b:number,h:number
   })
   p.box(x-b*.45,base-4,b*.9,17,8,'#a4642f',gold,2)
   const py=base-3+beat*3
+  glow(p,dx,py-size*.5,size*.77,elementLight(hero.element),.64)
+  if(done)corona(p,dx,py-size*.5,size*.56,t,gold)
   p.sprite(id==='F04'?4:hero.index,dx,py,size,false,!['F01','F02'].includes(id))
   if(id==='F04'&&m.pets.crown==='worn')crown(p,dx,py,size)
   if(done){
@@ -205,6 +208,8 @@ function reunionWork(p:Paint,u:Frame,id:string,x:number,y:number,b:number,h:numb
   const a=u.model.roster.find(q=>q.id===id)!,size=Math.min(h*.33,b*.42)
   const k=u.reduced?1:clamp((Date.now()-(u.demoAt??0))/840,0,1)
   const sway=Math.sin(t*3)*4
+  corona(p,left,base-size*.5,size*.56,t,elementLight(a.element))
+  if(k<1)stream(p,right,base-size*.38,left,base-size*.49,k,size*.34,'#ffabc5')
   p.sprite(a.index===1?4:a.index,left,base+sway,size,false,true)
   if(id==='F04'&&u.model.pets.crown==='worn')crown(p,left,base+sway,size)
   p.icon('heart',left+size*.38,base-size*.85+sway,32,'#ff7c8a')
@@ -286,10 +291,13 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
   const a=person(id)
   const floor=y+H*.598,sz=Math.min(b*(.49+i*.056),H*.35)
   const xx=x+(i?0:b*.058),yy=floor-8+Math.sin(t*3)*3
-  p.circle(xx,yy-sz*.415,sz*.55,'#fff3b02e')
-  for(let j=-3;j<=3;j++){
-    const phase=t*1.8+j*3.7
-    p.star(x+b*.13*j,yy-sz*(.56+.21*Math.sin(phase)),5+Math.cos(phase)*3,white)
+  const color=i?'#ffb287':elementLight(a.element)
+  corona(p,xx,yy-sz*.45,sz*.57,t,color,crab||later)
+  const entered=age(u,'befriend',850,now)
+  if(entered<1){
+    if(i)stream(p,x,cy+25,xx,yy-sz*.53,clamp(entered*1.82,0,1),0,'#ff9dbc',2)
+    else whirl(p,xx,yy-sz*.45,sz*.6,entered*3,color,1-entered)
+    spray(p,xx,yy-sz*.47,sz*.76,entered,color)
   }
   p.box(x-b*.37,floor-20,b*.74,32,15,'#023343ab')
   p.sprite(crab?4:a.index,xx,yy,sz,false,mouse)

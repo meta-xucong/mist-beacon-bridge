@@ -1,3 +1,4 @@
+import {corona,glow} from './shine.ts'
 import {crest} from './keepsakes.ts'
 import {course} from '../domain/crossing.ts'
 import {mark} from './locks.ts'
@@ -62,6 +63,7 @@ function race(p:Paint,u:Frame,w:number,h:number){
     const yy=top+p.button('race-'+pattern+'-'+route,pattern+title+(done?' 已平稳到港':''),left,top,B,C,!m.eligible)
     p.box(left,yy+4,B,C,15,ink)
     p.box(left,yy,B,C,15,p.grad(yy,C,done?'#197b76':'#205879','#102f4c'),done?gold:'#81c4db',done?2.5:1.4)
+    if(done)glow(p,left+B-17,yy+20,26,gold,.59)
     p.text(pattern,left+17,yy+21,18,mint)
     waves(p,cx-6,yy+28,b,8)
     p.icon(done?'check':'play',left+B-17,yy+20,18,done?gold:paper)
@@ -78,6 +80,7 @@ function race(p:Paint,u:Frame,w:number,h:number){
     const k=course(n),target=k.target==='fast'?'抢渡':'护送'
     const yy=y+276+p.button('night','第'+(n+1)+'夜 '+target,l+13,y+276,W-26,60,!m.eligible)
     p.box(l+13,yy,W-26,60,15,p.grad(yy,60,'#604e9c','#282553'),gold,2)
+    glow(p,l+39,yy+29,39,'#a1aeff',.83)
     mark(p,'月',l+39,yy+29,17)
     crest(p,l+51,yy+41,11,'lamp')
     if(n>=6)p.icon('check',l+57,yy+36,16,mint)
@@ -86,6 +89,8 @@ function race(p:Paint,u:Frame,w:number,h:number){
     p.text(best?best.moves+'招  ♥ '+best.hp:target,l+63,yy+41,14,mint,'left',77)
     for(let i=0;i<6;i++){
       const X=x+11+i*(W*.42-26)/5,Y=yy+33+9*Math.cos(1.25*i)
+      if(i===n%6)corona(p,X,Y,14,p.time,gold)
+      if(i&&i<=n%6)p.line([X-(W*.42-26)/5,yy+33+9*Math.cos(1.25*(i-1)),X,Y],'#ffe28986',1.6)
       if(i===n%6)p.circle(X,Y,11,ink,gold,1.5)
       lamp(p,X,Y,i<Math.min(6,n),n>=6)
     }
@@ -110,6 +115,7 @@ function lineup(p:Paint,u:Frame,w:number,h:number){
   p.box(l,y,W,388,24,p.grad(y,388,'#1b5770','#0c2843'),gold,2)
   p.text(p.heading,x,y+30,23,white)
   p.circle(x,y+94,41,'#236068',gold,2)
+  corona(p,x,y+90,47,p.time,gold)
   p.sprite(incoming.index,x,y+132,82)
   p.icon('swap',x,y+161,30,gold)
   m.squad.forEach((v,j)=>{

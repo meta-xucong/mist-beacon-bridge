@@ -10,6 +10,7 @@ export class Paint {
   c:CanvasRenderingContext2D
   images:Images
   buttons:Button[]=[]
+  time=0
   heading=''
   pressed=''
   hover=''
@@ -130,9 +131,22 @@ export class Paint {
   pill(id:string,label:string,x:number,y:number,w:number,h:number,primary=false,fs=17,disabled=false){
     y+=this.button(id,label,x,y,w,h,disabled)
     primary=primary&&!disabled
-    const col=disabled?['#1b384c','#122c41']:primary?['#ffea9d','#f4b347']:['#2c5a71','#16384e']
-    this.box(x,y+3,w,h,13,'#061c2e')
-    this.box(x,y,w,h,13,this.grad(y,h,...col),this.hover===id?white:primary?'#fff1bd':'#518099',1.5)
+    const col=disabled?['#1b384c','#122c41']:primary?['#fff6bd','#ffdc76','#ffba46','#f99a2e']:['#326580','#214962','#15344c']
+    this.box(x,y+4,w,h,14,primary?'#853e19':'#061c2e')
+    this.box(x,y,w,h,14,this.grad(y,h,...col),this.hover===id?white:primary?'#fff1bd':'#6394ad',1.5)
+    if(!disabled){
+      this.box(x+3,y+3,w-6,h-7,11,'#00000000',primary?'#fff3b699':'#a0f1ff27',1)
+      this.line([x+13,y+3,x+w-13,y+3],primary?'#fffbe1bd':'#ceffff29',1.7)
+      if(primary&&w>=133){
+        this.line([x+13,y+h-4,x+w-13,y+h-4],'#d9772c8a',2)
+        this.star(x+w-12,y+9,4.2,white)
+        if(this.time){
+          const slide=(this.time*.56)%1
+          const a=x+14+(w-28)*slide
+          this.star(a,y+3,5.2*Math.sin(slide*Math.PI),white)
+        }
+      }
+    }
     const symbol=disabled?'lock':({
       start:'play',land:'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship',claim:label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',again:'reset',summary:'book',invite:'heart',
       books:'family','go-permit':'family','keep-book':'play','go-weekInfo':'cup','go-study':'book','go-mailbox':'post','go-atlas':'ship',

@@ -1,3 +1,4 @@
+import {age,stream,glow,corona,spray,celebration,islandLight} from './shine.ts'
 import {mark,marks} from './locks.ts'
 import {crown,footprint,showTalent} from './keepsakes.ts'
 import {trait,talents} from '../domain/reef.ts'
@@ -110,6 +111,12 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       for(let j=1;j<4;j++)p.line([wayX(j-1),wayY(j-1),wayX(j),wayY(j)],j<lit?gold:'#7190bd',3)
       for(let j=0;j<4;j++){
         const xx=wayX(j),yy=wayY(j)
+        if(j<lit)glow(p,xx,yy,36,islandLight[j],.83)
+        if(u.woven&&!u.reduced){
+          const q=elapsed-j
+          if(q>=0&&q<1&&j<3)stream(p,xx,yy,wayX(j+1),wayY(j+1),q,16,islandLight[j],2.3)
+          spray(p,xx,yy,34,q,islandLight[j],12)
+        }
         p.circle(xx,yy,17,ink,j<lit?gold:'#8dc2db',2)
         mark(p,marks[j],xx,yy,12,j<lit?gold:paper)
         if(u.woven&&j===lit-1)p.icon('ship',xx,yy-22,19,gold)
@@ -673,6 +680,17 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       }else{
         title('周赛 · 固定题')
         p.icon('cup',L+18,Y+33,24,gold)
+        const k=age(u,'weekly',790,Date.now())
+        const a=L+B*.21,b=L+B*.78
+        glow(p,a,Y+157,75,'#56dfff',.62)
+        corona(p,b,Y+150,61,p.time,run.phase==='win'?gold:'#b49cff')
+        if(k<1&&run.phase!=='ask'&&!u.fx?.miss){
+          if(k<.56)stream(p,a,Y+150,b,Y+146,k/.56,33,mint,3)
+          else spray(p,b,Y+146,72,(k-.56)/.44,gold)
+        }
+        if(u.fx?.win&&k<1){
+          p.c.save();p.c.translate(L,Y+58);celebration(p,B,152,k,gold);p.c.restore()
+        }
         p.sprite(0,L+B*.21,Y+210,108)
         p.sprite(12,L+B*.78,Y+200,111)
         msg('体力 '+run.hp+'       能量 '+run.energy+'       剩雾 '+run.fog,231,gold,18)

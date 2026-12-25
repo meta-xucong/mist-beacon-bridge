@@ -12,7 +12,7 @@ import {art} from '../src/ui/paint.ts'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const html=readFileSync('雾海灯塔队.html','utf8'),notice=readFileSync('题库来源与许可.txt')
-assert.equal(hash(html),'53354dc733eb14a21434a2ee0ab0f5cb0c067e52dec53678a846c962132c4ec6')
+assert.equal(hash(html),'04a178fa29dc916362cc3e9cb701c8b4496196000e923a6e20077ef6412bd2f6')
 assert.equal(hash(notice),'87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20')
 
 // Read only data literals. Neither run the old game nor depend on minified variable names.

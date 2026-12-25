@@ -1,3 +1,4 @@
+import {notes as pitches} from './chimes.ts'
 import {labels} from '../domain/reef.ts'
 import {createApp,viewport,type Tone} from '../app.ts'
 import {indexed} from './indexed.ts'
@@ -14,15 +15,16 @@ let sound:AudioContext|undefined
 function unlock(){
   try {sound??=new AudioContext();if(sound.state==='suspended')void sound.resume()}catch{}
 }
-const pitches:Record<Tone,number[]>={crest:[523,330,196],relay:[494,784,494,988],chime:[880,1318],grow:[330,440,494,659,880,988,1318,1760],tap:[620],wrong:[392,330],bubble:[520,780,1040],guard:[440,660],burst:[392,523,659,784,1047],join:[523,659,784,1047,1318],win:[659,784,988,1047]}
+
 function tone(name:Tone){
   if(!sound)return
   const audio=sound
   pitches[name].forEach((f,j)=>{
     const t=audio.currentTime+j*(name==='win'||name==='join'?.111:.067),len=name==='tap'?.09:.31
     const osc=audio.createOscillator(),g=audio.createGain()
-    osc.type=j%2?'triangle':'sine'
+    osc.type=name==='haul'||j%2?'triangle':'sine'
     osc.frequency.setValueAtTime(f,t)
+    if(name==='haul')osc.frequency.exponentialRampToValueAtTime(f*.7,t+.084)
     if(name==='bubble')osc.frequency.exponentialRampToValueAtTime(f*1.6,t+.102)
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.075,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len)
     osc.connect(g).connect(audio.destination);osc.start(t);osc.stop(t+len+.01)
@@ -79,7 +81,7 @@ async function play(){
       const restore=depth<previousDepth?focusIds[depth]:old
       previousDepth=depth
       const description=m.lesson?m.lesson.title+' '+m.lesson.hint:u.panel==='weekly'&&u.week?.match?.prompt?u.week.match.prompt:m.screen!=='fight'?m.caption:m.stage.name+'。体力 '+m.hp+'，剩雾 '+m.fog+'，能量 '+m.energy+'，预告反击 '+m.revenge+'。'+
-        (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?m.stage.onClear:m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯获得两次行动':'请选择招式')
+        (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?m.stage.onClear:m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯后答对一道题，可以用两招':'请选择招式')
       const value=(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
       if(prompt.textContent!==value)prompt.textContent=value
       alt.setAttribute('aria-label',p.heading||'雾海灯塔队')
