@@ -27,7 +27,12 @@ try{
     once(server,'exit').then(()=>{throw Error('启动周榜服务失败')})])
   const response=await fetch('http://127.0.0.1:'+port+'/')
   assert.equal(response.status,200)
-  assert.ok(Buffer.from(await response.arrayBuffer()).equals(html))
+  // Only the HTTP host offers the weekly service. Compare every other byte as shipped.
+  const marker='<meta name="mist-week" content="1">'
+  assert.equal(html.toString().split('<head>').length,2)
+  assert.ok(!html.includes(marker))
+  const served=Buffer.from(html.toString().replace('<head>','<head>'+marker))
+  assert.ok(Buffer.from(await response.arrayBuffer()).equals(served))
 }finally{server.kill()}
 
 process.env.PLAY_URL=pathToFileURL(resolve(dir,game)).href

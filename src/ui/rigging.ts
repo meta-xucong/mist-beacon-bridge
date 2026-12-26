@@ -92,7 +92,7 @@ export function fillOars(p:Paint,u:Frame,w:number,y:number,now:number){
     c.restore()
   }
   for(let j=0;j<2;j++){
-    const xx=x+j*26,yy=y+35,q=unit((k-.43-j*.068)*2.06)
+    const xx=x+j*26,yy=y+26,q=unit((k-.43-j*.068)*2.06)
     if(j<r.left){
       if(q>0&&q<1){
         // Keep the light in the water and out of the player's answer area.

@@ -6,7 +6,8 @@ import {finger} from './pictures.ts'
 import {flameSlot} from './rigging.ts'
 import {cargo,pennant} from './tale.ts'
 import {reunion} from './reunion.ts'
-import {ending,objective,tableau} from './tale.ts'
+import {instruction,workSteps} from './errands.ts'
+import {ending,objective,tableau,rescues} from './tale.ts'
 import {emblemPage} from '../domain/starlight.ts'
 import {starRay,skySeal} from './wakePrize.ts'
 import {launchButton} from './tideArt.ts'
@@ -220,7 +221,7 @@ function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
   const y=ty+fs*.87+7
   const bw=Math.min(w-32,435)
   p.box(x-bw/2,y-19,bw,38,18,p.grad(y-19,38,'#062c44ac','#06243cd9','#062c44ac'))
-  p.text('吊桥卡住了，最后一班船还在等你。',x,y,wide?19:16,white,'center',bw-8)
+  p.text('护送小星回家，点亮四座灯塔。',x,y,wide?19:16,white,'center',bw-8)
   const B=Math.min(w*.76,322),Y=h*.78
   p.pill('start','出发救援   ›',x-B/2,Y,B,wide?64:55,true,wide?26:22)
   const cy=Math.min(h-28,Y+(wide?99:87))
@@ -515,7 +516,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     launchButton(p,u,x+part+7,yy,part,wide?59:48,!m.tideCrown)
     p.pill('newLap',m.lap<(u.furthest??1)?'下一轮':'再玩一遍',x+2*part+14,yy,part,wide?59:48,false,15)
   }
-  else p.pill(m.suspended?'resume':complete?(m.area<3?'area-'+(m.area+1):'ending'):'sail-'+island[route].node,m.suspended?'继续战斗':complete?(m.area<3?'启程去'+lands[m.area+1].name+'  ›':'回看四岛结局'):route===5?(m.area?'挑战'+island[5].enemy:'帮巨蟹撑桥')+'  ›':'前往下一站  ›',x,bottom-(wide?75:56),B,wide?59:48,true,wide?21:18)
+  else p.pill(m.suspended?'resume':complete?(m.area<3?'area-'+(m.area+1):'ending'):'sail-'+island[route].node,m.suspended?'继续战斗':complete?(m.area<3?'启程去'+lands[m.area+1].name+'  ›':'回看四岛结局'):(!m.area?rescues[route]:route===5?['','扶正航标','点燃窑炉','接起星光'][m.area]:story[offset+route].repair)+'  ›',x,bottom-(wide?75:56),B,wide?59:48,true,wide?21:18)
   if(m.suspended){
     p.sprite(m.player.index,cx-29,bottom+43,43)
     p.icon('book',cx+23,bottom+22,32,mint)
@@ -578,8 +579,8 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
   card(p,L,Y,W,H)
   p.sprite(m.guideArt,L+(wide?65:47),Y+42,wide?103:76)
   p.text(w<375?m.land.guide:'领航员  '+m.land.guide,L+(wide?123:93),Y+32,wide?20:17,gold,'left')
-  p.text(m.reef?.pattern?'撑桥 → 通船 → 落桥':m.stage.enemy+'  ·  雾 '+m.stage.initialFog,L+W-28,Y+32,wide?16:13,'#bfeded','right',W*.40)
-  const lines=m.job?[m.job.story,m.job.goal]:m.story.lines
+  p.text(m.work?m.job!.prize:m.reef?.pattern?'撑桥 → 通船 → 落桥':m.stage.enemy+'  ·  雾 '+m.stage.initialFog,L+W-28,Y+32,wide?16:13,'#bfeded','right',W*.40)
+  const lines=m.job?[m.job.story,m.work?(m.job.id==='F05'||m.job.id==='F09'?instruction(m.job.id):'答对一题，做两步'):m.job.goal]:m.story.lines
   if(m.area===3&&m.sea){
     lines.forEach((line,i)=>p.text(line,x,Y+60+24*i,wide?18:16,paper,'center',W-32))
     seaRoutes(p,x,Y,W,H,t)
@@ -616,6 +617,8 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
         for(let k=0;k<2;k++)p.icon(k===night.gate?'sword':'go',x+93+k*22,cy,19,k===night.gate?'#ff9464':mint)
       }else if(results.length)p.text(results.map(r=>(r.route==='fast'?'抢':'护')+r.moves+(r.stable?'★':'')).join('  '),cx,cy+19,13,mint)
     }
+  }else if(m.work){
+    workSteps(p,m.job!.id,x,Y+143,W-24,m.work.at)
   }else if((m.reef||m.paired)&&(m.job||m.area||m.boss)){
     p.icon('book',x-91,Y+143,28,gold)
     p.icon('go',x-52,Y+143,21,mint)

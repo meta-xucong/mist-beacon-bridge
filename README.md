@@ -1,6 +1,6 @@
 # 雾海灯塔队 · 逆潮归航
 
-**[打开即玩 · V0.34.0 全册版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[下载 V0.34.0 离线版（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.34.0-full/mist-beacon-bridge-v0.34.0-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.34.0-full)
+**[打开即玩 · V0.36.0 全册版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[下载 V0.36.0 离线版（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.36.0-full/mist-beacon-bridge-v0.36.0-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.36.0-full)
 
 <a href="https://meta-xucong.github.io/mist-beacon-bridge/"><img src="docs/play.png" width="152" height="152" alt="手机扫码打开雾海灯塔队"></a>
 
@@ -15,6 +15,27 @@
 - **题库来源**　改编自 K12-KGraph（Hao Liang 等），经 xgteacher 1.7.3 整理。改编题库沿用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)，供非商业试玩。见[题库来源、改动与许可](题库来源与许可.txt)。文中的“个人题库版”即本次全册版。每位玩家的记录都在其本机。
 
 下文的 `dist/`、`artifacts/` 和旧版试玩手记是开发机上的产物。开发者可查看[网页版构建与验收](docs/下一阶段/V0.14-GitHub-Pages.md)和[离线包说明](docs/下一阶段/V0.14-公开试玩包.md)。
+
+## V0.36.0 · 送小星回家 · 全册版
+
+[直接试玩](https://meta-xucong.github.io/mist-beacon-bridge/)　·　[下载离线版](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.36.0-full/mist-beacon-bridge-v0.36.0-full.zip)　·　[版本说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.36.0-full)
+
+- 从 1-1 跟小星登上红旗客船。绿星小艇另运岸灯用的油。风吹灭四座塔，第一站要帮巨蟹撑住吊桥。
+- 1-6 扣紧锚，再选抢渡或护送。船走桥下，人走桥上。看看抵港后浅滩的两盏灯有什么不同。
+- 当地小艇接力运送邮件、火种和航图。到镜塔时能不能寄出家书，会改变小星和妈妈重逢时的对白。
+- 已通过的站可以直接开打。战前点「故事 → 回看主线」能重温出发原因和本站情节，无需换档。想从头看，可在苔桥港重访 1-1。
+
+[蓝图 §89](docs/下一阶段/优化蓝图V3.1.md)　·　[方案与三轮审计](docs/下一阶段/V0.36-主线因果与三轮审计.md)　·　[验收与复玩](docs/下一阶段/V0.36-主线验收与复玩.md)
+
+## V0.35.0 · 战斗和任务可读性 · 已并入 V0.36
+
+本节记录 V0.35 的战斗和任务改动，已随 V0.36 保留。
+
+- 点体力条上的「试招」比较出招后的体力、蓄力和目标，关掉就能接着打。出招不用先打开试招。
+- 第一座塔要帮巨蟹撑桥。两枚绳扣、一只锚、两艘船和吊桥都有自己的动作反馈。看修桥进度和上一招的结果，就能知道下一步要去哪里。
+- 委托从接单到动手沿用同一套动词。灯塔挑战能在清雾前看到还差哪项。外海看晶石下方的解绳与失心结果，星标单独算招数。
+
+[蓝图 §88](docs/下一阶段/优化蓝图V3.1.md)　·　[方案与三轮审计](docs/下一阶段/V0.35-行动与任务三轮审计.md)　·　[验收与复玩](docs/下一阶段/V0.35-验收与复玩.md)
 
 ## V0.34.0 · 星印伙伴与星鲸帆 · 全册版
 

@@ -1,6 +1,7 @@
 import {helped} from './ui/harborLife.ts'
 import {shoreTasks} from './domain/companions.ts'
 import {frames} from './ui/tale.ts'
+import {cue,currentPage,sequenceFor} from './ui/plot.ts'
 import {chosenPath,trainingSea} from './ui/paths.ts'
 import {power,rebounds,board,trialBest,codeOf,emptyRun,familyId,openPort,gearFor,pennantCount} from './domain/homeward.ts'
 import {netView} from './domain/shoals.ts'
@@ -92,7 +93,7 @@ export function createApp(host:Host) {
       if(panel==='trial'&&ui.panel!=='transform'||panel==='transform'&&ui.panel!=='trial')ui.branch=undefined
       ui.fx=undefined;ui.tails=undefined;ui.motion=null
     }
-    if(ui.panel==='original'&&panel!=='original'||ui.panel==='recap'&&panel!=='recap')host.read?.('')
+    if(ui.panel==='original'&&panel!=='original'||ui.panel==='recap'&&panel!=='recap'||ui.chapter&&ui.panel!==panel)host.read?.('')
     if(panel==='original'||panel==='recap')ui.voice=!!host.canRead?.()
     if(panel!=='photo')ui.woven=false
     ui.panel=panel;refresh()
@@ -115,12 +116,28 @@ export function createApp(host:Host) {
   }
   function notice(s:string){ui.toast=s;noticeUntil=Date.now()+1800;dirty=true}
   function tone(id:Tone){if(!ui.muted)host.tone(id)}
+  // Reading a scene is local to this window. Never issue a gameplay command
+  // or replace the active question when a page turns.
+  const watched=new Set<string>()
+  function startChapter(key:string,manual=false){
+    if(!key||!manual&&watched.has(key)||!sequenceFor(ui.model,key).length)return
+    ui.chapter={key,part:0,at:Date.now(),manual}
+    ui.voice=!!host.canRead?.()
+    refresh()
+  }
+  function endChapter(){
+    if(ui.chapter)host.read?.('')
+    ui.chapter=undefined
+  }
   function setState(next:Game){
     cancel();ui.fx=undefined
     if(state.activity.issued?.issue!==next.activity.issued?.issue)ui.moved=0
     if(state.activity.issued?.issue!==next.activity.issued?.issue||state.voyage?.school?.card?.issue!==next.voyage?.school?.card?.issue||next.rev===0)ui.marks=[]
     const last=ui.model
+    if(state.activity.id!==next.activity.id)watched.clear()
+    endChapter()
     state=next;ui.model=present(state)
+    startChapter(cue(ui.model))
     if(last.screen!==ui.model.screen||last.lighting!==ui.model.lighting||next.rev===0)ui.since=Date.now()
     ui.toast='';ui.motion=null;ui.tails=undefined;refresh()
   }
@@ -156,7 +173,7 @@ export function createApp(host:Host) {
       if(current!==result.game)await store.write(current)
       recordDay(current,today())
       ui.lapFailed=false;ui.compass=false;ui.demoAt=undefined;ui.missed=undefined;ui.replay=false
-      setState(current);ui.since=Date.now()
+      watched.clear();setState(current);ui.since=Date.now()
       const slot=lapKey(profile,copy)
       ui.furthest=ui.temporary?Math.max(ui.furthest??1,lap):Math.max(Number(host.pref(slot+'-max'))||1,lap)
       if(!result.readonly&&!ui.temporary){
@@ -289,6 +306,10 @@ export function createApp(host:Host) {
       if(type==='shop')ui.tab=Math.min(m.area,Math.floor(m.total/6)-1)
       else if(!['buy','equip','refund','conduct','lead','evolve','rehearse','garland'].includes(type)&&!(type==='crew'&&old.screen==='evolved'))ui.tab=0
     }
+    if(type==='claim'&&old.reward&&old.boss&&!old.job&&ui.panel==='play'){
+      if(old.area===0&&m.total===6)startChapter('harbor-lights')
+      if(old.area===3&&m.total===24)startChapter('homecoming')
+    }
     if(race&&ui.panel==='play'&&m.screen==='map'&&!m.area&&m.all)go('regatta')
     gate=now+115
     if(!ui.reduced&&type==='expedition'&&panel==='breakers'){
@@ -386,6 +407,32 @@ export function createApp(host:Host) {
     ui.toast='';refresh()
     if(today()!==state.day){recordDay(state,today());ui.model=present(state)}
     if(!id.startsWith('option-')&&id!=='sound')tone('tap')
+    const reel=currentPage(ui)
+    if(reel){
+      const {c,count,beat}=reel
+      if(id==='plot-say'){
+        if(!host.read?.(beat[1]+'说，'+beat[3]+beat[4]))ui.voice=false
+        return
+      }
+      host.read?.('')
+      if(id==='plot-exit'){
+        endChapter()
+        if(c.manual)return
+        if(c.key.startsWith('sea-'))return close()
+        if(ui.model.screen==='story')return send('harbor')
+        return
+      }
+      if(id!=='plot-next-'+c.key+'-'+c.part&&id!=='plot-prev')return
+      const i=c.part+(id==='plot-prev'?-1:1)
+      if(i<0)return
+      if(i>=count){
+        if(!c.manual)watched.add(c.key)
+        ui.chapter=undefined
+        ui.since=Date.now()
+      }else ui.chapter={...c,part:i,at:Date.now()}
+      gate=Date.now()+165
+      return
+    }
     if(id.startsWith('pad-')){
       const kit=boardKit(),s=ui.sketch??blankSlate()
       if(!kit)return
@@ -421,6 +468,16 @@ export function createApp(host:Host) {
       go(id as Panel);return
     }
     const m=ui.model
+    if(id==='compare'){
+      const first=m.options.find(o=>o.skill===m.suggestion)??m.options[0]
+      if(first){ui.demoAt=Date.now();return go('compare',first.skill)}
+      return
+    }
+    if(ui.panel==='compare'&&id.startsWith('sample-')){
+      const match=m.options.find(o=>id==='sample-'+o.skill)
+      if(match){ui.focus=match.skill;ui.demoAt=Date.now();dirty=true}
+      return
+    }
     if(id.startsWith('empty-')||id==='findMore'||id==='findMoreCrew'){
       const found=m.field.find(a=>a.found.length===2&&a.owned&&a.ready)
       const missing=m.field.find(a=>!a.owned&&a.open)??m.field.find(a=>!a.owned)
@@ -504,6 +561,7 @@ export function createApp(host:Host) {
       return go('recap','',initial)
     }
     if(ui.panel==='recap'){
+      if(id==='mainReel')return startChapter('retell',true)
       if(id==='finishTale'||id==='closeTale')return close()
       if(id==='sayTale'){host.read?.(frames(m)[ui.tab].slice(0,3).join('。'));return}
       if(id==='taleNext'||id==='talePrev'){
@@ -607,7 +665,9 @@ export function createApp(host:Host) {
         const r=m.homeward.ports[area]?.run
         const f=r?Number(r.log.at(-3)):codeOf(m.squad[0].id)
         ui.challenge=undefined
-        return go('breakers',String(area),10*f)
+        go('breakers',String(area),10*f)
+        if(!r?.log.length&&!m.homeward.ports[area]?.best)startChapter('sea-'+area)
+        return
       }
     }
     if(id.startsWith('net-')&&['breakers','homeward'].includes(ui.panel)){
@@ -1097,7 +1157,7 @@ export function createApp(host:Host) {
     if(!clock.paint(now,force||dirty,animated(ui,now)))return
     if(ui.tails?.length)ui.tails=ui.tails.filter(v=>!ui.reduced&&now-v.at<370)
     view.lean=clock.lean||!!ui.model.task||ui.reduced
-    const interactive=['field','recap','shore','toolTest','freight','sky','wings','twinBook','twins','ledger','pennants','sandbox','homeward','breakers','salvage','cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
+    const interactive=['compare','field','recap','shore','toolTest','freight','sky','wings','twinBook','twins','ledger','pennants','sandbox','homeward','breakers','salvage','cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
     const playing=interactive||['play','lesson','weekly','guide'].includes(ui.panel)
     if(playing&&!ui.busy)active+=Math.min(200,elapsed)
     if(!ui.busy&&!ui.rest&&active>=ui.model.minutes*60000&&playing){
@@ -1204,7 +1264,7 @@ export function createApp(host:Host) {
       else if(/^[123]$/.test(key)&&ui.panel==='weekly'&&ui.week?.match?.phase==='ask')void input('move-'+'ABC'[+key-1])
       else if(/^[1234]$/.test(key))void input(ui.model.task?'option-'+'ABCD'[+key-1]:['light','guard','burst','invite'][+key-1])
     },
-    hide(){visible=false;cancel();ui.tails=undefined;clock.reset();if(ui.panel==='original'||ui.panel==='recap')host.read?.('');pausedAt=Date.now()},
+    hide(){visible=false;cancel();ui.tails=undefined;clock.reset();if(ui.chapter||ui.panel==='original'||ui.panel==='recap')host.read?.('');pausedAt=Date.now()},
     resume(){visible=true;lastFrame=Date.now();if(pausedAt&&Date.now()-pausedAt>1200&&ui.panel==='play'&&!ui.busy)go('pause');draw(true)}
   }
 }

@@ -1,6 +1,7 @@
+import {costName,describeMove,eventName,shift} from './actionGuide.ts'
 import {verbs} from './errands.ts'
 import {routeMark} from './harborLife.ts'
-import {arrival,cargo,freight} from './tale.ts'
+import {arrival,cargo,shipment} from './tale.ts'
 import {treasure} from './prizes.ts'
 import {deckSkin,tablet,artPart} from './atelier.ts'
 import {requestCount} from '../domain/crossing.ts'
@@ -42,7 +43,7 @@ function deck(p:Paint,x:number,y:number,w:number,h:number) {
 }
 function energy(p:Paint,x:number,y:number,val:number,small:boolean){
   const d=small?18:23
-  p.text('能量',x-2.35*d,y,small?14:17,paper,'right')
+  p.text('蓄力',x-2.35*d,y,small?14:17,paper,'right')
   for(let j=0;j<2;j++){
     const mid=x-(1-j)*(d+4)-d/2
     p.line([mid-d*.5,y,mid,y-d*.6,mid+d*.5,y,mid,y+d*.6],val>j?'#ffdc70':'#618598',0,true)
@@ -61,13 +62,23 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
   const stepw=(w-x*2-(mob?gap:gap*3))/(mob?2:4)
   const steph=mob?(h-header-gap-16)/2:h-header-23
   const f=mob?(single?14:16):20
-  if(!mob||m.party.length===1)p.text('第 '+m.round+' 回合',x+2,cy,f,gold,'left',mob?80:138)
-  const a=x+(mob?(single?80:93):133)
+  if(!mob||m.party.length===1)p.text(costName(m),x+2,cy,f,m.echo?mint:gold,'left',mob?69:115)
+  else{
+    p.icon(m.echo?'bolt':'book',x+(single?75:85),cy,21,m.echo?mint:gold)
+    p.text(costName(m),x+(single?89:101),cy,14,m.echo?mint:gold,'left',54)
+  }
+  const a=x+(mob?m.party.length>1?(single?150:166):80:133)
   p.line([a-5,cy-8,a-5,cy+8],'#427185',1.2)
   p.icon(m.work?'heart':'sword',a+(mob?11:22),cy,mob?18:24,'#ff9376')
   p.text((m.work?m.revenge>=8?'大浪 ':'风浪 ':m.revenge>=8?'重击 ':'反击 ')+m.revenge,a+(mob?24:43),cy,f,'#ffc6a7','left')
   if(!mob&&m.job&&!strip)p.text(m.guide,w*.5,cy,19,m.revenge>=8?gold:white,'center',w*.34)
-  energy(p,w-x,cy,m.energy,mob)
+  if(mob&&m.party.length>1){
+    for(const j of [0,1]){
+      const ix=w-x-10-(1-j)*22
+      p.circle(ix,cy,9,m.energy>j?'#aa611d':ink,m.energy>j?gold:'#719bb6',1.4)
+      if(m.energy>j)p.star(ix,cy,7,gold)
+    }
+  }else energy(p,w-x,cy,m.energy,mob)
   if(m.party.length>1){
     const xx=mob?x:w-x-200
     const yy=cy-24
@@ -84,25 +95,25 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     }
   }
   const canBurst=m.energy===2
-  const brief=(tech:string)=>tech.split(' · ').join('＋')
-  const goal=m.achieved?'已达成':m.job?.elite?(m.independent<2?'独立 '+m.independent+'/2':m.tactic):'查看条件'
-  const extra=brief(m.burst.tech)|| (m.burst.heal?'回 '+m.burst.heal:m.burst.shield?'挡 '+m.burst.shield:'强攻')
+  const goal=m.achieved?'继续清雾':m.job?.elite?(m.independent<2?'首答 '+m.independent+'/2':m.tactic):
+    ({R1:'大浪时守击',R2:'换宠出手',R3:'半雾后开大',R4:'轻守接大招'} as Record<string,string>)[m.job?.id??'']??'查看条件'
   const actions=m.work&&verbs[m.job!.id]
   const list:ReadonlyArray<readonly [string,string,string,boolean]>=actions?[
-    ['light',actions[0],'轻击 · 蓄 1',true],
-    ['guard',actions[1],m.guard.shield?'守击 · 挡 '+m.guard.shield:'先换一招',!m.work?.tired],
-    ['burst',actions[2]??'大招',canBurst?'已蓄满':'蓄满 2 格',canBurst],
+    ['light',actions[0],'',true],
+    ['guard',actions[1],'先换一招',!m.work?.tired],
+    ['burst',actions[2]??'大招','蓄力 '+m.energy+'/2',canBurst],
     ['go-briefing','目标',m.job!.prize,true]
   ]:[
-    ['light','轻击','消雾 '+Math.min(m.fog,m.light.damage)+' · '+(brief(m.light.tech)||'蓄 1'),true],
-    ['guard',m.guard.shield?'守击':'连守','消雾 '+Math.min(m.fog,m.guard.damage)+(m.guard.shield?'  ·  挡 '+m.guard.shield:' · 无盾'),true],
-    ['burst','大招',canBurst?'消雾 '+Math.min(m.fog,m.burst.damage)+' · '+extra:'需 2 格能量',canBurst],
+    ['light','轻击','',true],
+    ['guard',m.guard.shield?'守击':'连守无盾','',true],
+    ['burst','大招','蓄力 '+m.energy+'/2',canBurst],
     m.job?['go-briefing','目标',goal,true] as const:['invite','结伴',!m.stage.invite?m.boss?'守塔伙伴':'初次相遇':m.owned?'已结伴':m.canInvite?'邀请上船':'雾量 ≤ '+Math.floor(m.stage.initialFog*.3),m.canInvite]
   ] as const
   list.forEach(([id,title,desc,enabled],j)=>{
     const left=x+(j%(mob?2:4))*(stepw+gap)
     const top=y+header+(mob&&j>1?steph+gap:0)
-    const down=p.button(id,title,left,top,stepw,steph,!enabled)
+    const pick=m.options.find(o=>o.skill===id)
+    const down=p.button(id,pick?describeMove(m,pick):title+'，'+desc,left,top,stepw,steph,!enabled)
     const ty=top+down
     const [from,to,trim,light]=enabled?styles[j]:['#364963','#26374e','#526984','#899aae']
     const active=enabled&&p.hover===id
@@ -125,8 +136,7 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     else emblem(p,m.player.id,j,ix,center+width*.48,width)
     p.c.globalAlpha=1
     if(j<3&&enabled&&m.sea){
-      const power=[m.light,m.guard,m.burst][j]
-      const hurt=Math.min(m.fog,power.damage)
+      const hurt=pick?m.fog-pick.fog:0
       const bar=stepw*.78,ax=left+stepw*.11,ay=ty+steph-9
       p.box(ax,ay,bar,4,2,'#0b233d')
       p.box(ax,ay,bar*hurt/m.fog,4,2,hurt===m.fog?gold:'#bc9dfd')
@@ -135,7 +145,30 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const tx=left+stepw*.455
     p.text(title,tx,center-steph*.132,mob?(single?18:21):26,enabled?white:'#c3d3dd','left',stepw*.47,800,enabled?'#0a344a':'')
     if(link){p.circle(left+stepw-12,ty+10,10,ink,mint);p.icon('swap',left+stepw-12,ty+10,15,mint)}
-    p.text(link?link.name+' +'+link.value:desc,tx,center+steph*.165,mob?(single?12:14):17,enabled?'#d2f6ff':'#a5bdcc','left',stepw*.505,600)
+    const dy=center+steph*.175,fs=mob?(single?13:14):17
+    if(pick&&!m.work&&!pick.missed&&pick.health&&!(pick.locks||pick.partner)){
+      const hp=pick.health-m.hp
+      const space=stepw*.51
+      p.icon('fog',tx+6,dy,fs,'#ddc9ff')
+      p.text('−'+(m.fog-pick.fog),tx+14,dy,fs,white,'left',space*.3)
+      const xx=tx+space*.52
+      if(hp){
+        p.icon('heart',xx+6,dy,fs,hp<0?'#ff8d8d':mint)
+        p.text(shift(hp),xx+14,dy,fs,hp<0?'#ffd0bb':mint,'left',space*.31)
+      }else{
+        p.icon('check',xx+6,dy,fs,mint)
+        p.text('安全',xx+13,dy,fs,mint,'left',space*.31)
+      }
+    }else{
+      const label=pick?eventName(m,pick):desc
+      const bad=pick&&(pick.missed||!pick.health||label==='重接步骤')
+      p.text(label,tx,dy,fs,bad?'#ffb6a6':pick?mint:enabled?'#d2f6ff':'#b7cbdb','left',stepw*.505,700)
+    }
+    if(pick&&pick.energy>m.energy&&!m.work&&!link&&!m.route){
+      p.box(left+stepw-38,ty+3,35,18,9,ink,gold)
+      p.icon('bolt',left+stepw-30,ty+12,13,gold)
+      p.text('+'+(pick.energy-m.energy),left+stepw-14,ty+12,12,gold)
+    }
     if(m.paired&&enabled&&j<3){
       const xx=left+14,yy=ty+14
       p.circle(xx,yy,11,ink,m.echo?gold:'#66c3ed',1.5)
@@ -154,7 +187,7 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       }
       if(glow&&(demo||coached))finger(p,ix+width*.3,center+width*.13,p.time)
     }else if(glow&&!link&&!m.route){
-      p.star(left+stepw-13,ty+11,10,'#fff7c2')
+      if(!pick||pick.energy<=m.energy||m.work)p.star(left+stepw-13,ty+11,10,'#fff7c2')
       if(m.isVoyage){
         const t=ui.reduced?0:(Date.now()-ui.since)/1000
         if(!(m.sea?.available&&(!m.index||m.sea.coast))&&(m.area||!m.total||m.phase==='choose'&&m.round<=2||id!=='light'))finger(p,ix+width*.29,center+width*.12,t)
@@ -244,8 +277,8 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       for(let j=0;j<3;j++)p.star(px-22+j*20,y+12+(j===1?-2:4),4,paper)
     }
     p.text(m.achieved?'救援成功！':'雾散了，再试一次吧',w/2,y+36,23,gold)
-    p.text(m.achieved?q.end:q.goal,w/2,y+75,17,paper,'center',w-32)
-    p.text(m.keepsake?'新信物  ·  '+q.prize:m.achieved?'信物已收藏，不会重复发放':'这次没有达成救援目标',w/2,y+110,17,mint)
+    p.text(m.achieved?q.end:m.job.elite&&m.independent<2?'独立首答 '+m.independent+'/2 · 少了 '+(2-m.independent)+' 次':q.goal,w/2,y+75,17,paper,'center',w-32)
+    p.text(m.keepsake?'新信物  ·  '+q.prize:m.achieved?'信物已收藏，不会重复发放':'下次先完成条件，再清完雾',w/2,y+110,17,mint)
     p.text(m.keepsake&&m.starSail&&q.elite?'四枚星章齐了，星帆已升起！':q.elite?m.answerGoal+'  ·  '+(m.tactic||'战术已达标'):q.pet&&m.achieved?'回港可以选择伙伴本领':'记录已保存',w/2,y+143,15,paper)
     const B=Math.min(w-32,510)
     p.pill('claim',m.keepsake?'收下信物，返回救援站':'回到救援站',(w-B)/2,y+h-72,B,51,true)
@@ -287,7 +320,7 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       if(m.sea){
         if(m.sea.beacon)p.star(w/2-132,y+137,8,gold)
         cargo(p,m.area,w/2-112,y+139,22)
-        const dock=m.sea.boats===2?freight[m.area]+'已送到':'小艇在避风湾'
+        const dock=m.sea.boats===2?shipment(m.area,m.index)+'已送到':'小艇在避风湾'
         p.text(dock+(m.reward?'  ·  '+item:''),w/2+15,y+140,16,gold,'center',w-110)
       }else p.text(rescue&&!m.reward?(rescue.edition?'接力 '+rescue.relays+' 次':'旧航程规则')+(gain.startsWith('♥')?'   ★   '+m.lights+' / 4':'     ♥ '+rescue.hp+'/'+rescue.limit):extra+item,w/2,y+140,mob?16:17,gold,'center',w-20)
     }

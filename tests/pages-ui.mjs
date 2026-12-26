@@ -12,7 +12,7 @@ import {printRoute} from '../src/domain/footprints.ts'
 
 const url=process.env.PLAY_URL||'https://meta-xucong.github.io/mist-beacon-bridge/'
 const storm=process.argv.includes('--storm')
-const out=process.argv.includes('--published')?'artifacts/v034/published':process.argv.includes('--v034')?'artifacts/v034/pages':process.argv.includes('--v033')?'artifacts/v033/pages':process.argv.includes('--v032')?'artifacts/v032/pages':process.argv.includes('--v031')?'artifacts/v031/pages':process.argv.includes('--v030')?'artifacts/v030/pages':process.argv.includes('--v029')?'artifacts/v029/pages':process.argv.includes('--v028')?'artifacts/v028/pages':storm?'artifacts/v021/storm':'artifacts/pages-online'
+const out=process.argv.includes('--v036')?'artifacts/v036/pages':process.argv.includes('--v035')?'artifacts/v035/pages':process.argv.includes('--published')?'artifacts/v034/published':process.argv.includes('--v034')?'artifacts/v034/pages':process.argv.includes('--v033')?'artifacts/v033/pages':process.argv.includes('--v032')?'artifacts/v032/pages':process.argv.includes('--v031')?'artifacts/v031/pages':process.argv.includes('--v030')?'artifacts/v030/pages':process.argv.includes('--v029')?'artifacts/v029/pages':process.argv.includes('--v028')?'artifacts/v028/pages':storm?'artifacts/v021/storm':'artifacts/pages-online'
 await mkdir(out,{recursive:true})
 const kit=process.argv.includes('--webkit')
 const browser=kit?await webkit.launch():await chromium.launch({channel:process.env.BROWSER||'chrome'})
@@ -66,6 +66,14 @@ async function run(name,opts){
     if(opts.hasTouch){await p.setViewportSize(opts.viewport);await p.waitForTimeout(350)}
     if((await read()).activity.issued)await press('option-B')
     if((await read()).activity.issued)await press('option-C')
+    if(process.argv.includes('--v035')||process.argv.includes('--v036')){
+      assert.match(await p.title(),process.argv.includes('--v036')?/0\.36\.0/:/0\.35\.0/)
+      const lit=await read()
+      await press('compare','sample-guard','sample-light')
+      await shot('trial')
+      await press('back')
+      assert.deepEqual(await read(),lit)
+    }
     await press('light','light','charge')
     for(const id of ['option-A','option-B','option-C']){
       if(!(await read()).activity.issued)break

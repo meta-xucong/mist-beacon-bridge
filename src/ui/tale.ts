@@ -6,15 +6,23 @@ import {shipWake} from './coast.ts'
 import type {Frame} from './model.ts'
 
 type Model=Frame['model']
-export const freight=['灯油','家书','火种','星图']
+export function shipment(a:number,i:number){
+  return ['灯油',i===5?'家书':'邮件','火种',i===5?'星图':'航图'][a]
+}
 const light=['#ffca5b','#60edff','#ff8c46','#cda4ff']
-const rescues=['点灯找船','拉起短桥','取回铜扣','捞起绳头','敲钟报信','一起撑桥']
+export const rescues=['点灯救小蟹','挡浪拉绳','取回铜扣','捞起绳头','敲钟报信','帮巨蟹撑桥']
 export function objective(m:Model){
-  return !m.area?rescues[m.index]:m.boss?['','扶正航标','点燃窑炉','接起星光'][m.area]:'出发救船'
+  return !m.area?rescues[m.index]:m.boss?['','扶正航标','点燃窑炉','接起星光'][m.area]:m.story.repair
 }
 export function arrival(m:Model){
-  if(m.reef?.current?.route)return m.reef.current.route==='fast'?'客船先过，小艇在左岸避风。':'两艘船都过了桥，岸上的路也通了！'
-  if(m.sea)return m.sea.boats===2?'两船到港，'+freight[m.area]+'送到了！':'客船到港，小艇留在避风湾。'
+  if(m.reef?.current?.route)return m.reef.current.route==='fast'?'客船先过，小艇在左岸避风。塔里还有油！':'两艘船都过桥了，送来的油点亮了岸灯！'
+  if(m.sea&&m.boss){
+    const both=m.sea.boats===2
+    if(m.area===1)return both?'航标扶正，邮船带着家书出发了！':sentHome(m)?'航标扶正，妈妈已经收到家书。':'航标扶正。邮船避风，小星带着信。'
+    if(m.area===2)return both?'窑火融冰，小艇还点亮了岸灯！':'窑火化开了冰。小艇在湾里避风。'
+    return (both?'两船进港！':'小艇避风。')+(sentHome(m)?'妈妈拿着家书接到了小星！':'小星把信亲手交给了妈妈！')
+  }
+  if(m.sea)return m.sea.boats===2?'两船到港，'+shipment(m.area,m.index)+'送到了！':'客船到港，小艇留在避风湾。'
   return m.story.end
 }
 export const sentHome=(m:Model)=>m.fleet['2-6']===2
@@ -29,7 +37,7 @@ export function ending(m:Model){
     return '小星和妈妈团聚了！外海又传来求救。'
   }
   if(!m.docking)return m.land.done
-  return m.docking.route==='fast'?'客船先过，伙伴过了桥。小艇在左岸避风。':'灯油送到了。巨蟹松了手，大家走过桥！'
+  return m.docking.route==='fast'?'小艇在左岸避风，存油点亮了灯塔。':'灯油送到了，岸灯和灯塔一起亮了！'
 }
 
 // Both the silhouette and the pennant distinguish the workboat in silent play.
@@ -58,10 +66,18 @@ export function cargo(p:Paint,a:number,x:number,y:number,size:number){
     p.box(-18,-17,36,34,4,'#43366f',gold,2)
     p.line([-12,4,-4,-8,2,8,12,-5],paper,1)
     for(const [x,y] of [[-12,4],[-4,-8],[2,8],[12,-5]])p.star(x,y,5)
-  }else artPart(p,a?'flame':'lamp',0,0,29,44)
+  }else if(a)artPart(p,'flame',0,0,29,44)
+  else{
+    p.box(-14,-17,28,35,6,p.grad(-17,35,'#ffdb77','#aa5525','#793514'),ink,2)
+    for(const i of [-8,0,8])p.line([i,-15,i,16],'#6b371b',1.2)
+    for(const y of [-14,11])p.box(-16,y,32,4,1,gold,ink,1)
+    p.circle(0,1,10,'#004c52',paper,1.4)
+    p.line([0,-7,5,1,4,5,0,7,-4,5,-5,1],gold,0,true)
+    p.circle(-2,2,1.4,white)
+  }
   c.restore()
 }
-function vessel(p:Paint,x:number,y:number,a:number,small:boolean,t:number,scale:number){
+export function vessel(p:Paint,x:number,y:number,a:number,small:boolean,t:number,scale:number,ashore=false){
   const c=p.c;c.save();c.translate(x,y+Math.sin(t*2+(small?1:0))*1.6);c.scale(scale,scale)
   shipWake(p,0,0,86,t,.46)
   c.save();c.scale(1,-.29);c.globalAlpha*=.28;artPart(p,'boat',0,-41,100);c.restore()
@@ -69,7 +85,7 @@ function vessel(p:Paint,x:number,y:number,a:number,small:boolean,t:number,scale:
   artPart(p,'boat',0,-41,100)
   pennant(p,5,-86,1.36,small,t)
   if(small)cargo(p,a,-15,-26,37)
-  else for(const d of [-1,1]){
+  else for(const d of ashore?[1]:[-1,1]){
     c.save();c.translate(12*d,-22)
     p.box(-8,-1,17,11,5,d<0?'#c03927':'#176495',ink,1.6)
     p.line([-6,0,0,4,6,0],paper,2.4)
@@ -86,7 +102,7 @@ function vessel(p:Paint,x:number,y:number,a:number,small:boolean,t:number,scale:
   }
   c.restore()
 }
-function plate(p:Paint,x:number,y:number,label:string,teal:boolean){
+export function plate(p:Paint,x:number,y:number,label:string,teal:boolean){
   const w=label.length*15+26
   p.box(x-w/2,y-12,w,24,11,teal?'#004b49':'#772e29',teal?mint:'#ffba78',1.5)
   p.text(label,x,y,14,white)
@@ -161,7 +177,7 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
     // spread in the ship's log and can never launch a voyage or spend a move.
     for(const d of [-1,1]){
       const X=x+d*85*z,Y=base-62*z,W=Math.max(57,116*z),H=Math.max(56,112*z)
-      p.button(d<0?'seeTender':'seeFerry',d<0?'绿旗小艇送'+freight[a]:'红旗客船载人',X-W/2,Y-H/2,W,H)
+      p.button(d<0?'seeTender':'seeFerry',d<0?'绿旗小艇送'+shipment(a,m.index):'红旗客船载人',X-W/2,Y-H/2,W,H)
     }
     if(!a)p.button('seeRope','桥绳为什么断了',x-67*z,base-214*z,134*z,Math.max(49,84*z))
   }
@@ -179,7 +195,7 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
       glow(p,xx,113,82,active?mint:gold,.56)
       crestWave(p,xx,175,69,t)
       vessel(p,xx,178,a,active,t,active?1.21:1.49)
-      plate(p,xx,213,active?'补给艇 · '+freight[a]:'客船 · 乘客',active)
+      plate(p,xx,213,active?'补给艇 · '+shipment(a,m.index):'客船 · 乘客',active)
     }
     c.restore()
     return
@@ -281,7 +297,7 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
       p.box(-13,181+dy,26,8,3,white)
     }else for(let j=0;j<3;j++)p.icon('go',-13+j*14,184,13,j===Math.floor(t*3)%3?white:mint)
   }
-  plate(p,left,228,crossing?(solo?'留湾':'到港'):'送'+freight[a],true)
+  plate(p,left,228,crossing?(solo?'留湾':'到港'):'送'+shipment(a,m.index),true)
   plate(p,right,228,crossing?'到港':'载客',false)
   c.restore()
 }
@@ -289,7 +305,7 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
 // Re-entry uses the current route, never a previous best.
 export function frames(m:Model){
   const a=m.area
-  const pair=['同一支船队',a?'各港都有红旗客船，送人回家。':'红旗客船载着人，绿星小艇运灯油。',a?'这里的绿星小艇，运的是'+freight[a]+'。':'风浪冲散了它们。小艇的油能点亮岸灯。','fleet']
+  const pair=['两艘船分工',a?'红旗客船送小星回家。每站换一艘小艇。':'红旗客船坐满了，绿星小艇另运灯油。',a?'这里的绿星小艇送'+shipment(a,m.index)+'，错过可回来接。':'塔有存油，小艇的油给岸边的小灯用。','fleet']
   const now=[m.story.title,...m.story.lines,'stage']
   const lamp=['灯光穿过雾','雾把伙伴困住了，紫条是雾的厚度。','答题点灯，一盏灯能照亮两次行动。','stage']
   if(a){
@@ -325,7 +341,11 @@ export function recap(p:Paint,u:Frame,w:number,h:number){
   for(let j=0;j<26;j++)p.star(x+(W-55)*(((.71*j)%1)-.5),top+9+((.39*j)%1)*66,j%3+1)
   tableau(p,m,x,top+3,W-32,bottom-top-7,p.time,scene)
   for(const [j,line] of [a,b].entries())p.text(line,x,bottom+23+29*j,17,j?paper:white,'center',W-32)
-  pages.forEach((_,j)=>p.circle(x+20*(j-(pages.length-1)/2),bottom+81,i===j?6:3,i===j?gold:'#5e899b'))
+  pages.forEach((_,j)=>p.circle(x-45+19*(j-(pages.length-1)/2),bottom+80,i===j?6:3,i===j?gold:'#5e899b'))
+  const dy=p.button('mainReel','回看主线剧情',x+14,bottom+56,117,48)
+  p.box(x+18,bottom+64+dy,109,32,15,'#0b415d',mint)
+  p.icon('play',x+36,bottom+80+dy,16,mint)
+  p.text('回看主线',x+82,bottom+80+dy,15,paper)
   const B=(W-45)/2,by=y+H-72
   p.pill(i?'talePrev':'closeTale',i?'‹  上一页':'返回',l+18,by,B,49,false,17)
   p.pill(i===pages.length-1?'finishTale':'taleNext',i===pages.length-1?'继续救援':'下一页  ›',x+5,by,B,49,true,17)

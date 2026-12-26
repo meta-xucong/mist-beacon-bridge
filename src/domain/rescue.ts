@@ -9,7 +9,7 @@ const routes=[
   ['F01','1-3','风里的巢','叶帆上挂着一只雏鸟。风来时，替我护住它！','守击后立刻轻击','风小了。你听，树梢上也有一声啾。','绒叶风哨'],
   ['F02','1-4','听见回声','小獭潜进水洞。用两声轻响引它游回来。','连续轻击两次','它叼回一枚螺壳，里面藏着我们的回声。','浅湾海螺'],
   ['F03','1-5','迟到的钟','钟摆锈住了。让最后一艘船听见报时声吧。','发动一次大招','船上传来三声汽笛。我们赶上了！','铜羽时针'],
-  ['F04','1-2','松掉的木楔','桥板又松了。帮我敲一下，再撑住桥板。','轻击后立刻守击','小蟹把最后一颗钉子留在了你的掌心。','榕木桥钉'],
+  ['F04','1-2','松动的木钉','桥板又松了。帮我敲一下，再撑住桥板。','轻击后立刻守击','小蟹把最后一颗钉子留在了你的掌心。','榕木桥钉'],
   ['F05','2-1','月亮的背面','浅滩困住了小鱼群。先帮我挡住浪头！','重击时用有效守击','一千片银鳞游过船底，拼出完整的月亮。','月光鱼鳞'],
   ['F06','2-3','一杯热茶','漂流的茶摊需要靠岸。请在大招前护住茶壶。','守击后立刻开大','第一杯送给你。壶嘴里冒出一只白云羊。','暖云茶盏'],
   ['F07','2-5','无字的信','这封信遇水褪色了。轻敲两次，再用风吹干。','连续两次轻击后开大','原来信纸上画着一条从你家到我家的路。','蒲绒信封'],
@@ -128,10 +128,10 @@ export function playTurn(a:Run,f:Fighter,skill:Skill,incoming:number,steps:Turn[
   }
   return {state,forecast:state.fog||job?incoming:0}
 }
+export const plans:Readonly<Record<string,string>>={F01:'GL',F02:'LL',F03:'LLB',F04:'LG',F05:'LG',F06:'LLGB',F07:'LLB',F08:'GLG',F09:'GLLB',F10:'LGL'}
 export function workPlan(m:Mission,steps:Turn[],energy:number,incoming:number){
   const {moves,shield}=measures(m,steps)
   const ready=energy===rules.burstEnergy,done=goalMet(m,steps),tired=moves.endsWith('G')
-  const plans:Record<string,string>={F01:'GL',F02:'LL',F03:'LLB',F04:'LG',F05:'LG',F06:'LLGB',F07:'LLB',F08:'GLG',F09:'GLLB',F10:'LGL'}
   const path=plans[m.id]
   let at=0
   for(let i=1;i<=path.length;i++)if(moves.endsWith(path.slice(0,i)))at=i
@@ -141,7 +141,8 @@ export function workPlan(m:Mission,steps:Turn[],energy:number,incoming:number){
   if(m.id==='F06')at=ready&&tired?3:energy
   if(m.id==='F09')at=!shield.length?0:!moves.includes('L')?1:!ready?2:3
   if(done)at=path.length
-  return {path,at,tired,next:path[at]??'',done}
+  const lights=m.id==='F09'?Number(!!shield.length)+Number(moves.includes('L'))+Number(moves.includes('B')):undefined
+  return {path,at,tired,next:path[at]??'',done,lights}
 }
 export function replay(a:Run){
   const d=stage(a.node),played=a.turns!
