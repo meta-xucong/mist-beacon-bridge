@@ -130,8 +130,8 @@ test('复盘只读，旧档可导入，重开保留最佳，旧步号和重复�
   voyage14('F02',false,(id,s)=>{if(id==='map-2-1')fresh=s})
   const g=play(fresh)
   const dump=archive(g.state)
-  assert.equal(JSON.parse(dump).version,'0.27.0')
-  for(const version of ['0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0']){
+  assert.equal(JSON.parse(dump).version,'0.34.0')
+  for(const version of ['0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0']){
     assert.ok(inspectArchive(JSON.stringify({...JSON.parse(dump),version}),'island'))
   }
   const path=follow(0)

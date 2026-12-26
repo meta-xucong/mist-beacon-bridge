@@ -19,7 +19,7 @@ const marks=new Map()
 const base=voyage14('F02',true,(key,s)=>marks.set(key,s))
 const start=key=>play(structuredClone(marks.get(key)))
 const route=g=>g.state.voyage.homeward??emptyRoute()
-const get=(g,i)=>board(i,route(g).ports[i]?.run??{aid:allies(route(g)),log:'',edition:24})
+const get=(g,i)=>board(i,route(g).ports[i]?.run??{aid:allies(route(g)),log:'',edition:33})
 const act=(g,area,f,j,tool=0)=>g.act('expedition',{area,action:get(g,area).step,key:'cast',family:familyId(f),option:''+j+tool})
 const restart=(g,area)=>g.act('expedition',{area,key:'retry',action:get(g,area).step})
 const haul=(g,area)=>{
@@ -59,7 +59,7 @@ test('逆潮 · 十家配合，四种工具、两次打捞、33 星、重开及�
   const g=start('ending')
   const used=new Set()
   for(let i=0;i<11;i++){
-    const path=planStars(i,allies(route(g)),Object.keys(g.state.growth.families))
+    const path=planStars(i,allies(route(g)),Object.keys(g.state.growth.families),undefined,undefined,33)
     assert.ok(path)
     for(const {j,f,relic} of path){
       const before=get(g,i),preview=fire(before,f,j,relic)

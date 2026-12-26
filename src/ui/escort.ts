@@ -1,4 +1,6 @@
-import {routeWater} from './courseRibbon.ts'
+import {schoolAtSea} from './paths.ts'
+import {pennant} from './tale.ts'
+import {channelHeight,routeWater} from './courseRibbon.ts'
 import {shipWake} from './coast.ts'
 import {cabin} from './rigging.ts'
 import {panel,artPart} from './atelier.ts'
@@ -19,10 +21,7 @@ export function launchBoat(p:Paint,x:number,y:number,s:number,tilt:number,flag=f
   const h=10+23*raise
   c.drawImage(p.images.foundry,632,643,614,393,-24,-h-5,48,h+.6)
   c.drawImage(p.images.foundry,632,1036,614,172,-24,-5,48,13)
-  if(flag){
-    p.line([1,-h,11,-h*.46,1,-h*.37],'#514995',1,true)
-    p.star(4,-h*.59,3,gold)
-  }
+  pennant(p,2,-h-4,.72,flag,p.time)
   c.restore()
 }
 export function pier(p:Paint,x:number,y:number,mature:boolean,t:number,width=52){
@@ -40,7 +39,8 @@ export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
   const m=u.model,b=m.sea,t=u.reduced?0:now*.001
   const prize=m.job?.elite&&m.keepsake&&m.starSail&&m.phase==='won'
   if(!b&&!prize||m.lighting||m.phase==='lost')return
-  routeWater(p,u,w,h)
+  const channel=channelHeight(u,h)
+  if(channel)return routeWater(p,u,w,h-channel,channel,now,launchBoat)
   const duo=prize||b?.boats===2,win=m.phase==='won'
   const c=p.c,room=h>314,large=win&&room
   const x=w*.5,y=h-(large?20:room?14:9)
@@ -57,17 +57,21 @@ export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
   p.box(-space-32,-4,2*space+64,15,7,'#092d4caa')
   for(let j=0;j<2;j++){
     const safe=!j||duo
-    if(win&&!safe)continue
-    const dx=(!duo&&win?0:(j?1:-1)*space)+(win?(1-k)*-23:0)
+    // Keep the tender at the berth if only the passenger boat sailed.
+    const dx=(j?-1:1)*space+(win&&safe?(1-k)*-23:0)
     const bob=Math.sin(t*3+j*2)
     if(safe){
       glow(p,dx,-5,29,col,.35)
       p.line([dx-20,7,dx-9,6+bob,dx+10,8,dx+18,6],paper,1.4)
       if(!m.task)shipWake(p,dx,6,42,t,win?1-k:.46)
-      launchBoat(p,dx,bob,1,bob*.055,!!prize||!!b?.beacon,lift*(win?1-.49*k:.96+.04*Math.sin(t*3+j)))
+      launchBoat(p,dx,bob,j?.82:1,bob*.055,!!j,lift*(win?1-.49*k:.96+.04*Math.sin(t*3+j)))
       if(duo&&win)flare(p,dx+13,-31,5,gold)
+    }else if(win){
+      launchBoat(p,dx,bob,.77,0,true)
+      p.line([dx-22,6,dx-22,-18],gold,4)
+      p.line([dx-22,-10,dx-11,1],paper,2)
     }else{
-      launchBoat(p,dx,3+bob,.73,.32+.13*bob)
+      launchBoat(p,dx,3+bob,.73,.17+.10*bob,true)
       p.line([dx-22,5,dx-10,-6,dx,0,dx+13,-12,dx+19,6],'#208eb1',0,true)
       p.line([dx-22,5,dx-10,-6,dx,0,dx+13,-12],mint,2)
       p.text('!',dx+13,-23,17,gold,'center',20,900,ink)
@@ -144,6 +148,7 @@ export function keeperField(p:Paint,u:Frame,w:number,h:number,x:number,y:number,
 
 // This is a read-only comparison on a common wave, not a second combat engine.
 export function trial(p:Paint,u:Frame,w:number,h:number,now:number){
+  if(u.model.screen==='crew'&&u.tab>1)return schoolAtSea(p,u,w,h,now)
   const starter=u.model.screen==='starter',a=person(u.focus,u.tab)
   const name=a.id,sea=talentAtSea(name,a.form),skill=starter?'burst':sea.skill
   const compare=(form:number)=>values(skill,name,1,stage('2-1').element,{balance:5,node:'2-1',sea:{forms:{[name]:form}}})

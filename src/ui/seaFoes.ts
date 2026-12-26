@@ -41,7 +41,7 @@ export function windEye(p:Paint,x:number,y:number,r:number,turn:number,eye:boole
 
 export function phaseCue(p:Paint,b:SeaBoard,xs:number[],Y:number,tool:number,y=Y+132){
   const t=p.time,c=xs[1],gap=xs[1]-xs[0]
-  if(!b.wave||b.edition!==24)return
+  if(!b.wave||b.edition===22)return
   if(b.i===4){
     const j=tow(b),dx=j<0?-1:Math.sign(xs[j]-c)||1
     const x=j<0?c-gap:c+dx*gap*.82,yy=y+(j===1?-18:4)+2*Math.sin(t*3)

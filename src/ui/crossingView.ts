@@ -37,10 +37,10 @@ export function mistGauge(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
   }
   cloud(p,left+16,line,10)
   const explain=m.phase==='choose'&&!m.task&&u.panel==='play'
-  p.text(w<164?'迷雾':'巨蟹迷雾',left+29,line,f,white,'left',w-(explain?106:83))
+  p.text(w<164?'迷雾':'桥上浓雾',left+29,line,f,white,'left',w-(explain?106:83))
   if(explain){
     const x0=left+w-70
-    const off=p.button('help','巨蟹迷雾，查看过桥图解',left,y,w,h)
+    const off=p.button('help','桥上浓雾，查看过桥图解',left,y,w,h)
     p.circle(x0,line+off,9,'#252253',gold,1.3)
     p.text('?',x0,line+off,14,gold)
   }

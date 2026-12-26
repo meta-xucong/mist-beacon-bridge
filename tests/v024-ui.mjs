@@ -14,7 +14,7 @@ import {present} from '../src/ui/model.ts'
 import {pack} from '../src/platform/save.ts'
 
 import {finishNet} from './nets.mjs'
-const dir=process.argv.includes('--v027')?'artifacts/v027/crew/':process.argv.includes('--v026')?'artifacts/v026/crew/':'artifacts/v025/crew/',states=new Map()
+const dir=process.argv.includes('--v030')?'artifacts/v030/crew/':process.argv.includes('--v029')?'artifacts/v029/crew/':process.argv.includes('--v028')?'artifacts/v028/crew/':process.argv.includes('--v027')?'artifacts/v027/crew/':process.argv.includes('--v026')?'artifacts/v026/crew/':'artifacts/v025/crew/',states=new Map()
 mkdirSync(dir,{recursive:true})
 
 const album=voyage14('F02',true)

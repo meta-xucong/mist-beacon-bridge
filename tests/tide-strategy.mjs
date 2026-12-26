@@ -2,7 +2,7 @@ import {relayOptions} from '../src/ui/portGuide.ts'
 import {source,fire,goal,surge,pearlAt,gearFor,stars,codeOf} from '../src/domain/homeward.ts'
 
 // Test-only bounded search. It has no access to the command writer or the UI.
-export function planStars(i,aid,roster,limit=goal(i),lead){
+export function planStars(i,aid,roster,limit=goal(i),lead,edition=24){
   const dead=new Set()
   function visit(s){
     if(s.end)return stars(s)===3?[]:null
@@ -35,5 +35,5 @@ export function planStars(i,aid,roster,limit=goal(i),lead){
     dead.add(key)
     return null
   }
-  return visit(source(i,aid))
+  return visit(source(i,aid,edition))
 }

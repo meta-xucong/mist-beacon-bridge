@@ -125,6 +125,52 @@ export function practicePool(s:Game,base:Question[]){
   const usable=base.filter(q=>!q.mailOrder||s.study.seen.includes(q.evidenceId)||s.study.mail[q.point]?.step===3)
   return usable.length?usable:base
 }
+// Keep eligibility and pedagogical priorities in stagePool. Only reorder
+// eligible fresh cards within the current band, never the review or mail queues.
+export const structure=(q:Question)=>q.prompt.replace(/\d+(?:\.\d+)?/g,'#').replace(/\s+/g,'')
+// Some independent evidence families share a calculation despite different nouns.
+export function procedure(q:Question){
+  if(q.ref?.book==='math_2b_rjb'){
+    const key=q.ref.recipe
+    if(key==='leftTeam'||key==='queue2'||key==='harbour33ice'||key==='harbour33signal'||key==='harbour33nets')return 'subtract-then-divide'
+    if(key==='split'||key==='harbour33seats'||key==='harbour33lamps')return 'equal-groups'
+    if(key==='harbour33anchor'||key==='harbour33channel')return 'place-order'
+    if(key==='harbour33arrival'||key==='harbour33starmap')return 'logic-order'
+  }
+  return structure(q)
+}
+function rotateCards(s:Game,ordered:Question[],target:number,ease:boolean,seen:Map<string,number>){
+  if(ease||ordered.length<2||!s.voyage?.school?.library||seen.has(ordered[0].id))return ordered
+  const recent:Question[]=[]
+  for(let i=s.study.history.length-1;i>=0&&recent.length<12;i--){
+    const row=s.study.history[i],card=question(row.id)
+    if(row.kind!=='invite'&&card?.ref?.book===s.voyage.school.library)recent.push(card)
+  }
+  if(!recent.length)return ordered
+  const shapes=recent.map(structure),methods=recent.slice(0,3).map(procedure),opening=!s.activity.roundsDone
+  const first=ordered[0],rank=first.ref?.rank??1
+  const span=!opening&&target>=18&&target%6===0?8:4
+  const adjacent=procedure(first)===methods[0]
+  const near=opening&&rank===target?Math.max(1,target-(adjacent?2:0)):Math.max(1,Math.min(rank,target-span))
+  let pick=0,best=Infinity
+  for(const [index,q] of ordered.entries()){
+    if(seen.has(q.id)||(q.ref?.rank??1)<near)continue
+    // Keep current-lap unseen evidence ahead of repeated methods when
+    // a compatible alternative is available. Don't consume the mail reserve.
+    const shape=structure(q),ago=shapes.indexOf(shape)
+    const copies=shapes.filter(t=>t===shape).length
+    const clash=ago<0?0:([950,645,400,205,110,65][ago]??28)+55*copies
+    const topic=recent[0].point===q.point?(recent[1]?.point===q.point?116:44):0
+    const action=recent[0].format===q.format?(recent[1]?.format===q.format?57:26):0
+    const repeat=s.recentBase?.includes(q.id)?1100:0
+    const methodGap=methods.indexOf(procedure(q))
+    const sameMethod=methodGap<0?0:[760,425,180][methodGap]
+    const score=clash+sameMethod+topic+action+repeat+Math.min(75,index*3)+Math.abs(target-(q.ref?.rank??1))*17
+    if(score<best){best=score;pick=index}
+  }
+  if(pick)ordered.unshift(...ordered.splice(pick,1))
+  return ordered
+}
 export function stagePool(s:Game,base:Question[],tower=false){
   const target=s.activity.courseStep??station(s.activity.node),fixed=s.selection.mode==='fixed'
   const filtered=base.filter(q=>!fixed||q.point===s.selection.target)
@@ -156,7 +202,7 @@ export function stagePool(s:Game,base:Question[],tower=false){
     const early=s.activity.reef&&!ease&&target<=6&&s.activity.reef.bulbs.length>0
     const window=s.study.stars[q.point]>=2?0:s.study.masteryWindows[q.point]?.length??0
     const clash=(/^H2[06]_/.test(q.id)&&!distance&&!ease&&!seenGroup?-24:0)+(ago===0?3000:0)-(early&&!seenGroup?600+100*window:0)
-    return (ease?(q.difficulty-1)*2500:0)+clash+(used===undefined?0:10000+used/(1+history.length))+
+    return (!history.length&&q.id.startsWith('H33_')?85:0)+(ease?(q.difficulty-1)*2500:0)+clash+(used===undefined?0:10000+used/(1+history.length))+
       distance*100+(ago===0?55:ago>0?20-ago:0)+(seenGroup?12:0)+variety+
       (recent[0]&&question(recent[0].id)?.point===q.point?4:0)+
       (q.point===s.selection.nextPoint?0:2)+Math.abs(level-q.difficulty)+(tower&&q.ref?.variant?1:0)
@@ -174,16 +220,16 @@ export function stagePool(s:Game,base:Question[],tower=false){
     }
     const score=new Map(open.map(q=>[q,weight(q)+(known.has(q.evidenceId)?3500:0)+gap(q)*1250]))
     const opening=!ease&&s.activity.roundsDone===0
-    return open.sort((a,b)=>
+    return rotateCards(s,open.sort((a,b)=>
       Number(last.has(a.id))-Number(last.has(b.id))||
       Number(recent[0]?.evidenceId===a.evidenceId)-Number(recent[0]?.evidenceId===b.evidenceId)||
       (opening?Number(rank(a)!==target)-Number(rank(b)!==target):0)||
       (ease?a.difficulty-b.difficulty:0)||
       Number(ids.has(a.id))-Number(ids.has(b.id))||
-      score.get(a)!-score.get(b)!||order(a,b))
+      score.get(a)!-score.get(b)!||order(a,b)),target,ease,last)
   }
   const weights=new Map(open.map(q=>[q,weight(q)]))
-  return open.sort((a,b)=>weights.get(a)!-weights.get(b)!||order(a,b))
+  return rotateCards(s,open.sort((a,b)=>weights.get(a)!-weights.get(b)!||order(a,b)),target,ease,last)
 }
 export function next(s:Game,bank=cardsFor(s.voyage?.school?.library)):{q:Question;purpose:Purpose}|null {
   const base=pool(s,bank)

@@ -11,7 +11,7 @@ import {pack} from '../src/platform/save.ts'
 import {finishNet,routeOf} from './nets.mjs'
 import {marks as states} from './v025-fixtures.mjs'
 import {twelve,lesson,solve,classic} from './v026-fixtures.mjs'
-const dir=process.argv.includes('--v027')?'artifacts/v027/legacy/':'artifacts/v026/new/'
+const dir=process.argv.includes('--v030')?'artifacts/v030/legacy/':process.argv.includes('--v029')?'artifacts/v029/legacy/':process.argv.includes('--v028')?'artifacts/v028/legacy/':process.argv.includes('--v027')?'artifacts/v027/legacy/':'artifacts/v026/new/'
 const all=twelve()
 states.set('full',all)
 const cards=allQuestions.filter(q=>q.id.startsWith('H26_'))

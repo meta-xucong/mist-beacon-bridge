@@ -12,6 +12,34 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.34.0': {
+        page: '9af5a6658aa8b2f863c2c528f23278f58f18e45a96b8b5c258ae6fec59be18fb',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.33.0': {
+        page: 'f2f692a1705f27ad098325046d831cc0532a930f14caaba35c5958a5d13a581d',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.32.0': {
+        page: '4d09b2304047f144795733c712a1d516bfb9ac85906ccbf687296f70cc71b132',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.31.0': {
+        page: '3dd329056f632d97b059ab80b18f76ea7682a756d4ff62f9b93c9e1adf6b430e',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.30.0': {
+        page: 'd60d69e8fb815212dbbf0a5eb6a4731b8fd8665fc5d2c46b8299285e3d30a81e',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.29.0': {
+        page: 'de12f2c19c08dd1e8414a74d27f1a98be41b9c0065e016935280babbd93784be',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.28.0': {
+        page: '10223c14c2146c42676fc8ad8c96edcf8c7fa83020ba47fef45732b1de808675',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.27.0': {
         page: 'd3d8988bebca8f7e6b95101d44ecd06b9b00650f94be20be9ee7ca60465bd892',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -95,7 +123,13 @@ files['开始试玩.txt'] = f"""雾海灯塔队 · 逆潮归航 v{version}
 
 解压整个文件夹，再用 Chrome 或 Edge 打开「{page}」。
 选蓝帆号，选伙伴，点书封就能换教材。四岛和全册题库均可离线玩。
-点亮第一座灯塔后，点「逆潮」的小船就能试航。四塔点亮后，选金色小船继续救援。
+二下数学可以排船、点灯、拼星图。港口的「短练」可以分开回看求助和错题。
+在伙伴页点加号找足迹，点亮故乡的塔后再碰爪。进化能先试招。海战可让带星印、招式不同的伙伴接力。
+星鲸帆要攒 75 灯贝。船坞点船饰可以试装，退回已买的船饰会返还原价。
+从港口的救援站选择伙伴委托。试试让苔帽蟹敲木楔、撑起桥板。
+家长换书可先选学段，再选学科和册次。备份请到家庭区的「档案管理」。
+战前点船看船队，点桥绳回看风暴。点亮第一座灯塔后可试用奖品，点「救船」去外海，试试用榕根锤敲珍珠。
+集齐十二面旗后，进入「远航」的星图册，点「双航线」，可以尝试同一海湾的早飞、晚飞和留翼。
 
 想玩本机周榜，请先安装 Node.js 24。Windows 双击「启动周榜.cmd」，
 其他系统在解压目录运行 npm start。打开 http://127.0.0.1:4173/ 进入港口。

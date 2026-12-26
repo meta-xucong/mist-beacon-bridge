@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双航线　雾海灯塔队 V0.30 实拍</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 100% 0%,#163859,transparent 60%),#061625;color:#e5f5ff;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1120px,94%);margin:auto;padding:18px 0 36px}
+header,nav,footer,.turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.turn{justify-content:space-between}
+header{border-bottom:1px solid #33546b;padding-bottom:14px}
+header b{letter-spacing:.09em;color:#ffe5a6}
+a,button{color:#91e4da;font:inherit;font-weight:600;text-underline-offset:4px}
+button{min-height:43px;cursor:pointer;border:1px solid #3d647b;border-radius:10px;background:#0c253b;padding:7px 14px}
+header a{color:#051c2c;background:#ffda84;text-decoration:none;border-radius:10px;padding:9px 16px}
+button:hover{border-color:#81dccf}
+button[aria-current]{background:#75e2ce;border-color:transparent;color:#072135}
+:focus-visible{outline:3px solid #ffd97c;outline-offset:3px}
+article{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin:22px 0;align-items:start}
+small{font-weight:700;color:#7de9d3;letter-spacing:.1em}
+h1{font-size:clamp(1.5rem,2.5vw,2.15rem);line-height:1.3;margin:.45em 0;text-wrap:balance}
+p,figcaption{margin:.5em 0;color:#b6cbd9}
+nav{gap:7px;margin:26px 0}
+.turn{border-top:1px solid #33546b;padding-top:17px}
+figure{margin:0;text-align:center;min-width:0}
+figure img{display:block;max-height:72vh;max-width:100%;width:auto;height:auto;margin:0 auto;border-radius:13px;border:1px solid #406079;box-shadow:0 8px 24px #00101d88}
+figcaption{font-size:14px;text-align:left;max-width:310px;margin:10px auto}
+strong{display:block;font-size:16px;color:#ffdf94;margin-bottom:4px}
+footer{border-top:1px solid #33546b;padding-top:18px;font-size:14px;color:#b6cbd9}
+@media(max-width:850px){
+article{grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+section{grid-column:1/-1}
+.turn{padding-top:8px;border:0}
+nav{gap:5px;margin:12px 0 0}
+nav button{flex:1 1 17%;padding:5px 2px;font-size:14px}
+figure img{max-height:65vh}
+}
+@media(max-width:520px){
+main{padding-top:10px}
+header{font-size:14px;letter-spacing:0}
+header a{padding:8px 9px}
+p,figcaption,strong,button,footer{font-size:14px}
+small{font-size:12px}
+}
+</style>
+<main>
+<header><b>雾海灯塔队　/　双航线</b><a href="../../雾海灯塔队.html">进入游戏　▶</a></header>
+<article>
+<section>
+<small>V0.30　·　游戏实拍</small>
+<div aria-live="polite"><h1></h1><p></p></div>
+<nav aria-label="选择场景"></nav>
+<div class="turn"><button id="prev">‹ 上一幕</button><small id="count"></small><button id="next">下一幕 ›</button></div>
+</section>
+<figure><a target="_blank" rel="noopener"><img alt=""></a><figcaption><strong></strong><span></span></figcaption></figure>
+<figure><a target="_blank" rel="noopener"><img alt=""></a><figcaption><strong></strong><span></span></figcaption></figure>
+</article>
+<footer><a href="V0.30-双航线试玩.html">直接试双航线　▶</a><a href="V030实拍/1366-port-3.png">桌面宽屏</a><a href="V030实拍/320-start.png">短屏减动</a><a href="V030实拍/双航线逐图.csv">逐图解法（含剧透）</a></footer>
+</main>
+<script>
+const scenes=[
+  [
+    "破冰",
+    "把船从冰里救出来",
+    "外海 · 炉心破冰。沿着三根缆绳看过去，浪头指着下一处需要解开的绳结。",
+    "two-2",
+    "上一版　船底压着桥拱",
+    "河面离船太远，船看起来像悬在半空。",
+    "390-port-2",
+    "现在　两舷冻在一起",
+    "船底有水线，灯影被波纹打散。解开绳结，船边的冰也会退开。"
+  ],
+  [
+    "星港",
+    "让港灯落进水里",
+    "外海 · 引星回港。上面看星光，下方循缆绳找浪头。",
+    "two-3",
+    "上一版　远处是建筑",
+    "船、水面和岸上的房屋挤在同一层。",
+    "390-port-3",
+    "现在　水面映出灯火",
+    "岸上的星光留在上方。船沿水面起伏，倒影在下面跟着动。"
+  ],
+  [
+    "航道",
+    "先看哪条船在等你",
+    "回到第一章，船队的绿星旗载货，红三角旗载人。",
+    "390-fight-3-1",
+    "炉火岬　火种遇到冰",
+    "冰层和碎冰围住了航道。船后有尾迹，水面的标记仍指向要用的技能。",
+    "390-fight-4-1",
+    "星帆屿　星图遇到风",
+    "看风向和下一招。绿星旗小艇靠向客船时，两船之间的距离会变短。"
+  ],
+  [
+    "首领",
+    "哪一击让吞潮鳐收起翅膀？",
+    "同一场首领战的出手前和命中时。",
+    "390-port-4",
+    "出手前　双翼平展",
+    "三枚晶体分别连着三根缆绳。",
+    "390-cast-4",
+    "命中时　侧身收翼",
+    "左晶碎开，缆绳消失。鳐背拱起，额心闪光。"
+  ],
+  [
+    "分岔",
+    "第一步就有两种选择",
+    "双航线 · 第一湾。同一张图，选择什么时候把翅膀用掉。点顶部的日月可以切换想尝试的目标。",
+    "390-start",
+    "早飞　前四步消耗翅膀",
+    "横条里的金色格是早飞的时间。星星和珍珠都要收齐。",
+    "390-replay-late",
+    "晚飞　第五或第六步",
+    "粉色点线是你上次走过的路。换一个起点试试。"
+  ],
+  [
+    "航印",
+    "同一湾，三种纪念",
+    "早飞和晚飞都要拿齐三星三珠。选留翼时，试着一整局都不用翅膀，仍然拿到三颗星。",
+    "390-win-0-early",
+    "第一次　日光亮起",
+    "星和珠都收齐。翅膀用在前半程，拿到早飞印记。",
+    "390-win-0-drift",
+    "第三次　带着翅膀到岸",
+    "还有一双翼，三星已经到手。留翼印记亮了。"
+  ],
+  [
+    "图册",
+    "想走哪一湾，自己选",
+    "十二面旗集齐后，点远航，打开星图或翼色里的双航线。原图和双航线分开续玩。",
+    "390-bays",
+    "首次进入　十二湾任选",
+    "可以先选感兴趣的海湾。途中离开，再回来可以接着走。",
+    "390-earned",
+    "实点完成　36 枚航印",
+    "十二湾各有早飞、晚飞和留翼三枚航印。完成后依然可以重走。"
+  ],
+  [
+    "旧图",
+    "换完五种翼色，还有什么可玩？",
+    "原星图会找出一张还缺目标的旧图。可以直接去试，也可以照常开下一张。",
+    "390-goal",
+    "第十二图结束　还有一双翼",
+    "这次第一张已经拿齐两个目标，推荐去第二张试留翼。",
+    "390-echo",
+    "第二张　上次走过的路",
+    "粉色轨迹保留上次的点按与海流出口。改走新路，原来的最佳成绩仍然保留。"
+  ],
+  [
+    "周榜",
+    "只有自己也能比一局",
+    "同一周，两艘不同船号的真实测试记录，来自隔离的本机服务。",
+    "weekly-1",
+    "单人　追平 265 分",
+    "第一次守塔成功以后，再打一局，前后两次成绩并排比较。",
+    "weekly-2",
+    "两人　并列第一",
+    "第二位也打出了 265 分，榜上两人并列。"
+  ]
+]
+const get=s=>document.querySelector(s)
+const tabs=scenes.map(([name],i)=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>show(i)
+ get('nav').append(b)
+ return b
+})
+let current=0
+function show(n){
+ current=(n+scenes.length)%scenes.length
+ const s=scenes[current]
+ tabs.forEach((b,i)=>i===current?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))
+ get('h1').textContent=s[1]
+ get('p').textContent=s[2]
+ get('#count').textContent=(current+1)+' / '+scenes.length
+ document.querySelectorAll('figure').forEach((f,i)=>{
+   const [file,title,note]=s.slice(3+i*3)
+   const a=f.querySelector('a')
+   const img=f.querySelector('img')
+   a.href='V030实拍/'+file+'.png'
+   img.alt=title+'。'+note
+   img.src=a.href
+   f.querySelector('strong').textContent=title
+   f.querySelector('span').textContent=note
+ })
+}
+get('#prev').onclick=()=>show(current-1)
+get('#next').onclick=()=>show(current+1)
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.key==='ArrowRight')show(current+1)
+ if(e.key==='ArrowLeft')show(current-1)
+})
+show(0)
+</script>
+</html>

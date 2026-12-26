@@ -5,7 +5,7 @@ import {counter} from './seaFoes.ts'
 import {relic} from './tideArt.ts'
 import {crestWave} from './rigging.ts'
 import {earned,type example,type lastCast} from './portGuide.ts'
-import {affinity,catchGoal,goal,surge,pearlAt,type SeaBoard} from '../domain/homeward.ts'
+import {affinity,pearlGoal,goal,surge,pearlAt,type SeaBoard} from '../domain/homeward.ts'
 
 const rose='#ff9ca7'
 export const dyes=['#83ffc2','#7aeaff','#ffac70']
@@ -31,7 +31,45 @@ export function crystal(p:Paint,x:number,y:number,r:number,k:number){
   c.restore()
 }
 
-// Gold shows the selected strike. Turquoise shows the crystals hit by its branches.
+// Pearl glints take the outside lane so they never fly through a captain or a boss.
+export function beadRoute(x:number,y:number,end:number,rail:number,q:number){
+  const path=[[x,y],[x+10,y-24],[rail,y-24],[rail,110],[end,91]]
+  const lengths=path.slice(1).map(([a,b],j)=>Math.hypot(a-path[j][0],b-path[j][1]))
+  let arc=unit(q)*lengths.reduce((a,b)=>a+b,0)
+  for(let i=0;i<lengths.length;i++){
+    if(arc<=lengths[i]){
+      const a=path[i],b=path[i+1],k=arc/(lengths[i]||1)
+      return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]
+    }
+    arc-=lengths[i]
+  }
+  return path.at(-1)!
+}
+export function glints(p:Paint,x:number,y:number,end:number,rail:number){
+  const n=Math.max(9,Math.ceil((rail-x+y-91)/16))
+  for(let k=1;k<n;k++){
+    const [a,b]=beadRoute(x,y,end,rail,k/n)
+    p.circle(a,b,1.6,'#ffcbffa6')
+  }
+  const [a,b]=beadRoute(x,y,end,rail,p.time?(p.time*.52)%1:.84)
+  flare(p,a,b,6,'#ffdfff')
+  glow(p,end,91,18,'#ec89ff',.58)
+  p.line([end-5,104,end,99,end+5,104],'#ffd4ff',2)
+}
+
+// Project a teammate into the water under its own target. Each tiny tile is one real pip.
+export function reflection(p:Paint,x:number,y:number,index:number,count:number,hit:number,lit:boolean){
+  p.box(x-40,y-17,80,34,16,lit?'#1d8d81':'#072b44ee',mint,1.6)
+  p.sprite(index,x-23,y+15,32)
+  const step=Math.min(9,38/count)
+  for(let j=0;j<count;j++){
+    const a=x+11+step*(j-(count-1)/2)
+    p.box(a-step*.42,y-4,step*.84,8,2,j<hit?mint:ink,mint,1)
+    if(j<hit)p.line([a-1.7,y+2,a+1.7,y-2],ink,1)
+  }
+}
+
+// Turquoise shows the crystals hit by the branches of a selected strike.
 export function branches(p:Paint,xs:number[],y:number,j:number,damage:number[]){
   const from=xs[j]
   damage.forEach((amount,k)=>{
@@ -67,30 +105,34 @@ export function impact(p:Paint,cast:Cast,xs:number[],top:number,t:number,closing
     if(!hit)continue
     const xx=xs[k],echo=k!==j,cut=hit===before.left[k]
     if(echo&&t>.17&&t<.58)stream(p,x,y,xx,y,unit((t-.17)/.41),36,mint,3)
-    const f=unit((t-(echo?.42:.12))/(echo?.58:.88))
+    const f=unit((t-(echo?.19:.045))/(echo?.81:.955))
     if(!f||f===1)continue
     const tint=dyes[affinity(before,k)]
-    const col=echo?mint:gold
+    const col=tint
     c.save();c.globalAlpha*=unit((1-f)*2)
-    flare(p,xx,y,(cut?34:21)*Math.sin(f*Math.PI),col)
+    if(cut&&f<.52)crystal(p,xx,y,28*(1-f/.52),affinity(before,k))
+    flare(p,xx,y,(cut?32:20)*Math.sin(f*Math.PI),col)
     if(cut){
       const snap=mid+(xx-mid)*.52
       const q=ease(f)
-      p.line([mid,top+149,snap+(mid-snap)*q,top+172-22*q],paper,2.8)
+      p.line([mid,top+149,snap+(mid-snap)*q,top+172-22*q],tint,3.5)
       p.line([xx,y,xx+(snap-xx)*(1-q),top+175+44*q],col,2.3)
       for(let n=0;n<9;n++){
         const a=n*2.4,px=xx+Math.cos(a)*38*q,py=y+Math.sin(a)*31*q+14*f*f
         p.line([px-5,py-4,px+5,py-1,px,py+7],n%2?tint:white,1,true)
       }
     }
-    const yy=y-(closing?27:38)-18*f
-    p.box(xx-17,yy-11,34,22,9,ink,col,1)
-    p.text('−'+hit,xx,yy,15,col)
+    if(!deck||!cut){
+      const yy=y-(closing?27:38)-18*f
+      p.box(xx-17,yy-11,34,22,9,ink,col,1)
+      p.text('−'+hit,xx,yy,15,col,'center',31)
+    }
     c.restore()
   }
   if(cast.pearl){
     const end=xs[2]+(xs[2]-xs[1])/2-18-before.pearls*23
-    pearl(p,x+(end-x)*ease(t),y-21-88*t-23*Math.sin(t*Math.PI),10)
+    const [a,b]=beadRoute(x+15,y-24,end,end+12+before.pearls*23,ease(t))
+    pearl(p,a,b,10)
   }
   if(cast.hurt||cast.ward||cast.heal){
     const xx=xs[0]-(mid-xs[0])/2+73
@@ -116,7 +158,7 @@ export function depart(p:Paint,cast:Cast,l:number,y:number,b:number,q:number,vic
     const xx=x-25-i*6,yy=y+166+(i%2?1:-1)*(i+3)
     p.line([xx-13,yy+1,xx,yy],paper,1.7)
   }
-  if(cast.before.i===10&&cast.before.edition===24){
+  if(cast.before.i===10&&cast.before.edition!==22){
     for(const d of [-1,1]){
       const xx=c+d*b*(.08+q*.34)
       p.star(xx,y+118-15*Math.sin(q*Math.PI),13,paper)
@@ -129,7 +171,7 @@ export function depart(p:Paint,cast:Cast,l:number,y:number,b:number,q:number,vic
 }
 
 export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:number,t:number){
-  const caught=catchGoal(b.i),onTime=b.step<=goal(b.i)
+  const caught=pearlGoal(b),onTime=b.step<=goal(b.i)
   const part=(width-12)/3
   const items=['救船','满心','限步'+(caught?'和取珠':'')]
   earned(b).forEach((lit,k)=>{
@@ -174,10 +216,11 @@ export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:
     p.text(extra.actual.after.step+' / '+goal(review.before.i),c+22,y+82,19,gold)
   }else p.text('第 '+actual.after.step+' 招',c+5,y+82,19,gold)
   const frame=(a:typeof actual,Y:number,improved:boolean,turn:Pick<Review,'before'|'f'>=review)=>{
-    const {before,f}=turn,index=sprite(f)
+    const {before}=turn,index=sprite(a.f)
     const color=improved?mint:gold
     p.box(l,Y,w,152,14,'#092a46',color,1.6)
-    p.text(extra?'第 '+a.after.step+' 招':improved?'换一招':'这一招',l+14,Y+21,16,color,'left')
+    const title=extra?'第 '+a.after.step+' 招':improved?a.after.won?a.after.step+' 招 ✓':'换一招':review.steps+' 招'
+    p.text(title,l+14,Y+21,16,color,'left')
     if(index!==undefined)p.sprite(index,c-(a.tool?21:0),Y+36,34)
     if(a.tool)relic(p,a.tool,c+20,Y+20,34)
     for(let i=0;i<3;i++)p.icon('heart',l+w-64+18*i,Y+22,16,i<a.after.hearts?rose:'#58738b')
@@ -202,5 +245,8 @@ export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:
   frame(actual,y+(alternative||extra?104:184),false)
   if(alternative)frame(alternative,y+269,true)
   else if(extra)frame(extra.actual,y+269,false,extra)
-  p.pill('endReview','回战果',l,y+441,w,54,true,18)
+  const span=(w-12)/3
+  p.pill('endReview','回战果',l,y+441,span,54,false,15)
+  p.pill('probeReview',alternative&&alternative.f!==review.f?'换宠试试':'试一招',l+span+6,y+441,span,54,true,15)
+  p.pill('retryPort','再挑战',l+2*span+12,y+441,span,54,false,15)
 }

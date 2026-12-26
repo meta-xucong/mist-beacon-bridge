@@ -110,13 +110,13 @@ export function dispatch(p:Paint,u:Frame,w:number,h:number){
   image([0,4,7,9][k],74,119)
   p.sprite(pet?pet.index:k?39+k:15,L+B*.22,y+190,105)
   p.text(pet?pet.name:lands[k].name,L+B*.68,y+116,20,white,'center',B*.57,800,ink)
-  p.text(q.node+'    '+stage(q.node).name,L+B*.68,y+157,15,paper,'center',B*.58,700,ink)
+  p.text(q.pet?q.prize:q.node+'    '+stage(q.node).name,L+B*.68,y+157,15,paper,'center',B*.58,700,ink)
   if(inBattle){
     label(m.achieved?'目标达成，继续消雾！':'本次救援目标',227,gold,18)
     moveStrip(p,q.id,c,y+267,m.player.id)
     label(q.goal,310,white,15)
-    label(q.elite?m.answerGoal+'  ·  '+(m.tactic||'战术已达标'):'完成目标并清雾即可领取信物',345,mint)
-    label(m.art||'每次委托由一位伙伴独自完成。',384,paper,15)
+    label(m.work?q.prize:q.elite?m.answerGoal+'  ·  '+(m.tactic||'战术已达标'):'完成目标并清雾即可领取信物',345,mint)
+    label(m.work?'':m.art||'每次委托由一位伙伴独自完成。',384,paper,15)
     const half=(B-8)/2
     if(m.pending)p.pill('back','继续救援',L,y+429,B,51,true)
     else{

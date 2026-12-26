@@ -12,16 +12,26 @@ import assert from 'node:assert/strict'
 if(personal)installLibrary(JSON.parse(readFileSync('.local-bank/bank.json','utf8')))
 const journey=process.argv.includes('--homeward')?await import('./v023-route.mjs'):undefined
 const routes=process.argv.includes('--island-routes')
-const active=process.argv.includes('--v027')
+const passage34=process.argv.includes('--v034')
+const passage33=passage34||process.argv.includes('--v033')
+const errands=passage33||process.argv.includes('--v032')
+const familyRoutes=errands||process.argv.includes('--v031')
+const pairedRoutes=familyRoutes||process.argv.includes('--v030')
+const tales=pairedRoutes||process.argv.includes('--v029')
+const current=tales||process.argv.includes('--v028')
+const active=current||process.argv.includes('--v027')
 const newest=active||process.argv.includes('--v026')
 const nextVersion=newest||process.argv.includes('--v025')
-const folder=active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
+const manipulativeRun=familyRoutes&&process.argv.includes('--repeat')
+const escorted=passage33&&process.argv.includes('--escort')
+const confirm34=passage34&&process.argv.includes('--confirm')
+const folder=passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
 const log=journey?.tripLog(routes?folder:undefined)
 const browser=await launch()
 try{
-  const p=await page(await browser.newContext({reducedMotion:'reduce',hasTouch:true,isMobile:true}),390,844)
+  const p=await page(await browser.newContext({reducedMotion:escorted?'no-preference':'reduce',hasTouch:true,isMobile:true}),390,844)
   p.useTouch=true
-  const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>routes?p.screenshot({path:folder+id+'.png',scale:'css'}):shot(p,(personal?'course-':'full-')+id)
+  const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>confirm34&&!/^(error|plus|found|grow-F02|last-stamp|guard-pearl|pair|crown|two-won-10|no-pearl|ending-3|shop-1)$/.test(id)?Promise.resolve():routes?p.screenshot({path:folder+id+'.png',scale:'css'}):shot(p,(personal?'course-':'full-')+id)
   const hit=async(id,ms=260)=>{
     try{
       await p.locator('[data-action="'+id+'"]:enabled').first().waitFor({timeout:4200})
@@ -46,10 +56,14 @@ try{
     await hit('back')
     assert.deepEqual(await read(),s)
   }
-  await hit('adopt-F02')
+  await hit(escorted?'adopt-F03':'adopt-F02')
   if(personal){
     await hit('keep-book')
     assert.equal((await read()).voyage.school.library,'math_1a_rjb')
+    if(escorted){
+      for(const step of ['books','adult-94','readcourse-math_2b_rjb','select-math_2b_rjb'])await hit(step)
+      assert.equal((await read()).voyage.school.library,'math_2b_rjb')
+    }
     await pic('fresh')
   }else{
   await hit('hub');await pic('hub')
@@ -69,15 +83,41 @@ try{
   assert.equal((await read()).voyage.school.card,undefined)
   await hit('hub');await hit('go-atlas');await pic('atlas');await hit('area-0')
   }
-  const draws=[]
+  const draws=[],items=[]
   const answer=async()=>{
     const a=(await read()).activity,q=question(a.issued.item)
     if(personal){
       assert.ok(q.ref)
+      if(passage33){items.push([items.length+1,a.node,q.id,q.prompt,q.choices,q.answer]);await pic('Q'+items.length)}
       if(a.issued.skill&&q.ref.rank)draws.push([a.node,q.ref.rank])
       if(a.roundsDone===0&&a.issued.skill)await pic('card-'+a.node)
     }
-    await solve(hit,q)
+    if(manipulativeRun&&q.id==='Q_math_1a_rjb_exe12'){
+      const before=await read()
+      for(const id of [0,1,2,3])await hit('pad-cell-'+id,150)
+      await hit('pad-clear',160)
+      for(const id of [5,6,9,10])await hit('pad-cell-'+id,150)
+      assert.deepEqual(await read(),before)
+      await pic('both-'+a.node)
+      console.log('PASS two distinct shapes on',a.node,'no spend, score or draft answer')
+    }
+    if(escorted){
+      const numCard=items.length
+      if(numCard===1||['Q_math_2b_rjb_exe7','Q_math_2b_rjb_exe4'].includes(q.id)||/曲别针|每行1到4/.test(q.prompt)){await hit('hint');await pic('hint1-'+numCard);await hit('hint');await pic('hint2-'+numCard)}
+      if(/轴对称图形|^仓库有|曲别针|每行1到4/.test(q.prompt)){
+        const pre=await read()
+        for(const k of /^仓库/.test(q.prompt)?[1,2]:/每行1到4/.test(q.prompt)?[1,3,2]:[0,1]){
+          await hit('pair-'+k);await pic('paper-'+numCard+'-'+k)
+        }
+        assert.deepEqual(await read(),pre)
+      }
+    }
+    if(passage33&&q.id.startsWith('H33_')){
+      const {entries}=await import('./answer-ui.mjs')
+      for(const key of entries(q))await hit(key,125)
+      await p.waitForTimeout(190);await pic('draft-'+items.length)
+      await hit('submitDraft',350)
+    }else await solve(hit,q)
   }
   for(const [i,d] of campaign.entries()){
     const area=Math.floor(i/6)
@@ -86,8 +126,17 @@ try{
       await pic('map-'+area)
     }
     const prior=journey?await read():undefined
-    await hit('sail-'+d.node)
+    if(passage34&&d.node==='1-2'){
+      await hit('crew');await pic('plus')
+      await hit('empty-1');await pic('seek')
+      const {printRoute}=await import('../src/domain/footprints.ts')
+      const path=printRoute('F04')
+      await hit('print-F04-0-'+((Number(path[0])+1)%3));await pic('wrong')
+      for(const [k,j] of [...path].entries())await hit('print-F04-'+k+'-'+j)
+      await pic('found');await hit('findSail')
+    }else await hit('sail-'+d.node)
     if(i%6===0)await pic('story-'+area)
+    if(tales)await pic('before-'+d.node)
     await hit('land')
     if(i%6===0||d.type==='守塔')await pic('battle-'+d.node)
     if(i===23){
@@ -99,15 +148,27 @@ try{
       assert.equal(a.node,d.node)
       if(a.phase==='won')break
       if(a.phase==='lost'){await hit('again');continue}
+      if(errands&&['1-1','1-2'].includes(a.node))await pic('play-'+a.node+'-'+n)
+      if(current&&a.node==='1-6')await pic('ferry-'+n)
+      if(current&&a.sea&&a.roundsDone===1&&d.type!=='守塔')await pic('lane-'+a.node)
       if(a.reef){
-        if(exposed(a))await hit('secure-'+exposed(a),430)
-        else if(lamp(a))await hit(pathHint(a),330)
+        if(exposed(a))await hit((escorted&&a.node==='1-6'&&exposed(a)==='ferry'?'steady-':'secure-')+exposed(a),430)
+        else if(escorted&&a.node==='1-2'&&!a.roundsDone&&lamp(a))await hit('brace',435)
+        else if(escorted&&lamp(a))await hit((a.node==='1-6'&&await p.locator('[aria-label^="护送"][data-action="light"]:enabled').count())?'light':pathHint(a),330)
+        else if(lamp(a))await hit(errands&&a.node==='1-2'?'light':pathHint(a),330)
         else {await hit('charge');await answer()}
         continue
       }
       if(knotNeeded(a)){
         if(!a.knots){
           await pic('puzzle-'+area);await reload()
+          if(escorted&&area===1){
+            await hit('signal')
+            const guided=await read()
+            assert.equal(passage(guided.activity).boats,2)
+            assert.equal(guided.activity.roundsDone,a.roundsDone)
+            await pic('mail-mirror');await reload()
+          }
           if(area){
             await hit('showPath')
             assert.equal((await read()).activity.knots,0)
@@ -133,8 +194,16 @@ try{
       }
     }
     assert.equal((await read()).activity.phase,'won')
+    if(tales)await pic('after-'+d.node)
     if(await p.locator('[data-action="invite"]:enabled').count()){
-      await hit('invite');await friendly(read,hit);if((await read()).activity.issued)await answer()
+      const n=(await read()).study.history.length
+      await hit('invite');await friendly(read,hit)
+      if(tales){
+        const after=await read()
+        assert.equal(after.activity.issued,null)
+        assert.equal(after.study.history.length,n)
+        assert.equal(after.study.bonds.at(-1).method,'receipt')
+      }else if((await read()).activity.issued)await answer()
       assert.ok((await read()).activity.joined)
       if(nextVersion)await pic('joined-'+d.node)
     }
@@ -147,7 +216,9 @@ try{
     await hit('claim')
     assert.equal((await read()).growth.clears.length,i+1)
     if(d.type!=='守塔')continue
+    if(escorted)await p.waitForTimeout(1240)
     await pic('ending-'+area)
+    if(passage33&&area===1)assert.equal(passage((await read()).voyage.fleet['2-6']).boats,escorted?2:1)
     if(journey&&!area){
       await hit('go-homeward');await pic('early-tide');await hit('port-0');await pic('early-port')
       await hit('close');await hit('close')
@@ -169,12 +240,27 @@ try{
       await hit('pause');await hit('prevLap')
     }
     await hit('shop')
-    for(const item of decoration.filter(o=>o.area===area)){await hit('tryOn-'+item.id);await hit('buy-'+item.id)}
-    assert.equal((await read()).growth.shells,0)
+    const saveForSail=passage34&&escorted
+    const buys=saveForSail?[['fern'],['whale'],['dawn','ruby'],['veil','comet']][area]:decoration.filter(o=>o.area===area).map(o=>o.id)
+    for(const id of buys){
+      await hit('tryOn-'+id)
+      if(passage34)await pic('fitting-'+id)
+      await hit('buy-'+id)
+    }
+    assert.equal((await read()).growth.shells,saveForSail&&!area?30:0)
     await pic('shop-'+area);await hit('harbor')
     console.log('PASS',d.node,(await read()).growth.xp)
   }
   await hit('crew')
+  if(passage34){
+    await hit('findMoreCrew');await hit('seek-F04');await pic('greet')
+    await hit('touch-F04');await pic('stamp')
+    await hit('seek-F10')
+    const {printRoute}=await import('../src/domain/footprints.ts')
+    for(const [k,j] of [...printRoute('F10')].entries())await hit('print-F10-'+k+'-'+j)
+    await hit('touch-F10');await pic('last-stamp')
+    await hit('back');await reload()
+  }
   for(let tab=0;tab<3;tab++){
     if(tab)await hit('page-'+tab)
     for(let n=0;n<9;n++){
@@ -186,7 +272,12 @@ try{
       const id=await p.locator('button[data-action^="evolve"]').first().getAttribute('data-action',{timeout:400}).catch(()=>null)
       if(!id)break
       const who=id.slice(7)
-      await hit(id);await hit('grow-'+who)
+      await hit(id)
+      if(passage34){
+        await hit('path-'+(Number(who.slice(1))%2?'chase':'guard'))
+        if(who==='F03'||who==='F02')await pic('grow-'+who)
+      }
+      await hit('grow-'+who)
       if(nextVersion){
         const s=await read()
         assert.equal(s.voyage.screen,'crew')
@@ -210,7 +301,7 @@ try{
   await hit('close');await hit('close');await hit('collection');await hit('records');await pic('records');await hit('back');await hit('back')
   await hit('go-atlas');await hit('area-1');await reload()
   const final=await read()
-  assert.deepEqual([final.growth.xp,final.growth.purchased.length,final.voyage.area],[280,8,1])
+  assert.deepEqual([final.growth.xp,final.growth.purchased.length,final.voyage.area],[280,passage34&&escorted?6:8,1])
   assert.deepEqual(Object.values(final.growth.families),Array(10).fill(3))
   if(personal){
     const avg=[1,2,3,4].map(i=>{
@@ -220,11 +311,21 @@ try{
     console.log('各岛实测平均序位',avg)
     assert.ok(avg.every((v,i)=>!i||avg[i-1]<v))
   }
-  if(process.argv.includes('--rescue')){
+  if(passage33&&log){
+    const {writeFileSync}=await import('node:fs')
+    writeFileSync(folder+'items.ndjson',items.map(row=>JSON.stringify(row)).join('\n')+'\n')
+  }
+  if(errands&&!escorted||process.argv.includes('--rescue')){
     const {completeJobs}=await import('./rescue-ui.mjs')
     await completeJobs({p,read,pic,hit,reload})
+    if(journey){
+      await hit('harbor')
+      await p.setViewportSize({width:390,height:844})
+      await p.waitForTimeout(250)
+    }
   }
-  if(journey)await journey.followSurge({p,read,pic,hit,final,log})
+  if(escorted)await (await import('./v033-active.mjs')).sailActive({p,read,pic,hit,final,log})
+  else if(journey)await journey.followSurge({p,read,pic,hit,final:await read(),log})
   assert.deepEqual(errors,[])
   console.log(personal?'PASS 个人题库手机触控、四岛、全收集、重访':'PASS 手机触控全流程、家庭设置、短练恢复与退出、全收集、重访',final.rev)
 }finally{await browser.close()}

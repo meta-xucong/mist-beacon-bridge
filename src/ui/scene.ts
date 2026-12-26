@@ -1,8 +1,10 @@
+import {workSite} from './errands.ts'
 import {itinerary,mistGauge} from './crossingView.ts'
 import {tablet,medallion,artPart} from './atelier.ts'
 import {cloud,shroud} from './weather.ts'
 import {labels} from '../domain/reef.ts'
 import {perform,bellResponse} from './poses.ts'
+import {channelHeight} from './courseRibbon.ts'
 import {keeperField,escort} from './escort.ts'
 import {lanternField} from './rigging.ts'
 import {battleLight} from './surge.ts'
@@ -41,7 +43,7 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
   else cloud(p,left+16,ty,narrow?11:14)
   const pad=narrow?28:33,space=w-pad-19
   const amount=val+'/'+max,numberWidth=Math.min(space*.46,f*(amount.length*.65))
-  p.text(player?m.player.name:m.stage.enemy,left+pad,ty,f,white,'left',space-numberWidth)
+  p.text(player?m.player.name:m.job?m.stage.enemy:'海雾',left+pad,ty,f,white,'left',space-numberWidth)
   p.text(amount,left+w-11,ty,f,player?'#a4ffe1':'#e3d3ff','right',numberWidth)
   const bar=w-24,bh=narrow?8:10,by=y+h*.61
   p.box(left+12,by,bar,bh,5,'#051629','#395265',1)
@@ -50,6 +52,18 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
     c.globalAlpha=.27
     for(let j=1;j<6;j++)p.box(left+12+bar*j/6,by,1.5,bh,0,ink)
     c.globalAlpha=1
+  }
+  if(player&&z&&r.ready&&r.ready!=='bridge'){
+    const focus=ui.pressed||ui.hover
+    const lift=focus==='lift-'+r.ready,recover=focus==='steady-'+r.ready
+    const delta=recover?r.steady?.health??0:0
+    if(delta)p.box(left+12+bar*val/max,by,bar*delta/max,bh,3,'#ffb5bc',paper,1)
+    if(lift||delta){
+      const q=left+17
+      p.circle(q,ty,12,ink,lift?gold:mint)
+      if(lift)artPart(p,'shield',q,ty,21)
+      else p.icon('heart',q,ty,17,'#ff8597')
+    }
   }
   if(!player&&m.reef&&m.boss){
     for(const n of [17,34])p.line([left+12+bar*n/max,by-2,left+12+bar*n/max,by+bh+2],gold,2)
@@ -68,6 +82,12 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   const bh=clamp(w/1.60,h,h*1.30),bw=Math.min(Math.max(w,bh*1.6),w*2.1),bx=(w-bw)/2,by=-(bh-h)*.40
   if(m.story.scene===-1)c.drawImage(p.images.cove,bx,by,bw,bh)
   else backdrop(p,m.story.scene,w,h,.54)
+  if(m.work){
+    workSite(p,ui,w,h,now)
+    c.restore()
+    navigation(p,ui,w,mobile,time)
+    return
+  }
   if(m.reef&&!m.task){
     const haze=m.reef.night!==undefined?'#233d73':'#61dbce'
     p.box(0,h-29,w,30,0,p.grad(h-29,30,haze+'00',haze+'53',haze+'e8'))
@@ -110,6 +130,8 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   const mid=p.grad(0,Math.min(h*.25,123),'rgba(3,24,36,.55)','rgba(5,38,57,0)')
   c.fillStyle=mid;c.fillRect(0,0,w,Math.min(h*.25,123))
   const sx=mobile?clamp(w*.24,82,w*.3):w*.248,ex=mobile?w-sx:w*.737
+  const channel=channelHeight(ui,h)
+  h-=channel
   const tight=mobile&&h<250&&!!(m.task?.ref||m.area)
   const sy=tight?h-63:Math.min(by+bh*.742,h-(mobile?65:84)),ey=tight?sy:Math.min(by+bh*.600,h-(mobile?87:125))
   const base=Math.min(h*.397,w*(mobile?.372:.235),tight?h-126:Infinity)
@@ -259,15 +281,24 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   c.globalAlpha=1
   c.restore()
   // Navigation stays in the artwork, outside the play surface.
-  escort(p,ui,w,h,now)
+  escort(p,ui,w,h+channel,now)
+  navigation(p,ui,w,mobile,time)
+}
+function navigation(p:Paint,ui:Frame,w:number,mobile:boolean,time:number){
+  const m=ui.model,small=w<370
   const pad=mobile?10:24,top=mobile?10:19
   const badge=mobile?small?135:158:214,hh=mobile?50:63
   tablet(p,pad,top,badge,hh,'#133a50','#061b32','#dbb573')
+  if(!m.job&&m.isVoyage){
+    const dy=p.button('recap','回看故事，'+m.story.title,pad,top,badge,hh)
+    p.circle(pad+badge-16,top+15+dy,10,'#144456',gold,1.4)
+    p.icon('play',pad+badge-15,top+15+dy,12,gold)
+  }
   if(!m.reef?.current)artPart(p,'beacon',pad+(mobile?20:31),top+hh/2,mobile?20:27)
-  if(m.reef?.current)p.text('BOSS   '+m.stage.node+'   Lv.'+m.rank,pad+badge/2,top+hh*.24,mobile?12:15,gold)
-  else p.text((m.job?'救援':m.boss?'BOSS':m.land.name)+'  ·  '+m.stage.node+'   Lv.'+m.rank,pad+(mobile?40:60),top+hh*.29,mobile?11:14,gold,'left',badge-48)
+  if(m.reef?.current)p.text(m.stage.node+'  '+['撑住桥','船过桥','放桥回家','两岸通了'][m.reef.done],pad+badge/2,top+hh*.24,mobile?12:15,gold)
+  else p.text((m.job?'救援':m.boss?'BOSS':m.land.name)+'  ·  '+m.stage.node,pad+(mobile?40:60),top+hh*.29,mobile?11:14,gold,'left',badge-48)
   if(m.reef?.current)itinerary(p,pad+badge*.50,top+hh*.69,Math.min(badge*.78,hh*1.97),m.reef.done,time)
-  else p.text(m.story.title,pad+(mobile?39:59),top+hh*.705,mobile?18:24,paper,'left',badge-49)
+  else p.text(m.job?.title??m.story.title,pad+(mobile?39:59),top+hh*.705,mobile?18:24,paper,'left',badge-49)
   const btn=mobile?48:54,gap=mobile?3:10
   for(const [j,id,ic,label] of [[0,'pause','pause','暂停与设置'],[1,'journal','book','航行手帐'],[2,'sound',ui.muted?'mute':'sound',ui.muted?'开启声音':'关闭声音']] as const){
     const x=w-pad-(btn+gap)*j-btn/2,y=top+hh/2+p.button(id,label,x-btn/2,top+(hh-btn)/2,btn,btn)

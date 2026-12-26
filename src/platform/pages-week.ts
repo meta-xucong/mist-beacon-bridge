@@ -22,7 +22,7 @@ export function updateBoard(previous:Board|undefined,profile:string,body:Order,n
     pos=players.push({profile,best:0})-1
   }
   const player=players[pos]
-  const run=playWeek(player.run,body,fresh,draw,stormWeek(week))
+  const run=playWeek(player.run,body,fresh,draw,stormWeek(week),player.best)
   player.run=run
   const best=player.best=Math.max(player.best,run?.score??0)
   const scores=players.map((p,i)=>({alias:alias(i+1),score:p.best,rank:0}))

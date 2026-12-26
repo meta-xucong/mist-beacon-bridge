@@ -1,9 +1,15 @@
+import {routeMark} from './harborLife.ts'
+import {pennant,cargo} from './tale.ts'
 import type {Frame} from './model.ts'
 import {type Paint,gold,ink,paper,white,mint} from './paint.ts'
 import {emblem} from './emblem.ts'
 import {artPart} from './atelier.ts'
-import {flare,glow} from './shine.ts'
+import {age,ease,flare,glow} from './shine.ts'
 import {relic} from './tideArt.ts'
+import {shipWake} from './coast.ts'
+import {surface,sheen,wash,floe} from './shoal.ts'
+import {braid} from './rigging.ts'
+import {finger} from './pictures.ts'
 
 // The same two emblems mark the route and the actual skill buttons below it.
 export function courseRibbon(p:Paint,u:Frame,c:number,y:number){
@@ -22,6 +28,7 @@ export function courseRibbon(p:Paint,u:Frame,c:number,y:number){
     const yy=y+(b.available?p.button('signal',id,x-25,y-25,50,50):0)
     p.circle(x,yy,22,b.used?'#0b574e':b.available?'#255878':'#0f2c42',b.available?gold:dim,2)
     relic(p,r.area===1?2:r.area===2?3:4,x,yy,31)
+    if(routeMark(u)==='signal')finger(p,x+6,yy+6,t)
     if(b.used){p.circle(x+14,y+14,9,ink);p.icon('check',x+14,y+14,16,mint)}
     else if(!b.available)p.icon('lock',x+12,y+11,16,paper)
     else if(r.area===1){
@@ -57,6 +64,7 @@ export function courseRibbon(p:Paint,u:Frame,c:number,y:number){
     const yo=y+p.button('swap-'+m.partner.id,'换上'+m.partner.name,c+13,y-24,48,48)
     p.circle(c+37,yo,21,sea,gold,1.5);p.sprite(m.partner.index,c+37,yo+18,36)
     p.icon('swap',c+53,yo+13,16,mint)
+    if(!u.gated&&!r.saved&&demonstrating(u))finger(p,c+42,yo+2,t)
   }else{
     arrow(c+33)
     if(b.beacon)p.star(c+57,y,10,gold)
@@ -71,41 +79,97 @@ export function courseRibbon(p:Paint,u:Frame,c:number,y:number){
         p.icon('lock',q+8,y-9,14,gold)
       }
     }
+    pennant(p,q+1,y-17,.65,!!k,t)
     p.line([q-13,y+13,q-7,y+11,q,y+14,q+7,y+11,q+13,y+13],lit?mint:dim,1.7)
   }
 }
 
-// The signal hangs in the water alongside the two actual boats.
-export function routeWater(p:Paint,u:Frame,w:number,h:number){
-  const m=u.model,r=m.route
-  if(!r||m.task||m.phase!=='choose'||h<333)return
-  const x=w/2,y=h-30,t=p.time,d=r.guide==='guard'?1:-1
-  const width=Math.min(133,w*.36)
-  if(r.area===1){
-    const q=x+d*width*.76
-    for(const side of [-1,1]){
-      const a=x+side*width*.76,lit=d===side
-      p.line([x-12,y-14,a,y-28,x+21,y+2],lit?'#7bfff6':'#85dcca55',lit?3:1.6)
-      p.line([a-6,y-37,a+6,y-19],paper,4)
+export function channelHeight(u:Frame,h:number){
+  const m=u.model
+  return m.route&&!m.task&&m.phase==='choose'?Math.min(92,Math.max(54,Math.round(h*.185))):0
+}
+
+export function demonstrating(u:Frame){
+  const m=u.model
+  return !!u.compass||m.index===0&&m.cleared===0&&m.round===1
+}
+
+// A waterline below both health bars. Progress is reconstructed from the committed moves.
+export function routeWater(p:Paint,u:Frame,w:number,top:number,H:number,now:number,boat:typeof import('./escort.ts').launchBoat){
+  const m=u.model,r=m.route!,t=p.time,c=p.c
+  const tone=r.area===2?'#ffb153':r.area===3?'#c7b5ff':mint
+  const width=Math.min(600,w-56),x=(w-52)/2,s=Math.min(H/75,width/300,1.25)
+  const y=top+H*.74,span=width*.35
+  const ready=r.saved,step=ready?2:r.area===1?Math.min(1,r.rays):r.area===2?r.heat/2:r.span
+  const travel=ease(age(u,u.fx?.type??'',420,now))
+  const left=x-span+step*span*.61-(step?12*(1-travel)*s:0),right=x+span
+  const mark=r.guide==='guard'?1:r.guide==='burst'?2:0
+  c.save();c.beginPath();c.rect(0,top,w,H);c.clip()
+  p.box(0,top,w,H,0,p.grad(top,H,'#0a283e',r.area===2?'#66404b':r.area===3?'#393367':'#125568','#0b233d'))
+  surface(p,w,y+4*s,top+H,r.area,true)
+  if(!ready){
+    const a=x+span*(step?.19:.08)
+    if(r.area===1){
+      // Two facets send the reflected ray to two catches on the tow line.
+      for(const k of [-1,1]){
+        const q=a+span*.32*k,lit=(mark===1?1:-1)===k
+        const z=y-30*s
+        p.line([right-14*s,y-16*s,q,z,left+14*s,y+(k*5-7)*s],lit?'#95ffff':'#79d5ed58',lit?2.5:1.2)
+        p.line([q-10*s,z-10*k*s,q+10*s,z+10*k*s],ink,9*s)
+        p.line([q-10*s,z-10*k*s,q+10*s,z+10*k*s],lit?paper:'#8cacd4',5*s)
+        if(lit){glow(p,q,z,23*s,mint,.87);flare(p,q,z,8*s,paper)}
+        const caught=r.rays>Number(k>0)
+        p.circle(left+22*s,y+(k*6-7)*s,4*s,caught?mint:ink,paper,1.5)
+      }
+    }else if(r.area===2){
+      for(let k=0;k<2;k++){
+        const q=a+(k?1:-1)*span*.32,hot=r.heat>k
+        const v=y+4*s
+        if(!hot){
+          floe(p,q,v,s*.87,k?1:-1)
+        }else{
+          glow(p,q,v-12*s,34*s,'#ff5412',.95)
+          artPart(p,'flame',q,v-17*s,29*s,(36+4*Math.sin(t*5))*s)
+          for(let j=0;j<3;j++)p.line([q-12*s,v+j*3,q+11*s,v+j*3],gold,1.3)
+        }
+      }
+      if(r.armored&&!r.stored){p.circle(left+17*s,y-6*s,10*s,ink,gold,1.5);p.icon('lock',left+17*s,y-6*s,16*s,gold)}
+    }else{
+      for(let j=0;j<3;j++){
+        const shift=(Math.sin(t*2+j)+1)*6*s
+        const q=left+25*s+shift,v=y-(9+j*10)*s
+        const end=right-30*s+shift-j*4
+        p.line([q,v,end-12,v,end-7,v-3,end-9,v-6],j===1?paper:'#acb9ff',1.8)
+      }
+      for(let k=0;k<2;k++)p.star(x+(k?1:-1)*span*.35,y+2*s,8*s,k<r.span?gold:'#846aa5')
     }
-    glow(p,q,y-28,35,mint,.8)
-    flare(p,q,y-28,9+Math.sin(t*3)*3,paper)
-  }else if(r.area===2){
-    if(r.armored&&!r.stored&&!r.saved){
-      p.circle(x+20,y-7,13,'#361e29',gold,2)
-      p.icon('lock',x+20,y-7,17,'#ffe096')
-    }
-    for(const side of [-1,1]){
-      const a=x+side*65,on=r.heat>Number(side>0)
-      p.line([a-10,y+1,a+10,y+1,a+5,y+8,a-5,y+8],gold,1,true)
-      if(on){glow(p,a,y-12,31,'#ff7a34',.9);artPart(p,'flame',a,y-13,24,28+4*Math.sin(t*5))}
-      else p.circle(a,y-2,4,'#785960',paper)
-    }
+    p.circle(a,y-11*s,16*s,ink,tone,2)
+    emblem(p,m.player.id,mark,a,y+2*s,27*s)
   }else{
-    for(let k=0;k<3;k++){
-      const a=x+d*(52+k*23+6*Math.sin(t*3-k))
-      p.line([a-9*d,y-13,a+3*d,y-5,a-9*d,y+3],k?gold:paper,3)
-    }
-    for(let j=0;j<2;j++)p.star(x-d*(62+26*j),y-6,10,j<r.span||r.saved?gold:paper)
+    braid(p,left+12*s,y,right-13*s,y,6,true,t)
+    const q=(left+right)*.5
+    glow(p,q,y-20*s,29*s,mint,.82)
+    p.icon('check',q,y-20*s,26*s,mint)
+    if(m.sea?.beacon)p.star(q,y-37*s,8*s,gold)
   }
+  for(const [i,q] of [left,right].entries()){
+    const bob=Math.sin(t*3+i)*1.5*s
+    const line=y+5*s+bob,size=s*(i?1:.9),tilt=!ready&&!i?-.13:.02*bob
+    shipWake(p,q,line,45*s,t,ready?.85:.28)
+    sheen(p,q,line,48*size,tilt)
+    boat(p,q,y+bob,size,tilt,!i,ready||i?1:.52+.2*step)
+    if(!i)cargo(p,r.area,q-10*s,y-5*s+bob,16*s)
+    wash(p,q,line,48*size)
+  }
+  const q=w-28
+  if(ready){
+    glow(p,q,top+H/2,21,mint)
+    p.icon('ship',q,top+H/2,30,mint)
+    p.icon('check',q+10,top+H/2+10,19,white)
+  }else{
+    const v=top+H/2+p.button('compass','重播航道示范',q-24,top+(H-48)/2,48,48)
+    p.circle(q,v,20,u.compass?'#146a67':ink,u.compass?gold:mint,2)
+    p.text('?',q,v,24,paper)
+  }
+  c.restore()
 }

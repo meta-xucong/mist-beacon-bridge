@@ -60,7 +60,7 @@ export function league(file:string){
       if(!user)throw Error('IDENTITY')
       const p=Number(user.id)
       const row=db.prepare('SELECT body,best FROM contest WHERE w=? AND p=?').get(w,p)
-      const run=playWeek(row?JSON.parse(String(row.body)) as Run:undefined,body,fresh,randomInt,stormWeek(week))
+      const run=playWeek(row?JSON.parse(String(row.body)) as Run:undefined,body,fresh,randomInt,stormWeek(week),Number(row?.best??0))
       let best=Number(row?.best??0)
       if(run&&body.op!=='open'){
         best=Math.max(best,run.score??0)

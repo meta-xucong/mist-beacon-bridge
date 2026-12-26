@@ -97,26 +97,33 @@ try{
   await press(195,682)
   await press(184,523)
   if(personal)await press(195,550)
+  const layout=new Paint(new Proxy({}, {get:()=>()=>({addColorStop(){}})}),{})
+  let state,evolved
+  let draft=''
+  const action=async key=>{
+    render(layout,{draft,panel:'play',tab:0,grown:state===evolved?'F02':undefined,model:present(state),motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+    const item=layout.buttons.find(b=>b.id===key&&!b.disabled)
+    assert.ok(item,key+' '+state.activity.node)
+    const edited=editDraft(draft,key)
+    draft=edited??''
+    state=await touch(item.x+item.w/2,item.y+item.h/2+58,edited===undefined?++rev:rev,edited!==undefined?145:state.activity.node.startsWith('1-')?385:key.startsWith('option-')||key==='submitDraft'?350:240)
+  }
   for(let i=1;i<=6;i++){
     await press(192,706)
-    let s=await press(273,760)
-    assert.equal(s.activity.node,'1-'+i)
-    const active=new Paint(new Proxy({}, {get:()=>()=>({addColorStop(){}})}),{})
-    for(let n=0;n<38&&s.activity.phase!=='won';n++){
-      const m=present(s),r=m.reef
+    state=await press(273,760)
+    assert.equal(state.activity.node,'1-'+i)
+    for(let n=0;n<38&&state.activity.phase!=='won';n++){
+      const m=present(state),r=m.reef
       assert.ok(r)
       assert.notEqual(m.phase,'lost')
       if(i===6&&r.ready==='ferry'){await p.reload();await p.waitForTimeout(710)}
-      render(active,{panel:'play',tab:0,model:m,motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
-      const key=m.task?'option-'+question(m.task.id).answer:r.ready?'secure-'+r.ready:r.left?r.hint:'charge'
-      const target=active.buttons.find(b=>b.id===key&&!b.disabled)
-      assert.ok(target,key+' '+m.stage.node)
-      s=await press(target.x+target.w/2,target.y+target.h/2+58)
+      if(m.task)await solve(action,question(m.task.id))
+      else await action(r.ready?'secure-'+r.ready:r.left?r.hint:'charge')
     }
-    assert.equal(s.activity.phase,'won')
-    s=await press(276,770)
-    assert.equal(s.growth.clears.length,i)
-    assert.equal(s.voyage.screen,i===6?'finish':'map')
+    assert.equal(state.activity.phase,'won')
+    state=await press(276,770)
+    assert.equal(state.growth.clears.length,i)
+    assert.equal(state.voyage.screen,i===6?'finish':'map')
   }
   await shot(p,'wx-first-clear')
   const preview=new Paint(new Proxy({}, {get:()=>()=>({addColorStop(){}})}),{})
@@ -134,23 +141,13 @@ try{
   assert.equal((await read()).voyage.homeward.ports[0].run.log,'100')
   await pressOn('crew','play',0,true)
   await touch(302,293,rev)
-  const evolved=await press(196,573)
+  evolved=await press(196,573)
   assert.equal(evolved.growth.families.F02,2)
   assert.equal(evolved.growth.shells,45)
   console.log('PASS 微信适配层模拟触控六关、放船恢复、结局和进化，共 '+rev+' 步。')
   // The public adapter only exposes screen coordinates. Mirror the shared
   // layout in Node, and dispatch real touches to the built game in the page.
-  const layout=new Paint(new Proxy({}, {get:()=>()=>({addColorStop(){}})}),{})
-  let state=evolved
-  let draft=''
-  const action=async key=>{
-    render(layout,{draft,panel:'play',tab:0,grown:state===evolved?'F02':undefined,model:present(state),motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
-    const item=layout.buttons.find(b=>b.id===key&&!b.disabled)
-    assert.ok(item,key+' '+state.activity.node)
-    const edited=editDraft(draft,key)
-    draft=edited??''
-    state=await touch(item.x+item.w/2,item.y+item.h/2+58,edited===undefined?++rev:rev,edited!==undefined?120:key.startsWith('option-')||key==='submitDraft'?350:240)
-  }
+  state=evolved
   assert.equal(evolved.voyage.screen,'crew')
   await action('harbor')
   for(const [i,d] of campaign.entries()){

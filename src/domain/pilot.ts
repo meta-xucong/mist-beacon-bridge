@@ -44,7 +44,6 @@ export function pilot(a:Game['activity']):Pilot{
       if(!route.saved){
         const want=route.guide
         if(want==='guard'&&!shield||want==='burst'&&!ready)return 'light'
-        if(want==='burst'&&route.area===2&&!route.stored&&!route.armored)return 'guard'
         return want
       }
       if(ready)return 'burst'

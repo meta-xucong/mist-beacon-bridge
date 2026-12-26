@@ -4,17 +4,24 @@ import {Paint,gold,paper,white,mint,ink} from './paint.ts'
 import type {Frame} from './model.ts'
 import {paragraph} from './quiz.ts'
 
-const groups=[['M','小学'],['J','初中'],['H','高中'],['P','物理'],['C','化学'],['B','生物']]
+const stages=[['M','小学'],['J','初中'],['H','高中']]
+const subjects=[['M','数学'],['P','物理'],['C','化学'],['B','生物']]
 export function shelfFor(book?:Course){
-  if(!book)return 'M'
-  return book.subject!=='M'?book.subject:book.stage==='小学'?'M':book.stage==='初中'?'J':'H'
+  return stages.find(([,name])=>name===book?.stage)?.[0]??'M'
+}
+export function shelf(group:string,subject?:string){
+  const stage=courses.filter(b=>shelfFor(b)===group)
+  const choices=subjects.filter(([id])=>stage.some(b=>b.subject===id))
+  const selected=choices.find(([id])=>id===subject)?.[0]??choices[0]?.[0]
+  return {choices,selected,books:stage.filter(b=>b.subject===selected)}
 }
 
 export function familyPanel(p:Paint,u:Frame,w:number,h:number){
-  const m=u.model,B=Math.min(w-32,440),x=(w-B)/2,c=w/2,y=(h-516)/2
+  const wide=u.panel==='shelves'&&h===400,base=wide?386:516
+  const m=u.model,B=Math.min(w-32,wide?710:440),x=(w-B)/2,c=w/2,y=(h-base)/2
   const title=(text:string)=>{
     p.heading=text
-    panel(p,x-14,y,B+28,516)
+    panel(p,x-14,y,B+28,base)
     p.icon('family',x+22,y+32,28,mint)
     p.text(text,c,y+31,21,paper,'center',B-99)
     const r=x+B-23,t=y+31+p.button('close','取消并返回',r-24,y+7,48,48)
@@ -29,41 +36,58 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
   switch(u.panel){
     case 'shelves':{
       title('换教材')
-      const list=courses.filter(a=>shelfFor(a)===group)
+      const {choices,selected,books:list}=shelf(group,u.subject??(m.scheduled??m.library)?.subject)
       const has=!!m.scheduled
-      p.box(x,y+60,B,48,12,'#0a3046','#396c80')
-      p.text((m.locked?'本场 ':'当前 ')+old,x+10,y+84,15,paper,'left',B*(has?.48:.63))
+      const filterWidth=wide?Math.min(300,.46*B):B
+      p.box(x,y+60,filterWidth,48,12,'#0a3046','#396c80')
+      p.text((m.locked?'本场 ':'当前 ')+old,x+9,y+84,15,paper,'left',filterWidth*(has?.43:.59))
       if(has){
-        p.text((m.locked?'→ 下场 ':'待恢复 ')+m.scheduled!.title,x+B*.48,y+84,15,gold,'left',B*.49)
-      }else{
-        const down=p.button('go-family','家庭设置与报告',x+B*.63,y+60,B*.37,48)
-        p.text('设置与报告 ›',x+B-9,y+84+down,15,mint,'right',B*.35)
+        p.text((m.locked?'→ 下场 ':'待恢复 ')+m.scheduled!.title,x+filterWidth*.47,y+84,15,gold,'left',filterWidth*.50)
+      }else if(!wide){
+        const down=p.button('go-family','家庭设置与报告',x+filterWidth*.63,y+60,filterWidth*.37,48)
+        p.text('设置与报告 ›',x+filterWidth-9,y+84+down,15,mint,'right',filterWidth*.35)
       }
-      groups.forEach(([id,label],j)=>{
-        const left=x+j*B/6,t=y+112+p.button('books-'+id,(j<3?'数学':'')+label,left,y+112,B/6,48)
-        p.box(left+1,t+3,B/6-2,42,9,id===group?'#65e4d0':'#164158',id===group?white:'#376781')
-        p.text(label,left+B/12,t+24,16,id===group?ink:white)
-      })
-      const cols=list.length>6&&group!=='M'?3:2
-      const span=(B+7)/cols
+      const filters=(items:string[][],active:string|undefined,prefix:string,top:number)=>{
+        const unit=(filterWidth+5)/items.length
+        items.forEach(([id,label],j)=>{
+          const l=x+j*unit,hot=id===active
+          const name=prefix==='stage-'&&id==='M'?'小学数学':label
+          const t=y+top+p.button(prefix+id,name+(hot?'，已选':''),l,y+top,unit-5,48)
+          p.box(l,t+2,unit-5,44,11,hot?'#6fe2d5':'#163d56',hot?paper:'#386a85')
+          p.text((hot?'✓ ':'')+name,l+(unit-5)/2,t+24,16,hot?ink:white,'center',unit-11)
+        })
+      }
+      filters(stages,group,'stage-',wide?123:110)
+      const multi=choices.length>1
+      if(multi)filters(choices,selected,'books-',wide?178:160)
+      const offset=wide?filterWidth+14:0,span=(B-offset+8)/2
       list.forEach((a,j)=>{
         const current=m.library?.id===a.id,pending=m.waiting?.id===a.id
-        const bx=x+j%cols*span,by=y+165+Math.floor(j/cols)*49,bw=span-7
-        const top=by+p.button('readcourse-'+a.id,'预览'+a.title,bx,by,bw,48)
-        tablet(p,bx,top+3,bw,42,current?'#278078':'#20566c','#11374e',pending?gold:current?mint:'#42708a',pending||current)
-        const hue=group==='M'?(j%2?'#ea916b':'#64d3bc'):'#8abde8'
-        p.box(bx+7,top+10,18,27,3,hue,paper)
-        p.line([bx+11,top+11,bx+11,top+36],ink,1)
-        p.line([bx+14,top+17,bx+21,top+17],white,2)
-        const book=group==='M'?(Math.floor(j/2)+1)+' 年级 · '+(j%2?'下':'上'):a.book
-        p.text(book,bx+bw*.55,top+24,group==='M'?16:15,white,'center',bw-47)
-        if(current||pending)p.text(pending?'→':'✓',bx+bw-12,top+24,15,pending?gold:mint)
+        const bx=x+offset+j%2*span,by=y+(wide?multi?94:64:multi?219:159)+Math.floor(j/2)*(multi?60:49),bw=span-8
+        const top=by+p.button('readcourse-'+a.id,'预览'+a.title+(pending?'，下场':current?'，当前':''),bx,by,bw,48)
+        tablet(p,bx,top+2,bw,44,current?'#28796e':'#225c7c','#10314b',pending?gold:current?mint:'#43728e',pending||current)
+        const hue=/下$/.test(a.book)?'#f29a6a':a.book.startsWith('选')?'#c3adff':'#6edac5'
+        p.box(bx+8,top+10,18,27,3,hue,paper)
+        p.line([bx+12,top+11,bx+12,top+36],ink,1)
+        p.line([bx+15,top+17,bx+22,top+17],white,2)
+        const term=/^([一二三四五六七八九])([上下])$/.exec(a.book)
+        const book=term?term[1]+'年级 · '+term[2]:a.book
+        p.text(book,bx+bw*.54,top+24,16,white,'center',bw-49)
+        if(current||pending)p.text(pending?'→':'✓',bx+bw-14,top+24,16,pending?gold:mint)
       })
-      if(list.length<11)line('共 '+list.length+' 册  ·  选一本看例题',423)
+      const count=(stages.find(a=>a[0]===group)?.[1]??'')+(choices.find(a=>a[0]===selected)?.[1]??'')+'  ·  '+list.length+' 册'
+      if(wide){
+        p.line([x+offset-7,y+67,x+offset-7,y+358],'#48798e',1)
+        p.text(count,x+filterWidth/2,y+253,16,mint)
+        if(has)p.pill('unqueue','取消换书',x,y+304,(filterWidth-6)/2,51,false,15)
+        p.pill('go-family','设置与报告',x+(has?(filterWidth+6)/2:0),y+304,has?(filterWidth-6)/2:filterWidth,51,false,15)
+        break
+      }
+      if(multi)line(count,427)
       if(has){
-        half('unqueue','撤销下场换书',460)
+        half('unqueue','取消换书',460)
         half('go-family','设置与报告',460,true)
-      }else line(m.locked?'本题保留，回到海图后换书':'地图、伙伴和各册记录都会保留',481)
+      }else line(m.locked?'本场继续用原书，结束后切换':'地图、伙伴和各册记录都会保留',481)
       break
     }
     case 'contents':{
@@ -82,8 +106,8 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
       p.box(x,y+192,B,104,12,'#092739','#367488')
       paragraph(p,v?.prompt??'原范围内没有可用题',c,y+244,B-18,88,paper,19)
       if(empty||u.resetRange)row('restoreBook',u.resetRange?'✓ 已选全册及全部难度':'恢复本册全部主题和难度',306)
-      else row('placement-'+a.id,(!u.option||u.option==='keep'?'继续学习':'调整起点')+'  ·  '+['基础','应用','变式','综合'][Math.floor((v!.step-1)/6)]+'   ›',306)
-      line(m.locked?'保留本场题目与得分，离场后切换':'保留各册学习进度和游戏进度',379,paper)
+      else row('placement-'+a.id,(!u.option||u.option==='keep'?'继续学习':'调整起点')+'  ·  第 '+v!.step+' 站 · '+['基础','应用','变式','综合'][Math.floor((v!.step-1)/6)]+'   ›',306)
+      line(m.locked?'本场继续用原书，结束后切换':'各册进度分开保存，地图不变',379,paper)
       half('back','‹  重选',403)
       half('select-'+a.id,m.locked?'下场换书':'应用这本',403,true,true,empty||m.locked&&a.id===m.library?.id&&u.option==='keep'&&!u.resetRange)
       line('K12-KGraph · Hao Liang 等 · CC BY-NC-SA 4.0',481,'#a4c4ce',12)
@@ -109,7 +133,7 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
       const no=m.locked||m.screen!=='map'
       line(old+(m.scheduled?' → '+m.scheduled.title:''),78,gold,17)
       if(m.hasLibrary){
-        half('books','换教材',100,false,!no&&!u.dirtyPlan,no&&!m.locked)
+        half('books','换教材',100,false,!no&&!u.dirtyPlan,no&&!m.locked||!!u.dirtyPlan)
         half('go-scope','学习范围',100,true,false,no)
       }else row('go-scope','学习范围',100,false,no)
       half('go-trends','七天报告',156,false,false,!m.isVoyage)
@@ -141,9 +165,9 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
       break
     case 'copies':{
       const preview=u.copyPreview,list=[{id:0},...u.copies??[]]
-      title(preview?'核对备份':'备份与导入')
+      title(preview?'核对备份':u.recovery?'恢复进度':'备份与导入')
       const label=(id=0)=>id?'副本 '+id:'原档'
-      line('当前 · '+label(u.copy)+'    第 '+m.lap+' 轮',84)
+      line(u.recovery?label(u.copy)+' 暂时无法读取':'当前 · '+label(u.copy)+'    第 '+m.lap+' 轮',84)
       if(preview){
         p.box(x,y+124,B,169,16,'#0a3046','#396c80')
         line((m.hasLibrary?'全册版':'演练版')+'  ·  '+preview.day,159,paper,14)
@@ -152,13 +176,16 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
         row('confirmCopy','存为副本并打开',329,true)
         row('cancelCopy','取消',398)
       }else{
-        half('exportCopy','导出本轮',115,false,true)
-        half('previewCopy','导入文件',115,true)
+        if(u.recovery)row('previewCopy','打开备份文件',115,true)
+        else{
+          half('exportCopy','导出本轮',115,false,true)
+          half('previewCopy','导入文件',115,true)
+        }
         line('切换进度',200)
         list.slice(u.tab*4,u.tab*4+4).forEach(({id},j)=>{
           const active=id===(u.copy??0)
           const entry=u.copies?.find(r=>r.id===id)
-          row('useCopy-'+id,label(id)+(entry?'  ·  '+entry.day:'')+(active?'  ✓':''),222+j*53,false,active)
+          row('useCopy-'+id,label(id)+(entry?'  ·  '+entry.day:'')+(active?u.recovery?'  ·  已保留':'  ✓':''),222+j*53,false,active)
         })
         if(u.tab)half('prev-'+(u.tab-1),'上一页',447)
         if((u.tab+1)*4<list.length)half('page-'+(u.tab+1),'下一页',447,true)

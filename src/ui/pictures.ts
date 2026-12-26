@@ -74,8 +74,8 @@ export function picture(s:string):Picture|undefined{
   if((m=s.match(/^(\d+)的十位数字/)))return equation(m[1]+'  →  ? × 10 + '+m[1].slice(-1))
   if((m=s.match(/^把(\d+)颗糖平分给(\d+)人/)))return equation(m[1]+' ÷ '+m[2]+' = ?')
   if((m=s.match(/^由(\d+)个百、(\d+)个十和(\d+)个一/)))return equation(+m[1]*100+' + '+(+m[2]*10)+' + '+m[3]+' = ?')
-  if((m=s.match(/^数(\d+)里一共有几个完整的十/)))return equation(m[1]+' ÷ 10 = ? … □')
-  if((m=s.match(/^(\d+)有几个千/)))return equation(m[1]+' ÷ 1000 = ? … □')
+  if((m=s.match(/^数(\d+)里一共有几个完整的十/)))return equation(m[1]+' → ? 捆十')
+  if((m=s.match(/^(\d+)有几个千/)))return equation(m[1]+' → ? 个千')
   if(s.startsWith('两枚面值10分'))return equation('10 分 + 10 分 = ? 角')
   if(s.startsWith('把3元钱和9角钱'))return equation('3 元 + 9 角 = ? 角')
   if(s.startsWith('用一张5元换5角'))return equation('5 元 ÷ 5 角 = ?')
@@ -169,7 +169,8 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
     if(a.label.startsWith('长方形'))p.box(cx-62,cy-29,124,58,1,'#155164',mint,3)
     else if(a.label.startsWith('画一个角'))p.line([cx+40,cy+24,cx-38,cy+24,cx+5,cy-27],mint,4)
     else if(a.label.startsWith('比直角')){p.line([cx-22,cy-25,cx-22,cy+25,cx+28,cy+25],mint,4);p.text('? <',cx-61,cy,23,gold)}
-    else p.text(a.label.startsWith('摸')?'□   ○   △':'◺    □',cx,cy,34,gold)
+    else if(a.label.startsWith('摸'))p.text('□   ○   △',cx,cy,34,gold)
+    else{p.line([cx-83,cy+21,cx-74,cy-22,cx-16,cy+21],gold,1,true);p.box(cx+26,cy-21,42,42,0,mint)}
     return
   }
   if(k==='clock'){

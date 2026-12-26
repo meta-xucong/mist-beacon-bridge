@@ -4,7 +4,7 @@ import {panel,tablet,artPart} from './atelier.ts'
 import {flare,glow} from './shine.ts'
 import {tideCrown} from './keepsakes.ts'
 import {board,trialBest,fire,surge,affinity,codeOf,gearFor,goal,havens,pearlAt,pennants,pennantCount,tools,type Crossing,type Pennant} from '../domain/homeward.ts'
-import {forecast} from './portGuide.ts'
+import {earned,forecast} from './portGuide.ts'
 import {cells,crystal,pearl} from './tideFeedback.ts'
 import {relic} from './tideArt.ts'
 
@@ -90,11 +90,12 @@ export function labView(i:number,run:Crossing,lab:NonNullable<Frame['lab']>){
   return {prev,original,trial,shot}
 }
 export function laboratory(p:Paint,u:Frame,w:number,h:number){
-  const m=u.model,i=Number(u.focus),slot=m.homeward.ports[i],run=trialBest(slot,u.challenge)!,lab=u.lab!
-  const kind=u.challenge&&slot[u.challenge]===run?u.challenge:undefined
+  const m=u.model,i=Number(u.focus),slot=m.homeward.ports[i],lab=u.lab!
+  const run=lab.current?slot.run!:trialBest(slot,u.challenge)!
+  const kind=u.challenge&&(lab.current||slot[u.challenge]===run)?u.challenge:undefined
   const {prev:b,original,trial,shot}=labView(i,run,lab)
   const W=Math.min(w-12,476),c=w/2,l=c-W/2+15,width=W-30,Y=(h-516)/2
-  p.heading=havens[i]+(kind==='solo'?' 单宠':kind?' 禁工具':'')+' 最佳战报，试第 '+(lab.turn+1)+' 招，共 '+run.log.length/3+' 招'
+  p.heading=havens[i]+(kind==='solo'?' 单宠':kind?' 禁工具':'')+(lab.current?' 本局试招，第 ':' 最佳战报，试第 ')+(lab.turn+1)+' 招，共 '+run.log.length/3+' 招'
   panel(p,l-15,Y,W,516)
   function arrow(id:string,left:boolean,label:string,y:number){
     const x=left?l:l+width-47
@@ -103,7 +104,7 @@ export function laboratory(p:Paint,u:Frame,w:number,h:number){
   }
   for(const d of [-1,1]){
     arrow('step-'+(d<0?'prev':'next'),d<0,d<0?'上一招':'下一招',11)
-    if(m.roster.length>1)arrow('partner-'+(d<0?'prev':'next'),d<0,d<0?'上一只':'下一只',278)
+    if(m.roster.length>1&&!(lab.current&&kind==='solo'))arrow('partner-'+(d<0?'prev':'next'),d<0,d<0?'上一只':'下一只',278)
   }
   if(kind)pennant(p,c-74,Y+33,kind,true,.72)
   p.text((b.edition===22?'旧 · ':'')+'试招    '+(lab.turn+1)+' / '+run.log.length/3,c,Y+33,20,gold)
@@ -141,7 +142,7 @@ export function laboratory(p:Paint,u:Frame,w:number,h:number){
   const gear=gearFor(i),span=Math.min(96,(width-5*(gear.length-1))/gear.length)
   for(const [index,k] of gear.entries()){
     const x=c+(index-gear.length/2)*(span+5)+2.5,on=k===lab.tool
-    const locked=b.spent||m.total<6*k
+    const locked=b.spent||m.total<6*k||!!lab.current&&kind==='bare'
     const y=Y+337+p.button('probeTool-'+k,tools[k-1],x,Y+337,span,58,locked)
     tablet(p,x,y,span,58,on?'#358788':'#13395d',ink,on?gold:'#5595b1',on,locked)
     relic(p,k,x+span/2,y+29,36)
@@ -149,7 +150,11 @@ export function laboratory(p:Paint,u:Frame,w:number,h:number){
   }
   if(trial){
     const delta=trial.total-original.total
-    p.text('消晶  '+(delta>0?'+':'')+delta,c,Y+417,17,delta<0?'#ffb08e':mint)
+    if(trial.after.won&&lab.current){
+      p.icon('check',c-68,Y+417,20,mint)
+      p.text(trial.after.step+' 招',c-32,Y+417,17,mint)
+      for(const [j,lit] of earned(trial.after).entries())p.star(c+10+j*24,Y+417,10,lit?gold:'#547494')
+    }else p.text('消晶  '+(delta>0?'+':'')+delta,c,Y+417,17,delta<0?'#ffb08e':mint)
   }else p.text('点晶石试一招',c,Y+417,15,mint)
   p.pill('back','返回',l,Y+444,(width-8)/2,51,false,17)
   p.pill('resetProbe','原招',c+4,Y+444,(width-8)/2,51,true,17)

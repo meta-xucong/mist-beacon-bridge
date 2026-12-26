@@ -10,7 +10,7 @@ import {present} from '../src/ui/model.ts'
 import {pack} from '../src/platform/save.ts'
 import {finishNet,routeOf} from './nets.mjs'
 import {marks as states,challenge} from './v025-fixtures.mjs'
-const dir=process.argv.includes('--v027')?'artifacts/v027/flags/':process.argv.includes('--v026')?'artifacts/v026/flags/':'artifacts/v025/new/'
+const dir=process.argv.includes('--v030')?'artifacts/v030/flags/':process.argv.includes('--v029')?'artifacts/v029/flags/':process.argv.includes('--v028')?'artifacts/v028/flags/':process.argv.includes('--v027')?'artifacts/v027/flags/':process.argv.includes('--v026')?'artifacts/v026/flags/':'artifacts/v025/new/'
 mkdirSync(dir,{recursive:true})
 const trial=process.argv.includes('--one')?[[390,844,false]]:[[390,844,false],[320,530,true],[1366,768,false]]
 const browser=await launch(),errors=[]

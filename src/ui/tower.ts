@@ -96,13 +96,15 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
       skill(1,x+34,m.achieved||m.blocks>j)
     }
   }else if(m.job?.pet){
-    const plan=petPlans[m.job.id]
+    const plan=m.work?.path.toLowerCase()??petPlans[m.job.id]
     const moves=m.moves
     let done=m.achieved?plan.length:0
     if(!done)for(let i=1;i<plan.length;i++)if(moves.endsWith(plan.slice(0,i)))done=i
+    if(m.work)done=m.work.at
     ;[...plan].forEach((k,i)=>{
       const x=c+(i-(plan.length-1)/2)*65
       if(i)link(x-32)
+      if(m.work&&i===done)p.circle(x,y,24,'#184855',gold,3)
       skill('lgb'.indexOf(k),x,i<done)
     })
   }else if(area===1){

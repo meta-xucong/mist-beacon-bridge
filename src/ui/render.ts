@@ -1,3 +1,6 @@
+import {shoreScene,manifest,toolScene} from './harborLife.ts'
+import {field} from './field.ts'
+import {recap} from './tale.ts'
 import {panel as framePanel,medallion} from './atelier.ts'
 import {homeward} from './homeward.ts'
 import {cove} from './cove.ts'
@@ -19,8 +22,13 @@ import {scene} from './scene.ts'
 import {controls,deckHeight} from './deck.ts'
 
 function panel(p:Paint,u:Frame,w:number,h:number) {
+  if(u.panel==='field')return field(p,u,w,h)
   if(u.panel==='discovery')return discovery(p,u,w,h)
   if(u.panel==='trial')return trial(p,u,w,h,Date.now())
+  if(u.panel==='shore')return shoreScene(p,u,w,h)
+  if(u.panel==='toolTest')return toolScene(p,u,w,h)
+  if(u.panel==='freight')return manifest(p,u,w,h)
+  if(u.panel==='recap')return recap(p,u,w,h)
   if(homeward(p,u,w,h)||cove(p,u,w,h)||racingPanel(p,u,w,h)||extra(p,u,w,h))return
   const m=u.model
   const x=(w-Math.min(430,w-22))/2,W=w-2*x,L=x+19,R=w-L,B=R-L
@@ -168,11 +176,12 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
       break
     }
     case 'blocked':{
-      const y=header('进度已暂停',280,false)
+      const y=header('进度已暂停',348,false)
       p.sprite(m.player.index,w/2-29,y+57,65)
       p.icon('book',w/2+30,y+25,32,mint)
       words('这个档案正在另一页使用',y+82,mint,15)
-      pair('profiles','换档','take','家长接管',y+110,false)
+      p.pill('reopen','关闭另一页后继续',L,y+110,B,50,true)
+      pair('profiles','换档','take','家长接管',y+173,false)
       break
     }
     case 'reset':
@@ -187,11 +196,13 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
     case 'error':
     case 'unavailable':{
       const write=u.panel==='error'
-      const y=header(write?'还没保存好':'无法读取本机进度',252,false)
-      words(write?'这次操作没有结算。':'请检查存储权限和可用空间。',y+11)
+      const recover=!write&&u.recovery
+      const y=header(write?'还没保存好':'无法读取本机进度',recover?318:252,false)
+      words(write?'这次操作没有结算。':u.damaged?'存档不完整，原记录已保留。':'请检查存储权限和可用空间。',y+11)
       words(write?'请腾出一点空间后重试。':'临时试玩不会覆盖旧档，也不保存。',y+50,mint,15)
       const failed=u.lapFailed&&!write
-      pair(write?'back':failed?'backToLap':'memory',write?'暂不提交':failed?'回到原轮':'临时玩','retry','再试一次',y+95)
+      if(recover)all('restoreCopies','从备份恢复',y+90,true)
+      pair(write?'back':failed?'backToLap':'memory',write?'暂不提交':failed?'回到原轮':'临时玩','retry','再试一次',y+(recover?151:95),!recover)
       break
     }
     case 'rest':{
@@ -202,13 +213,42 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
     }
   }
 }
+// Each pane uses the same local space for painting, hit testing and animated answer tiles.
+function landscapeQuiz(p:Paint,u:Frame,w:number,h:number,now:number){
+  const divide=Math.floor(w*.43)
+  const scale=Math.min(h/494,(w-divide)/400)
+  const width=(w-divide)/scale,height=h/scale
+  const size=deckHeight(u,width,height+174,true),top=(height-size)/2
+  const left=divide/Math.min(scale,divide/348),c=p.c
+  const pane=(x:number,f:number,draw:()=>void)=>{
+    const first=p.buttons.length
+    c.save();c.translate(x,0);c.scale(f,f);draw();c.restore()
+    for(const b of p.buttons.slice(first)){
+      b.x=x+b.x*f;b.y*=f;b.w*=f;b.h*=f
+    }
+  }
+  pane(0,divide/left,()=>scene(p,u,left,h*left/divide,true,now))
+  p.box(divide,0,w-divide,h,0,p.grad(0,h,'#174563','#0b263f','#041a32'))
+  pane(divide,scale,()=>{
+    const slide=u.slide
+    const drag=u.blockDrag
+    const frame=slide||drag?{...u,
+      slide:slide&&{...slide,x:(slide.x-divide)/scale,y:slide.y/scale},
+      blockDrag:drag&&{...drag,x:(drag.x-divide)/scale,y:drag.y/scale}
+    }:u
+    controls(p,frame,width,top,size,true)
+  })
+  p.line([divide,0,divide,h],gold,2)
+  if(u.gated&&u.panel==='play'&&!u.reduced)p.box(divide,0,w-divide,h,0,'#06182e78')
+}
 export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
-  p.time=ui.reduced||!['play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','breakers','salvage','sky','wings','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
+  p.time=ui.reduced||!['field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
+  else if(ui.model.screen==='fight'&&ui.model.task&&w>=960&&w/h>=1.42)landscapeQuiz(p,ui,w,h,now)
   else if(ui.model.screen==='fight'){
     const quay=bankSize(ui,field)
     scene(p,ui,w,field-quay,mobile,now)
@@ -229,7 +269,15 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
     p.buttons=[]
     p.box(0,0,w,h,0,'rgba(1,17,35,.66)')
     if(['flowers','rehearsal','roots','reunion'].includes(ui.panel))encounter(p,ui,w,h,now)
-    else panel(p,ui,w,h)
+    else if(w>=960&&w/h>=1.42&&['shelves','contents','placement','family','trends','report','trail','permit','study','lesson','challenge','scope','copies'].includes(ui.panel)){
+      const height=ui.panel==='shelves'||ui.panel==='lesson'&&ui.model.lesson?.kit?400:530
+      const k=h/height,d=ui.blockDrag,s=ui.slide
+      const frame={...ui,blockDrag:d&&{...d,x:d.x/k,y:d.y/k},slide:s&&{...s,x:s.x/k,y:s.y/k}}
+      p.c.save();p.c.scale(k,k)
+      panel(p,frame,w/k,height)
+      p.c.restore()
+      for(const b of p.buttons){b.x*=k;b.y*=k;b.w*=k;b.h*=k}
+    }else panel(p,ui,w,h)
   }
   if(p.time&&ui.pressed&&!ui.busy){
     const b=p.buttons.find(a=>a.id===ui.pressed&&!a.disabled)

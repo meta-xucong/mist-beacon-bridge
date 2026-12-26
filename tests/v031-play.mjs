@@ -1,0 +1,91 @@
+import {mkdirSync} from 'node:fs'
+import {resolve} from 'node:path'
+import assert from 'node:assert/strict'
+import {tap} from './browser.mjs'
+import {boardRead} from './voyage-state.mjs'
+import {pack} from '../src/platform/save.ts'
+export const current=resolve('dist/雾海灯塔队-个人题库.html')
+export const key='personal-v1/island'
+export async function island(b,width=320,height=568,folder='study',reduced=true){
+  const dir=(process.argv.includes('--v034')?'artifacts/v034/':process.argv.includes('--v033')?'artifacts/v033/':process.argv.includes('--v032')?'artifacts/v032/':'artifacts/v031/')+folder+'/'
+  mkdirSync(dir,{recursive:true})
+  const ctx=await b.newContext({viewport:{width,height},isMobile:width<1000,hasTouch:true,reducedMotion:reduced?'reduce':'no-preference'})
+  const errors=[],base='http://learning.test/'
+  let path=current
+  await ctx.route('**/*',r=>{
+    const url=r.request().url()
+    if(!url.startsWith(base)){errors.push(url);return r.abort()}
+    return url===base+'seed'?r.fulfill({contentType:'text/html',body:'<title>Isolated</title>'}):r.fulfill({path,contentType:'text/html; charset=utf-8'})
+  })
+  const fresh=async()=>{
+    const p=await ctx.newPage()
+    p.on('pageerror',e=>errors.push(e.message))
+    p.useTouch=true
+    return p
+  }
+  const p=await fresh()
+  async function raw(value){
+    return p.evaluate(async ([key,data])=>{
+      const db=await new Promise((ok,no)=>{
+        const req=indexedDB.open('mist-harbor-demo-v1',1)
+        req.onupgradeneeded=()=>req.result.createObjectStore('bridge')
+        req.onsuccess=()=>ok(req.result);req.onerror=no
+      })
+      const tx=db.transaction('bridge',data?'readwrite':'readonly')
+      const store=tx.objectStore('bridge'),req=data?store.put(data,key):store.get(key)
+      await new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=no})
+      db.close()
+      return req.result
+    },[key,value])
+  }
+  const ready=async(target=p)=>{
+    await target.waitForSelector('#loading',{state:'hidden',timeout:12000})
+    await target.waitForTimeout(230)
+  }
+  const read=()=>boardRead(p,key)
+  const btn=(id,page=p)=>page.locator('[data-action="'+id+'"]')
+  async function snap(id,target=p){
+    await target.screenshot({path:dir+id+'.png',scale:'css'})
+    const rows=await target.locator('button[data-action]:enabled').evaluateAll(bs=>bs.map(b=>[b.dataset.action,b.getBoundingClientRect().toJSON()]))
+    const {width,height}=target.viewportSize()
+    for(const [name,v] of rows)assert.ok(v.x>=-1&&v.y>=-1&&v.right<=width+1&&v.bottom<=height+1,name+' '+id)
+  }
+  async function hit(id,ms=205,target=p){
+    try{
+      await target.locator('[data-action="'+id+'"]:enabled').waitFor({state:'attached',timeout:3900})
+      await tap(target,id,ms)
+    }catch(e){
+      console.log('Failed',id,errors,await target.locator('button:enabled').evaluateAll(bs=>bs.map(b=>b.dataset.action)))
+      await snap('error',target)
+      throw e
+    }
+  }
+  const go=async(...ids)=>{for(const id of ids)await hit(id)}
+  const reload=async(file=current)=>{
+    path=file
+    await p.reload()
+    await ready()
+  }
+  async function load(s,file=current){
+    path=file
+    await p.goto(base+'seed')
+    await p.evaluate(reduced=>{
+      localStorage.setItem('harbor-muted','1')
+      localStorage.setItem('harbor-reduced',reduced?'1':'0')
+    },reduced)
+    if(s)await raw({current:pack(s),owner:'isolated',epoch:s.writerEpoch})
+    await p.goto(base+'app')
+    await ready()
+    if(s){
+      const result=await raw()
+      if(result.owner==='isolated'){
+        console.log('Open failed',path,errors,await p.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.action)))
+        await snap('bad-open')
+      }
+      assert.notEqual(result.owner,'isolated')
+      assert.equal((await read()).rev,s.rev)
+    }
+  }
+  const close=async()=>{await ctx.close();assert.deepEqual(errors,[])}
+  return {p,ctx,base,read,ready,raw,btn,go,snap,hit,reload,load,fresh,errors,close}
+}

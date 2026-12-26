@@ -1,6 +1,7 @@
 import {tablet,medallion,artPart} from './atelier.ts'
 import {age as since,glow,islandLight,spray} from './shine.ts'
 import {Paint,ink,mint,white,gold,paper,clamp} from './paint.ts'
+import {cargo} from './tale.ts'
 import {token} from './pictures.ts'
 import type {Frame} from './model.ts'
 
@@ -79,11 +80,14 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
   const shapes=['月','日','星']
   if(mirror){
     if(m.sea?.available){
-      const xx=dx-56,cy=y+34+p.button('signal','拨转镜子接船',xx-24,y+10,48,48)
-      p.circle(xx,cy,22,'#137386',gold,2)
-      p.icon('swap',xx,cy,27,paper)
-      p.icon('ship',xx-18,cy+13,16,gold)
-    }else if(m.sea?.boats===2)for(let j=0;j<2;j++)p.icon('ship',dx-83+j*22,y+33,22,gold)
+      const xx=dx-68,cy=y+34+p.button('signal','拨镜接船，送小星的家书',xx-38,y+10,76,48)
+      tablet(p,xx-37,cy-21,74,42,'#178b82','#155064',gold,true)
+      p.icon('swap',xx-17,cy,21,paper)
+      cargo(p,1,xx+12,cy-2+Math.sin(t*3),31)
+    }else if(m.sea?.boats===2){
+      cargo(p,1,dx-83,y+34,27)
+      p.icon('check',dx-57,y+33,22,mint)
+    }
     const top=y+76,bot=by-5
     for(const j of [0,1,2].sort((a,b)=>Number(a===step)-Number(b===step))){
       const sx=lane(2-j),ex=pos(j),on=step===j,done=j<step

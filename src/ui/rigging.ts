@@ -1,7 +1,13 @@
 import {artPart} from './atelier.ts'
 import {type Paint,gold,paper,white,mint,ink,clamp} from './paint.ts'
 import {age,glow,flare,ring,stream,spray,unit,ease} from './shine.ts'
-import {paddle} from './pictures.ts'
+export function flameSlot(p:Paint,x:number,y:number,on:boolean,s=1){
+  p.circle(x,y,13*s,on?'#7c371f':'#0d2f47',on?gold:'#7694ad',1.7)
+  if(on){
+    artPart(p,'flame',x,y-2*s,21*s,25*s)
+    p.circle(x,y+4*s,3.7*s,paper)
+  }else p.line([x-5*s,y+4*s,x+5*s,y+4*s],'#7095a9',2)
+}
 import type {Frame} from './model.ts'
 
 // Brass ribs and a blue glass chamber keep an empty lamp distinct from a burning one.
@@ -59,7 +65,7 @@ export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
   glow(p,0,5*s,58*s,lit?'#ffbd28':'#43e4ff',.82)
   cabin(p,0,0,zoom,lit,t,open)
   if(lit){
-    for(let i=0;i<r.left;i++)flare(p,(i*2-r.left+1)*10,39*s,5,gold)
+    for(let i=0;i<2;i++)flameSlot(p,(i*2-1)*11,40*s,i<r.left,.76)
     for(let j=0;j<7;j++){
       const a=(t*.59+j*.173)%1
       p.star(s*(19+9*Math.sin(j*37+t*2))*(j%2?1:-1),s*(23-63*a),3*Math.sin(Math.PI*a),paper)
@@ -68,7 +74,7 @@ export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
   if(k<1)spray(p,0,0,74*s,k,gold)
   c.restore()
 }
-// The two oars refer to moves, never the burst resource.
+// Each flame is one action. The circular burst gauge is a separate resource.
 export function fillOars(p:Paint,u:Frame,w:number,y:number,now:number){
   const r=u.model.reef!
   if(!r.left||r.ready||u.model.task||u.model.phase!=='choose')return
@@ -86,7 +92,7 @@ export function fillOars(p:Paint,u:Frame,w:number,y:number,now:number){
     c.restore()
   }
   for(let j=0;j<2;j++){
-    const xx=x+j*21,yy=y+35,q=unit((k-.43-j*.068)*2.06)
+    const xx=x+j*26,yy=y+35,q=unit((k-.43-j*.068)*2.06)
     if(j<r.left){
       if(q>0&&q<1){
         // Keep the light in the water and out of the player's answer area.
@@ -95,7 +101,7 @@ export function fillOars(p:Paint,u:Frame,w:number,y:number,now:number){
       glow(p,xx,yy,24+(1-q)*8,'#ffc43a',.55)
       if(k<1&&q>.74)flare(p,xx,yy-8,7*(1-k)*2.8,gold)
     }
-    paddle(p,xx,yy,j<r.left,.84)
+    flameSlot(p,xx,yy,j<r.left,.94)
   }
 }
 

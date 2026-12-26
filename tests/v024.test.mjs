@@ -177,8 +177,8 @@ test('同一港保留两版最佳，旧局按旧规则续战，新局拒绝错�
     while(!b.end){act(b.step,surge(b));b=board(10,slot().run)}
     g.no('expedition',{area:10,key:'cast',action:b.step-1,family:'F02',option:'00'})
     assert.deepEqual(personalBest(slot(),22),old)
-    assert.equal(personalBest(slot(),24).log.length,54)
-    for(const alter of [x=>x.best.edition=25,x=>x.other.edition=24,x=>x.run.edition=0,x=>x.other.log='120']){
+    assert.equal(personalBest(slot(),33).log.length,54)
+    for(const alter of [x=>x.best.edition=25,x=>x.other.edition=33,x=>x.run.edition=0,x=>x.other.log='120']){
       const corrupt=structuredClone(g.state)
       alter(corrupt.voyage.homeward.ports[10])
       assert.equal(valid(corrupt),false)

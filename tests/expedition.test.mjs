@@ -5,7 +5,7 @@ import {lamp,pathHint,exposed,secured} from '../src/domain/reef.ts'
 import {mission,missions,nextTactic,goalMet} from '../src/domain/rescue.ts'
 import test from 'node:test'
 import {resolve,values} from '../src/domain/battle.ts'
-import {courseStep} from '../src/domain/study.ts'
+import {courseStep,issue,invitation} from '../src/domain/study.ts'
 import {mistakes} from '../src/domain/school.ts'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -24,6 +24,17 @@ function step(op,args={},day=s.day){
     const r=apply(s,command(s,op,args),day)
     assert.ok(r.ok,[s.activity.node,op,r.reason].join(' '))
     s=r.state
+}
+// Produce the exact pre-0.29 state after the final tap. Invitation
+// selection and issuance still exist to support old saves and fallback.
+function legacyGreeting(){
+ const card=invitation(s)
+ step('invite')
+ step('befriend',{family:'F04',key:'wedge'})
+ s.activity.contact.push('tap')
+ issue(s,card,'invite',null)
+ s=unpack(pack(s),s.mode)
+ assert.equal(valid(s),true)
 }
 function start(id=courses[0].id,family='F02'){
     s=initial('island')
@@ -381,7 +392,7 @@ test('结伴 · 取消和读档保留首错，撤题可退出，不再发首胜'
    else {step('charge');step('pick',{option:question(s.activity.issued.item).answer})}
  }
  const prev=question(s.study.history.at(-1).id),shells=s.growth.shells
- greet(()=>s,step)
+ legacyGreeting()
  const locked=s.activity.issued,q=question(locked.item)
  assert.notEqual(q.prompt,prev.prompt);assert.notEqual(q.evidenceId,prev.evidenceId)
  step('pick',{option:wrong(q)});step('cancelInvite')
@@ -454,7 +465,7 @@ test('V0.12 低雾邀请首错在直接重开和暂退重开时都绑定原题',
     }
     assert.equal(s.activity.phase,'choose');assert.ok(canInvite(s))
   }
-  bridge();greet(()=>s,step)
+  bridge();legacyGreeting()
   const q=question(s.activity.issued.item)
   step('pick',{option:wrong(q)})
   const saved=s,locked=s.activity.issued,stale=command(s,'pick',{option:q.answer})
