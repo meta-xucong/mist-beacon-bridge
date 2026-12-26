@@ -99,7 +99,9 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const r=mob?14:19
     const center=ty+steph*.5
     const link=m.link?.skill===id&&enabled?m.link:undefined
-    const glow=!ui.gated&&m.suggestion===id&&enabled&&!m.partner&&!(m.sea?.available&&(!m.index||m.sea.coast))
+    const rescue=m.route&&!m.route.saved&&m.escorts[j]
+    const glow=!ui.gated&&m.suggestion===id&&enabled&&!m.partner&&
+      (m.route?m.route.level<=2||!!rescue||m.hp<=m.revenge:!(m.sea?.available&&(!m.index||m.sea.coast)))
     tablet(p,left,ty,stepw,steph,from,to,active?white:link?mint:glow?gold:trim,active||glow||!!link,!enabled)
     p.box(left+9,ty+5,stepw-18,steph*.39,r-5,p.grad(ty,steph*.47,active?'#ffffff33':'#ffffff18','#ffffff00'))
     const width=Math.min(stepw*.37,steph*.80)
@@ -128,7 +130,18 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       if(m.echo)paddle(p,xx,yy,true,.67)
       else p.icon('book',xx,yy,16,paper)
     }
-    if(glow&&!link){
+    if(m.route&&enabled&&j<3){
+      const q=left+stepw-15,y0=ty+14
+      const smash=m.area===2&&m.route.heat===2&&j===2
+      if(rescue||smash||m.route.guide===id){
+        p.circle(q,y0,13,ink,rescue?mint:gold,1.4)
+        if(rescue)p.icon('ship',q,y0,19,mint)
+        else if(smash){p.icon('sword',q,y0,19,gold);p.line([q-8,y0+9,q+8,y0-8],white,1.5)}
+        else if(m.area===2)artPart(p,'flame',q,y0,18,20)
+        else p.star(q,y0,10,gold)
+      }
+      if(glow&&m.route.level<=2&&!m.route.saved)finger(p,ix+width*.3,center+width*.13,p.time)
+    }else if(glow&&!link){
       p.star(left+stepw-13,ty+11,10,'#fff7c2')
       if(m.isVoyage){
         const t=ui.reduced?0:(Date.now()-ui.since)/1000
@@ -232,7 +245,7 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const rescue=log?.last??(m.reef?.pattern?m.docking:undefined)
     const lit=log&&night!==undefined&&log.count>night
     const passenger=!!(lit&&night!==undefined&&log?.sky?.[night%12]&&m.reef?.visitor?.saved===requestCount(night))
-    const title=passenger?'星灯护航！':m.sea?.beacon&&!m.joined?'双船接力 · 点亮港湾！':log?(lit?'夜灯亮了！':rescue?.aid?'援助到港':rescue?.route!==m.reef?.target?'试试另一条路':'把小船救回来了！'):rescue?(rescue.route==='fast'?'主船抢先到港！':'两艘船都到啦！'):m.joined?name+(m.atPort?'在港口等你！':'加入队伍！'):m.boss?'灯塔亮起来了！':m.story.repair+'！'
+    const title=passenger?'星灯护航！':m.sea?.beacon&&!m.joined?'双船接力 · 点亮港湾！':log?(lit?'夜灯亮了！':rescue?.aid?'援助到港':rescue?.route!==m.reef?.target?'试试另一条路':'把小船救回来了！'):rescue?(rescue.route==='fast'?'主船抢先到港！':'两艘船都到啦！'):m.joined?name+'成为伙伴！':m.boss?'灯塔亮起来了！':m.story.repair+'！'
     if(m.boss&&m.reward){
       const outcome=rescue?describe(rescue):m.sea?('到港 × '+m.sea.boats+'   ·   '+['','映月','引火','织星路'][m.area]):m.story.end
       treasure(p,ui,w,y,title,outcome)
@@ -267,14 +280,31 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     }
     const bw=Math.min(w-36,594),L=(w-bw)/2,ty=y+h-(mob?76:68),B=(bw-12)/2
     const label=m.reward?(m.boss?'领奖并点灯':'领取并回港'):'回到海图'
-    if(m.canInvite)p.pill('invite','结伴',L,ty,B,51,true)
+    if(m.joined){
+      const pet=m.roster.find(a=>a.id===m.stage.family)!
+      const h=ty+p.button('firstMate',pet.name+'带队并领奖',L,ty,B,51)
+      tablet(p,L,h,B,51,'#257c84','#0b385a',gold,true)
+      p.sprite(pet.index,L+24,h+45,42)
+      p.icon('go',L+51,h+25,17,gold)
+      p.text('带队',L+(B+56)/2,h+25,16,white)
+      // Show exactly who will sail, including the outgoing third seat.
+      const next=[pet,...m.squad.filter(a=>a.id!==pet.id)]
+      const cy=y+73
+      p.box(w/2-107,cy-21,214,43,20,'#062541')
+      for(const [j,a] of next.entries()){
+        const x=w/2+(next.length>3?-83+(j===3?168:j*49):(j-(next.length-1)/2)*52)
+        if(j===3){p.icon('house',x-33,cy,20,paper);p.line([x-47,cy-11,x-47,cy+11],'#5c8394',1)}
+        p.circle(x,cy,18,ink,j===3?'#7a91a2':j?mint:gold)
+        p.sprite(a.index,x,cy+16,34)
+      }
+    }else if(m.canInvite)p.pill('invite','结伴',L,ty,B,51,true)
     else if(m.stage.node==='1-6'&&m.reward){
       p.pill('roots','    试试榕根',L,ty,B,51,true)
       root(p,L+22,ty+25,17)
     }else if(rescue&&m.lights===4)p.pill('raceAgain',log&&lit?'下一夜':'夜航',L,ty,B,51,true)
     else if(rescue)raceAgain(p,L,ty,B,51)
     else p.pill('summary','看手帐',L,ty,B,51)
-    p.pill('claim',m.area?(m.boss&&m.reward?'点灯':m.reward?'领奖':'回港'):label,L+B+12,ty,B,51,!m.canInvite)
+    p.pill('claim',m.joined?'领奖':m.area?(m.boss&&m.reward?'点灯':m.reward?'领奖':'回港'):label,L+B+12,ty,B,51,!m.canInvite&&!m.joined)
     return
   }
   if(lost&&m.isVoyage){

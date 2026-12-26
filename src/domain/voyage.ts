@@ -1,4 +1,4 @@
-import {expedition,validHomeward,type Homeward} from './homeward.ts'
+import {expedition,soar,validHomeward,type Homeward} from './homeward.ts'
 import {voyageCove,validCove,type Cove} from './cove.ts'
 import {followTrail,validTrails,type Trails} from './trails.ts'
 import {canSignal,orderFor,validFleet,type Fleet} from './seas.ts'
@@ -51,6 +51,7 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
   const free=!t.suspended
   if(t.pets&&p==='crew'&&(v.type==='harbor'||v.type==='evolve'))delete t.pets.drill
   switch(v.type){
+    case 'soar':return soar(s,v.args)
     case 'expedition':return expedition(s,v.args)
     case 'cove':return voyageCove(s,v.args)
     case 'trace':
@@ -147,6 +148,11 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       break
     case 'claim':
       if(p!=='fight'||a.phase!=='won'||!a.outcome)return false
+      if(id!==undefined){
+        // A guest can take the lead only on their own recruitment screen.
+        if(!a.joined||id!==stage(a.node).family||!g.families[id]||v.args.node!==a.node)return false
+        g.squad=[id,...g.squad.filter(k=>k!==id)].slice(0,rules.maxTeam)
+      }
       delete a.pausedInvite
       t.screen=isBoss(s)&&a.reward?'finish':'map'
       break
@@ -195,7 +201,10 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
     case 'evolve':
       if(id&&needsPractice(s,id))return false
       if(!free||p!=='crew'||!id||!Object.keys(g.families).includes(id)||g.families[id]>=maxForm(g.xp))return false
-      g.families[id]++;t.evolved=id;t.screen='evolved'
+      if(key!==undefined&&(key!=='aboard'||v.args.action!==g.families[id]))return false
+      g.families[id]++
+      // Older clients and saves may still use the full screen celebration.
+      if(!key){t.evolved=id;t.screen='evolved'}
       break
     default: return false
   }

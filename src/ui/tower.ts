@@ -1,3 +1,4 @@
+import {courseRibbon} from './courseRibbon.ts'
 import {emblem} from './emblem.ts'
 import {Paint,white,ink,mint,paper,gold} from './paint.ts'
 import {root} from './keepsakes.ts'
@@ -20,6 +21,7 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
     if(lit){p.circle(x+14,y+13,8,ink);p.icon('check',x+14,y+13,15,mint)}
   }
   p.box(c-146,y-27,292,54,18,'#081f36','#375d76')
+  if(m.route)return courseRibbon(p,u,c,y)
   if(m.sea){
     const b=m.sea,dim='#638397',lit=b.boats>1
     const ship=(i:number,on:boolean)=>{

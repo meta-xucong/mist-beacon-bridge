@@ -1,10 +1,12 @@
+import {currentEffect} from './currents.ts'
 import {stage,type Skill} from './content.ts'
 
 export type Style='signature'|'support'
 export type Training={style:Style;level:number}
 export type Loadout=Record<string,Training>
 export type Context={
-  sea?:{link?:22;forms?:Record<string,number>}
+  id?:string
+  sea?:{link?:22;forms?:Record<string,number>;signal?:number;coast?:true}
   node?:string;energy?:number;balance?:number;fog?:number;startFog?:number
   turns?:{skill:Skill;active:string}[];training?:Loadout
 }
@@ -71,6 +73,8 @@ export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=fal
     info.tech+=(info.tech?' · ':'')+label
     info.damage+=damage;info.shield+=shield;info.heal+=heal
   }
+  const route=currentEffect(c,skill)
+  if(route)bonus(route.name,route.damage,route.shield)
   if(!reef&&c.node==='1-6'&&guard&&heavy)bonus('桥盾',0,2)
   if(c.node==='2-6'&&swap)bonus('破镜',5,2)
   if(c.node==='3-6'&&big&&2*(c.fog??d.initialFog)<=(c.startFog??d.initialFog))bonus('炉心',6,0,3)

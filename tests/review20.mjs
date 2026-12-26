@@ -14,9 +14,9 @@ const file=(name,rows)=>{
   return path
 }
 const read=name=>readFileSync(dir+name+'.jsonl','utf8').trim().split('\n').map(x=>JSON.parse(x))
-assert.match(run(0),/12284/)
+assert.match(run(0),/12292/)
 const blind=read('blind')
-assert.equal(blind.length,12284)
+assert.equal(blind.length,12292)
 assert.ok(blind.every(q=>!['answer','explanation','hint'].some(k=>k in q)))
 const key=read('after-solve').slice(0,2)
 const data=key.map(({id,revision,answer},n)=>({id,revision,solution:n?'dummy':answer,hint:true,drawing:true,unique:true}))

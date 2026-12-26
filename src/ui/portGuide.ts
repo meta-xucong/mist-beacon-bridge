@@ -1,0 +1,94 @@
+import {aim,board,catchGoal,fast,fire,gearFor,goal,havens,openPort,pearlAt,source,stars,surge,tow,type Homeward,type SeaBoard,type Crossing} from '../domain/homeward.ts'
+
+// Navigation suggests only a legal destination. Existing saves have no last-port timestamp.
+export function nextPort(v:Homeward,total:number,gold:boolean){
+  const ports=havens.map((_,i)=>i).filter(i=>openPort(v,total,gold,i))
+  const pending=ports.find(i=>{const run=v.ports[i]?.run;return run&&!board(i,run)?.end})
+  return pending??ports.find(i=>!v.ports[i]?.best)??
+    ports.find(i=>i>=5&&stars(board(i,v.ports[i]!.best!)!)<3)
+}
+
+export function earned(b:SeaBoard){
+  return [b.won,b.won&&b.hearts===3,b.won&&fast(b)]
+}
+
+export function forecast(b:SeaBoard,f:number,j:number,tool:number){
+  const a=aim(b,f,j,tool)
+  const total=a.damage.reduce((s,d)=>s+d,0)
+  const pearl=j===pearlAt(b),hearts=Number(a.heal)-Number(a.hurt)
+  const parts=a.damage.map((n,k)=>n?['左','中','右'][k]+n:'').filter(Boolean)
+  const label=(j===surge(b)?'拦浪 ':pearl?'捞珠 ':'')+parts.join('，')+
+    (parts.length>1?'，共'+total:'')+(a.release?'，断缆拦浪':'')+(a.sheltered?'，避风':'')+(a.wind?'，顺风':'')+(a.ward?'，用盾':'')+(hearts>0?'，回一心':hearts<0?'，受击一心':a.heal?'，回春抵消受击':'')
+  return {...a,hearts,pearl,total,label}
+}
+
+// All replay data is reconstructed from committed moves. No additional save fields.
+export function lastCast(i:number,run:Crossing){
+  const {log}=run
+  if(!log)return
+  const before=board(i,{...run,log:log.slice(0,-3)})!
+  const f=Number(log.at(-3)),j=Number(log.at(-2)),tool=Number(log.at(-1))
+  return {before,f,j,tool,...forecast(before,f,j,tool)}
+}
+export function spentTool(b:SeaBoard,log:string){
+  if(b.spent)for(let n=log.length-1;n>=log.length-b.turn*3;n-=3)if(+log[n])return +log[n]
+  return 0
+}
+
+// One-turn counterfactual only. Keep the actor, aids, unlocked gear and turn from the actual run.
+export function example(i:number,run:Crossing,total:number,star:1|2){
+  const final=board(i,run)
+  if(!final?.won||earned(final)[star])return
+  const needPearl=star===2&&final.pearls<catchGoal(i)
+  let before=source(i,run.aid,run.edition??22),bestScore=0
+  type Pick={target:number;tool:number;hit:ReturnType<typeof forecast>;after:SeaBoard}
+  type Moment={before:SeaBoard;f:number;actual:Pick}
+  type Review=Moment&{alternative?:Pick;extra?:Moment}
+  let best:Review|undefined,deadline:Review|undefined
+  for(let n=0;n<run.log.length;n+=3){
+    const f=+run.log[n]
+    const take=(target:number,tool:number)=>({target,tool,hit:forecast(before,f,target,tool),after:fire(before,f,target,tool)})
+    const actual=take(+run.log[n+1],+run.log[n+2])
+    if(star===2&&final.step>goal(i)){
+      if(before.step+1===goal(i))deadline={before,f,actual}
+      else if(before.step===goal(i)&&deadline)deadline.extra={before,f,actual}
+    }
+    if(!best||star===1&&actual.hit.hurt&&!best.alternative)best={before,f,actual}
+    const tools=before.spent?[0]:[0,...gearFor(i).filter(t=>total>=6*t)]
+    for(let j=0;j<3;j++)if(before.left[j])for(const tool of tools){
+      const alt=take(j,tool)
+      if(!alt.after.hearts||!needPearl&&alt.after.hearts<actual.after.hearts||alt.after.pearls<actual.after.pearls)continue
+      const gain=star===1?alt.after.hearts-actual.after.hearts:
+        needPearl?alt.after.pearls-actual.after.pearls:alt.hit.total-actual.hit.total
+      if(gain<=0)continue
+      const value=gain*100+alt.hit.total+(tool===actual.tool?4:0)+Number(!alt.hit.ward)+(alt.after.hearts>=actual.after.hearts?30:0)
+      if(value>bestScore){bestScore=value;best={before,f,actual,alternative:alt}}
+    }
+    before=actual.after
+  }
+  return !best?.alternative&&deadline?.extra?deadline:best
+}
+
+// A shortcut is one explicit, fully previewed strike. It never spends an
+// unselected tool, reorders the player's squad or searches future moves.
+export function relayOptions(b:SeaBoard,lead:number,tool:number,owned:number[]){
+  if(owned.length<2||b.end)return []
+  const other=tow(b)>=0?tow(b):pearlAt(b)
+  const targets=[surge(b),other].filter(j=>j>=0)
+  return targets.flatMap(j=>{
+    const choices=owned.map(f=>{
+      const hit=forecast(b,f,j,tool)
+      const score=hit.total+hit.hearts*12-Number(hit.ward)*6
+      return {f,hit,score}
+    })
+    const base=choices.find(c=>c.f===lead)!
+    const best=choices.filter(c=>c.f!==lead&&c.hit.hearts>=0&&c.score>base.score)
+      .sort((a,c)=>c.score-a.score||Number(c.f===b.previous)-Number(a.f===b.previous)||a.f-c.f)[0]
+    if(!best)return []
+    return [{...best,j,id:['assist',b.i,b.step,lead,tool,best.f,j].join('-')}]
+  })
+}
+export function recentMate(log:string,lead:number,owned:number[]){
+  for(let n=log.length-3;n>=0;n-=3)if(+log[n]!==lead&&owned.includes(+log[n]))return +log[n]
+  return owned.find(f=>f!==lead)
+}

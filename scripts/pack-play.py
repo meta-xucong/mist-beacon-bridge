@@ -12,6 +12,26 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.27.0': {
+        page: 'd3d8988bebca8f7e6b95101d44ecd06b9b00650f94be20be9ee7ca60465bd892',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.26.0': {
+        page: '045543bddd3648d07ac9c8f98fc3e74744f51583fcf82c405d66de54cba47f1f',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.25.0': {
+        page: '4d1be9e452d0d6389e2807dabb125f8a3b0581872ad2a8bb817b8b40a240db85',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.24.0': {
+        page: '598f150b7c611083f4f78ec65613e6174031cded410a0c1aef20ff67bc1d12f4',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.23.0': {
+        page: '7b73e695307a7b7e901da60d270b58266da277c318c7ee44bb2e0db57025370a',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.22.0': {
         page: 'e8db2d0792c73e18cb61d36022fa42c206563b83c0362cf1394b4ca63835d552',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -75,7 +95,7 @@ files['开始试玩.txt'] = f"""雾海灯塔队 · 逆潮归航 v{version}
 
 解压整个文件夹，再用 Chrome 或 Edge 打开「{page}」。
 选蓝帆号，选伙伴，点书封就能换教材。四岛和全册题库均可离线玩。
-打通第一座灯塔后，在海图右下角点「逆潮」。旧档按已经点亮的灯塔开放航线。
+点亮第一座灯塔后，点「逆潮」的小船就能试航。四塔点亮后，选金色小船继续救援。
 
 想玩本机周榜，请先安装 Node.js 24。Windows 双击「启动周榜.cmd」，
 其他系统在解压目录运行 npm start。打开 http://127.0.0.1:4173/ 进入港口。

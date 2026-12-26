@@ -1,0 +1,206 @@
+import {type Paint,ink,mint,paper,white,gold} from './paint.ts'
+import {artPart} from './atelier.ts'
+import {flare,glow,stream,unit,ease} from './shine.ts'
+import {counter} from './seaFoes.ts'
+import {relic} from './tideArt.ts'
+import {crestWave} from './rigging.ts'
+import {earned,type example,type lastCast} from './portGuide.ts'
+import {affinity,catchGoal,goal,surge,pearlAt,type SeaBoard} from '../domain/homeward.ts'
+
+const rose='#ff9ca7'
+export const dyes=['#83ffc2','#7aeaff','#ffac70']
+export const glyphs=['leaf','bubble','flame'] as const
+export function pearl(p:Paint,x:number,y:number,r:number,on=true){
+  if(on)glow(p,x,y,r*2.2,'#ffbcfc',.74)
+  p.circle(x,y,r,on?p.grad(y-r,2*r,'#fffdf0','#ff99ec','#b555dd','#713ac9'):ink,on?paper:'#d096e1',1.7)
+  if(on){p.circle(x-r*.32,y-r*.3,r*.3,white);flare(p,x+r*.72,y-r*.7,r*.74,gold)}
+}
+export function crystal(p:Paint,x:number,y:number,r:number,k:number){
+  const color=dyes[k],c=p.c
+  c.save();c.translate(x,y);c.scale(r/30,r/30)
+  glow(p,0,2,46,color,.6)
+  p.line([-26,-8,0,-32,26,-8,19,14,0,30,-19,14],color,1,true)
+  p.line([-23,-7,0,-29,23,-7,16,13,0,27,-16,13],['#08776a','#2656a1','#973743'][k],1,true)
+  for(const d of [-1,1]){
+    p.line([0,-28,22*d,-7,11*d,-11],white,1,true)
+    p.line([0,26,11*d,10,22*d,-6],d===1?'#071b5263':color,1,true)
+    p.line([0,-28,12*d,-10,0,-14],color,1,true)
+    p.line([0,26,11*d,10,0,15],'#ffffff80',1,true)
+  }
+  artPart(p,glyphs[k],0,-1,22,23)
+  c.restore()
+}
+
+// Gold shows the selected strike. Turquoise shows the crystals hit by its branches.
+export function branches(p:Paint,xs:number[],y:number,j:number,damage:number[]){
+  const from=xs[j]
+  damage.forEach((amount,k)=>{
+    if(!amount||k===j)return
+    const d=Math.sign(k-j),to=xs[k],wide=Math.abs(k-j)>1
+    const line=[from+d*21,y-8,from+d*34,y-(wide?47:18),to-d*34,y-(wide?47:18),to-d*22,y-9]
+    p.line(line,ink,7);p.line(line,mint,3)
+    const x=to-d*34,h=y-(wide?47:18)
+    p.line([x-d*7,h-6,x+2*d,h,x-d*7,h+6],paper,3)
+    const z=(p.time*1.52)%1
+    flare(p,line[2]*(1-z)+line[4]*z,h,5,white)
+  })
+}
+
+export function cells(p:Paint,x:number,y:number,count:number,hit:number,echo:boolean,w:number){
+  const step=Math.min(10,(w-12)/count)
+  for(let i=0;i<count;i++){
+    const px=x+(i-(count-1)/2)*step
+    p.box(px-step*.43,y,step*.86,7,2,i<hit?echo?mint:gold:'#294562',paper,.8)
+    if(echo&&i<hit)p.line([px-2,y+6,px+2,y+1],ink,1.3)
+  }
+}
+
+type Cast=NonNullable<ReturnType<typeof lastCast>>
+export function impact(p:Paint,cast:Cast,xs:number[],top:number,t:number,closing=false,deck=false){
+  if(t>=1)return
+  const {before,j,damage}=cast,x=xs[j],y=top+219,mid=xs[1],c=p.c
+  counter(p,cast,xs,top,t)
+  c.save()
+  if(!deck&&t<.32)stream(p,x,top+290,x,y,unit(t/.32),0,dyes[affinity(before,j)],3)
+  for(let k=0;k<3;k++){
+    const hit=damage[k]
+    if(!hit)continue
+    const xx=xs[k],echo=k!==j,cut=hit===before.left[k]
+    if(echo&&t>.17&&t<.58)stream(p,x,y,xx,y,unit((t-.17)/.41),36,mint,3)
+    const f=unit((t-(echo?.42:.12))/(echo?.58:.88))
+    if(!f||f===1)continue
+    const tint=dyes[affinity(before,k)]
+    const col=echo?mint:gold
+    c.save();c.globalAlpha*=unit((1-f)*2)
+    flare(p,xx,y,(cut?34:21)*Math.sin(f*Math.PI),col)
+    if(cut){
+      const snap=mid+(xx-mid)*.52
+      const q=ease(f)
+      p.line([mid,top+149,snap+(mid-snap)*q,top+172-22*q],paper,2.8)
+      p.line([xx,y,xx+(snap-xx)*(1-q),top+175+44*q],col,2.3)
+      for(let n=0;n<9;n++){
+        const a=n*2.4,px=xx+Math.cos(a)*38*q,py=y+Math.sin(a)*31*q+14*f*f
+        p.line([px-5,py-4,px+5,py-1,px,py+7],n%2?tint:white,1,true)
+      }
+    }
+    const yy=y-(closing?27:38)-18*f
+    p.box(xx-17,yy-11,34,22,9,ink,col,1)
+    p.text('−'+hit,xx,yy,15,col)
+    c.restore()
+  }
+  if(cast.pearl){
+    const end=xs[2]+(xs[2]-xs[1])/2-18-before.pearls*23
+    pearl(p,x+(end-x)*ease(t),y-21-88*t-23*Math.sin(t*Math.PI),10)
+  }
+  if(cast.hurt||cast.ward||cast.heal){
+    const xx=xs[0]-(mid-xs[0])/2+73
+    c.globalAlpha*=unit((1-t)*2)
+    const yy=top+115-12*t
+    if(cast.ward)artPart(p,'shield',xx,yy,22)
+    else p.icon('heart',xx,yy,19,rose)
+    p.text(cast.ward?'✓':cast.hearts<0?'−1':cast.hearts?'+1':'=',xx+21,yy,16,paper,'center',32,820,ink)
+  }
+  c.restore()
+}
+
+// Use the former wave until the two cables have parted. Never flash on new crystals.
+export function depart(p:Paint,cast:Cast,l:number,y:number,b:number,q:number,victory:boolean){
+  const c=l+b/2,xs=[l+b/6,c,l+b*5/6]
+  for(let k=0;k<3;k++)if(cast.before.left[k]){
+    const t=unit(q/(k===cast.j?.39:.72))
+    if(t<1)crystal(p,xs[k],y+219,26*(1-t*t),affinity(cast.before,k))
+  }
+  const x=c-b*.21+ease(q)*b*.42
+  crestWave(p,x,y+166,84,p.time)
+  for(let i=0;i<6;i++){
+    const xx=x-25-i*6,yy=y+166+(i%2?1:-1)*(i+3)
+    p.line([xx-13,yy+1,xx,yy],paper,1.7)
+  }
+  if(cast.before.i===10&&cast.before.edition===24){
+    for(const d of [-1,1]){
+      const xx=c+d*b*(.08+q*.34)
+      p.star(xx,y+118-15*Math.sin(q*Math.PI),13,paper)
+      p.line([c,y+141,xx,y+117,xx+18*d,y+123],gold,2.5)
+    }
+  }
+  artPart(p,'boat',x,y+145-4*Math.sin(q*Math.PI),91)
+  if(!victory)for(const d of [-1,1])crestWave(p,c+d*b*(.49-.26*q),y+128,54*q,p.time)
+  impact(p,cast,xs,y,q,true)
+}
+
+export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:number,t:number){
+  const caught=catchGoal(b.i),onTime=b.step<=goal(b.i)
+  const part=(width-12)/3
+  const items=['救船','满心','限步'+(caught?'和取珠':'')]
+  earned(b).forEach((lit,k)=>{
+    const l=left+k*(part+6),x=l+part/2,y=top+22
+    const off=lit?0:p.button(k===1?'seeHeart':'seePace','看回放，'+items[k],l,top,part,99)
+    p.box(l,top+off,part,100,13,lit?'#103c53':'#122d49',lit?'#ddad60':'#789fc0',1.6)
+    const f=unit((t-k*.095)*3.5)
+    if(lit){
+      glow(p,x,y,29,gold,.45)
+      p.star(x,y,15+6*Math.sin(f*Math.PI),gold)
+      flare(p,x+10,y-9,4+4*Math.sin(f*Math.PI),white)
+    }else{
+      p.star(x,y,16,'#bbd0e3');p.star(x,y,12,ink)
+      p.circle(l+part-14,y-6,10,'#207685',mint,1)
+      p.icon('play',l+part-13,y-6,11,white)
+    }
+    p.line([x,y+16,x,y+21],lit?gold:paper,2)
+    if(!k){
+      crestWave(p,x,y+54,34,p.time);artPart(p,'boat',x-5,y+44,49)
+      p.icon('check',x+18,y+52,21,mint)
+    }else if(k===1){
+      for(let n=0;n<3;n++)p.icon('heart',x+(n-1)*21,y+47,20,n<b.hearts?rose:'#63839d')
+    }else{
+      const v=y+(caught?32:46)
+      p.icon('sword',x-26,v,17,gold)
+      p.text(b.step+' / '+goal(b.i),x+9,v,15,onTime?mint:gold,'center',part-27)
+      if(caught){
+        pearl(p,x-22,v+25,8,b.pearls>0)
+        p.text(b.pearls+' / '+caught,x+9,v+25,15,b.pearls===caught?mint:'#edbbff')
+      }
+    }
+  })
+}
+
+type Review=NonNullable<ReturnType<typeof example>>
+export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:(id:number)=>number|undefined){
+  const {actual,alternative,extra}=review,c=l+w/2
+  const xs=[l+w*.19,c,l+w*.81]
+  p.icon('reset',c-48,y+82,22,gold)
+  if(extra){
+    p.icon('sword',c-20,y+82,20,paper)
+    p.text(extra.actual.after.step+' / '+goal(review.before.i),c+22,y+82,19,gold)
+  }else p.text('第 '+actual.after.step+' 招',c+5,y+82,19,gold)
+  const frame=(a:typeof actual,Y:number,improved:boolean,turn:Pick<Review,'before'|'f'>=review)=>{
+    const {before,f}=turn,index=sprite(f)
+    const color=improved?mint:gold
+    p.box(l,Y,w,152,14,'#092a46',color,1.6)
+    p.text(extra?'第 '+a.after.step+' 招':improved?'换一招':'这一招',l+14,Y+21,16,color,'left')
+    if(index!==undefined)p.sprite(index,c-(a.tool?21:0),Y+36,34)
+    if(a.tool)relic(p,a.tool,c+20,Y+20,34)
+    for(let i=0;i<3;i++)p.icon('heart',l+w-64+18*i,Y+22,16,i<a.after.hearts?rose:'#58738b')
+    const t=Y+86
+    branches(p,xs,t,a.target,a.hit.damage)
+    for(let k=0;k<3;k++){
+      const x=xs[k],hit=a.hit.damage[k]
+      if(!before.left[k]){p.icon('check',x,t,21,mint);continue}
+      if(k===a.target){
+        p.circle(x,t,28,'#10465d',color,2)
+        p.line([x-5,t-35,x,t-29,x+5,t-35],color,3)
+      }
+      crystal(p,x,t,20,affinity(before,k))
+      if(k===pearlAt(before))pearl(p,x+15,t-17,9)
+      if(k===surge(before))crestWave(p,x,t+15,25,p.time)
+      cells(p,x,t+30,before.left[k],hit,k!==a.target,w/3)
+      if(hit)p.text('−'+hit,x,t+50,15,k===a.target?gold:mint)
+      if(a.hit.pearl&&k===a.target)pearl(p,x+21,t+50,7)
+      if(k===a.target&&a.hit.ward)artPart(p,'shield',x-22,t+50,17)
+    }
+  }
+  frame(actual,y+(alternative||extra?104:184),false)
+  if(alternative)frame(alternative,y+269,true)
+  else if(extra)frame(extra.actual,y+269,false,extra)
+  p.pill('endReview','回战果',l,y+441,w,54,true,18)
+}

@@ -1,12 +1,16 @@
+import {routeWater} from './courseRibbon.ts'
 import {shipWake} from './coast.ts'
 import {cabin} from './rigging.ts'
 import {panel,artPart} from './atelier.ts'
 import {Paint,clamp,ink,gold,paper,white,mint,tau} from './paint.ts'
-import type {Frame} from './model.ts'
+import {person,type Frame} from './model.ts'
+import {rules,stage} from '../domain/content.ts'
+import {values} from '../domain/battle.ts'
+import {breaker} from './weather.ts'
 import {age,ease,glow,ring,flare,stream,islandLight} from './shine.ts'
 import {talentAtSea} from '../domain/tactics.ts'
 import {emblem} from './emblem.ts'
-import {finger} from './pictures.ts'
+import {crestWave} from './rigging.ts'
 
 export function launchBoat(p:Paint,x:number,y:number,s:number,tilt:number,flag=false,raise=1){
   const c=p.c
@@ -36,6 +40,7 @@ export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
   const m=u.model,b=m.sea,t=u.reduced?0:now*.001
   const prize=m.job?.elite&&m.keepsake&&m.starSail&&m.phase==='won'
   if(!b&&!prize||m.lighting||m.phase==='lost')return
+  routeWater(p,u,w,h)
   const duo=prize||b?.boats===2,win=m.phase==='won'
   const c=p.c,room=h>314,large=win&&room
   const x=w*.5,y=h-(large?20:room?14:9)
@@ -137,37 +142,53 @@ export function keeperField(p:Paint,u:Frame,w:number,h:number,x:number,y:number,
   c.restore()
 }
 
+// This is a read-only comparison on a common wave, not a second combat engine.
 export function trial(p:Paint,u:Frame,w:number,h:number,now:number){
-  const a=u.model.evolved!
-  const t=talentAtSea(a.id,a.form),x=w/2,y=h/2
-  const b=Math.min(w-24,460),v=u.demoAt===undefined?0:u.reduced?1:clamp((now-u.demoAt)/650,0,1)
-  const shown=v>0?ease(v):0
-  p.heading=a.name
-  panel(p,x-b/2,y-206,b,412)
-  p.text(a.name+' · '+t.name,x,y-172,24,gold)
-  const xx=x-b*.235,spot=x+b*.225
-  p.sprite(a.index,xx+Math.sin(shown*Math.PI)*20,y+11,117)
-  if(t.key==='shield')p.sprite(1,spot,y+8,94,true)
-  if(t.key==='damage')for(let i=0;i<6;i++){
-    p.circle(spot+Math.cos(i)*28,y-42+Math.sin(i)*24,21,'#d8ceff'+(shown>.56?'25':'9e'))
+  const starter=u.model.screen==='starter',a=person(u.focus,u.tab)
+  const name=a.id,sea=talentAtSea(name,a.form),skill=starter?'burst':sea.skill
+  const compare=(form:number)=>values(skill,name,1,stage('2-1').element,{balance:5,node:'2-1',sea:{forms:{[name]:form}}})
+  const result=compare(a.form),base=compare(1)
+  const progress=u.demoAt===undefined?0:u.reduced?1:clamp((now-u.demoAt)/700,0,1)
+  const shown=ease(progress),x=w/2,y=(h-498)/2,b=Math.min(w-18,456),l=x-b/2+16,width=b-32
+  const col=['#7cf7b7','#6ce7ff','#ffae60'][['芽','潮','焰'].indexOf(a.element)]??gold
+  panel(p,l-16,y,b,498)
+  p.heading=a.name+' · '+(starter?a.burst:sea.name)
+  p.text(p.heading,x,y+31,21,gold,'center',width-8)
+  const dx=width*.244,cy=y+201
+  p.box(l,y+56,width,154,16,p.grad(y+56,154,'#14325b','#255a82','#11889b','#0a384f'),'#619eb0')
+  glow(p,x-dx,cy-62,75,col,.63)
+  crestWave(p,x+dx,cy-8,84,p.time)
+  breaker(p,x+dx+shown*9,cy-44,45-shown*16,p.time)
+  const drift=Math.sin(shown*Math.PI)
+  p.sprite(a.index,x-dx+drift*22,cy-3-drift*13,Math.min(120,width*.39))
+  if(progress){
+    if(progress<.77)stream(p,x-dx+5,cy-52,x+dx,cy-42,Math.min(1,progress/.77),-46,col,5)
+    if(shown>.45){
+      flare(p,x+dx,cy-44,13+drift*24,col)
+      p.text('−'+result.damage,x+dx,cy-98,24,gold,'center',90,900,ink)
+      if(result.shield)artPart(p,'shield',x-dx+36,cy-35,43,48)
+      if(result.heal)p.icon('heart',x-dx-27,cy-103,25,'#ff9295')
+    }
   }
-  if(t.key==='heal')p.icon('heart',spot,y-40,70,'#ff8683')
-  if(t.key==='energy'){
-    const cy=y-42
-    glow(p,spot,cy,45,gold)
-    p.line([spot-23,cy,spot,cy-30,spot+23,cy,spot,cy+30],'#fc9a21',0,true)
-    p.line([spot-23,cy,spot,cy-30,spot+23,cy,spot,cy+30,spot-23,cy],gold,4)
-    p.star(spot,cy,13,paper)
+  const props=['damage','shield','heal','energy'] as const
+  props.forEach((key,i)=>{
+    const xx=l+width*(i+.5)/4,yy=y+244,bright=result[key]>base[key]
+    p.box(xx-width*.119,yy-27,width*.238,54,10,bright?'#205651':'#0b293e',bright?gold:'#386782')
+    if(i===1)artPart(p,'shield',xx,yy-10,19,21)
+    else p.icon(['sword','','heart','bolt'][i],xx,yy-10,20,[paper,mint,'#ff918e',gold][i])
+    p.text(bright?base[key]+'→'+result[key]:''+result[key],xx,yy+13,17,bright?gold:paper)
+  })
+  for(let j=1;j<=3;j++){
+    const char=starter?person(rules.starters[j-1]):person(name,j)
+    const on=starter?char.id===name:j===a.form,q=(width-12)/3,xx=l+(j-1)*(q+6)
+    const yy=y+282+p.button('compare-'+j,'试用'+char.name,xx,y+282,q,72)
+    p.box(xx,yy,q,72,12,on?'#216771':'#10334f',on?gold:'#507b97',on?2.4:1)
+    p.sprite(char.index,xx+q/2,yy+51,50)
+    if(starter)p.text(char.name,xx+q/2,yy+60,13,paper,'center',q-4)
+    else for(let n=0;n<j;n++)p.star(xx+q/2+(n-(j-1)/2)*15,yy+60,6,on?gold:mint)
   }
-  if(v>0){
-    if(v<1)stream(p,xx,y-36,spot,y-40,v,-55,gold,4)
-    else flare(p,spot,y-47,11,gold)
-    p.text((t.key==='damage'?'−':'+')+t.value,spot,y+23,26,mint)
-  }
-  for(let i=0;i<t.value;i++)p.circle(x+(i-(t.value-1)/2)*21,y+53,7,i<Math.round(t.value*shown)?gold:ink,gold)
-  const l=x-b/2+17
-  p.pill('trialCast',v?'再试一次':'试一招',l,y+80,b-34,56,true)
-  emblem(p,a.id,['light','guard','burst'].indexOf(t.skill),x-b*.27,y+130,44)
-  if(!v)finger(p,x-b*.23,y+113,u.reduced?0:p.time)
-  p.pill('back','返回',l,y+147,b-34,48)
+  p.pill('trialCast',progress?'再来一次':'试一招',l,y+365,width,56,true,18)
+  emblem(p,name,['light','guard','burst'].indexOf(skill),x-width*.31,y+412,38)
+  p.pill('back','返回',l,y+430,starter?(width-8)/2:width,50)
+  if(starter)p.pill('adopt-'+name,'一起出发',x+4,y+430,(width-8)/2,50,true,16)
 }

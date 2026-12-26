@@ -86,8 +86,8 @@ export function treasure(p:Paint,u:Frame,w:number,y:number,title:string,record:s
 
 // Reveal the new silhouette from feet to crest. Hands, tails and feathers
 // emerge at the moving boundary, never stretch the two atlas drawings.
-export function grow(p:Paint,u:Frame,x:number,y:number,size:number,k:number,t:number){
-  const a=u.model.evolved!,old=person(a.id,a.form-1),c=p.c
+export function grow(p:Paint,u:Frame,x:number,y:number,size:number,k:number,t:number,a=u.model.evolved!){
+  const old=person(a.id,a.form-1),c=p.c
   const q=unit((k-.16)/.68),lift=pulse(q),front=y+size*(.06-q*1.12)
   const color=elementLight(a.element)
   const shape=(top:boolean)=>{

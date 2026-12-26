@@ -1,9 +1,10 @@
+import {headings} from './nets.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {play,voyage14} from './seas-fixtures.mjs'
 import {apply,valid} from '../src/domain/game.ts'
 import {command} from '../src/domain/model.ts'
-import {board,source,aim,fire,gearFor,hauls,surge,allies,emptyRoute,familyId,openPort,stars,crowned,goldFleet,pearlAt} from '../src/domain/homeward.ts'
+import {board,source,aim,fire,gearFor,surge,allies,emptyRoute,familyId,openPort,stars,crowned,goldFleet,pearlAt} from '../src/domain/homeward.ts'
 import {trail,chapters} from '../src/domain/cove.ts'
 import {talentsAtSea} from '../src/domain/tactics.ts'
 import {values,resolve} from '../src/domain/battle.ts'
@@ -18,12 +19,12 @@ const marks=new Map()
 const base=voyage14('F02',true,(key,s)=>marks.set(key,s))
 const start=key=>play(structuredClone(marks.get(key)))
 const route=g=>g.state.voyage.homeward??emptyRoute()
-const get=(g,i)=>board(i,route(g).ports[i]?.run??{aid:allies(route(g)),log:''})
+const get=(g,i)=>board(i,route(g).ports[i]?.run??{aid:allies(route(g)),log:'',edition:24})
 const act=(g,area,f,j,tool=0)=>g.act('expedition',{area,action:get(g,area).step,key:'cast',family:familyId(f),option:''+j+tool})
 const restart=(g,area)=>g.act('expedition',{area,key:'retry',action:get(g,area).step})
 const haul=(g,area)=>{
   const k=area===1?0:1
-  for(const [action,option] of hauls[k].entries()){
+  for(const [action,option] of headings(g,k).entries()){
     const a={area,action,option,key:'haul'}
     g.act('expedition',a);g.reload();g.no('expedition',a)
   }

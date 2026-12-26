@@ -2,6 +2,7 @@ import {prerequisiteFor} from '../domain/school.ts'
 import {emptyCove} from '../domain/cove.ts'
 import {habitat,trails} from '../domain/trails.ts'
 import {companions,petals,meeting} from '../domain/companions.ts'
+import {tidePath} from '../domain/currents.ts'
 import {canSignal,orderFor,passage} from '../domain/seas.ts'
 import {echoReady,paired} from '../domain/rescue.ts'
 import {filled} from '../domain/crossing.ts'
@@ -23,7 +24,7 @@ import type {Weekly} from '../platform/week.ts'
 import type {Game} from '../domain/model.ts'
 
 export const spriteIndex:Record<string,number>={F01:2,F02:0,F03:3,F04:1,F05:16,F06:19,F07:22,F08:25,F09:28,F10:31}
-export type Panel='homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
+export type Panel='sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
 export type Motion={start:number;kind:Skill|'join'|'wrong'|'change';damage:number;taken:number;heal:number}
 export interface Frame {
   copies?:import('../platform/archive.ts').Copy[]
@@ -51,6 +52,15 @@ export interface Frame {
   furthest?:number
   dragX?:number
   tension?:number
+  grown?:string
+  dissect?:number
+  aimLamp?:number
+  lightFrom?:number
+  scout?:string
+  challenge?:import('../domain/homeward.ts').Pennant
+  lab?:{turn:number;f:number;tool:number;j?:number}
+  tideTeam?:boolean
+  tideReview?:ReturnType<typeof import('./portGuide.ts').example>
   fx?:{type:string;start:number;target?:string;pulled?:number;safe?:boolean;energy?:boolean;miss?:boolean;win?:boolean;amount?:number}
   demoAt?:number;replay?:boolean
   compass?:boolean
@@ -111,7 +121,7 @@ export function present(s:Game) {
   const library=courseFor(s),visible=availablePoints(s)
   const basics=cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&allowed(s,q))
   const remaining=Object.entries(s.study.mail).filter(([k,m])=>visible.some(p=>p.id===k)&&m.step<3)
-  const details=visible.map(p=>({...reportFor(s,p.id),remedy:prerequisiteFor(s,p.id),guide:p.guide,visual:p.visual,tip:p.tip,example:p.example,worked:p.worked,capacity:p.capacity&&{...p.capacity,base:p.capacity.base+cardsFor(school.library).filter(q=>q.point===p.id&&q.kind==='base'&&q.id.startsWith('H20_')).length,diagnostic:cardsFor(school.library).filter(q=>q.kind==='diagnostic'&&q.point===p.id).length},usable:basics.filter(q=>q.point===p.id).length,allowed:s.selection.points.includes(p.id),known:s.selection.learned.includes(p.id),
+  const details=visible.map(p=>({...reportFor(s,p.id),remedy:prerequisiteFor(s,p.id),guide:p.guide,visual:p.visual,tip:p.tip,example:p.example,worked:p.worked,capacity:p.capacity&&{...p.capacity,base:p.capacity.base+cardsFor(school.library).filter(q=>q.point===p.id&&q.kind==='base'&&/^H2[06]_/.test(q.id)).length,diagnostic:cardsFor(school.library).filter(q=>q.kind==='diagnostic'&&q.point===p.id).length},usable:basics.filter(q=>q.point===p.id).length,allowed:s.selection.points.includes(p.id),known:s.selection.learned.includes(p.id),
     target:s.selection.mode==='fixed'&&s.selection.target===p.id,
     tasks:['practice','hands','remedy','transfer','tower','mail','retry'].filter(k=>!!taskFor(s,p.id,k))}))
   const eligible=details.filter(q=>q.allowed&&q.tasks.length)
@@ -123,6 +133,8 @@ export function present(s:Game) {
     links:a.party.map(id=>linkAtSea(a,id)),link:linkAtSea(a,a.active),
     blocks:turns.filter((z,i)=>z.skill==='guard'&&z.incoming>=8&&turns[i-1]?.skill!=='guard').length,
     paired:paired(a),echo:echoReady(a),night:t?.night,
+    route:tidePath(a),
+    escorts:(['light','guard','burst'] as Skill[]).map(skill=>!!a.sea&&!!tidePath({...a,turns:[...turns,{skill,active:a.active}]})?.saved),
     sea:a.sea?{...passage(a),available:canSignal(a)}:undefined,
     habitat:habitat(s,area),
     rare:trails.filter(a=>t?.trails?.[a.family]===a.path).map(a=>a.family),

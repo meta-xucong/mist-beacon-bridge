@@ -1,5 +1,6 @@
 import type {Game} from './model.ts'
 import {stage, type Skill} from './content.ts'
+import {tidePath} from './currents.ts'
 import {chain} from './tactics.ts'
 import {resolve,values} from './battle.ts'
 import {mission,goalMet,nextTactic} from './rescue.ts'
@@ -37,6 +38,18 @@ export function pilot(a:Game['activity']):Pilot{
       case 'F09':return !moves.includes('g')?'guard':ready?'burst':'light'
       case 'F10':return moves.endsWith('l')?'guard':'light'
       case 'T2':return ready?'burst':'light'
+    }
+    const route=tidePath(a)
+    if(route){
+      if(!route.saved){
+        const want=route.guide
+        if(want==='guard'&&!shield||want==='burst'&&!ready)return 'light'
+        if(want==='burst'&&route.area===2&&!route.stored&&!route.armored)return 'guard'
+        return want
+      }
+      if(ready)return 'burst'
+      if(shield&&hit>=8&&small.damage<a.fog)return 'guard'
+      return 'light'
     }
     if(a.sea?.coast&&!moves.includes('l'))return 'light'
     if(a.sea&&a.node[0]==='4'&&shield&&hit>=8&&prev?.skill==='burst'&&small.damage<a.fog)return 'guard'

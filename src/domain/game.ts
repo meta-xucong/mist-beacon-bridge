@@ -112,6 +112,7 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
       s.activity.sea=coast?{coast:true}:{}
       const dual=!restart||prev.id.endsWith('/sea15')
       if(dual&&(!restart||prev.sea?.link)){
+        if(stage(id).type!=='守塔'&&(!restart||prev.id.includes('/wake24/')))s.activity.id+='/wake24'
         s.activity.sea.link=22
         s.activity.id+='/link22'
       }

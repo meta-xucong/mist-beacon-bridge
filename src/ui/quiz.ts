@@ -1,3 +1,4 @@
+import {methods} from './methods.ts'
 import {workbench} from './workbench.ts'
 import {tablet} from './atelier.ts'
 import {emblem} from './emblem.ts'
@@ -97,6 +98,7 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
   const top=end-block,space=top-y-5
   const help=q.hint?Math.min(68,space*.48):0
   const card=(u.model.lesson??u.model.task)?.id
+  if(card?.startsWith('H26_'))return methods(paragraph,p,u,card,q.title,q.hint,x,y,w,h,!!off,repeat)
   const fig=card?.startsWith('H20_')&&!help?Math.min(54,space*.46):0
   paragraph(p,q.title,cx,y+(space-help-fig)/2,w,space-help-fig,white,20)
   if(fig)workbench(p,card!,cx,y+space-fig*.5,w,fig,draft)

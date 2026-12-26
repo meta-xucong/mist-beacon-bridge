@@ -144,14 +144,15 @@ try{
   let state=evolved
   let draft=''
   const action=async key=>{
-    render(layout,{draft,panel:'play',tab:0,model:present(state),motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+    render(layout,{draft,panel:'play',tab:0,grown:state===evolved?'F02':undefined,model:present(state),motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
     const item=layout.buttons.find(b=>b.id===key&&!b.disabled)
     assert.ok(item,key+' '+state.activity.node)
     const edited=editDraft(draft,key)
     draft=edited??''
     state=await touch(item.x+item.w/2,item.y+item.h/2+58,edited===undefined?++rev:rev,edited!==undefined?120:key.startsWith('option-')||key==='submitDraft'?350:240)
   }
-  await action('crew');await action('harbor')
+  assert.equal(evolved.voyage.screen,'crew')
+  await action('harbor')
   for(const [i,d] of campaign.entries()){
     if(i<6)continue
     const area=Math.floor(i/6)
