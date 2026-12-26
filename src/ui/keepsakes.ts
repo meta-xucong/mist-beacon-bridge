@@ -12,6 +12,16 @@ export function flower(p:Paint,x:number,y:number,r:number,bright=false){
   }
   p.circle(x,y,r*.37,gold,'#95401f',1)
 }
+export function tideCrown(p:Paint,x:number,y:number,w:number){
+  const c=p.c
+  c.save();c.translate(x,y);c.scale(w/60,w/60)
+  const edge=[-22,12,-28,-13,-11,0,0,-21,11,0,28,-13,22,12]
+  p.line(edge,'#532657',6);p.line(edge,'#ffb62e',1,true);p.line(edge,'#fff098',2)
+  p.box(-23,8,46,8,4,'#f08923','#fffca9',2)
+  p.circle(0,3,7,'#187cbe','#fffcc0',2)
+  for(const d of [-1,0,1])p.circle(d*28,d?-13:-21,3,'#88ffec','#fff3af',1.5)
+  c.restore()
+}
 export function crown(p:Paint,x:number,base:number,size:number){
   const y=base-size*.77
   p.line([x-size*.21,y+size*.07,x,y,x+size*.21,y+size*.06],'#0b5749',size*.07)

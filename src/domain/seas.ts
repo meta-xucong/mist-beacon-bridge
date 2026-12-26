@@ -5,7 +5,7 @@ import {chain} from './tactics.ts'
 import {replay} from './rescue.ts'
 
 type Battle=Game['activity']
-export type Passage={coast?:true;signal?:number;forms?:Record<string,number>}
+export type Passage={link?:22;coast?:true;signal?:number;forms?:Record<string,number>}
 type Log=Pick<Battle,'id'|'node'|'turns'|'rank'|'party'|'balance'|'training'|'limit'|'sea'>
 export type Fleet=Record<string,Log>
 export const gifts=['榕根','映月','引火','织星路']
@@ -45,6 +45,8 @@ export function logFleet(s:Game){
 function possible(a:Log){
   const sea=a.sea,n=sea?.signal,d=stage(a.node)
   if(!d||!home(a.node)||!sea||typeof sea!=='object'||Array.isArray(sea)||
+    (sea.link!==undefined&&sea.link!==22)||!!sea.link!==a.id.includes('/link22/')||
+    sea.link&&!a.id.endsWith('/sea15')||
     sea.coast!==undefined&&(sea.coast!==true||home(a.node)!==3)||
     !/\/sea1[45]$/.test(a.id)||!!sea.coast!==a.id.includes('/coast/'))return false
   if(n===undefined)return true

@@ -101,7 +101,8 @@ test('旧 sea14 在途关保留一题一招，下一场启用双桨',()=>{
   const g=from('map-2-1')
   sail(g,'2-1')
   const a=g.state.activity
-  a.id=a.id.replace('/sea15','/sea14')
+  a.id=a.id.replace('/link22/sea15','/sea14')
+  delete a.sea.link
   delete a.sea.forms
   g.act('attack',{skill:'light'});g.reload();g.pick()
   assert.ok(!present(g.state).echo)

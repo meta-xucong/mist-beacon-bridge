@@ -69,7 +69,7 @@ for(const [name,sequence] of Object.entries(notes)){
 const opts={bundle:true,format:'iife',target:'es2020',platform:'browser',charset:'utf8',minify:true,legalComments:'none'}
 const web=await build({...opts,entryPoints:['src/platform/browser.ts'],write:false,define:{...defs,WITH_WORKSHOP:JSON.stringify(personal),EMBED:JSON.stringify(embed)}})
 const page=(await readFile('src/index.html','utf8')).replace('__COVE__',embed.cove).replace('__APP__',()=>web.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
-await writeFile(html,personal?page.replace('四岛归航</title>','个人题库</title>'):page)
+await writeFile(html,personal?page.replace('</title>',' · 个人题库</title>'):page)
 if(!personal){
   await writeFile('dist/桥洞救援.html',page)
   await writeFile('dist/苔桥港.html',page)

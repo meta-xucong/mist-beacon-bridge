@@ -122,7 +122,10 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
         p.pill('go-charms',v.wear===undefined?'船尾挂饰':'船尾  ·  '+charms[v.wear],l,Y+377,b,52,true,17)
         badge(p,v.wear??v.runs.findIndex(r=>r.records.length),l+30,Y+403,30,t)
       }else caption('过关赢船饰',399,gold)
-      btn('back','回到奇遇',false)
+      if(m.goldFleet&&!m.suspended&&m.screen==='map'){
+        p.pill('back','奇遇',l,Y+444,b*.32,52,false,16)
+        p.pill('goldTides','六重潮汐  ›',l+b*.32+8,Y+444,b*.68-8,52,true,17)
+      }else btn('back','回到奇遇',false)
     }
     return true
   }

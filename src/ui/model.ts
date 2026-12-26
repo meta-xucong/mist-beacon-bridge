@@ -11,7 +11,8 @@ import {familyReport} from '../domain/family-report.ts'
 import {coach} from '../domain/coaching.ts'
 import {home,courses,campaign,region,supply,cardsFor,lands,maxForm,rankOf,stage,profiles,question,family,pointName,rules,type Profile,type Skill} from '../domain/content.ts'
 import {mission,missions,unlocked,goalMet,nextTactic} from '../domain/rescue.ts'
-import {towerArts} from '../domain/tactics.ts'
+import {emptyRoute,goldFleet,crowned} from '../domain/homeward.ts'
+import {towerArts,linkAtSea} from '../domain/tactics.ts'
 import {canInvite} from '../domain/game.ts'
 import {knotNeeded} from '../domain/voyage.ts'
 import {story} from './story.ts'
@@ -22,7 +23,7 @@ import type {Weekly} from '../platform/week.ts'
 import type {Game} from '../domain/model.ts'
 
 export const spriteIndex:Record<string,number>={F01:2,F02:0,F03:3,F04:1,F05:16,F06:19,F07:22,F08:25,F09:28,F10:31}
-export type Panel='charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
+export type Panel='homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
 export type Motion={start:number;kind:Skill|'join'|'wrong'|'change';damage:number;taken:number;heal:number}
 export interface Frame {
   copies?:import('../platform/archive.ts').Copy[]
@@ -118,7 +119,8 @@ export function present(s:Game) {
     eligible.find(q=>q.target)??eligible.find(q=>!q.stars)??eligible.find(q=>q.tasks.includes('transfer'))??eligible[0]
   const card=school.card,lesson=card?question(card.item):null,summary=school.result?question(school.result):null
   return {
-    cove:t?.cove??emptyCove(),
+    cove:t?.cove??emptyCove(),homeward:t?.homeward??emptyRoute(),tideCrown:!!t?.homeward&&crowned(t.homeward),goldFleet:goldFleet(t?.cove),
+    links:a.party.map(id=>linkAtSea(a,id)),link:linkAtSea(a,a.active),
     blocks:turns.filter((z,i)=>z.skill==='guard'&&z.incoming>=8&&turns[i-1]?.skill!=='guard').length,
     paired:paired(a),echo:echoReady(a),night:t?.night,
     sea:a.sea?{...passage(a),available:canSignal(a)}:undefined,

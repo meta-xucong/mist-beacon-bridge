@@ -1,3 +1,4 @@
+import {expedition,validHomeward,type Homeward} from './homeward.ts'
 import {voyageCove,validCove,type Cove} from './cove.ts'
 import {followTrail,validTrails,type Trails} from './trails.ts'
 import {canSignal,orderFor,validFleet,type Fleet} from './seas.ts'
@@ -13,6 +14,7 @@ import type {LocalRecord} from './records.ts'
 
 export type Screen='title'|'starter'|'map'|'story'|'fight'|'finish'|'crew'|'evolved'|'shop'
 export interface Voyage {
+  homeward?:Homeward
   cove?:Cove
   trails?:Trails
   fleet?:Fleet
@@ -49,6 +51,7 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
   const free=!t.suspended
   if(t.pets&&p==='crew'&&(v.type==='harbor'||v.type==='evolve'))delete t.pets.drill
   switch(v.type){
+    case 'expedition':return expedition(s,v.args)
     case 'cove':return voyageCove(s,v.args)
     case 'trace':
       return followTrail(s,v.args)
@@ -235,7 +238,7 @@ function matchesRun(s:Game){
 export function validVoyage(s:Game){
   const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
   const done=campaign.slice(0,n),area=t.area??0
-  if(!validPets(s)||!validFleet(s)||!validTrails(s)||!validCove(s))return false
+  if(!validPets(s)||!validFleet(s)||!validTrails(s)||!validCove(s)||!validHomeward(s))return false
   if(t.oldBridgeBest!==undefined&&(!Number.isSafeInteger(t.oldBridgeBest)||t.oldBridgeBest<1||!t.crossings))return false
   if(t.guide!==undefined&&(t.guide!=='flag'&&t.guide!=='star'||!g.purchased.includes(t.guide)))return false
   if(t.crossings||t.docking||t.beforeDock){

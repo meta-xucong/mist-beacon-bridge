@@ -111,6 +111,10 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
       const coast=prev.node===id&&(restart||prev.phase==='lost'&&s.voyage.screen==='fight')&&prev.sea?.coast
       s.activity.sea=coast?{coast:true}:{}
       const dual=!restart||prev.id.endsWith('/sea15')
+      if(dual&&(!restart||prev.sea?.link)){
+        s.activity.sea.link=22
+        s.activity.id+='/link22'
+      }
       if(dual)s.activity.sea.forms=Object.fromEntries(s.activity.party.map(k=>[k,g.families[k]]))
       s.activity.id+=(coast?'/coast':'')+(dual?'/sea15':'/sea14')
     }
