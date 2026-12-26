@@ -35,7 +35,7 @@ export function bench(p:Paint,u:Frame,b:SeaBoard,log:string,f:number,tool:number
     p.text('×'+hit.total,x2,y+35,16,paper)
     if(count===1&&w>=300){
       p.icon('swap',x+24,y+26,22,mint)
-      p.text('接力',x+bw-29,y+26,15,mint)
+      p.text(hit.trick||'接力',x+bw-29,y+26,15,mint)
     }
   }
   if(rail){

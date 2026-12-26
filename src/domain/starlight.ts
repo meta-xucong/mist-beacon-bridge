@@ -1,9 +1,10 @@
-import {cross,launch,waters,type Grid} from './straits.ts'
+import {twinMove,validTwins,type Twins} from './twins.ts'
+import {replay,waters,type Grid} from './straits.ts'
 import type {Args} from './model.ts'
 
 // Existing digits retain their original six-step layout forever. New routes store
 // A-E for the column tapped, not the exit. No terrain state is trusted from disk.
-export type Sky={at:number;line:string;log:string[];drift:Record<string,string>;skin:number;from?:number}
+export type Sky={at:number;line:string;log:string[];drift:Record<string,string>;skin:number;from?:number;twins?:Twins;last?:{id:number;path:string}}
 export const freshSky=():Sky=>({at:0,line:'',log:[],drift:{},skin:0})
 export const wings=[0,1,3,6,12]
 export const meridians=['月牙湾','金鱼礁','风筝岬','鲸尾港']
@@ -63,18 +64,6 @@ export function layout(s:Sky,id=s.at):Grid{
 }
 export const columns=(s:Sky,id:number)=>id<frontier(s)?'01234':'ABCDE'
 
-function replay(rows:Grid,path:string,code:string){
-  if(typeof path!=='string'||path.length>rows.length)return
-  let state=launch()
-  for(let i=0;i<path.length;i++){
-    const j=code.indexOf(path[i])
-    const v=cross(state,j,rows[i])
-    if(!v)return
-    state=v
-  }
-  const {stars,pearls,wing}=state,end=path.length===rows.length
-  return {...state,end,points:4*stars+pearls,win:end&&stars>0,drift:end&&wing&&stars===3,full:end&&stars+pearls===6}
-}
 // The anonymous test channel only replays original star-26 marks.
 export function sail(id:number,path:string,rows=chart(id)){
   return replay(rows,path,'01234')
@@ -95,7 +84,7 @@ export function emblemPage(s:Sky){
   return -1
 }
 export function validSky(s:Sky,rev:number){
-  if(!s||typeof s!=='object'||Object.keys(s).some(k=>!['at','drift','from','line','log','skin'].includes(k))||!Array.isArray(s.log)||!s.drift||typeof s.drift!=='object'||Array.isArray(s.drift)||
+  if(!s||typeof s!=='object'||Object.keys(s).some(k=>!['at','drift','from','line','log','skin','twins','last'].includes(k))||!Array.isArray(s.log)||!s.drift||typeof s.drift!=='object'||Array.isArray(s.drift)||
     Object.keys(s.drift).some(k=>!Number.isSafeInteger(+k)||+k<0||String(+k)!==k||+k>=s.log.length)||
     s.log.length>rev/5||typeof s.line!=='string'||s.line.length>8||
     ('from' in s&&(typeof s.from!=='number'||!Number.isSafeInteger(s.from)||s.from<0||s.from>s.log.length+1))||!Number.isSafeInteger(s.at)||s.at<0||s.at>s.log.length||
@@ -113,12 +102,20 @@ export function validSky(s:Sky,rev:number){
     }else if(run.drift)return false
     if(run.full)full++
   }
-  if(steps>rev)return false
+  if(steps>rev||'twins' in s&&!validTwins(s.twins,rev-steps))return false
+  if('last' in s){
+    const v=s.last
+    if(!v||Object.keys(v).sort().join()!=='id,path'||!Number.isSafeInteger(v.id)||v.id<0||v.id>=s.log.length)return false
+    const r=voyage(s,v.id,v.path)
+    if(!r?.win||r.points>voyage(s,v.id,s.log[v.id])!.points||
+      r.drift&&(!s.drift[v.id]||r.points>voyage(s,v.id,s.drift[v.id])!.points))return false
+  }
   const active=voyage(s,s.at,s.line)
   if(!active||full<wings[s.skin]||active.drift&&(!s.drift[s.at]||active.points>voyage(s,s.at,s.drift[s.at])!.points))return false
   return !active.win||s.at<s.log.length&&voyage(s,s.at,s.log[s.at])!.points>=active.points
 }
 export function glide(s:Sky,a:Args){
+  if(typeof a.key==='string'&&a.key.startsWith('twin-'))return twinMove(s,a)
   if(Object.keys(a).sort().join()!=='action,area,key,option'||a.area!==s.at||a.action!==s.line.length||
     typeof a.option!=='string')return false
   const step=s.line.length,id=s.at
@@ -131,8 +128,18 @@ export function glide(s:Sky,a:Args){
       if(!run)return false
       pin()
       s.line=path
+      if(run.win)s.last={id,path}
       if(run.win&&(!s.log[id]||run.points>voyage(s,id,s.log[id])!.points))s.log[id]=path
       if(run.drift&&(!s.drift[id]||run.points>voyage(s,id,s.drift[id])!.points))s.drift[id]=path
+      return true
+    }
+    case 'refork':{
+      if(step!==total||a.option!==s.line||!s.log[id])return false
+      const active=voyage(s,id,s.line),best=voyage(s,id,s.log[id])
+      if(!active?.win||!best?.win||best.points<active.points)return false
+      // Only the live cursor moves. The same chart and both records stay pinned.
+      pin()
+      s.line=s.line.slice(0,-1)
       return true
     }
     case 'undo':

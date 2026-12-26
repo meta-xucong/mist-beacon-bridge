@@ -1,7 +1,7 @@
-import {campaign,rankOf,stage,rules,family,home,question} from './content.ts'
+import {campaign,rankOf,stage,rules,family,home,question,type Skill} from './content.ts'
 import type {Game} from './model.ts'
 import type {Turn} from './records.ts'
-import {resolve} from './battle.ts'
+import {resolve,type Fighter} from './battle.ts'
 import {chain,type Loadout,type Style} from './tactics.ts'
 
 // id, destination, title, opening dialogue, objective, ending, keepsake
@@ -17,7 +17,7 @@ const routes=[
   ['F09','3-3','落在海里的星','我找不到北星了。用三种不同的光叫醒它。','轻击、守击、大招都用过','北星眨眼了！我把它标在你的手帐上。','墨蓝星笔'],
   ['F10','4-1','林间电报','松林那头还有人在等。短、长、短，回个信吧。','依次轻击、守击、轻击','山那边传来一样的节奏。大家都平安。','金色松果'],
   ['R1','1-6','护住末班渡船','吊桥下还有一条小艇。盯住巨蟹举钳的那一刻。','预告重击时有效守击一次','小艇贴着桥墩靠岸，孩子们向你挥手。','护桥灯'],
-  ['R2','2-6','两岸引航','两道月影同时在移动。请两位伙伴轮流照亮浅滩。','相邻回合由不同伙伴出手','邮船辨清真航线，信箱里多了张明信片。','双月灯'],
+  ['R2','2-6','两岸引航','水中月影晃动。两位伙伴轮流照亮浅滩吧。','相邻回合由不同伙伴出手','邮船辨清真航线，信箱里多了张明信片。','双月灯'],
   ['R3','3-6','留火过冬','烟雾退到一半时，窑底才露出火种。为它留个大招。','后半程发动大招','灯火沿着屋檐一盏盏亮到海角。','余烬灯'],
   ['R4','4-6','星港接力','鲸背上有三道星纹。攒好能量，让三种光接起来。','轻、守各一次后紧接大招，轻守可交换','星纹连接，最后一条航路也亮起来了。','星纹灯'],
   ['T1','1-6','风暴值守','两道巨浪将至。看见重击再举盾。','两次重击时有效守击','桥没有动。灯火从风暴深处平安回来。','榕桥星章'],
@@ -108,6 +108,41 @@ export function award(s:Game){
   a.keepsake=true
 }
 type Run=Pick<Game['activity'],'id'|'rank'|'limit'|'party'|'turns'|'node'|'training'|'startFog'|'balance'>
+// Keep old pair14 battles replayable. In a new errand, the skill sequence
+// determines completion. The final forecast still matters to the tide rescue.
+export function errand(a:{id:string}){
+  const code=a.id.match(/\/work32\/(F\d\d)\/pair14$/)?.[1]
+  return code?mission(code):undefined
+}
+function validWork(a:{id:string},m?:Mission){
+  if(!a.id.includes('/work32'))return true
+  return !!m?.pet&&errand(a)===m&&a.id.split('/work32').length===2
+}
+export function playTurn(a:Run,f:Fighter,skill:Skill,incoming:number,steps:Turn[]){
+  const state=resolve(f,skill,incoming,stage(a.node).element,{...a,fog:f.fog,energy:f.energy,turns:steps})
+  const job=errand(a)
+  if(job){
+    const done=goalMet(job,[...steps,{...state,active:f.active,skill,incoming}])
+    state.fog=done?0:job.fog
+    if(done)state.health=f.health
+  }
+  return {state,forecast:state.fog||job?incoming:0}
+}
+export function workPlan(m:Mission,steps:Turn[],energy:number,incoming:number){
+  const {moves,shield}=measures(m,steps)
+  const ready=energy===rules.burstEnergy,done=goalMet(m,steps),tired=moves.endsWith('G')
+  const plans:Record<string,string>={F01:'GL',F02:'LL',F03:'LLB',F04:'LG',F05:'LG',F06:'LLGB',F07:'LLB',F08:'GLG',F09:'GLLB',F10:'LGL'}
+  const path=plans[m.id]
+  let at=0
+  for(let i=1;i<=path.length;i++)if(moves.endsWith(path.slice(0,i)))at=i
+  if(m.id==='F05')at=incoming>=8&&!tired?1:0
+  if(m.id==='F08')at=shield.length?tired?1:2:0
+  if(m.id==='F03')at=energy
+  if(m.id==='F06')at=ready&&tired?3:energy
+  if(m.id==='F09')at=!shield.length?0:!moves.includes('L')?1:!ready?2:3
+  if(done)at=path.length
+  return {path,at,tired,next:path[at]??'',done}
+}
 export function replay(a:Run){
   const d=stage(a.node),played=a.turns!
   let state={health:a.limit,fog:a.startFog??d.initialFog,roundsDone:0,energy:0}
@@ -115,9 +150,9 @@ export function replay(a:Run){
     if(step.skill==='burst'&&state.energy<rules.burstEnergy)return
     if(!state.health||!state.fog||!a.party.includes(step.active)||!['light','guard','burst'].includes(step.skill))return
     const incoming=d.intent[state.roundsDone%d.intent.length]
-    state=resolve({...state,limit:a.limit,rank:a.rank,active:step.active},step.skill,incoming,d.element,
-      {...a,fog:state.fog,energy:state.energy,turns:played.slice(0,state.roundsDone)})
-    if(step.fog!==state.fog||step.health!==state.health||step.incoming!==(state.fog?incoming:0))return
+    const move=playTurn(a,{...state,limit:a.limit,rank:a.rank,active:step.active},step.skill,incoming,played.slice(0,state.roundsDone))
+    state=move.state
+    if(step.fog!==state.fog||step.health!==state.health||step.incoming!==move.forecast)return
   }
   return state
 }
@@ -129,6 +164,7 @@ function checkPerks(s:Game,a:Run){
 }
 export function validRescue(s:Game){
   const t=s.voyage!,r=t.rescue,a=s.activity,m=mission(a.mission)
+  if(!validWork(a,m))return false
   if((!a.mission&&a.id.endsWith('/pair14'))||echoReady(a)&&a.issued?.skill||
     !a.mission&&!a.sea&&a.turns?.some(t=>t.echo!==undefined))return false
   if(!a.mission&&!r)return !a.keepsake&&a.mission===undefined&&!a.startFog&&checkPerks(s,a)
@@ -172,7 +208,7 @@ export function validRescue(s:Game){
   const seen=new Set<string>()
   for(const [id,b] of Object.entries(r.prizes)){
     const quest=mission(id)
-    if(!quest||unlocked(s,quest)||b.node!==quest.node||b.balance!==5||b.startFog!==quest.fog||
+    if(!quest||!validWork(b,quest)||unlocked(s,quest)||b.node!==quest.node||b.balance!==5||b.startFog!==quest.fog||
       !b.id.startsWith(s.profile+'/'+b.node+'/')||seen.has(b.id)||b.rank>rankOf(s.growth.xp)||b.rank<1||!Number.isInteger(b.rank)||
       b.limit!==taskHP(b.rank)||!Array.isArray(b.turns)||!Array.isArray(b.party)||!b.party.length||b.party.length>rules.maxTeam||
       new Set(b.party).size!==b.party.length||b.party.some(k=>!s.growth.families[k])||

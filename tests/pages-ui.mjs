@@ -8,10 +8,11 @@ import {matchView,scoreboard} from '../src/domain/contest.ts'
 import {question,lands} from '../src/domain/content.ts'
 import {boardRead} from './voyage-state.mjs'
 import {tap} from './browser.mjs'
+import {printRoute} from '../src/domain/footprints.ts'
 
 const url=process.env.PLAY_URL||'https://meta-xucong.github.io/mist-beacon-bridge/'
 const storm=process.argv.includes('--storm')
-const out=storm?'artifacts/v021/storm':'artifacts/pages-online'
+const out=process.argv.includes('--published')?'artifacts/v034/published':process.argv.includes('--v034')?'artifacts/v034/pages':process.argv.includes('--v033')?'artifacts/v033/pages':process.argv.includes('--v032')?'artifacts/v032/pages':process.argv.includes('--v031')?'artifacts/v031/pages':process.argv.includes('--v030')?'artifacts/v030/pages':process.argv.includes('--v029')?'artifacts/v029/pages':process.argv.includes('--v028')?'artifacts/v028/pages':storm?'artifacts/v021/storm':'artifacts/pages-online'
 await mkdir(out,{recursive:true})
 const kit=process.argv.includes('--webkit')
 const browser=kit?await webkit.launch():await chromium.launch({channel:process.env.BROWSER||'chrome'})
@@ -101,6 +102,20 @@ async function run(name,opts){
     assert.equal(best,run.storm?100+5*run.health+(10-run.roundsDone)*10+10*(run.saved??0):265)
     await press('net-open')
     await shot('ranking')
+    if(!storm){
+      await reload()
+      const route=printRoute('F04')
+      await press('crew','empty-2','print-F04-0-'+route[0])
+      await shot('footprint')
+      await reload()
+      assert.equal((await read()).voyage.fieldbook.tracks.F04,route[0])
+      await press('findMore','print-F04-1-'+route[1])
+      await shot('found')
+      await press('findSail')
+      assert.equal((await read()).activity.node,'1-2')
+      await shot('rescue')
+      console.log('PASS',name,'V0.34 footprints, resume, 1-2')
+    }
     assert.deepEqual(errors,[])
     assert.deepEqual(requests,[])
     console.log('PASS',name,browser.version(),opts.viewport,assets.size,'assets, reload, first rescue, weekly',best)

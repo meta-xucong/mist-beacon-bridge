@@ -7,6 +7,7 @@ import {apply,valid} from '../src/domain/game.ts'
 import {installLibrary,courses,rules,question} from '../src/domain/content.ts'
 import {preferences,inspectBook,inspectPreferences} from '../src/domain/school.ts'
 import {present} from '../src/ui/model.ts'
+import {hasDockSketch} from '../src/ui/dockPuzzle.ts'
 import {picture} from '../src/ui/pictures.ts'
 import {numberTools} from '../src/ui/quiz.ts'
 
@@ -55,7 +56,7 @@ check('所有出发伙伴按第一岛亮起的招式走完六关，低年级四�
         else step('attack',{skill:m.suggestion})
         const q=question(read().activity.issued.item)
         assert.equal(q.ref.book,book.id)
-        if(q.kind==='base'&&q.ref.rank<=6)assert.ok(picture(q.prompt),q.prompt)
+        if(q.kind==='base'&&q.ref.rank<=6)assert.ok(picture(q.prompt)||hasDockSketch(q.id),q.prompt)
         answer();n++
       }
       assert.equal(read().activity.phase,'won')

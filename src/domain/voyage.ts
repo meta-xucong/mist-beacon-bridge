@@ -5,7 +5,9 @@ import {canSignal,orderFor,validFleet,type Fleet} from './seas.ts'
 import {validPets,needsPractice,visit,type Companions} from './companions.ts'
 import {course,filled,validNight,type NightLog,better,recordKey,score,type Sailing} from './crossing.ts'
 import {validReef} from './reef.ts'
-import {family,campaign,decoration,island,rankOf,rules,stage,lands,home,maxForm} from './content.ts'
+import {fieldbook,isPath,followPrint,validBook,sighting,type Fieldbook} from './footprints.ts'
+import {tailor,wardrobe,outfit} from './outfits.ts'
+import {family,campaign,island,rankOf,rules,stage,lands,home,maxForm} from './content.ts'
 import {paired,mission,replay,team,unlocked,validRescue,type Rescue} from './rescue.ts'
 import {bonus,lowFog} from './battle.ts'
 import {version} from './records.ts'
@@ -22,6 +24,7 @@ export interface Voyage {
   rescue?:Rescue
   area?:number
   wear?:string[]
+  fieldbook?:Fieldbook
   school?:import('./school.ts').School
   screen:Screen
   starter?:string
@@ -91,9 +94,21 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       r.styles[id]=key
       break
     }
+    case 'followPrint':return free&&p==='crew'&&followPrint(s,v.args)
+    case 'choosePath':
+      if(!free||p!=='crew'||typeof id!=='string'||!Object.hasOwn(g.families,id)||!isPath(key)||
+        !(g.families[id]>=2)||g.families[id]!==v.args.action||
+        Object.keys(v.args).length!==3||t.fieldbook?.paths[id]===key)return false
+      fieldbook(s).paths[id]=key
+      break
     case 'sail':{
       const dest=stage(node!)
-      if(p!=='map'||!free||!dest||(dest.needClear&&!g.clears.includes(dest.needClear)))return false
+      if(p==='crew'){
+        if(typeof id!=='string'||!t.fieldbook||!Object.hasOwn(t.fieldbook.tracks,id)||
+          !node||sighting(s,id).next!==node||Object.keys(v.args).length!==2)return false
+        if(t.pets)delete t.pets.drill
+      }else if(p!=='map')return false
+      if(!free||!dest||(dest.needClear&&!g.clears.includes(dest.needClear)))return false
       t.area=home(dest.node)
       const goal=v.args.option
       if(goal==='night'){
@@ -165,21 +180,9 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       t.screen='shop'
       break
     case 'conduct':
-      if(!free||p!=='shop'||key!=='flag'&&key!=='star'||!g.purchased.includes(key)||t.guide===key)return false
-      t.guide=key
-      break
+    case 'refund':
     case 'equip':
-    case 'buy':{
-      const item=decoration.find(x=>x.id===key)
-      if(!free||p!=='shop'||!item||g.clears.length<(item.area+1)*6)return false
-      if(v.type==='buy'){
-        if(g.purchased.includes(item.id)||g.shells<item.price)return false
-        g.purchased.push(item.id);g.shells-=item.price
-        if(key==='flag'||key==='star')t.guide=key
-      }else if(!g.purchased.includes(item.id)||t.wear?.includes(item.id))return false
-      t.wear=[...(t.wear??g.purchased).filter(k=>decoration.find(i=>i.id===k)!.slot!==item.slot),item.id]
-      break
-    }
+    case 'buy':return Object.keys(v.args).length===1&&tailor(s,v.type,key)
     case 'crew':
       if(!free||!['map','finish','evolved'].includes(p))return false
       t.screen='crew';delete t.evolved
@@ -202,6 +205,10 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       if(id&&needsPractice(s,id))return false
       if(!free||p!=='crew'||!id||!Object.keys(g.families).includes(id)||g.families[id]>=maxForm(g.xp))return false
       if(key!==undefined&&(key!=='aboard'||v.args.action!==g.families[id]))return false
+      if(v.args.option!==undefined){
+        if(key!=='aboard'||!isPath(v.args.option))return false
+        fieldbook(s).paths[id]=v.args.option
+      }
       g.families[id]++
       // Older clients and saves may still use the full screen celebration.
       if(!key){t.evolved=id;t.screen='evolved'}
@@ -247,7 +254,7 @@ function matchesRun(s:Game){
 export function validVoyage(s:Game){
   const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
   const done=campaign.slice(0,n),area=t.area??0
-  if(!validPets(s)||!validFleet(s)||!validTrails(s)||!validCove(s)||!validHomeward(s))return false
+  if(!validBook(s)||!validPets(s)||!validFleet(s)||!validTrails(s)||!validCove(s)||!validHomeward(s))return false
   if(t.oldBridgeBest!==undefined&&(!Number.isSafeInteger(t.oldBridgeBest)||t.oldBridgeBest<1||!t.crossings))return false
   if(t.guide!==undefined&&(t.guide!=='flag'&&t.guide!=='star'||!g.purchased.includes(t.guide)))return false
   if(t.crossings||t.docking||t.beforeDock){
@@ -269,13 +276,14 @@ export function validVoyage(s:Game){
   if(a.reef?.night===undefined&&a.reef?.pattern&&a.outcome&&JSON.stringify(t.docking)!==JSON.stringify(score(a,rules.startHp+rules.hpGain*(a.rank-1))))return false
   if(!Number.isInteger(area)||!lands[area]||n<area*6||
     (p==='finish'&&n<(area+1)*6)||((p==='fight'||p==='story'||t.suspended)&&home(a.node)!==area)||
-    g.purchased.some(id=>!decoration.some(k=>k.id===id&&(k.area+1)*6<=n))||
-    t.wear?.some(id=>!g.purchased.includes(id)))return false
+    g.purchased.some(id=>!wardrobe.some(k=>k.id===id&&(k.area+1)*6<=n))||
+    t.wear!==undefined&&(!Array.isArray(t.wear)||t.wear.some(id=>!g.purchased.includes(id))||
+      new Set(t.wear.map(id=>outfit(id)?.slot)).size!==t.wear.length))return false
   if(!['title','starter','map','story','fight','finish','crew','shop','evolved'].includes(p) ||
     typeof t.suspended!=='boolean'||(t.suspended&&p!=='map')||n>campaign.length ||
     done.some((d,i)=>g.clears[i]!==d.node||g.awards[i]!==trophy(d.node))||g.awards.length!==n||
     g.xp!==done.reduce((v,d)=>v+d.xp,0)||new Set(g.purchased).size!==g.purchased.length||
-    g.shells!==done.reduce((v,d)=>v+d.shells,0)-g.purchased.reduce((v,k)=>v+decoration.find(x=>x.id===k)!.price,0)||
+    g.shells!==done.reduce((v,d)=>v+d.shells,0)-g.purchased.reduce((v,k)=>v+outfit(k)!.price,0)||
     g.shells<0||n<6&&(g.purchased.length||['shop','finish'].includes(p)))return false
   if(!t.starter)return ['title','starter'].includes(p)&&!t.suspended&&!n&&!Object.keys(g.families).length&&!g.squad.length&&
     a.node==='1-1'&&a.phase==='choose'&&!a.issued

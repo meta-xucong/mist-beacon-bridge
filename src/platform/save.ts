@@ -34,7 +34,7 @@ export function pack(s:Game):Snapshot {
   return {body,sum:stamp(body)}
 }
 export function unpack(x:Snapshot|undefined,mode:Profile):Game|null {
-  if(!x || stamp(x.body)!==x.sum)return null
+  if(!x||typeof x.body!=='string'||!Number.isInteger(x.sum)||stamp(x.body)!==x.sum)return null
   try{
     const s=JSON.parse(x.body)
     return valid(s)&&s.mode===mode?s:null

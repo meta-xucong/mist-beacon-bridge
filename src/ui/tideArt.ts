@@ -1,3 +1,5 @@
+import {sigil} from './paths.ts'
+import {branchKind,branchForm} from '../domain/homeward.ts'
 import {Paint,paper,mint,gold} from './paint.ts'
 import {artPart,tablet} from './atelier.ts'
 import {souvenir} from './leafFriend.ts'
@@ -10,11 +12,19 @@ import {nextPort} from './portGuide.ts'
 import {pennantCount,board,havens,tools,gearFor} from '../domain/homeward.ts'
 
 export function relic(p:Paint,n:number,x:number,y:number,r:number){
+  if(n>=5)return sigil(p,branchKind(n),x,y,r,branchForm(n))
   if(n===2)souvenir(p,'mirror',x,y,r*1.17)
   else if(n===1){
-    p.line([x-r*.25,y+r*.38,x+r*.12,y-r*.2],'#ffcc72',r*.13)
-    artPart(p,'leaf',x,y-4,r*.97)
-    p.circle(x+2,y-5,r*.09,gold)
+    const c=p.c
+    c.save();c.translate(x,y);c.rotate(.58);c.scale(r/42,r/42)
+    p.box(-4,-10,8,33,3,'#ad5a26','#38241a',2)
+    p.line([-1,-4,-1,18],gold,2)
+    for(let i=0;i<3;i++)p.line([-4,7+i*4,4,4+i*4],mint,2)
+    p.box(-19,-16,38,17,4,p.grad(-16,17,'#ffe8a4','#b66a2c','#684724'),'#422211',2)
+    for(const d of [-1,1])p.box(16*d-3,-18,6,21,2,'#dc9948',paper,1.4)
+    p.circle(0,-8,9,'#11695b',gold,1.6)
+    artPart(p,'leaf',0,-8,16)
+    c.restore()
   }else artPart(p,n===3?'lamp':'star',x,y,n===3?r*.69:r,r)
 }
 
@@ -23,9 +33,9 @@ export function launchButton(p:Paint,u:Frame,x:number,y:number,w:number,h:number
   const r=n!==undefined&&m.homeward.ports[n]?.run
   const pending=n!==undefined&&r&&!board(n,r)?.end
   const sky=pennantCount(m.homeward)===12&&n===undefined
-  const label=sky?'远航':m.tideCrown&&!pending?'夺旗':primary?(pending?'继续':n!==undefined&&n>=5?'潮汐':'救船'):'逆潮'
-  const tool=primary&&n!==undefined?gearFor(n)[0]:m.area+1
-  const name=primary&&n!==undefined?havens[n]:tools[tool-1]
+  const label=sky?'远航':pending?'继续':m.tideCrown?'夺旗':n!==undefined&&n>=5?'潮汐':primary||n!==undefined?'救船':'逆潮'
+  const tool=n!==undefined?gearFor(n)[0]:m.area+1
+  const name=n!==undefined?havens[n]:tools[tool-1]
   const yy=y+p.button('go-homeward',label+'，逆潮航图，'+name,x,y,w,h)
   const q=x+w/2
   tablet(p,x,yy,w,h,primary?'#ffdb84':'#155479',primary?'#e69839':'#0a2a46',primary?gold:'#69adc4',primary)

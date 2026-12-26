@@ -1,0 +1,114 @@
+import {affinity,aim,codeOf,power,rebounds,source,surge} from '../domain/homeward.ts'
+import {type Path} from '../domain/footprints.ts'
+import {type Frame,person} from './model.ts'
+import {artPart,panel,tablet} from './atelier.ts'
+import {clamp,gold,ink,mint,paper,type Paint} from './paint.ts'
+import {crystal} from './tideFeedback.ts'
+import {breaker} from './weather.ts'
+import {finger} from './pictures.ts'
+import {flare,stream} from './shine.ts'
+import {starPrint} from './field.ts'
+
+export const chosenPath=(u:Frame)=>u.branch??u.model.field.find(a=>a.id===u.focus)?.path??'guard'
+export function sigil(p:Paint,path:Path,x:number,y:number,r:number,form:number){
+  if(path==='guard'){
+    artPart(p,'shield',x,y,r*.84,r)
+    if(form===3)p.icon('heart',x+r*.26,y+r*.18,r*.54,'#ff91ae')
+  }else{
+    p.line([x-r*.41,y+r*.28,x,y-r*.22,x+r*.38,y+r*.21],gold,2.3)
+    for(const i of [-1,0,1]){
+      if(i===1&&form<3)continue
+      p.star(x+i*r*.37,y+(i?.23:-.22)*r,r*.26,i?mint:gold)
+    }
+  }
+}
+export function pathKeys(p:Paint,u:Frame,l:number,y:number,b:number,form:number){
+  const width=(b-8)/2
+  for(const [i,path] of (['guard','chase'] as const).entries()){
+    const name=i?'追浪':'护航',active=chosenPath(u)===path,x=l+i*(width+8)
+    const yy=y+p.button('path-'+path,name,x,y,width,51)
+    tablet(p,x,yy,width,51,active?'#237e81':'#13415e',ink,active?gold:'#5a879d',active)
+    sigil(p,path,x+25,yy+25,30,form)
+    p.text(name,x+width*.55,yy+25,17,active?gold:paper)
+    if(active)p.icon('check',x+width-17,yy+25,16,gold)
+  }
+}
+export function pathPreview(p:Paint,u:Frame,c:number,y:number,form:number){
+  const path=chosenPath(u),yy=y+p.button('previewSkill','试试进化后的招式',c-116,y-25,232,50)
+  tablet(p,c-116,yy-25,232,50,'#15455a',ink,mint,false)
+  if(path==='guard'){
+    breaker(p,c-87,yy-3,15,p.time)
+    p.icon('go',c-59,yy,17,mint)
+    sigil(p,path,c-27,yy,32,form)
+  }else{
+    crystal(p,c-92,yy,15,2)
+    p.line([c-75,yy,c-57,yy-10,c-38,yy],mint,2)
+    crystal(p,c-28,yy,14,0)
+    if(form===3)crystal(p,c-53,yy+8,10,1)
+  }
+  p.icon('play',c+18,yy,15,gold)
+  p.text('试一招',c+64,yy,17,paper)
+}
+export const trainingSea=()=>({...source(3,0,33),hearts:2})
+export function schoolAtSea(p:Paint,u:Frame,w:number,h:number,now:number){
+  const id=u.focus,f=codeOf(id),form=u.tab,pet=person(id,form),way=chosenPath(u)
+  const v=u.model.field.find(k=>k.id===id)!,real=u.model.roster.find(a=>a.id===id)!
+  const x=w/2,y=(h-514)/2,b=Math.min(w-46,426),l=x-b/2
+  const btl=trainingSea(),hot=surge(btl),tool=power(way,form),shot=u.practiceShot,start=u.bouncing
+  const choices=start===undefined?[]:rebounds(btl,start,tool)
+  const a=shot&&aim(btl,f,shot.j,shot.tool)
+  const q=u.reduced?1:clamp((now-(u.demoAt??0))/540,0,1)
+  p.heading=pet.name+' · 海上试招'
+  panel(p,l-15,y,b+30,514)
+  p.text(p.heading,x,y+27,19,gold)
+  p.box(l,y+50,b,184,14,p.grad(y+50,184,'#245c8e','#1e8593','#082541'),'#629bad')
+  const xs=[0,1,2].map(j=>l+(j+.5)*b/3)
+  p.sprite(pet.index,x,y+130,81)
+  if(v.found.length===3)starPrint(p,x+31,y+73,11)
+  for(let i=0;i<3;i++){
+    const n=2+Number(!!a?.heal)-Number(!!a?.hurt)
+    p.icon('heart',l+19+i*20,y+71,18,i<n?'#ff97aa':'#082339')
+  }
+  sigil(p,way,l+b-32,y+77,34,form)
+  for(const [j,xx] of xs.entries()){
+    const pick=choices.includes(j),lit=start===j||pick
+    const dy=p.button('spark-'+j,'试击'+['左','中','右'][j]+'晶',xx-b/6+2,y+135,b/3-4,95,start!==undefined&&!pick)
+    const yy=y+179+dy
+    if(hot===j){
+      breaker(p,xx-19,yy-34,14,p.time)
+      if(way==='guard')artPart(p,'shield',xx+12,yy-31,24)
+    }
+    if(lit||shot?.j===j)p.circle(xx,yy,29,ink,pick?gold:mint,2)
+    crystal(p,xx,yy,22,affinity(btl,j))
+    const n=a?.damage[j]??0
+    if(n&&shot){
+      const primary=shot.j===j
+      const r=clamp(primary?q*2:q*2-1,0,1)
+      if(r>0)stream(p,primary?x:xs[shot.j],primary?y+118:yy,xx,yy,r,-29,primary?gold:mint,4)
+      if(r>.6)flare(p,xx,yy,9+10*(1-r),mint)
+    }
+    if(n)p.text('−'+n,xx,yy+36,18,gold)
+    else if(!a){
+      if(pick&&j===(choices.includes(hot)?hot:choices[0])||start===undefined&&j===1)finger(p,xx+15,yy+8,p.time)
+      if(pick)p.icon('go',xx,yy+37,16,gold)
+    }
+  }
+  pathKeys(p,u,l,y+243,b,form)
+  for(let j=1;j<=3;j++){
+    const k=(b-12)/3,X=l+(j-1)*(k+6),on=form===j
+    const yy=y+301+p.button('compare-'+j,'试用'+person(id,j).name,X,y+301,k,69)
+    tablet(p,X,yy,k,69,on?'#206a78':'#10344e',ink,on?gold:'#355871',on)
+    p.sprite(person(id,j).index,X+k/2,yy+51,49)
+    for(let i=0;i<j;i++)p.star(X+k/2+(i-(j-1)/2)*16,yy+58,6,on?gold:mint)
+  }
+  const can=real.form>=2&&u.model.screen==='crew'&&u.stack.at(-1)?.panel!=='transform',half=(b-8)/2
+  p.pill('trialCast',shot?'再试一次':'看演示',l,y+380,can?half:b,50,true,16)
+  if(can){
+    const name=way==='guard'?'护航':'追浪'
+    if(v.path===way){
+      p.icon('check',x+23,y+405,18,mint)
+      p.text('已学'+name,x+half*.6,y+405,16,mint)
+    }else p.pill('choosePath','学'+name,x+4,y+380,half,50,false,16)
+  }
+  p.pill('back','返回',l,y+442,b,51)
+}

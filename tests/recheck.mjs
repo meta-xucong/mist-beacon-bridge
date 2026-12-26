@@ -23,7 +23,7 @@ try{
   const fresh=await context()
   p=await page(fresh,320,568)
   p.useTouch=true
-  await go('start','adopt-F02','books','adult-94','books-P','readcourse-physics_8a_rjb')
+  await go('start','adopt-F02','books','adult-94','stage-J','books-P','readcourse-physics_8a_rjb')
   await snap('book')
   await go('placement-physics_8a_rjb')
   await snap('start')

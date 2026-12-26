@@ -1,3 +1,4 @@
+import {surface} from './shoal.ts'
 import {type Paint,ink,paper,mint,gold,white,clamp} from './paint.ts'
 import {artPart,deckSkin,medallion,panel} from './atelier.ts'
 import {crestWave} from './rigging.ts'
@@ -14,9 +15,10 @@ export function stagePlan(w:number,h:number,spread:boolean){
   const wide=w>=835,side=wide?clamp(w*.314,320,385):0
   const width=w-side,top=h-216-(spread?59:0),end=wide?h:top
   const stretch=Math.max(0,end-309)
-  const size=wide?1.57:1+Math.min(.24,stretch/850)
-  const crystalY=wide?h*.57:232+stretch*.49
-  const sail=wide?h*.282:131+stretch*.24
+  // Keep a full, separate relay row between the crystal touch zones and the gear.
+  const size=wide?1.57:Math.min(.92+stretch/420,1+Math.min(.24,stretch/850))
+  const crystalY=wide?h*.57:Math.min(232+stretch*.49,end-size*66-51)
+  const sail=wide?h*.282:Math.min(131+stretch*.24,crystalY-88)
   const pad=wide?32:11
   const below=end-crystalY-size*66
   return {wide,width,side,end,sail,crystalY,size,below,l:pad,b:width-2*pad,c:width/2,
@@ -28,17 +30,24 @@ const colors=['#75f3c0','#86dfff','#ffaf59','#d6b1ff']
 const scene=[4,5,7,10,11,4,5,7,10,5,11]
 export function horizon(p:Paint,s:Plan,b:SeaBoard,h:number){
   const {width:w,end,wide,c,side}=s,t=p.time,i=b.i,k=seas[i],boss=isBossPort(i)
-  const ctx=p.c,col=colors[k],storm=boss&&b.wave
+  const ctx=p.c,storm=boss&&b.wave
   ctx.save();ctx.beginPath();ctx.rect(0,0,w,end);ctx.clip()
   backdrop(p,scene[i],w,end,.5)
   p.box(0,0,w,end,0,p.grad(0,end,'#001631ef',storm?'#460c62a8':'#08253b2b','#06396b60','#062953be','#032239f5'))
-  const seaY=s.sail+25
-  p.box(0,seaY,w,end-seaY,0,p.grad(seaY,end-seaY,'#00507a05','#00375859','#092d49ab'))
-  for(let n=0;n<(p.lean?11:27);n++){
-    const x=w*((n*.382+.072)%1),z=(n*.637+.025)%1
-    const yy=seaY+(end-seaY)*z+Math.sin(t*2+n)*4
-    p.line([x-18,yy,x,yy-2,x+7,yy],n%2?'#76fffa57':'#ffedb448',1.6)
-    if(n%3===0)flare(p,x,yy,3,col)
+  const seaY=s.sail+31*s.size
+  surface(p,w,seaY,end,k)
+  // A reflected band of the actual harbour replaces the masonry below the waterline.
+  if(!p.lean&&!boss){
+    const horizon=seaY-9
+    const depth=Math.min(horizon*.72,(end-horizon)*.62)
+    for(let j=0;j<15;j++){
+      const z=j/15
+      ctx.save();ctx.beginPath();ctx.rect(0,horizon+depth*z,w,depth/15+.5);ctx.clip()
+      ctx.translate(w*.017*Math.sin(j*3+t*2),horizon);ctx.scale(1,-.78);ctx.translate(0,-horizon)
+      ctx.globalAlpha*=.37*(1-z)
+      backdrop(p,scene[i],w,end,.5)
+      ctx.restore()
+    }
   }
   if(!boss){
     if(k===1){
@@ -51,7 +60,7 @@ export function horizon(p:Paint,s:Plan,b:SeaBoard,h:number){
     }else if(k===2){
       for(const d of [-1,1]){
         const x=c+w*.34*d
-        glow(p,x,s.sail,54,col,.63)
+        glow(p,x,s.sail,54,colors[k],.63)
         artPart(p,'fire',x,s.sail,wide?65:40)
         for(let a=0;a<4;a++){
           const z=(a*1.3+t*.8)%1
@@ -79,7 +88,11 @@ export function horizon(p:Paint,s:Plan,b:SeaBoard,h:number){
 export function navigation(p:Paint,b:SeaBoard,w:number,wide:boolean){
   const y=29
   p.heading=havens[b.i]
-  p.text(havens[b.i],w/2,y,wide?28:21,gold,'center',w-120,900,ink)
+  const n=Math.min(w-120,220)
+  const dy=p.button('logPort','听到呼救，查看'+havens[b.i]+'的绳结',w/2-n/2,3,n,46)
+  p.box(w/2-n/2,y-21+dy,n,39,17,'#06243ebf','#70b2bf')
+  p.text(havens[b.i],w/2-11,y+dy,wide?24:19,gold,'center',n-42,900,ink)
+  p.icon('book',w/2+n/2-20,y+dy,20,paper)
   for(const right of [true,false]){
     if(!right&&!b.step)continue
     const x=right?w-31:31,dy=p.button(right?'close':'retryPort',right?'返回':'重新挑战',x-24,5,48,48)
@@ -91,7 +104,7 @@ export function navigation(p:Paint,b:SeaBoard,w:number,wide:boolean){
 export function cables(p:Paint,s:Plan,b:SeaBoard,xs:number[],hot:number){
   const {c,sail,crystalY:y,size:r}=s,t=p.time
   for(let j=0;j<3;j++)if(b.left[j]){
-    const x=xs[j],ax=c+(j-1)*23*r,ay=sail+13*r,ey=y-23*r
+    const x=xs[j],ax=c+(j-1)*23*r,ay=sail+(isBossPort(b.i)?13:26)*r,ey=y-23*r
     const at=(u:number)=>[ax+(x-ax)*u,ay+(ey-ay)*u+Math.sin(u*Math.PI)*(j===1?0:10*r)]
     const path=Array.from({length:13},(_,i)=>at(i/12)).flat()
     p.line(path,'#092035',8*r);p.line(path,'#855132',5.4*r)
@@ -109,10 +122,11 @@ export function cables(p:Paint,s:Plan,b:SeaBoard,xs:number[],hot:number){
   }
 }
 
-export function onDeck(p:Paint,u:Frame,s:Plan,chosen:Frame['model']['player'],b:SeaBoard,xs:number[],cast:ReturnType<typeof lastCast>,q:number){
+export function onDeck(p:Paint,u:Frame,s:Plan,chosen:Frame['model']['player'],b:SeaBoard,xs:number[],cast:ReturnType<typeof lastCast>,q:number,relayRow=false){
   const {c,wide,below,end,width,crystalY}=s,t=p.time,k=seas[b.i]
-  const tiny=below<54
-  const size=wide?157:clamp(below*.82,42,115)
+  const room=below-(relayRow?46:0)
+  const tiny=room<54
+  const size=wide?Math.min(157,room-10):clamp(room*.82,42,115)
   const x=tiny?width*.174:c,y=tiny?end+174:end-9
   const action=cast&&q<1,leap=action?Math.sin(q*Math.PI):0
   const lift=size*.14*leap+2*Math.sin(t*2.6)

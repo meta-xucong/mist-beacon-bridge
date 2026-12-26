@@ -60,7 +60,7 @@ export function salvage(p:Paint,u:Frame,k:number,n:number,l:number,Y:number,w:nu
       }
       p.line([b-7,Y+187,b,Y+178,b+7,Y+187],col,3)
       const x0=l+j*step+2,bw=step-4,id='haul-'+net.move(j)
-      const label=(j===0?'向左':j===count-1?'向右':'向前')+['折叶','乘风','靠岸'][n]
+      const label=['左','中','右'][j===count-1?2:j]+'边出发，漂向'+['左','中','右'][net.exit(j)===count-1?2:net.exit(j)]+'边'
       const dy=p.button(id,label,x0,Y+225,bw,70)
       p.circle(a,Y+267,11,ink,col,2.5)
       p.line([a-5,Y+269,a,Y+264,a+5,Y+269],paper,2.3)
@@ -68,7 +68,11 @@ export function salvage(p:Paint,u:Frame,k:number,n:number,l:number,Y:number,w:nu
       tablet(p,x0,Y+351+dy,bw,59,wrong?'#88353e':'#1f7281','#092b47',col,false)
       if(j!==1||count===2)p.icon(j===0?'back':'go',a+(j===0?-1:1)*Math.min(33,bw*.32),Y+380,21,col)
       else p.line([a-30,Y+384,a-24,Y+376,a-18,Y+384],col,3)
-      p.text(['折叶','乘风','靠岸'][n],a+(j===count-1?-10:10),Y+380,16,white)
+      const xx=a+(j===count-1?-10:10)
+      p.text(['折叶','乘风','靠岸'][n],xx,Y+371,15,white)
+      const shift=Math.sign(net.exit(j)-j)*11
+      p.line([xx-shift,Y+399,xx,Y+399,xx+shift,Y+389],col,2)
+      p.line([xx+shift-4,Y+394,xx+shift,Y+389,xx+shift+4,Y+394],col,2)
       if(show&&j===net.lane){
         const v=u.reduced?0:1-clamp((elapsed%1050)/760,0,1)
         p.box(x0,Y+351,bw,59,12,'#ffe47015',gold,3)
@@ -175,6 +179,12 @@ export function salvage(p:Paint,u:Frame,k:number,n:number,l:number,Y:number,w:nu
     const by=Y+352+p.button('tilt-'+n+'-'+dir+'-'+(j>0?'r':'l'),j<0?'向左转灯':'向右转灯',a,Y+352,span,58,off)
     tablet(p,a,by,span,58,'#285476','#0c2b46','#72b3c6',false,off)
     const trace=show&&!locked&&Math.sign(net.lane-dir)===j
+    if(!off){
+      const preview=x+(net.exit(dir+j)-2)*s
+      const col=j<0?mint:gold
+      p.circle(preview,yy+47,11,ink,col,1.4)
+      p.icon(j<0?'back':'go',preview,yy+47,15,col)
+    }
     if(trace){
       p.box(a,by,span,58,12,'#ffdb7b30',gold,3)
       const prog=u.reduced?1:clamp((elapsed%980)/720,0,1)
@@ -184,7 +194,7 @@ export function salvage(p:Paint,u:Frame,k:number,n:number,l:number,Y:number,w:nu
       p.line([target,yy,x,via,a+span/2,by+5],gold,1.8)
       flare(p,xx,cur,8,gold)
     }
-    p.icon(j<0?'back':'go',a+span/2,by+29,29,off?'#62849e':trace?gold:white)
+    p.icon(j<0?'back':'go',a+span/2,by+29,29,off?'#62849e':trace?white:j<0?mint:gold)
   }
   if(locked&&show)corona(p,x,base-13,34,t,gold)
   p.pill(id,locked?'点亮':'投影',x-48,Y+352,96,58,locked,17)

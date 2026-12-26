@@ -88,7 +88,7 @@ try{
   await go('study-Kmath_1a_rjb_3','guide','page-1','page-2')
   await snap('clock')
   await reload()
-  await go('books','adult-94','books-B','readcourse-biology_7b_rjb','select-biology_7b_rjb')
+  await go('books','adult-94','stage-J','books-B','readcourse-biology_7b_rjb','select-biology_7b_rjb')
   await build('Kbiology_7b_rjb_1')
   await go('guide','page-1');await snap('bio');await go('back','learn-transfer')
   const pair=await card()

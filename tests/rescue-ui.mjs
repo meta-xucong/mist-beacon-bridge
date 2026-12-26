@@ -32,6 +32,7 @@ export async function completeJobs({p,read,pic,hit,reload}){
     for(let i=0;i<35;i++){
       const a=(await read()).activity
       assert.equal(a.mission,m.id)
+      if(m.pet)await pic('errand-'+m.id+'-'+a.roundsDone)
       if(a.phase==='won')break
       if(knotNeeded(a)){await hit('knot-'+sequence(a.node)[a.knots]);continue}
       const n=a.roundsDone
@@ -60,6 +61,10 @@ export async function completeJobs({p,read,pic,hit,reload}){
     }
     await hit('close');await hit('close')
     const proof=(await read()).voyage.rescue.prizes[m.id]
+    if(m.pet){
+      assert.equal(proof.turns.length,route[m.id].length,m.id)
+      assert.equal(proof.turns.filter(t=>t.issue).length,Math.ceil(route[m.id].length/2))
+    }
     console.log('PASS',m.id,m.title,proof.turns.length,proof.turns.filter(t=>t.issue).length)
   }
   await pic('star-sail')

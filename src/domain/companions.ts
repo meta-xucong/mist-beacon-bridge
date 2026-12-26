@@ -11,6 +11,7 @@ export const greetings:Record<string,readonly string[]>={
 export const drills:Record<string,readonly string[]>={
   F01:['light','light'],F02:['burst'],F03:['burst','light'],F04:['guard']
 }
+export const shoreTasks:Record<string,string>={F05:'ripple',F08:'kindle'}
 export const familiar=(id:string)=>Object.hasOwn(drills,id)
 export type Memory={kind:'harbor'|'legacy'}|{kind:'fight';node:string;act:'清雾'|'挡浪'|'救船'}
 export interface Companions {
@@ -51,7 +52,13 @@ export function remember(s:Game){
 }
 export function visit(s:Game,c:Command){
   const v=s.voyage!,p=v.pets,{key,family:id}=c.args
-  if(!p||v.suspended||!id||!familiar(id))return false
+  if(!p||v.suspended||!id)return false
+  if(Object.hasOwn(shoreTasks,id)){
+    if(c.type!=='rehearse'||Object.keys(c.args).length!==2||v.screen!=='crew'||!s.growth.families[id]||key!==shoreTasks[id]||p.memories[id])return false
+    p.memories[id]={kind:'harbor'}
+    return true
+  }
+  if(!familiar(id))return false
   if(c.type==='rehearse'){
     if(v.screen!=='crew'||!needsPractice(s,id)||key!==drills[id][Number(p.drill===id)])return false
     if(drills[id].length===2&&p.drill!==id){p.drill=id;return true}
@@ -79,7 +86,12 @@ export function validPets(s:Game){
   if(p.drill!==undefined&&(v.screen!=='crew'||typeof p.drill!=='string'||!needsPractice(s,p.drill)||drills[p.drill].length!==2))return false
   if(p.crown!==undefined&&(petals(s)<p.at||p.crown!=='kept'&&(p.crown!=='worn'||!g.families.F04)))return false
   for(const [id,m] of Object.entries(p.memories)){
-    if(!familiar(id)||!g.families[id])return false
+    if(!g.families[id])return false
+    if(Object.hasOwn(shoreTasks,id)){
+      if(m?.kind!=='harbor'||Object.keys(m).length!==1)return false
+      continue
+    }
+    if(!familiar(id))return false
     if(m.kind==='fight'){
       if(!g.clears.includes(m.node)||!['清雾','救船','挡浪'].includes(m.act))return false
     }else if(m.kind!=='harbor'&&(m.kind!=='legacy'||maxForm(g.xp)<2))return false

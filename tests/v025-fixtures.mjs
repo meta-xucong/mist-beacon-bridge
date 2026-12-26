@@ -36,7 +36,7 @@ export function challenge(i,kind){
 const g=play(album)
 for(let i=0;i<11;i++){
   const v=g.state.voyage.homeward
-  const path=planStars(i,v?emptyRun(v).aid:0,present(g.state).roster.map(p=>p.id).sort(),undefined,1)
+  const path=planStars(i,v?emptyRun(v).aid:0,present(g.state).roster.map(p=>p.id).sort(),undefined,1,33)
   official(g,i,path)
   if([1,3].includes(i)){
     marks.set('net-'+i,g.state)

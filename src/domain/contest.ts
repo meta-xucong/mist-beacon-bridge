@@ -15,7 +15,7 @@ export const stormWeek=(week:string)=>(Date.parse(week)-Date.UTC(2026,11,21))%(1
 const waves=[2,9,4,9]
 const incoming=(r:Run)=>r.storm?waves[r.roundsDone%4]:d.intent[r.roundsDone%3]
 export const scoreboard='guard21'
-export type Run={resting?:true;storm?:boolean;saved?:number;id:string;step:number;phase:'fight'|'ask'|'rope'|'win'|'loss'
+export type Run={prior?:number;resting?:true;storm?:boolean;saved?:number;id:string;step:number;phase:'fight'|'ask'|'rope'|'win'|'loss'
   health:number;fog:number;roundsDone:number;energy:number;rope:number;skill?:Skill;quiz:string[];removed:string[];score?:number}
 function start(id:string,draw:(n:number)=>number):Run{
   const pool=bank.slice(),quiz:string[]=[]
@@ -67,9 +67,9 @@ export function validateOrder(body:Order & {token?:string}){
 }
 
 // Only operate on a transaction's private snapshot. Never expose quiz or answer keys.
-export function playWeek(run:Run|undefined,body:Order,fresh:()=>string,draw:(n:number)=>number,storm=false){
+export function playWeek(run:Run|undefined,body:Order,fresh:()=>string,draw:(n:number)=>number,storm=false,prior=0){
   if(body.op==='open')return run
-  if(body.op==='start')return !run||run.phase==='win'||run.phase==='loss'?{...start(fresh(),draw),storm}:run
+  if(body.op==='start')return !run||run.phase==='win'||run.phase==='loss'?{...start(fresh(),draw),storm,prior}:run
   if(!run||run.id!==body.id||run.step!==body.step||['win','loss'].includes(run.phase))throw Error('STALE')
   if(body.op==='exit'){run.phase='loss';run.step++}
   else{
@@ -88,7 +88,7 @@ function forecast(r:Run,skill:Skill){
 export function matchView(run:Run):NonNullable<Weekly['match']>{
   const q=run.phase==='ask'?question(run.quiz[run.roundsDone]):undefined
   const moves=run.phase==='fight'?{light:forecast(run,'light'),guard:forecast(run,'guard'),burst:forecast(run,'burst')}:undefined
-  return {id:run.id,step:run.step,phase:run.phase,moves,hp:run.health,fog:run.fog,energy:run.energy,
+  return {id:run.id,step:run.step,phase:run.phase,prior:run.prior,moves,hp:run.health,fog:run.fog,energy:run.energy,
     round:run.roundsDone+1,resting:run.resting,incoming:run.fog?incoming(run):0,storm:run.storm,saved:run.saved,rope:run.rope,removed:run.removed,
     prompt:q?.prompt,options:q?.choices,score:run.score}
 }

@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {installLibrary} from '../src/domain/content.ts'
-import {coach} from '../src/domain/coaching.ts'
+import {apparatus} from '../src/domain/manipulatives.ts'
+import {paperTool} from '../src/ui/paperLab.ts'
+import {allQuestions,installLibrary} from '../src/domain/content.ts'
+import {coach,guidance} from '../src/domain/coaching.ts'
 import {soundFormat} from '../src/domain/response.ts'
 import {Paint} from '../src/ui/paint.ts'
 import {picture} from '../src/ui/pictures.ts'
 import {battleQuiz,quizHeight,numberTools} from '../src/ui/quiz.ts'
 
 // Independently specified results for the four first- and second-grade base collections.
+import {hasDockSketch,draftLabels} from '../src/ui/dockPuzzle.ts'
 const fixed={
  '1a':'左组|三角形|3|小军|2人|▲|向右|一样多|||圆柱|2种|6||3种|3和5|4朵和5朵|5只|10|7|7和3|8|4|2||5|4|6＋2|8|1小时|5时|15|2人|13个|12|15|1个十|9时|2个',
  '1b':'4|两个三角形|6个|4|5个|圆形和长方形|大人多2名|梨|11|3个十和5个一|＜|5串|＞|2角|2种|39角|30|28个|3|17|2|66|1元5角|3',
@@ -78,18 +81,54 @@ const lib=JSON.parse(fs.readFileSync(file,'utf8'))
 installLibrary(lib)
 const oldPath='.local-bank/base08/bank.json'
 const before=fs.existsSync(oldPath)?JSON.parse(fs.readFileSync(oldPath,'utf8')).items:null
+const latest=process.argv.includes('--v033'),sweep=latest||process.argv.includes('--v032'),cards=sweep?allQuestions.filter(q=>q.ref):lib.items
 const data=[],bad=[],counts={},updated=[],small=[]
+const rows=[],sources={},books=new Map(),seen=new Map(),templates=new Map()
+function checkGuide(q,flags){
+  const g=guidance(q),help=[1,2,3].map(level=>coach(q,level)),tool=paperTool(q.prompt)
+  const book=q.ref.book,group=books.get(book)??{name:q.ref.tag,n:0,plain:0,custom:0}
+  group.n++
+  if(g.source==='读题')group.plain++
+  if(tool)group.custom++
+  books.set(book,group)
+  sources[g.source]=(sources[g.source]??0)+1
+  if(help.some(h=>!h||/undefined|NaN|�/.test(h))||help[0]===help[1]||!help[2].includes(q.explanation))flags.push('提示断层')
+  const probe={...q,hint:'__另一课__'}
+  if(g.source!=='单题'&&[1,2].some(n=>coach(probe,n).includes(probe.hint)))flags.push('沿用主题')
+  if(/轴对称图形？$/.test(q.prompt)&&tool!=='对折')flags.push('图形不符')
+  if(q.format==='single'){
+    const key=[q.prompt,...q.choices.map(c=>c.label).sort()].join('|'),answer=q.choices.find(c=>c.id===q.answer)?.label
+    if(seen.has(key)&&seen.get(key)!==answer)flags.push('同题异答')
+    seen.set(key,answer)
+  }
+  const family=q.prompt.replace(/\d+(?:\.\d+)?/g,'#')
+  if(!templates.has(family))templates.set(family,[g.source,q.prompt,g.method,0])
+  templates.get(family)[3]++
+  const art=apparatus(q)?.type??tool??q.ref.aid??(q.id.startsWith('H20_')||q.id.startsWith('H33_')||q.id.startsWith('H26_')?'专用':picture(q.prompt)?.kind??'—')
+  rows.push([q.id,group.name,q.format,q.prompt,art,q.choices.map(c=>c.label).join(' / '),q.hint,g.source,...help,flags.join(' ')||'未触发'])
+}
+const output=latest?'artifacts/v033/':'artifacts/v032/'
+function save(name,table){
+  fs.mkdirSync(output,{recursive:true})
+  fs.writeFileSync(output+name+'.csv','\ufeff'+table.map(row=>row.map(x=>'"'+String(x).replace(/^[=+@-]/,prefix=>"'"+prefix).replaceAll('"','""')+'"').join(',')).join('\r\n'))
+}
 const ctx=new Proxy({}, {get:()=>()=>({addColorStop(){}})})
 const paint=new Paint(ctx,{})
 let layouts=0
 function draw(q,hintLevel,draft=''){
-  const task={...q,skill:'light',purpose:'practice',hintLevel,hint:coach(q,hintLevel),explanation:'',rejected:[],
+  const task={...q,kit:apparatus(q),skill:'light',purpose:'practice',hintLevel,hint:coach(q,hintLevel),explanation:'',rejected:[],
     choices:q.choices.map(c=>({key:c.id,label:c.label,removed:false}))}
-  const u={model:{task,library:{id:q.ref.book},area:3},draft,reduced:true}
+  const u={model:{task,player:{id:"F03"},library:{id:q.ref.book},area:3},draft,reduced:true}
   const w=320,H=530,h=quizHeight(u,w,H)
   paint.buttons=[]
   battleQuiz(paint,u,w,H-h,h)
   const keys=paint.buttons.map(k=>k.id)
+  if(sweep&&hintLevel===1){
+    const action=paperTool(q.prompt)
+    const needed=action==='划卡'?4:action==='对折'||action==='搬箱'||action==='分组'?2:
+      action||/点圆片|点问号/.test(task.hint)?1:0
+    if(keys.filter(k=>k.startsWith('pair-')).length<needed)return false
+  }
   const targets=q.format==='number'?['digit-0','digit-9','submitDraft']:q.choices.map(c=>
     (q.format==='match'?draft?'reason-':'concept-':q.format==='sequence'?'place-':'option-')+c.id)
   if(!targets.every(id=>keys.includes(id)))return false
@@ -105,19 +144,37 @@ const base=lib.items[0]
 assert.ok(inspect({...base,prompt:'如图读数。'}).length)
 assert.ok(inspect({...base,choices:[{id:'A',label:'4/10'},{id:'B',label:'2/5'}]}).includes('等值答案'))
 assert.ok(inspect({...base,answer:'Z'}).length)
-for(const [i,q] of lib.items.entries()){
+for(const [i,q] of cards.entries()){
   const flags=inspect(q),r=q.ref
   const low=q.kind==='base'&&/^math_[12][ab]_/.test(r.book)
   if(low){
+    if(q.id.startsWith('H33_')){
+      const keys={ballast:'CA',pier:String(8-2),thaw:'BCA',crate:String(1000-150),furnace:'BC',nets:'ACB',cipher:'308',berth:'CA',oars:'6',buoys:'BCA',pairs:'BC',rope:'50',oil:'CAB',places:'CA',bell:'101',seats:'3',channel:'ACB',wrong:'AB',lamps:'3',anchor:'CBA',mail:'BAC',mirror:'12',ice:'6',arrival:'BCA',signal:'CB',starmap:'ACB',step:'BAC',sky:'13',gulls:'7',port:'CAB',sails:'28',boats:'BCA'}
+      assert.equal(q.answer,keys[q.id.slice(4)],q.id)
+      assert.ok(hasDockSketch(q.id),q.id)
+      if(q.format==='sequence'){
+        const choices=q.choices.slice().reverse()
+        for(const draft of ['ABC','ACB','BAC','BCA','CAB','CBA','','C','BA','ZAX']){
+          const expected=Array.from(draft.padEnd(3),key=>q.choices['ABC'.indexOf(key)]?.label??'')
+          assert.deepEqual(draftLabels(choices,draft),expected,q.id)
+          assert.ok(draw(q,0,draft),q.id)
+        }
+      }
+    }else{
     const result=primary(q)
     const picked=q.choices.filter(c=>c.label===String(result))
     if(picked.length!==1||picked[0].id!==q.answer)flags.push('低年级核算')
     if(!picture(q.prompt)&&!r.aid)flags.push('缺图示')
+    }
     small.push(q)
   }
   if(!draw(q,0)||!draw(q,3)||q.format==='match'&&!draw(q,1,q.answer[0]))flags.push('短屏控件')
   let change=''
-  if(before){
+  if(sweep){
+    if(!draw(q,1)||!draw(q,2))flags.push('求助控件')
+    checkGuide(q,flags)
+  }
+  if(before&&i<lib.items.length){
     const b=before[i]
     for(const k of ['id','answer','evidenceId','revision','family','point','source','kind','format','difficulty','priority','mailOrder'])assert.equal(b[k],q[k],q.id+' '+k)
     assert.equal(b.ref.rank,q.ref.rank)
@@ -129,12 +186,28 @@ for(const [i,q] of lib.items.entries()){
   if(flags.length)bad.push([q.id,flags.join(' '),q.prompt])
   data.push([q.id,r.tag,r.rank??'',q.format,change||'—',r.aid?'新增':picture(q.prompt)?'既有':'—',low?'逐题核对':'格式与解析关联',flags.join(' ')||'未触发'])
 }
-if(before)assert.equal(before.length,data.length)
+if(before)assert.equal(before.length,lib.items.length)
+if(sweep){
+  assert.equal(cards.length,new Set(cards.map(q=>q.id)).size)
+  assert.equal(new Set(cards.map(q=>q.ref.book)).size,lib.courses.length)
+  assert.equal(cards.length,lib.items.length+52)
+  save('逐题筛查',[['卡号','教材','题型','题干','图示','选项','原方法','新方法来源','一级','二级','三级','风险规则'],...rows])
+  assert.equal(books.size,lib.courses.length)
+  const early=[...books].filter(([id])=>/^math_[12][ab]_/.test(id))
+  assert.equal(early.length,4)
+  assert.equal(early.reduce((n,[,v])=>n+v.plain,0),0)
+  assert.equal(early.reduce((n,[,v])=>n+v.n,0),1063)
+  save('分册统计',[['教材','张数','专项或单题方法','保守读题','纸片操作','分册编号'],...[...books].map(([k,v])=>[v.name,v.n,v.n-v.plain,v.plain,v.custom,k])])
+  save('按题干复核',[['来源','代表题干','二级方法','同结构张数'],...[...templates.values()].sort((a,b)=>b[3]-a[3])])
+  console.log({sources,templates:templates.size})
+}
+fs.mkdirSync('dist',{recursive:true})
 const csv=[['卡号','教材','序位','题型','较0.8调整','图示或关系式','答案检查','风险规则'],...data]
-fs.writeFileSync('dist/题卡可读性筛查.csv','\ufeff'+csv.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n'))
+if(!sweep)fs.writeFileSync('dist/题卡可读性筛查.csv','\ufeff'+csv.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n'))
 console.log({cards:data.length,books:lib.courses.length,formats:counts,layouts,primary:small.length,later:small.filter(q=>q.ref.rank>6).length,figures:small.filter(q=>q.ref.aid).length,compared:!!before,changed:updated.length,edits:Object.fromEntries(['prompt','choices','explanation','answer'].map(k=>[k,before?lib.items.filter((q,i)=>JSON.stringify(q[k])!==JSON.stringify(before[i][k])).length:0])),flags:bad.length})
+if(sweep)fs.writeFileSync(output+'flags.json',JSON.stringify(bad,null,2))
 if(bad.length){
   console.log(bad.slice(0,10))
-  fs.writeFileSync('.local-bank/clarity-review.json',JSON.stringify(bad,null,2))
+  if(!sweep)fs.writeFileSync('.local-bank/clarity-review.json',JSON.stringify(bad,null,2))
   process.exitCode=1
 }

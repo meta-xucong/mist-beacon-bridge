@@ -1,3 +1,12 @@
+import {paw,starPrint} from './field.ts'
+import {sigil} from './paths.ts'
+import {harborBadge,helped,landed,mail,routeMark} from './harborLife.ts'
+import {relic} from './tideArt.ts'
+import {finger} from './pictures.ts'
+import {flameSlot} from './rigging.ts'
+import {cargo,pennant} from './tale.ts'
+import {reunion} from './reunion.ts'
+import {ending,objective,tableau} from './tale.ts'
 import {emblemPage} from '../domain/starlight.ts'
 import {starRay,skySeal} from './wakePrize.ts'
 import {launchButton} from './tideArt.ts'
@@ -27,7 +36,9 @@ import {Paint,ink,white,paper,gold,mint,clamp,tau} from './paint.ts'
 import {flourish,finales} from './effects.ts'
 import {person,type Frame} from './model.ts'
 import {story} from './story.ts'
-import {decoration,lands,rules,family} from '../domain/content.ts'
+import {wardrobe,outfit,guideItem} from '../domain/outfits.ts'
+import {fitting,rig,swatch} from './sails.ts'
+import {lands,rules,family} from '../domain/content.ts'
 
 export function backdrop(p:Paint,index:number,w:number,h:number,focus=.5){
   const c=p.c
@@ -76,7 +87,7 @@ function banner(p:Paint,text:string,x:number,y:number,max:number) {
 }
 
 function boat(p:Paint,u:Frame,x:number,y:number,size:number,t=0,parade=false){
-  const act=parade&&(u.dress==='flag'||u.dress==='star'?u.dress:u.model.guideBoat)
+  const act=parade&&fitting(u).lead
   if(parade&&u.model.lights===4){
     const wake:number[]=[]
     for(let i=0;i<=28;i++){
@@ -92,19 +103,19 @@ function boat(p:Paint,u:Frame,x:number,y:number,size:number,t=0,parade=false){
     }
   }
   if(act==='star'){
-    const lift=size*(.37+.035*Math.sin(t*2))
-    p.sprite(12,x,y+size*.13,size*.94)
-    for(const side of [-1,1]){
-      const X=x+side*size*.35
-      p.line([X-size*.14,y+size*.11,X,y+size*.13,X+size*.14,y+size*.11],mint,3)
-      p.star(X,y-lift-size*.14,size*.04,gold)
-    }
-    y-=lift
+    const xx=x-size*.885,yy=y+size*.025+Math.sin(t*2)*size*.017
+    const span=size*.81
+    crestWave(p,xx,yy,span*.58,t)
+    const rope=[xx+span*.31,yy-span*.38,x-size*.5,y-size*.24,x-size*.38,y-size*.29]
+    p.line(rope,ink,5)
+    p.line(rope,gold,2.5)
+    p.sprite(12,xx,yy,span)
+    flare(p,xx+span*.31,yy-span*.38,size*.04,gold)
   }
   if(act==='flag'){
     const n=u.model.squad.length,small=size<120
     u.model.squad.forEach((v,j)=>{
-      const X=x-size*(.56+(n-1-j)*(small?.53:.31)),Y=y-size*(.02+Math.abs(Math.sin(t*3+j))*.09)
+      const X=x-size*((small?.79:.66)+(n-1-j)*(small?.55:.355)),Y=y-size*(.02+Math.abs(Math.sin(t*3+j))*.09)
       p.line([X-size*.13,y,X+size*.13,y],mint,3)
       p.sprite(v.index===1?4:v.index,X,Y,size*(small?.59:.35))
       p.star(X,Y-size*(small?.59:.36),size*.034,gold)
@@ -129,19 +140,7 @@ function boat(p:Paint,u:Frame,x:number,y:number,size:number,t=0,parade=false){
     p.line([x+size*.03,y-size*.91,x+size*.28,y-size*.44,x+size*.03,y-size*.47],'#2856a8eb',1,true)
     p.star(x+size*.105,y-size*.59,size*.079,gold)
   }
-  const style=(slot:number)=>decoration.find(a=>a.slot===slot&&a.id===u.dress)??decoration.find(a=>a.slot===slot&&u.model.equipment.includes(a.id))
-  const flag=style(0),ornament=style(1)
-  if(flag){
-    p.line([x-size*.075,y-size*.96,x-size*.075,y-size*1.1],ink,3)
-    const dy=.045*Math.sin(t*4),dx=.03*Math.cos(t*4)
-    p.line([x-size*.075,y-size*1.1,x-size*.2,y-size*(1.09+dy*.45),x-size*(.38+dx),y-size*(1.04+dy),x-size*.2,y-size*(.99+dy*.45),x-size*.08,y-size*.97],['#dd3743','#17bedd','#ec781c','#7150eb'][flag.area],1,true)
-    p.star(x-size*.17,y-size*1.04,size*.036,paper)
-  }
-  if(ornament){
-    p.circle(x+size*.24,y-size*.205,size*.083,ink,'#ffbf55',2)
-    artPart(p,(['sun','moon','flame','star'] as const)[ornament.area],x+size*.24,y-size*.205,size*.134)
-    if(t)flare(p,x+size*.284,y-size*.25,size*.041*Math.max(0,Math.cos(t*3)),gold)
-  }
+  rig(p,u,x,y,size,t)
 }
 // Project the lantern with the same crop as the lighthouse painting.
 function lighthouse(p:Paint,w:number,h:number,focus:number,t:number){
@@ -303,7 +302,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   p.c.restore()
   if(!wide&&my-topH>20){
     const pad=my-topH
-    if(pad>=30)p.text(m.all?land.done:land.task,side/2,topH+pad/2,15,paper,'center',side-30)
+    if(pad>=30)p.text(m.all?ending(m):land.task,side/2,topH+pad/2,15,paper,'center',side-30)
   }
   const points=[[.19,.766],[.165,.435],[.325,.21],[.575,.546],[.571,.236],[.862,.186]]
     .map(([x,y])=>[x*side,my+y*mh])
@@ -393,6 +392,19 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     weasel(p,sx-ship*.26,sy-ship*.30,ship*.58,t,true)
     if(m.cove.wear!==undefined)badge(p,m.cove.wear,sx+ship*.35,sy-ship*.48,ship*.38,t)
   }
+  if(complete&&!m.area&&m.docking){
+    const left=m.docking.route==='fast',xx=side*(left?.16:.82),yy=my+mh*.655
+    artPart(p,'boat',xx,yy,45)
+    pennant(p,xx+4,yy-27,.77,true,t)
+    cargo(p,0,xx-5,yy+4,16)
+    if(left){
+      p.line([xx-26,yy-5,xx-26,yy+13],gold,4)
+      p.line([xx-26,yy-2,xx-14,yy+6],paper,2)
+    }else{
+      glow(p,xx+28,yy-18,23,gold)
+      artPart(p,'flame',xx+28,yy-18,19,25)
+    }
+  }
   if(complete&&!m.area)bridgeBadge(p,m,side*.37,my+Math.max(mh*.448,mh*.236+68),t)
   if(m.tideCrown){
     const flags=pennantCount(m.homeward)
@@ -458,7 +470,13 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   const pos=Y+(wide?39:29)
   p.text((B<312?'Lv.':'队伍 Lv.')+m.rank,x+(wide?11:8),pos,wide?22:16,gold,'left')
   p.text((B<312?'贝 ':'灯贝  ')+m.shells,x+B-(wide?11:8),pos,wide?20:16,paper,'right')
-  if(!wide)gems(p,cx-42,pos,106,gemCount,m.area)
+  if(m.area&&m.cleared&&!m.suspended){
+    const dx=Math.min(129,B-151),dd=p.button('manifest',mail[m.area]+'，已送到 '+landed(m)+' / 6，查看护航',cx-dx/2,pos-23,dx,46)
+    p.box(cx-dx/2,pos-18+dd,dx,36,14,'#104059',mint,1.5)
+    cargo(p,m.area,cx-dx*.32,pos+dd,21)
+    p.text(landed(m)+'/6',cx+6,pos+dd,16,paper)
+    p.icon('go',cx+dx*.37,pos+dd,15,mint)
+  }else if(!wide)gems(p,cx-42,pos,106,gemCount,m.area)
   if(u.earnedGem&&filling){
     const [ax,ay]=points[u.earnedGem-1],tx=(wide?w*.4:cx-42)+(u.earnedGem-1)*(wide?164:106)/5
     const ty=wide?topH/2:pos,frac=1-(1-t)**3
@@ -485,7 +503,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   }
   const label=m.suspended?'待继续   ·   '+m.story.title:complete?land.number+'通关  ·  '+land.medal:island[route].node+'    '+story[offset+route].title
   p.text(label,cx,y,wide?24:19,gold,'center',B)
-  const caption=m.scheduled?'本场 '+(m.library?.book??'演练')+'  →  下场 '+m.scheduled.title:m.suspended?m.library?.title??'已保存':complete?!m.area&&m.docking?describe(m.docking):land.done:m.cleared?story[offset+m.cleared-1].repair:island[0].sceneIntro
+  const caption=m.scheduled?'本场 '+(m.library?.book??'演练')+'  →  下场 '+m.scheduled.title:m.suspended?m.library?.title??'已保存':complete?!m.area&&m.docking?describe(m.docking):ending(m):m.cleared?story[offset+m.cleared-1].event:story[offset].lines[0]
   p.text(caption,cx,y+(wide?38:25),wide?16:14,white,'center',B)
   if(wide)p.text(!m.area&&m.docking?'两船护送  ·  单船抢渡':m.all?'守塔最佳   '+m.best[island[5].node]+' 回合':'首次完成   +'+island[route].xp+' 经验     +'+island[route].shells+' 灯贝',cx,y+74,16,mint)
   const bottom=Y+H-64
@@ -516,7 +534,11 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     if(m.total>=6){
       const part=(B-mid-22)/3,right=x+mid+10
       p.pill('shop','船饰',right,bottom,part,48,false,15)
-      p.pill('go-cove','奇遇',right+part+6,bottom,part,48,false,15)
+      const leaf=right+part+6
+      p.pill('go-cove',' ',leaf,bottom,part,48,false,15)
+      p.buttons[p.buttons.length-1].label='叶船奇遇'
+      artPart(p,'leaf',leaf+part/2,bottom+14,26)
+      p.text('奇遇',leaf+part/2,bottom+34,14,paper)
       if(m.canReplay&&m.area===3&&m.eligible)p.pill('rescueNow','救援站',right+2*(part+6),bottom,part,48,false,15)
       else launchButton(p,u,right+2*(part+6),bottom,part,48,false)
     }
@@ -525,37 +547,44 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
 }
 
 function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
-  const m=u.model,wide=w>800,boss=m.boss,x=w/2
+  const m=u.model,wide=w>800,boss=m.boss
+  const split=wide&&!m.job&&w>h*1.18
+  const W=split?Math.min(605,w*.445):Math.min(w-22,647),H=wide?265:245
+  const x=split?w-W/2-w*.039:w/2,L=x-W/2,Y=split?Math.max(211,h*.56-H/2):h-H-(wide?35:16)
   backdrop(p,m.story.scene,w,h,.56)
   shade(p,w,h,boss?'#240c49bb':'#0423449f','#0f344103','#04132e9c')
   weather(p,w,h,m.area,t,m.reef?.night!==undefined)
-  const topY=wide?72:90
-  banner(p,m.reef?.night!==undefined?'第 '+(m.reef.night+1)+' 夜  ·  吊桥':m.job?m.job.pet?'伙伴委托':m.job.elite?'终章挑战':'灯塔救援':m.reef?.pattern?'吊桥救援  ·  BOSS':boss?'守塔战   ·   BOSS':m.land.name+'   ·   '+m.stage.node,x,topY,w-30)
-  heading(p,m.job?.title??(boss?m.stage.enemy:m.story.title),x,topY+(wide?65:50),wide?49:32,w*.86)
-  const W=Math.min(w-22,647),L=x-W/2,H=wide?265:245,Y=h-H-(wide?35:16)
-  const size=Math.min(w*.58,(Y-topY-70)*(boss?1:.89))
-  if(!m.area&&!m.job&&!m.total){
-    const s=Math.min(114,w*.21,size*.61)
-    const bx=x-Math.min(w*.34,size*.63+s*.43)-(u.reduced?0:Math.max(0,1-t)*s*.33)
-    const by=Y-size*.13+Math.sin(t*2)*3
-    boat(p,u,bx,by,s)
-    artPart(p,'bank',bx+s*.32,by-s*.18,s*1.19)
-    artPart(p,'veil',bx+s*.3,by-s*.22,s*1.34)
+  const brief=h<632&&!m.job&&!split,topY=brief?0:split?Math.max(95,Y-105):wide?82:90
+  if(!m.job){
+    const l=14
+    const y=13+p.button('recap','看故事，了解船队和救援目标',l,13,82,48)
+    tablet(p,l,y,82,48,'#126173','#093147',gold,true)
+    p.icon('play',l+18,y+24,18,gold);p.text('故事',l+52,y+24,16,paper)
   }
-  if(boss)corona(p,x,Y-size*.49,size*.65,t,islandLight[m.area],true)
-  else glow(p,x,Y-size*.46,size*.78,islandLight[m.area],.72)
-  if(!u.reduced)spray(p,x,Y-size*.48,size*.68,t/.8,islandLight[m.area])
-  p.sprite(m.enemy,x,Y-4+Math.sin(t*2)*4,size,false,m.enemy===0||m.enemy===2)
-  if(boss)beacon(p,m.area,x,Y-4,size,t,0)
+  if(!brief)
+  banner(p,m.reef?.night!==undefined?'第 '+(m.reef.night+1)+' 夜  ·  吊桥':m.job?m.job.pet?'伙伴委托':m.job.elite?'终章挑战':'灯塔救援':m.reef?.pattern?'吊桥救援  ·  BOSS':boss?'守塔战   ·   BOSS':m.land.name+'   ·   '+m.stage.node,x,topY,split?W-30:w-30)
+  heading(p,m.job?.title??m.story.title,x,brief?84:topY+(wide?57:48),brief?25:wide?40:32,split?W-30:w*.86)
+  const size=Math.min(w*.58,(Y-topY-70)*(boss?1:.89))
+  if(m.job){
+    if(boss)corona(p,x,Y-size*.49,size*.65,t,islandLight[m.area],true)
+    else glow(p,x,Y-size*.46,size*.78,islandLight[m.area],.72)
+    if(!u.reduced)spray(p,x,Y-size*.48,size*.68,t/.8,islandLight[m.area])
+    p.sprite(m.work?m.player.index:m.enemy,x,Y-4+Math.sin(t*2)*4,size,false,!m.work&&(m.enemy===0||m.enemy===2))
+    if(boss)beacon(p,m.area,x,Y-4,size,t,0)
+  }else{
+    const y=split?74:brief?99:topY+(wide?80:70)
+    tableau(p,m,split?L/2:x,y,split?L-20:w,split?h-y-30:Y-y-3,t,'stage',{w,h})
+  }
   card(p,L,Y,W,H)
   p.sprite(m.guideArt,L+(wide?65:47),Y+42,wide?103:76)
   p.text(w<375?m.land.guide:'领航员  '+m.land.guide,L+(wide?123:93),Y+32,wide?20:17,gold,'left')
-  p.text(m.reef?.pattern?'扣锚 · 开船 · 落桥':m.stage.enemy+'  ·  雾量 '+m.stage.initialFog,L+W-28,Y+32,wide?16:13,'#bfeded','right',W*.40)
+  p.text(m.reef?.pattern?'撑桥 → 通船 → 落桥':m.stage.enemy+'  ·  雾 '+m.stage.initialFog,L+W-28,Y+32,wide?16:13,'#bfeded','right',W*.40)
   const lines=m.job?[m.job.story,m.job.goal]:m.story.lines
   if(m.area===3&&m.sea){
-    p.text(lines[0],x,Y+71,wide?20:17,paper,'center',W-22)
+    lines.forEach((line,i)=>p.text(line,x,Y+60+24*i,wide?18:16,paper,'center',W-32))
     seaRoutes(p,x,Y,W,H,t)
-    p.pill('harbor','返回',17,13,76,48)
+    if(routeMark(u))finger(p,x+(routeMark(u)==='land'?-.23:.23)*W,Y+150,t)
+    p.pill('harbor','返回',103,13,76,48)
     top(p,u,w);return
   }
   lines.forEach((str,i)=>p.text(str,x,Y+70+i*31,wide?21:17,paper,'center',W-26))
@@ -587,7 +616,7 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
         for(let k=0;k<2;k++)p.icon(k===night.gate?'sword':'go',x+93+k*22,cy,19,k===night.gate?'#ff9464':mint)
       }else if(results.length)p.text(results.map(r=>(r.route==='fast'?'抢':'护')+r.moves+(r.stable?'★':'')).join('  '),cx,cy+19,13,mint)
     }
-  }else if(m.reef||m.paired){
+  }else if((m.reef||m.paired)&&(m.job||m.area||m.boss)){
     p.icon('book',x-91,Y+143,28,gold)
     p.icon('go',x-52,Y+143,21,mint)
     for(let j=0;j<2;j++){
@@ -606,6 +635,15 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
         else for(let j=0;j<[2,1,3][i];j++)mark(p,k,xx+(j-([2,1,3][i]-1)/2)*19,Y+143,9,'#ff945d')
       })
     }
+  }else if(!m.job&&!boss&&!m.area){
+    p.icon('book',x-95,Y+143,29,paper)
+    p.icon('go',x-69,Y+143,16,mint)
+    flameSlot(p,x-41,Y+143,true,1);flameSlot(p,x-11,Y+143,true,1)
+    p.icon('go',x+15,Y+143,16,mint)
+    emblem(p,m.player.id,m.index===1?1:0,x+43,Y+161,37)
+    p.icon('go',x+68,Y+143,16,mint)
+    if(m.index===1)artPart(p,'ring',x+94,Y+143,31)
+    else{p.icon('fog',x+89,Y+143,25,'#cbc7ff');p.text('↓',x+109,Y+143,19,mint)}
   }else if(!m.job&&!boss){
     emblem(p,m.player.id,0,x-83,Y+161,39)
     p.icon('go',x-43,Y+143,20,mint)
@@ -619,11 +657,11 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
   }else p.text(m.job?.elite?'另需独立首答正确 2 次':m.art||(m.library?m.library.title+'    '+m.step+(m.limited?' · 少题复习':''):m.story.tip),x,Y+143,wide?18:15,mint,'center',W-24)
   const B=W-36
   if(m.reef?.pattern&&m.all&&!m.reef.target){
-    p.pill('harbor','返回',17,13,76,48)
+    p.pill('harbor','返回',103,13,76,48)
     top(p,u,w);return
   }
   p.pill('harbor','回海图',L+18,Y+H-69,B*.315,51,false,16)
-  p.pill('land',m.reef?.target?(m.reef.night===undefined?m.reef.pattern:'夜航')+'  '+(m.reef.target==='fast'?'抢渡':'护送'):m.reef?.pattern?'一起撑桥':boss?'迎战守塔者':'开始救援',L+28+B*.315,Y+H-69,B*.685-10,51,true,19)
+  p.pill('land',m.reef?.target?(m.reef.night===undefined?m.reef.pattern:'夜航')+'  '+(m.reef.target==='fast'?'抢渡':'护送'):m.job?'开始救援':objective(m),L+28+B*.315,Y+H-69,B*.685-10,51,true,19)
   top(p,u,w)
 }
 
@@ -631,6 +669,15 @@ function crew(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,W=Math.min(565,w-18),x=w/2,L=x-W/2
   backdrop(p,0,w,h,.8);shade(p,w,h,'#0423447a','#032038a1')
   const cardH=clamp(h-95,442,600),Y=(h-cardH)/2+22
+  for(const [i,id] of ['F05','F08'].entries()){
+    const pet=m.roster.find(a=>a.id===id)
+    if(!pet)continue
+    const X=12+80*i,cy=36+p.button('shore-'+id,pet.name+(i?' 点岸灯':' 捞回信'),X,12,74,48)
+    tablet(p,X,cy-23,74,46,'#155a62','#102e50',helped(m,id)?mint:gold,!helped(m,id))
+    p.sprite(pet.index,X+23,cy+18,38)
+    if(helped(m,id))harborBadge(p,id,X+53,cy)
+    else{cargo(p,i+1,X+52,cy,21);p.star(X+64,cy-14,6,gold)}
+  }
   card(p,L,Y,W,cardH)
   p.text('我的伙伴    '+m.roster.length+' / 10',x,Y+27,19,gold)
   for(let i=0;i<3;i++){
@@ -641,7 +688,11 @@ function crew(p:Paint,u:Frame,w:number,h:number){
       p.sprite(member.index,xx,Y+76,36)
       if(member.id==='F04'&&m.pets.crown==='worn')crown(p,xx,Y+76,36)
     }
-    else p.text('+',xx,Y+59,17,mint)
+    else{
+      const dy=p.button('empty-'+i,'寻访新伙伴',xx-24,Y+35,48,48)
+      glow(p,xx,Y+59,22,mint,.56)
+      p.text('+',xx,Y+58+dy,24,paper)
+    }
     if(i&&member)p.icon('swap',xx-28,Y+59,12,white)
   }
   if(m.blossom)keepsakeButton(p,'flowers',L+35,Y+52,24)
@@ -652,7 +703,19 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     const a=data[i+4*u.tab],y=Y+83+i*rh,l=L+13,b=W-26
     tablet(p,l,y,b,rh-7,i===0?'#216476':'#134263','#0b2a40',i===0?'#6fbeb0':'#335e74')
     const mid=y+(rh-7)/2
-    if(!a){p.icon('heart',x,mid,23,'#41697f');continue}
+    if(!a){
+      const candidate=m.field.find(a=>!a.owned&&a.open)??m.field.find(a=>!a.owned)
+      if(candidate&&i===data.length%4){
+        const pet=person(candidate.id),cy=mid+p.button('findMore','追踪'+pet.name,l,y,b,rh-7)
+        const xx=x-b*.32
+        p.sprite(pet.index,xx,cy+23,49)
+        for(let j=0;j<3;j++)paw(p,xx+b*(.15+j*.065),cy+(j%2?4:-4),6,j===1?gold:mint)
+        p.text(pet.name,x+b*.13,cy-10,15,paper,'center',b*.35)
+        p.text(candidate.site,x+b*.13,cy+12,14,gold)
+        p.icon('go',x+b*.38,cy,17,mint)
+      }else p.icon('heart',x,mid,21,'#41697f')
+      continue
+    }
     const sz=Math.min(78,rh-15,b*.19),tx=l+sz+10
     const col=elementLight(a.element)
     if(!i)corona(p,l+sz*.54+4,mid,sz*.51,p.time,col)
@@ -671,6 +734,9 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     p.circle(sx+sz*.36,mid+sz*.29,9,ink,gold)
     p.icon('play',sx+sz*.36+1,mid+sz*.29,11,gold)
     if(a.id==='F04'&&m.pets.crown==='worn')crown(p,l+sz*.54+4,mid+sz*.46,sz)
+    const card=m.field.find(k=>k.id===a.id)!
+    if(card.found.length===3)starPrint(p,sx-sz*.36,mid-sz*.31,10)
+    const leader=a.id===m.squad[0].id,aboard=m.squad.some(k=>k.id===a.id)
     p.text(a.name,tx,mid-12,18,paper,'left',b*.24)
     const alt=talents[a.id]?trait(a.id,a.form):['','一阶','二阶','三阶'][a.form]+' · '+a.role
     const memory=m.pets.memories[a.id]
@@ -678,8 +744,8 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     p.text(a.form===1?note:alt,tx,mid+12,13,memory?mint:'#b5e1e9','left',b*.24)
     const bw=Math.min(96,b*.216)
     const area=l+b-2*bw-16
-    if(i===0&&!u.tab)p.text('领队',area+bw/2,mid,16,gold)
-    else p.pill('lead-'+a.id,u.tab||i>=3?'换上':'带队',area,mid-24,bw,48,false,15)
+    if(leader)p.text('领队',area+bw/2,mid,16,gold)
+    else p.pill('lead-'+a.id,aboard?'带队':'换上',area,mid-24,bw,48,false,15)
     if(drills[a.id]&&!memory&&a.form===1){
       const xx=area+bw+7,dy=p.button('practice-'+a.id,'和'+a.name+'练一练',xx,mid-24,bw,48)
       tablet(p,xx,mid-24+dy,bw,48,'#198476','#0e464b',m.forms>1?gold:mint,m.forms>1)
@@ -692,7 +758,13 @@ function crew(p:Paint,u:Frame,w:number,h:number){
       p.icon('go',area+bw+17,mid+t,14,gold)
       p.sprite(person(a.id,a.form+1).index,area+1.5*bw+14,mid+19+t,39)
     }
-    else p.text(u.tab||i>=3?'留港':'随行',area+bw*1.5+7,mid,15,mint)
+    else if(a.form>=2){
+      const xx=area+bw+7,dy=p.button('samplePath-'+a.id,'试招与改练',xx,mid-24,bw,48)
+      tablet(p,xx,mid-24+dy,bw,48,'#214e71','#0c3247',card.path?mint:gold,false)
+      if(card.path)sigil(p,card.path,xx+bw*.5,mid+dy,30,a.form)
+      else p.text('学招',xx+bw/2,mid+dy,15,gold)
+    }else if(!leader)p.text(aboard?'随行':'留港',area+bw*1.5+7,mid,15,mint)
+    else p.icon('ship',area+bw*1.5+7,mid,22,gold)
   }
   const pages=Math.ceil(data.length/4)
   const by=Y+cardH-65,bx=L+14,space=W-28
@@ -704,59 +776,102 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     if(pages>1)p.pill('page-'+((u.tab+1)%pages),'翻页',bx+space-140,by,64,48,false,15)
     p.pill('harbor','海图',bx+space-70,by,70,48,false,15)
   }else{
-    if(pages>1)p.pill('page-'+((u.tab+1)%pages),'翻页 '+(u.tab+1)+'/'+pages,L+20,by,100,48)
-    p.pill('harbor','回到海图',L+20+(pages>1?110:0),by,W-40-(pages>1?110:0),48,true,18)
+    const size=pages>1?Math.floor(space*.3):space*.43
+    const cy=by+p.button('findMoreCrew','寻访伙伴',bx,by,size,48)
+    tablet(p,bx,cy,size,48,'#246372','#11324a',gold,true)
+    paw(p,bx+size*.25,cy+24,10)
+    p.text('寻访',bx+size*.64,cy+24,16,paper)
+    if(pages>1)p.pill('page-'+((u.tab+1)%pages),'翻页 '+(u.tab+1)+'/'+pages,bx+size+5,by,size,48,false,14)
+    const left=(size+5)*(pages>1?2:1)
+    p.pill('harbor','海图',bx+left,by,space-left,48,true,17)
   }
   top(p,u,w)
 }
 
 function shop(p:Paint,u:Frame,w:number,h:number,t:number){
-  const m=u.model,x=w*.5,W=Math.min(w-20,469),L=x-W/2
-  backdrop(p,0,w,h,.79);shade(p,w,h,'#072242ae','#14395412','#04253f99')
-  const Y=h-291
+  const m=u.model,x=w*.5,W=Math.min(w-14,469),L=x-W/2,Y=h-283,B=W-32,l=L+16
+  const sample=u.dress?outfit(u.dress):undefined
+  const act=fitting(u).lead
+  backdrop(p,u.tab,w,h,.78);shade(p,w,h,'#072242ae','#14395412','#04253f99')
+  const r=Math.min((Y-81)*.76,w*(act==='flag'?.44:act==='star'?.51:.64),255)
+  const xx=x+(act==='flag'?r*.53:act==='star'?r*.38:0)
+  const by=Y-22+Math.sin(t*2)*2
+  corona(p,xx,by-r*.48,r*.65,t,islandLight[u.tab])
+  crestWave(p,xx,by-r*.03,r*.77,t)
+  for(const k of ['buy','equip','conduct','refund']){
+    const q=age(u,k,940,Date.now())
+    if(q<1)spray(p,xx,by-r*.58,r*.85,q,gold)
+  }
+  boat(p,u,xx,by,r,t,true)
+  if(m.cove.wear!==undefined)badge(p,m.cove.wear,xx+r*.34,by-r*.54,Math.max(27,r*.25),t)
   const pendants=m.cove.runs.some(row=>row.records.length)
   if(pendants){
-    heading(p,'港口船坞',x-58,90,23,W-138)
-    const bx=L+W-122,by=66+p.button('go-charms','船尾挂饰',bx,66,116,48)
-    tablet(p,bx,by,116,48,'#246c82','#0a2947',gold,true)
-    badge(p,m.cove.wear??m.cove.runs.findIndex(row=>row.records.length),bx+24,by+24,28,t)
-    p.text('船尾饰',bx+75,by+24,17,paper)
-  }else heading(p,'港口船坞',x,90,29,w-60)
-  const act=u.dress==='flag'||u.dress==='star'?u.dress:m.guideBoat
-  const r=Math.min((Y-113)*(act==='star'?.58:.68),w*(act==='flag'?.44:.64),244)
-  corona(p,x,Y-r*.69,r*.68,t,islandLight[u.tab])
-  crestWave(p,x,Y-r*.16,r*.82,t)
-  for(const key of ['buy','equip','conduct']){
-    const q=age(u,key,940,Date.now())
-    if(q<1)spray(p,x,Y-r*.58,r*.85,q,gold)
+    const bx=12,dy=12+p.button('go-charms','船尾挂饰',bx,12,89,48)
+    tablet(p,bx,dy,89,48,'#246c82','#0a2947',gold,true)
+    badge(p,m.cove.wear??m.cove.runs.findIndex(row=>row.records.length),bx+20,dy+24,26,t)
+    p.text('船尾饰',bx+59,dy+24,14,paper)
   }
-  boat(p,u,x+(act==='flag'?r*.31:0),Y-r*.17-8+Math.sin(t*2)*3,r,t,true)
-  if(m.cove.wear!==undefined)badge(p,m.cove.wear,x+(act==='flag'?.66:.35)*r,Y-r*.63,Math.max(27,r*.28),t)
-  card(p,L,Y,W,269)
-  const pages=Math.floor(m.total/6)
-  p.text(lands[u.tab].name+'   ·   '+m.shells+' 灯贝',x,Y+30,21,gold)
-  decoration.slice(2*u.tab,2*u.tab+2).forEach((item,i)=>{
-    const y=Y+51+i*66,owned=m.ownedItems.includes(item.id)
-    p.box(L+16,y,W-32,57,12,'#07283f')
-    p.text(item.name,L+27,y+28,17,paper,'left')
-    if(!owned||u.tab)p.text(item.price+' 贝',x-7,y+28,16,mint)
-    const used=m.equipment.includes(item.id)
-    const preview=u.dress===item.id
-    if(!u.tab&&owned){
-      const X=L+W-139
-      const off=p.button('conduct-'+item.id,i?'巨蟹托船':'伙伴列队',X-24,y+4,48,48,act===item.id&&!u.dress)
-      p.circle(X,y+28+off,21,'#17526a',act===item.id?gold:mint,2)
-      p.sprite(i?12:m.squad[0].index,X,y+46+off,38)
-      if(act===item.id)p.icon('check',X+15,y+14,17,gold)
+  heading(p,sample?'试装 · '+sample.name:'港口船坞',pendants?(w-8)/2:(w-86)/2,36,21,w-(pendants?224:138))
+  if(!sample&&m.equipment.includes('star')&&m.equipment.includes('flag')){
+    const other=act==='star'?'flag':'star',dy=70+p.button('conduct-'+other,'换领航',12,70,76,48)
+    tablet(p,12,dy,76,48,'#145779',ink,mint,false)
+    p.sprite(other==='star'?12:m.squad[0].index,36,dy+43,39)
+    p.icon('swap',68,dy+23,18,gold)
+  }
+  card(p,L,Y,W,275)
+  const col=(B-7)/2
+  const whale=outfit('whale')!
+  const crownX=l+B-111
+  const topY=Y+12+p.button('tryOn-whale','试装星鲸帆',crownX,Y+12,111,47,!!u.refund)
+  tablet(p,crownX,topY,111,47,'#634894','#213763',u.dress==='whale'?mint:gold,true)
+  swatch(p,whale,crownX+21,topY+23,33,t)
+  p.text('星鲸帆',crownX+69,topY+14,15,paper)
+  const whaleOn=m.equipment.includes(whale.id)
+  p.text(whaleOn?'已穿戴':Math.min(m.shells,75)+' / 75',crownX+69,topY+33,13,whaleOn?mint:gold)
+  p.text(lands[u.tab].name,l+4,Y+35,17,gold,'left',Math.min(84,(B-118)*.45))
+  p.text(m.shells+' 灯贝',crownX-8,Y+35,16,paper,'right',(B-118)*.51)
+  const items=wardrobe.filter(a=>a.area===u.tab&&a.slot!==2)
+  for(const [i,item] of items.entries()){
+    const bx=l+Math.floor(i/2)*(col+7),y=Y+65+i%2*53
+    const owned=m.ownedItems.includes(item.id),used=m.equipment.includes(item.id),on=u.dress===item.id
+    const price=used?'已穿戴':owned?'已拥有':item.price+' 贝'
+    const yy=y+p.button('tryOn-'+item.id,'试装'+item.name+'，'+price,bx,y,col,49,!!u.refund)
+    tablet(p,bx,yy,col,49,on?'#386e92':used?'#196764':'#123852',ink,on?gold:used?mint:'#42718a',on)
+    swatch(p,item,bx+24,yy+24,31,t)
+    p.text(item.name,bx+46,yy+15,15,paper,'left',col-53)
+    p.text(price,bx+46,yy+34,14,used?mint:gold,'left',col-62)
+    if(used)p.icon('check',bx+col-16,yy+33,14,mint)
+  }
+  const y=Y+178
+  if(!sample){
+    const open=m.total>=6*(u.tab+1)
+    if(!open)p.icon('lock',x-44,y+9,16,gold)
+    p.text(open?'点船饰试装':(u.tab+1)+'-6 开放',x,y+9,15,mint)
+    const cy=Y+205
+    p.pill('page-'+((u.tab+1)%4),'换岛  '+(u.tab+1)+'/4',l,cy,col,51,false,16)
+    p.pill('harbor','海图',l+col+7,cy,col,51,true,17)
+  }else{
+    const id=sample.id,have=m.ownedItems.includes(id),wear=m.equipment.includes(id)
+    const lock=m.total<6*(sample.area+1),cost=sample.price
+    const message=u.refund?sample.name+'   '+m.shells+' → '+(m.shells+cost)+' 灯贝':
+      have?sample.name+'  ·  '+(wear?'已穿戴':'已拥有'):lock?(sample.area+1)+'-6 开放':
+        m.shells<cost?'还差 '+(cost-m.shells)+' 灯贝':m.shells+' → '+(m.shells-cost)+' 灯贝'
+    p.text(message,x,y+9,16,gold)
+    const cy=Y+205
+    if(u.refund){
+      p.pill('keepItem','留下',l,cy,col,51,true,17)
+      p.pill('giveBack','确认退回',l+col+7,cy,col,51,false,16)
+    }else{
+      const seat=have?Math.floor((B-12)/3):col
+      p.pill('takeOff','返回',l,cy,seat,51,false,16)
+      if(have)p.pill('returnItem','退回 +'+cost,l+seat+6,cy,seat,51,false,15)
+      const right=l+B-seat
+      if(!have)p.pill('buy-'+id,'买下穿上',right,cy,seat,51,true,16,lock||m.shells<cost)
+      else if(!wear)p.pill('equip-'+id,'穿戴',right,cy,seat,51,true,16)
+      else if(guideItem(id)&&id!==m.guideBoat)p.pill('guide-'+id,'领航',right,cy,seat,51,true,16)
+      else{p.icon('check',right+14,cy+25,17,mint);p.text('已穿戴',right+seat*.6,cy+25,15,mint)}
     }
-    if(used&&!u.tab){
-      const on=act===item.id&&!u.dress
-      if(on)p.text('领航中',L+W-65,y+28,16,gold)
-      else p.pill('guide-'+item.id,'领航',L+W-109,y+4,84,48,false,16)
-    }else p.pill((owned?'equip-':preview?'buy-':'tryOn-')+item.id,used?'已装备':owned?'换上':preview?'购买':'试装',L+W-109,y+4,84,48,preview,17,used||preview&&item.price>m.shells)
-  })
-  if(pages>1)p.pill('page-'+((u.tab+1)%pages),'切换岛屿',L+17,Y+197,114,51)
-  p.pill('harbor','回到海图',L+17+(pages>1?124:0),Y+197,W-34-(pages>1?124:0),51)
+  }
   top(p,u,w)
 }
 
@@ -768,14 +883,9 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
   const W=Math.min(w-21,650),L=x-W/2,H=wide?271:253,Y=h-H-18
   const size=Math.min(w*.5,(Y-126)*.90,260)
   const y=Y-15
-  if(end){
-    const r=Math.min(w*.23,h*.17)
-    const progress=clamp(elapsed/2,0,1)
-    boat(p,u,-r+(w*.76+r)*progress,Y+Math.sin(t*2)*3,r)
-  }
   const progress=clamp(elapsed/(end?.91:1.26),0,1)
   const col=end?gold:elementLight(m.evolved!.element)
-  corona(p,x,y-size*.51,size*.69,t,col,true)
+  if(!end)corona(p,x,y-size*.51,size*.69,t,col,true)
   if(!end&&progress<1)whirl(p,x,y-size*.51,size*.73,t*4,col,1-progress*.68)
   if(!u.reduced){
     spray(p,x,y-size*.51,size*.95,(elapsed-(end?.16:.47))/.85,col,38)
@@ -783,16 +893,15 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
   }
   if(!end)grow(p,u,x,y,size,progress,t)
   else{
-    const k=u.fx?.type==='claim'?ease(progress*1.47):1
-    const px=x-(x-Math.min(114,w*.22))*(1-k)
-    const py=y+(h-y)*.62*(1-k)-size*.18*Math.sin(k*Math.PI)
-    if(k<1)stream(p,w*.19,h-44,x,y-size*.34,k,52,gold,3)
-    p.sprite(m.medalArt,px,py+Math.sin(t*2)*4,size*(.45+.55*k))
-  }
-  if(end&&m.area&&progress>.46){
-    const x0=x-Math.min(size*.59,w*.31),yy=y-size*.40
-    p.circle(x0,yy,27,ink,gold,2)
-    mark(p,marks[m.area],x0,yy,20,m.area===2?'#ff9250':gold)
+    const space=Y-(wide?110:122)
+    const badge=Math.min(space*.36,124,w*.28)
+    const address=y-Math.min(space*.72,w*(m.area===3?.51:.69),346)-badge*.48
+    const yy=Math.max(wide?103:122,Math.min(address,Y-space+badge))
+    glow(p,x,yy-badge*.43,badge*.83,col,.78)
+    p.sprite(m.medalArt,x,yy+Math.sin(t*2)*3,badge*(.4+.6*ease(progress)))
+    const headroom=Y-yy-6
+    const lift=Math.max(0,(headroom-Math.min(w*.97/336,1.72)*(m.area===3?169:232))*.38)
+    reunion(p,m,x,Y-6-lift,w*.97,headroom-lift,t,elapsed)
   }
   if(!end&&progress>.62&&m.evolved?.id==='F04'&&m.pets.crown==='worn')crown(p,x,y+Math.sin(t*2)*4,size)
   if(progress<1){
@@ -808,10 +917,16 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
   const unlocked=a&&Object.entries(m.pins).some(([k,v])=>k.startsWith('shine-')&&v===a.id)
   if(!end&&a&&unlocked)flourish(p,a.id,x,y-size*.5,size*.69,progress)
   const title=end?m.land.medal+'  ·  '+relics[m.area]:person(a!.id,a!.form-1).name+'   →   '+a!.name
-  p.text(title,x,Y+35,wide?29:25,gold,'center',W-32)
   if(end){
-    if(m.area===3)chart(p,marks,x-122,Y+74,244,4,t,true)
-    else p.text(m.land.done,x,Y+78,wide?21:17,paper,'center',W-31)
+    const dy=p.button('tryTool','试用'+relics[m.area],x+6,Y+11,W/2-22,48)
+    p.text(m.land.medal,L+W*.27,Y+35,wide?24:19,gold,'center',W*.43)
+    tablet(p,x+6,Y+13+dy,W/2-22,44,'#195768','#113450',gold,true)
+    relic(p,m.area+1,x+29,Y+36+dy,31)
+    p.text('试用'+relics[m.area],x+W*.25+11,Y+35+dy,wide?19:16,white,'center',W/2-69)
+  }else p.text(title,x,Y+35,wide?29:25,gold,'center',W-32)
+  if(end){
+    p.heading+='。'+ending(m)
+    p.text(ending(m),x,Y+78,wide?21:17,paper,'center',W-31)
     p.text('队伍 Lv.'+m.rank+'     '+m.xp+' 经验     '+m.shells+' 灯贝',x,Y+110,18,mint,'center',W-34)
     const ready=m.roster.some(a=>a.form<m.forms&&(!drills[a.id]||!!m.pets.memories[a.id]))
     if(!m.area)keepsakeButton(p,'roots',L+42,Y-46,29)

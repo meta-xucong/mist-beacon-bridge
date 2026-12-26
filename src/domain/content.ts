@@ -30,10 +30,10 @@ export const home=(id:string)=>Number(id[0])-1
 // At the third plank a crew can use its new form before the first guardian.
 export const maxForm=(xp:number)=>Math.max(xp>=30?2:1,1+rules.rankEvolution.filter(r=>rankOf(xp)>=r).length)
 export const lands=[
-  {name:'苔桥港',guide:'禾禾',number:'第一岛',medal:'苔桥守灯章',puzzle:'扣紧桥绳',order:['星','月','日'],action:'按顺序点绳扣',crisis:'巨浪来了，稳住吊桥！',wave:'巨浪',goal:'放下吊桥',done:'巨蟹终于松开了钳子，船上的人都回家了。',task:'找回五片灯镜，解开吊桥的秘密',color:'#ffcb62',labels:['码头','桥洞','林间','水下','钟楼','灯塔']},
-  {name:'镜潮湾',guide:'风岚',number:'第二岛',medal:'弯月信使章',puzzle:'翻转镜面',order:['左','中','右'],action:'沿光线点亮航标',crisis:'水里倒着的是哪条航线？',wave:'回潮',goal:'扶正航标',done:'飞鳐把月光送上天空。邮船带回了第一张明信片！',task:'沿倒流的潮水，找回失散的信件',color:'#77e6fa',labels:['碎月','回潮','浮岛','旋流','信箱','镜塔']},
-  {name:'炉火岬',guide:'陶伯',number:'第三岛',medal:'琉火巡夜章',puzzle:'点亮灯芯',order:['二','一','三'],action:'把火苗放进空格',crisis:'灯芯要熄了，快传火！',wave:'浓烟',goal:'重燃窑火',done:'窑火重新亮起，第一队巡夜灯船沿岸排开。',task:'穿过烟雾，把最后一缕火送回窑炉',color:'#ff9368',labels:['石阶','渡口','烟道','风口','钟楼','暖窑']},
-  {name:'星帆屿',guide:'澄澄',number:'第四岛',medal:'星海领航章',puzzle:'连起星图',order:['桥','月','火','星'],action:'跟着船点亮四座岛',crisis:'把四座灯塔连在一起！',wave:'暗流',goal:'星桥合拢',done:'四座灯塔连成了一条路，所有船都找到了家。',task:'重拾散落的星图，带最后一班船回家',color:'#b4abff',labels:['松林','纸鸢','月光','暗流','灯船','星塔']}
+  {name:'苔桥港',guide:'禾禾',number:'第一岛',medal:'苔桥守灯章',puzzle:'扣紧桥绳',order:['星','月','日'],action:'按顺序点绳扣',crisis:'巨浪来了，稳住吊桥！',wave:'巨浪',goal:'放下吊桥',done:'吊桥接通两岸。巨蟹终于能松开钳子了。',task:'暴风扯断了桥绳。快去找雾里的船！',color:'#ffcb62',labels:['码头','桥洞','林间','水下','钟楼','灯塔']},
+  {name:'镜潮湾',guide:'风岚',number:'第二岛',medal:'弯月信使章',puzzle:'翻转镜面',order:['左','中','右'],action:'沿光线点亮航标',crisis:'水里倒着的是哪条航线？',wave:'回潮',goal:'扶正航标',done:'月光照回航标。北边的炉火岬却黑了。',task:'沿倒流的潮水，找回失散的信件',color:'#77e6fa',labels:['碎月','回潮','浮岛','旋流','信箱','镜塔']},
+  {name:'炉火岬',guide:'陶伯',number:'第三岛',medal:'琉火巡夜章',puzzle:'点亮灯芯',order:['二','一','三'],action:'把火苗放进空格',crisis:'灯芯要熄了，快传火！',wave:'浓烟',goal:'重燃窑火',done:'炉火照亮了海面。风里飘来半张星图。',task:'穿过烟雾，把最后一缕火送回窑炉',color:'#ff9368',labels:['石阶','渡口','烟道','风口','钟楼','暖窑']},
+  {name:'星帆屿',guide:'澄澄',number:'第四岛',medal:'星海领航章',puzzle:'连起星图',order:['桥','月','火','星'],action:'跟着船点亮四座岛',crisis:'把四座灯塔连在一起！',wave:'暗流',goal:'星桥合拢',done:'四座灯连成了路，外海传来新的呼救。',task:'重拾散落的星图，带最后一班船回家',color:'#b4abff',labels:['松林','纸鸢','月光','暗流','灯船','星塔']}
 ]
 export type Stage = (typeof island)[number]
 export const stage = (id:string)=>campaign.find(it=>it.node===id)!

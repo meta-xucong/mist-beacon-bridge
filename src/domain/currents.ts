@@ -25,7 +25,7 @@ export function tidePath(a:Route){
     turns.some((z,i)=>i&&z.skill===wind[1]&&turns[i-1].skill===wind[0])||
       !!sea.coast&&stored&&turns.slice(sea.signal).some(z=>z.skill===L)
   const lane=mirror(n)
-  const guide:Skill=area===1?lane:area===2?heat===2?B:heat&&(!armored||stored)?G:L:wind[span]
+  const guide:Skill=area===1?lane:area===2?heat===2&&(armored||stored)?B:heat&&(!armored||stored)?G:L:wind[span]
   return {area,level,rays,heat,wind,span,guide,lane,stored,saved,armored}
 }
 

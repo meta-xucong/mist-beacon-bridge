@@ -54,8 +54,10 @@ try{
   await a.p.reload();await a.p.waitForSelector('#loading',{state:'hidden'})
   await a.connect();await a.hit('net-start')
   assert.deepEqual(a.view().match,pending)
-  for(const player of [a,other]){
-    if(player===other)await other.hit('net-start')
+  const compare=process.argv.includes('--v030')
+  for(const [index,player] of (compare?[a,a,other]:[a,other]).entries()){
+    if(index)await player.hit('net-start')
+    if(compare)assert.equal(player.view().match.prior,index===1?a.view().best:0)
     for(let i=0;i<45;i++){
       const m=player.view().match
       if(m.phase==='win')break
@@ -65,9 +67,13 @@ try{
     }
     assert.equal(player.view().match.phase,'win')
     await player.hit('net-open')
+    if(compare){
+      assert.equal(player.view().match.score,player.view().best)
+      await player.p.screenshot({path:'artifacts/v030/weekly-'+index+'.png'})
+    }
   }
   assert.equal(other.view().rows.length,2)
-  await shot(other.p,'weekly-board')
+  if(!compare)await shot(other.p,'weekly-board')
   assert.deepEqual(errors,[])
   console.log('PASS 两个独立浏览器档案、断网、重新加载、服务端排名',other.view().rows)
 }finally{await b?.close();server.kill()}

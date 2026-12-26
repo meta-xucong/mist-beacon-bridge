@@ -1,9 +1,12 @@
+import {dockSketch,hasDockSketch} from './dockPuzzle.ts'
+import {learningBoard} from './learningBoard.ts'
 import {methods} from './methods.ts'
 import {workbench} from './workbench.ts'
 import {tablet} from './atelier.ts'
 import {emblem} from './emblem.ts'
 import {cabin} from './rigging.ts'
 import {figure} from './figure.ts'
+import {paperTool,paperLab} from './paperLab.ts'
 import {picture,drawPicture} from './pictures.ts'
 import {answerCode} from '../domain/response.ts'
 import {Paint,gold,paper,white,ink,mint} from './paint.ts'
@@ -28,8 +31,8 @@ export function paragraph(p:Paint,value:string,x:number,y:number,w:number,h:numb
 }
 type Option={key:string;label:string;removed:boolean}
 const compact=(options:Option[])=>options.length===2||options.length===3&&options.every(o=>o.label.length<=6)
-export function answers(p:Paint,prefix:string,options:Option[],x:number,y:number,w:number,h:number){
-  const cols=compact(options)?options.length:2
+export function answers(p:Paint,prefix:string,options:Option[],x:number,y:number,w:number,h:number,vertical=false){
+  const cols=vertical?1:compact(options)?options.length:2
   const width=(w-8*(cols-1))/cols,rows=Math.ceil(options.length/cols),height=(h-(rows-1)*8)/rows
   options.forEach(({key,label,removed},j)=>{
     const span=j===2&&options.length===3&&rows===2?w:width
@@ -37,6 +40,12 @@ export function answers(p:Paint,prefix:string,options:Option[],x:number,y:number
     const top=y+Math.floor(j/cols)*(height+8)+p.button(id,key+'  '+label,left,y+Math.floor(j/cols)*(height+8),span,height,removed)
     const active=p.pressed===id||p.hover===id
     tablet(p,left,top,span,height,active?'#3399a5':'#237992','#103954',active?gold:removed?'#40546a':'#6ac3ce',active,!!removed)
+    const split=/^(\d+)个余(\d+)个$/.exec(label)
+    if(split){
+      p.text((removed?'× ':'')+split[1]+' 个',left+span/2,top+height*.3,19,removed?'#879cae':white,'center',span-9)
+      p.text('余 '+split[2]+' 个',left+span/2,top+height*.72,15,removed?'#879cae':gold,'center',span-9)
+      return
+    }
     const short=label.length<=6
     if(short){
       const pict=({左组:'←',右组:'→',一样多:'=',左边多:'>',右边多:'<',圆形:'●',三角形:'▲',正方形:'■',圆:'●',苹果:'苹果',梨:'梨'} as Record<string,string>)[label]
@@ -52,11 +61,21 @@ type Activity={
 }
 export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x:number,y:number,w:number,h:number){
   const a=picture(s),cx=x+w/2
+  const kit=(u.model.lesson??u.model.task)?.kit
+  if(kit)return learningBoard(p,u,kit,s,hint,x,y,w,h,paragraph)
   const aid=(u.model.lesson??u.model.task)?.ref?.aid
   const card=(u.model.lesson??u.model.task)?.id
   if(card?.startsWith('H20_')&&!level){
     paragraph(p,s,cx,y+h*.32,w,h*.6,white,20)
     workbench(p,card,cx,y+h*.76,w,h*.36,'')
+    return
+  }
+  if(paperTool(s)){
+    const head=Math.min(Math.max(26,lines(s,w/17).length*21),level?h*.35:h*.48)
+    const help=level?Math.min(Math.max(24,lines(hint,w/15).length*19+5),h-head-51):0
+    paragraph(p,s,cx,y+head/2,w,head,white,18)
+    paperLab(p,u,s,x,y+head+1,w,h-head-Math.max(0,help)-2,level)
+    if(help>0)paragraph(p,hint,cx,y+h-help/2,w,help,paper,15)
     return
   }
   if(aid){
@@ -99,9 +118,14 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
   const help=q.hint?Math.min(68,space*.48):0
   const card=(u.model.lesson??u.model.task)?.id
   if(card?.startsWith('H26_'))return methods(paragraph,p,u,card,q.title,q.hint,x,y,w,h,!!off,repeat)
-  const fig=card?.startsWith('H20_')&&!help?Math.min(54,space*.46):0
+  const dock=!!card&&hasDockSketch(card)
+  const fig=(card?.startsWith('H20_')||dock)&&!help?Math.min(54,space*.46):0
   paragraph(p,q.title,cx,y+(space-help-fig)/2,w,space-help-fig,white,20)
-  if(fig)workbench(p,card!,cx,y+space-fig*.5,w,fig,draft)
+  if(fig){
+    const center=y+space-fig*.5
+    if(dock)dockSketch(p,card!,cx,center,w,fig,draft,q.choices)
+    else workbench(p,card!,cx,center,w,fig,draft)
+  }
   if(help){
     p.box(x,top-help-5,w,help,9,'#08273b')
     paragraph(p,q.hint,cx,top-5-help/2,w-10,help-3,paper,16)
@@ -126,6 +150,7 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
     p.box(l,t,width,height,10,active?'#246e6a':'#123851',active?gold:p.hover===id?white:'#428798',active?2:1)
     const inset=active?18:0
     if(active)p.text(order,l+12,t+height/2,15,gold)
+    if(card==='H33_wrong'&&id.startsWith('concept-')&&!draft)p.text(String('ABC'.indexOf(id.at(-1)!)+1),l+17,t+height/2,14,mint)
     paragraph(p,label,l+(width+inset)/2,t+height/2,width-inset-9,height-4,active?paper:white,16)
   }
   if(pair){
@@ -172,6 +197,8 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
 export function quizHeight(ui:Frame,w:number,h:number){
   const t=ui.model.task!,width=Math.min(w-28,740)
   if(t.format!=='single')return Math.min(h-174,t.hintLevel?458:410)
+  if(t.kit)return Math.min(h-174,446)
+  if(paperTool(t.prompt))return Math.min(h-174,t.hintLevel?422:374)
   if(t.ref?.aid)return Math.min(h-174,t.hintLevel||!compact(t.choices)?424:345)
   if(picture(t.prompt))return Math.min(h-174,t.hintLevel>=3?402:344)
   const n=lines(t.prompt,width/20).length
@@ -195,7 +222,8 @@ export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
   p.pill('hint',helpLabel(t.hintLevel),x+width-76-lr,y+14,76,48,false,15,t.hintLevel===3)
   if(t.format!=='single')return handsOn(p,u,{...t,title:t.prompt,removed:t.rejected,
     choices:t.choices.map(c=>({id:c.key,label:c.label}))},x,y+68,width,h-78,short)
-  const a=compact(t.choices)?75:Math.min(148,h*.39),bottom=y+h-16-a
-  originalTask(p,u,t.prompt,t.explanation||t.hint,t.hintLevel,x,y+69,width,bottom-y-75)
+  const a=t.kit?Math.min(68,Math.max(50,h-332)):compact(t.choices)?75:Math.min(148,h*.39),bottom=y+h-16-a
+  const start=t.kit?64:69
+  originalTask(p,u,t.prompt,t.explanation||t.hint,t.hintLevel,x,y+start,width,bottom-y-start-6)
   answers(p,'option-',t.choices,x,bottom,width,a)
 }

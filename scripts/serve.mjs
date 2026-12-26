@@ -30,7 +30,8 @@ const server=createServer(async(req,res)=>{
   try{
     const html=packaged??await readFile(page)
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
-    res.end(html)
+    // Advertise the week service only from a host that actually serves it.
+    res.end(html.toString('utf8').replace('<head>','<head><meta name="mist-week" content="1">'))
   }catch{res.writeHead(503);res.end(full?'Restore the full game HTML from the release archive.':'Run npm run build first.')}
 })
 server.listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port+'/'))

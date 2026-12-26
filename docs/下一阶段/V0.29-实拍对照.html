@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>断桥那夜　雾海灯塔队 V0.29 实拍</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 100% 0%,#163859,transparent 60%),#061625;color:#e5f5ff;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1120px,94%);margin:auto;padding:18px 0 36px}
+header,nav,footer,.turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.turn{justify-content:space-between}
+header{border-bottom:1px solid #33546b;padding-bottom:14px}
+header b{letter-spacing:.09em;color:#ffe5a6}
+a,button{color:#91e4da;font:inherit;font-weight:600;text-underline-offset:4px}
+button{min-height:43px;cursor:pointer;border:1px solid #3d647b;border-radius:10px;background:#0c253b;padding:7px 14px}
+header a{color:#051c2c;background:#ffda84;text-decoration:none;border-radius:10px;padding:9px 16px}
+button:hover{border-color:#81dccf}
+button[aria-current]{background:#75e2ce;border-color:transparent;color:#072135}
+:focus-visible{outline:3px solid #ffd97c;outline-offset:3px}
+article{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin:22px 0;align-items:start}
+small{font-weight:700;color:#7de9d3;letter-spacing:.1em}
+h1{font-size:clamp(1.5rem,2.5vw,2.15rem);line-height:1.3;margin:.45em 0;text-wrap:balance}
+p,figcaption{margin:.5em 0;color:#b6cbd9}
+nav{gap:7px;margin:26px 0}
+.turn{border-top:1px solid #33546b;padding-top:17px}
+figure{margin:0;text-align:center;min-width:0}
+figure img{display:block;max-height:72vh;max-width:100%;width:auto;height:auto;margin:0 auto;border-radius:13px;border:1px solid #406079;box-shadow:0 8px 24px #00101d88}
+figcaption{font-size:14px;text-align:left;max-width:310px;margin:10px auto}
+strong{display:block;font-size:16px;color:#ffdf94;margin-bottom:4px}
+footer{border-top:1px solid #33546b;padding-top:18px;font-size:14px;color:#b6cbd9}
+@media(max-width:850px){
+article{grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+section{grid-column:1/-1}
+.turn{padding-top:8px;border:0}
+nav{gap:5px;margin:12px 0 0}
+nav button{flex:1 1 17%;padding:5px 2px;font-size:14px}
+figure img{max-height:65vh}
+}
+@media(max-width:520px){
+main{padding-top:10px}
+header{font-size:14px;letter-spacing:0}
+header a{padding:8px 9px}
+p,figcaption,strong,button,footer{font-size:14px}
+small{font-size:12px}
+}
+</style>
+<main>
+<header><b>雾海灯塔队　/　断桥那夜</b><a href="../../雾海灯塔队.html">进入游戏　▶</a></header>
+<article>
+<section>
+<small>V0.29　·　游戏实拍</small>
+<div aria-live="polite"><h1></h1><p></p></div>
+<nav aria-label="选择场景"></nav>
+<div class="turn"><button id="prev">‹ 上一幕</button><small id="count"></small><button id="next">下一幕 ›</button></div>
+</section>
+<figure><a target="_blank" rel="noopener"><img alt=""></a><figcaption><strong></strong><span></span></figcaption></figure>
+<figure><a target="_blank" rel="noopener"><img alt=""></a><figcaption><strong></strong><span></span></figcaption></figure>
+</article>
+<footer><span>本地浏览器截图　·　点画面查看原图</span><a href="V029实拍/1366-start-1-6.png">桌面宽屏</a><a href="V029实拍/320-choice.png">短屏减动</a><a href="V029实拍/两章逐关.csv">两章逐关记录</a></footer>
+</main>
+<script>
+const scenes=[
+  [
+    "开场",
+    "风暴扯断了哪根绳？",
+    "从开场就能看到断口、桥头的人和被冲散的船队。",
+    "story-0",
+    "V0.28　第一次回应",
+    "只说吊桥卡住，画面上看不到断口。",
+    "390-start-1-1",
+    "V0.29　断桥那夜",
+    "风扯断桥绳，吊桥悬空。下方两船之间的缆绳也断了。"
+  ],
+  [
+    "船队",
+    "同一支船队，两件差事",
+    "战前点桥绳看起因，点任一条船看船上的人和货。",
+    "390-recap-0",
+    "点断绳　桥为什么悬着",
+    "桥面随时会掉下来，人和船都没法安全通过。",
+    "390-fleet-1-1",
+    "点船　谁在求救",
+    "红三角旗客船载人，绿星旗小艇给岸灯送油。"
+  ],
+  [
+    "巨蟹",
+    "巨蟹在帮谁？",
+    "它在用树根托桥。玩家扣紧锚，接手撑住吊桥。",
+    "390-recap-2",
+    "回看　接手前",
+    "桥还靠树根撑着，锚垂在正中。",
+    "390-fight-1-6",
+    "进场　先点灯",
+    "紫色槽记录桥上浓雾。灯光和绳扣让桥下的路逐步打开。"
+  ],
+  [
+    "分岔",
+    "船先走，人后过",
+    "扣好锚才能让船从桥下过。船离开航道以后，才能放下桥面接人。",
+    "390-start-1-6",
+    "战前　撑桥、通船、落桥",
+    "左上角的故事入口能重看前因。",
+    "390-choice",
+    "战中　牵起小艇，还是先送客船",
+    "一边画着系好的缆绳，一边把留岸的小艇和客船分开。"
+  ],
+  [
+    "过桥",
+    "选完就看水上",
+    "两种过法都能通关，救谁、怎么走、还要消多少雾都不同。",
+    "390-path-light",
+    "护送　两船结伴",
+    "缆绳重新接上，小艇跟着客船走。",
+    "390-path-burst",
+    "抢渡　客船先走",
+    "客船加速，小艇停在左边的泊位。"
+  ],
+  [
+    "到港",
+    "最后，小艇在哪儿？",
+    "同一个首领，两次独立挑战。看右岸的家人，再找小艇的绿星旗。",
+    "390-escort",
+    "护送　两船都到右岸",
+    "这次用了 8 招，剩 40 点体力。",
+    "390-fast",
+    "抢渡　小艇留在左岸",
+    "这次用了 7 招，剩 44 点体力。可以再来一次把小艇也送到。"
+  ],
+  [
+    "送信",
+    "下一岛，谁在等这艘小艇？",
+    "镜潮湾的船要送信。守住两艘船，港口就能收到一封家书。",
+    "390-saved-2",
+    "镜潮湾　船上有信",
+    "小艇挂着绿星旗，信封落在甲板上。",
+    "390-manifest-2",
+    "月光邮局　第一封回信",
+    "海图上的港口会留下记录。重战可以尝试另一种走法。"
+  ],
+  [
+    "伙伴",
+    "到了岸上，伙伴也能帮忙",
+    "在伙伴页找鱼和信、螺和火苗。两件小事都能重玩，合影里会留下回忆。",
+    "390-F05-found",
+    "雨点鳍　循着水纹",
+    "从水下捞回飞鳐寄来的信。",
+    "390-F08-found",
+    "灯芯螺　传递火种",
+    "点亮三盏岸灯，帮小船认出码头。"
+  ],
+  [
+    "外海",
+    "第一次拿到榕根锤",
+    "在岛屿通关画面试用刚拿到的工具，看看它能给外海被困的船帮什么忙。",
+    "390-gift-0",
+    "出手前　三根缆绳",
+    "可以点任一处试锤，也可以直接收好。",
+    "390-cast-0",
+    "出手后　中间松开了",
+    "中间的两格变成对钩。试用不消耗正式航次的机会。"
+  ]
+]
+const get=s=>document.querySelector(s)
+const tabs=scenes.map(([name],i)=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>show(i)
+ get('nav').append(b)
+ return b
+})
+let current=0
+function show(n){
+ current=(n+scenes.length)%scenes.length
+ const s=scenes[current]
+ tabs.forEach((b,i)=>i===current?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))
+ get('h1').textContent=s[1]
+ get('p').textContent=s[2]
+ get('#count').textContent=(current+1)+' / '+scenes.length
+ document.querySelectorAll('figure').forEach((f,i)=>{
+   const [file,title,note]=s.slice(3+i*3)
+   const a=f.querySelector('a')
+   const img=f.querySelector('img')
+   a.href='V029实拍/'+file+'.png'
+   img.alt=title+'。'+note
+   img.src=a.href
+   f.querySelector('strong').textContent=title
+   f.querySelector('span').textContent=note
+ })
+}
+get('#prev').onclick=()=>show(current-1)
+get('#next').onclick=()=>show(current+1)
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.key==='ArrowRight')show(current+1)
+ if(e.key==='ArrowLeft')show(current-1)
+})
+show(0)
+</script>
+</html>

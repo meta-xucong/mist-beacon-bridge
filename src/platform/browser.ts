@@ -1,3 +1,4 @@
+import {arrival} from '../ui/tale.ts'
 import {notes as pitches} from './chimes.ts'
 import {mistLeft} from '../ui/mist.ts'
 import {labels} from '../domain/reef.ts'
@@ -61,7 +62,7 @@ async function play(){
       return true
     }:undefined,
     localWeek:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?pageWeek:undefined,
-    week:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:location.protocol.startsWith('http')?async body=>{
+    week:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:location.protocol.startsWith('http')&&document.querySelector('meta[name="mist-week"][content="1"]')?async body=>{
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500)
       try{
         const r=await fetch('/api/week',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal})
@@ -83,7 +84,7 @@ async function play(){
       const restore=depth<previousDepth?focusIds[depth]:old
       previousDepth=depth
       const description=m.lesson?m.lesson.title+' '+m.lesson.hint:u.panel==='weekly'&&u.week?.match?.prompt?u.week.match.prompt:m.screen!=='fight'?m.caption:m.stage.name+'。体力 '+m.hp+'，剩雾 '+mistLeft(m)+'，能量 '+m.energy+'，预告反击 '+m.revenge+'。'+
-        (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?m.stage.onClear:m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯后答对一道题，可以用两招':'请选择招式')
+        (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?(m.job?m.stage.onClear:arrival(m)):m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯后答对一道题，可以用两招':'请选择招式')
       const value=(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
       if(prompt.textContent!==value)prompt.textContent=value
       alt.setAttribute('aria-label',p.heading||'雾海灯塔队')

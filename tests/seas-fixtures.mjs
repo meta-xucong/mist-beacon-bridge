@@ -51,11 +51,11 @@ export function play(from){
   }
   return {act,pick,fight,no,reload,get state(){return s}}
 }
-export function voyage14(family,coast,keep=()=>{},join=coast){
+export function voyage14(family,coast,keep=()=>{},join=coast,book='math_1a_rjb'){
   const game=play(initial('island',today()))
   const {act,no,fight,reload}=game
   act('start');act('adopt',{family})
-  if(courses.length)act('settings',{key:'chooseBook',point:'math_1a_rjb',option:'keep'})
+  if(courses.length)act('settings',{key:'chooseBook',point:book,option:'keep'})
   for(const [i,d] of campaign.entries()){
     if(i&&i%6===0)act('travel',{area:i/6})
     keep('map-'+d.node,game.state)

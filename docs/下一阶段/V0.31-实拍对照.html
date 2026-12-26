@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动手学　雾海灯塔队 V0.31 实拍</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 100% 0%,#163859,transparent 60%),#061625;color:#e5f5ff;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1120px,94%);margin:auto;padding:18px 0 36px}
+header,nav,footer,.turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.turn{justify-content:space-between}
+header{border-bottom:1px solid #33546b;padding-bottom:14px}
+header b{letter-spacing:.09em;color:#ffe5a6}
+a,button{color:#91e4da;font:inherit;font-weight:600;text-underline-offset:4px}
+button{min-height:43px;cursor:pointer;border:1px solid #3d647b;border-radius:10px;background:#0c253b;padding:7px 14px}
+header a{color:#051c2c;background:#ffda84;text-decoration:none;border-radius:10px;padding:9px 16px}
+button:hover{border-color:#81dccf}
+button[aria-current]{background:#75e2ce;border-color:transparent;color:#072135}
+:focus-visible{outline:3px solid #ffd97c;outline-offset:3px}
+article{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin:22px 0;align-items:start}
+small{font-weight:700;color:#7de9d3;letter-spacing:.1em}
+h1{font-size:clamp(1.5rem,2.5vw,2.15rem);line-height:1.3;margin:.45em 0;text-wrap:balance}
+p,figcaption{margin:.5em 0;color:#b6cbd9}
+nav{gap:7px;margin:26px 0}
+.turn{border-top:1px solid #33546b;padding-top:17px}
+figure{margin:0;text-align:center;min-width:0}
+figure img{display:block;max-height:72vh;max-width:100%;width:auto;height:auto;margin:0 auto;border-radius:13px;border:1px solid #406079;box-shadow:0 8px 24px #00101d88}
+figcaption{font-size:14px;text-align:left;max-width:310px;margin:10px auto}
+strong{display:block;font-size:16px;color:#ffdf94;margin-bottom:4px}
+footer{border-top:1px solid #33546b;padding-top:18px;font-size:14px;color:#b6cbd9}
+@media(max-width:850px){
+article{grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+section{grid-column:1/-1}
+.turn{padding-top:8px;border:0}
+nav{gap:5px;margin:12px 0 0}
+nav button{flex:1 1 17%;padding:5px 2px;font-size:14px}
+figure img{max-height:65vh}
+}
+@media(max-width:520px){
+main{padding-top:10px}
+header{font-size:14px;letter-spacing:0}
+header a{padding:8px 9px}
+p,figcaption,strong,button,footer{font-size:14px}
+small{font-size:12px}
+}
+</style>
+<main>
+<header><b>雾海灯塔队　/　动手学</b><a href="../../雾海灯塔队.html">进入游戏　▶</a></header>
+<article>
+<section>
+<small>V0.31　·　游戏实拍</small>
+<div aria-live="polite"><h1></h1><p></p></div>
+<nav aria-label="选择场景"></nav>
+<div class="turn"><button id="prev">‹ 上一幕</button><small id="count"></small><button id="next">下一幕 ›</button></div>
+</section>
+<figure><a target="_blank" rel="noopener"><img alt=""></a><figcaption><strong></strong><span></span></figcaption></figure>
+<figure><a target="_blank" rel="noopener"><img alt=""></a><figcaption><strong></strong><span></span></figcaption></figure>
+</article>
+<footer><a href="V031实拍/wide-blocks.png">横屏拼图</a><a href="V031实拍/wide-shelf.png">横屏选书</a><a href="V031实拍/readonly.png">双页接管</a><a href="V031实拍/26-sky.png">旧星图续玩</a></footer>
+</main>
+<script>
+const scenes=[
+  [
+    "拼方块",
+    "手指也能当积木用",
+    "一年级上册 · 位置、形状和钟表。点空格放一块，点已有的收回来。拼歪了也能把一块直接拖到另一格。",
+    "gap",
+    "哪儿还空着？",
+    "拼图里缺的格子亮成橙色。误放不会消耗机会。",
+    "both",
+    "把拼过的图放在一起",
+    "重新摆时收藏的形状留在右侧，孩子自己对照，再从下方选答案。"
+  ],
+  [
+    "转方向",
+    "竖起来还是同一根长条",
+    "四个小正方体能排成长条，也能摆成一个方阵。换位置、转方向都不会增加一个新形状。",
+    "bar",
+    "横着拼",
+    "收下自己刚刚拼出的长条。",
+    "rotate",
+    "竖着再拼",
+    "右边出现回转符号，原来的缩图会亮起。"
+  ],
+  [
+    "分一分",
+    "每份都拿到一样多",
+    "把相同的操作带到两册书。泥娃娃逐个分，石榴可以先整十分。撤回只退上一步。",
+    "dolls",
+    "数学二下 · 分泥娃娃",
+    "24 个泥娃娃放到 5 盒里，盒子外面还有几个？",
+    "fruit",
+    "数学三下 · 分石榴",
+    "金包代表 10 个石榴。看看每份有几包、几颗，再数数上方还剩几颗。"
+  ],
+  [
+    "守塔",
+    "同一场 4-6，同一道方块题",
+    "用一上数学从新档打到第四座灯塔。旧版的示意图现在可以操作了。已经想好答案，点一下仍然能直接出招。",
+    "old-boss",
+    "V0.30 · 四块排成一排",
+    "画面展示了四个方块，转向和拼合都得在脑海中完成。",
+    "new-boss",
+    "V0.31 · 试一试再答",
+    "题板留在战斗中。拖到选项上松手会取消拖动，避免误选。"
+  ],
+  [
+    "选书",
+    "先看学段，再挑学科",
+    "海图右上角进家长区。小学数学直接列出六个年级，初中和高中再按学科挑选。",
+    "primary",
+    "小学的上册和下册",
+    "同一行就是同一年级。勾号指向当前教材。",
+    "junior",
+    "到初中再选物理",
+    "列表只保留该学段的物理教材。"
+  ],
+  [
+    "预约",
+    "这道题做完，还能接着打",
+    "战斗中回到港口，可以预约另一册。当前战斗的教材、已答过的题目和分数都不会被换掉。",
+    "queue",
+    "确认前先看例题",
+    "对照本场、下场教材和起点。重选不会提交。",
+    "queued",
+    "随时看见预约",
+    "金色箭头标出下场教材。预约生效前可以取消。"
+  ],
+  [
+    "报告",
+    "分清首答、求助和订正",
+    "孩子先答错，再主动看方法，最后答对。家长可以从七天概况查到该主题的实际记录。",
+    "week",
+    "这周练得怎么样",
+    "同一道题只算一次首答，订正单列。",
+    "help",
+    "主动看到了哪一步",
+    "自动出现的提示不会变成主动求助。长主题在自己的栏里换行。"
+  ],
+  [
+    "存档",
+    "中断了，回到哪一步？",
+    "这里展示的是隔离浏览器里的模拟故障。记录写入失败时，游戏不会先给出战果。",
+    "failed",
+    "写入时空间不足",
+    "腾出空间后重试同一步，只结算一次。",
+    "recovered",
+    "主记录损坏",
+    "读到上一次可用的记录。尚未保存的那一步需要再操作一次。"
+  ],
+  [
+    "备份",
+    "两份都坏了，家长还能找回备份",
+    "网页和离线版均能在家庭区的档案管理中导出文件。请把文件存放在安全的位置。",
+    "broken",
+    "本机记录无法读取",
+    "保留原记录，先选从备份恢复。临时试玩不会写入原档。",
+    "rescue-preview",
+    "核对后另存副本",
+    "仅在已有有效备份时可恢复。核对日期和关数后，新开一个副本。"
+  ]
+]
+const get=s=>document.querySelector(s)
+const tabs=scenes.map(([name],i)=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>show(i)
+ get('nav').append(b)
+ return b
+})
+let current=0
+function show(n){
+ current=(n+scenes.length)%scenes.length
+ const s=scenes[current]
+ tabs.forEach((b,i)=>i===current?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))
+ get('h1').textContent=s[1]
+ get('p').textContent=s[2]
+ get('#count').textContent=(current+1)+' / '+scenes.length
+ document.querySelectorAll('figure').forEach((f,i)=>{
+   const [file,title,note]=s.slice(3+i*3)
+   const a=f.querySelector('a')
+   const img=f.querySelector('img')
+   a.href='V031实拍/'+file+'.png'
+   img.alt=title+'。'+note
+   img.src=a.href
+   f.querySelector('strong').textContent=title
+   f.querySelector('span').textContent=note
+ })
+}
+get('#prev').onclick=()=>show(current-1)
+get('#next').onclick=()=>show(current+1)
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.key==='ArrowRight')show(current+1)
+ if(e.key==='ArrowLeft')show(current-1)
+})
+show(0)
+</script>
+</html>

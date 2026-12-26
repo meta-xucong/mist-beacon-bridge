@@ -4,12 +4,12 @@ import {lapSuffix,validRotation} from './model.ts'
 import {response,validInput,helpLimit} from './response.ts'
 import {courses,stage,adventure,profiles,rankOf,rules,clone,question,profileID,family,start,points} from './content.ts'
 import {settleBook,useCourse,actions,assignSubject,lessonAction,validSchool} from './school.ts'
-import {echoReady,paired,award,loadout,mission,taskHP,team} from './rescue.ts'
+import {playTurn,errand,echoReady,paired,award,loadout,mission,taskHP,team} from './rescue.ts'
 import {greetings,canGreet,meeting,settlePets,remember} from './companions.ts'
 import {canMoor} from './reef.ts'
 import {voyage,validVoyage,trophy,knotNeeded} from './voyage.ts'
 import {settleRecord} from './records.ts'
-import {bonus,lowFog,resolve} from './battle.ts'
+import {bonus,lowFog} from './battle.ts'
 import {validDate,advanceBook,pinCourseStep,practiced,inScope,next,invitation,receipt,issue,recordDay,firstAnswer,openHint,complete,report} from './study.ts'
 import type {Skill} from './content.ts'
 import type {Game,Command,Issued} from './model.ts'
@@ -18,7 +18,7 @@ export function canInvite(s:Game) {
   const a=s.activity,node=stage(a.node)
   return (!a.reef||!tide(a).object)&&!a.mission&&(!s.voyage||s.voyage.screen==='fight') && node.invite && !s.growth.families[node.family] && a.health>0 &&
     ((a.phase==='choose' && lowFog(a.fog,node.initialFog) && !a.issued) ||
-    (a.phase==='won' && a.outcome==='clear' && !a.afterInvite)) && !!(a.pausedInvite||invitation(s)||receipt(s))
+    (a.phase==='won' && a.outcome==='clear' && !a.afterInvite)) && !!(a.pausedInvite||receipt(s)||invitation(s))
 }
 
 function win(s:Game,join:boolean) {
@@ -121,6 +121,7 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
     }
     if(task){
       Object.assign(s.activity,{mission:task.id,startFog:task.fog,fog:task.fog})
+      if(task.pet&&(!restart||errand(prev)))s.activity.id+='/work32/'+task.id
       if(!restart||paired(prev))s.activity.id+='/pair14'
     }
     const two=s.activity.courseStep?practiced(s):base.filter(p=>s.study.stars[p]>=2)
@@ -135,9 +136,10 @@ function stroke(s:Game,skill:Skill,i?:Issued){
   const incoming=node.intent[a.roundsDone%node.intent.length]
   if(i?.purpose==='tower'&&a.opening&&a.opening.length<2)a.opening.push(question(i.item).point)
   if(i&&paired(a))s.study.history.find(h=>h.issue===i.issue)!.battleRun=a.id
-  Object.assign(a,resolve(a,skill,incoming,node.element,a))
+  const move=playTurn(a,a,skill,incoming,a.turns??[])
+  Object.assign(a,move.state)
   const proof=!a.mission&&!paired(a)?{}:i?{independent:i.first==='right',issue:i.issue,item:i.item}:{echo:true as const}
-  a.turns?.push({active:a.active,skill,...proof,incoming:a.fog?incoming:0,health:a.health,fog:a.fog})
+  a.turns?.push({active:a.active,skill,...proof,incoming:move.forecast,health:a.health,fog:a.fog})
   a.swapped=false
   if(!a.fog)win(s,false)
   else if(!a.health){
@@ -263,15 +265,17 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
         a.issued.action=s.nextAction++
         a.phase='invite'
       }else{
-        const q=invitation(s)
-        if(q){
-          if(!a.friendStart&&!a.contact&&a.phase==='won')a.afterInvite=true
-          issue(s,q,'invite',null)
-        }else{
-          const h=receipt(s)
-          if(!h)return reject('INVALID_PHASE')
+        // Finish the greeting with this voyage's paid move. A parked
+        // invitation above is already a commitment and keeps its exact card.
+        const h=receipt(s)
+        if(h){
           ;(s.study.bonds??=[]).push({method:'receipt',item:h.id,issue:h.issue!,run:a.id,family:node.family})
           win(s,true)
+        }else{
+          const q=invitation(s)
+          if(!q)return reject('INVALID_PHASE')
+          if(!a.friendStart&&!a.contact&&a.phase==='won')a.afterInvite=true
+          issue(s,q,'invite',null)
         }
       }
       break
@@ -362,7 +366,7 @@ export function valid(s:Game):boolean {
         if(!g.families[b.family]||used.has(b.family)||!b.run.startsWith(s.profile+'/')||
           !['receipt','card'].includes(b.method)||!Number.isSafeInteger(b.issue)||b.issue>=s.nextIssue||
           (!h?s.withdrawn?.[b.item]!==question(b.item).revision:!h.done||h.id!==b.item||
-            (b.method==='receipt'?h.battleRun!==b.run||h.kind==='invite':h.kind!=='invite')))return false
+            (b.method==='receipt'?h.battleRun!==b.run||h.kind==='invite'||h.kind==='verify'||h.first==='none':h.kind!=='invite')))return false
         used.add(b.family)
       }
     }

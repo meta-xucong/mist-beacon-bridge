@@ -97,7 +97,7 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
       if(!ok||done||!list){
         const r=v.runs[i]
         const note=!ok?link?'去救援站  ›':list?'点亮第 '+(i+1)+' 岛灯塔':'先找折叶鼬':list?'回看 · '+(i===3&&!friend?'归航留影':cg.title):
-          stages[i]
+          charms[i]+'  ›'
         if(done&&!list){
           for(let j=0;j<6;j++){
             const path=r.records[j],xx=l+81+j*Math.min(21,(b-166)/5),trophy=path&&trail(i,j,path).strokes===goldGoal(i,j)
@@ -105,6 +105,9 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
             else p.circle(xx,mid+14,5,ink,'#81acbd',1.5)
           }
           if(v.wear===i)p.icon('check',l+54,mid+22,19,gold)
+        }else if(!list&&ok){
+          badge(p,i,l+88,mid+13,24,t)
+          p.text(note,l+107,mid+13,15,gold,'left',b-134)
         }else p.text(note,l+75,mid+13,15,done?mint:paper,'left',b-113)
       }else cg.icons.forEach((k,j)=>{
         const xx=l+86+j*31
@@ -115,13 +118,16 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
       else p.icon(ok||link?'go':'lock',l+b-22,mid,19,ok||link?gold:paper)
     }
     if(list){
-      caption(friend?'折叶鼬  ·  已同行':'桥下飘来一只叶船',400,mint)
+      caption(friend?'折叶鼬  ·  叶船同行':'桥下飘来一只叶船',400,mint)
       btn(friend?'go-races':'visitLeaf',friend?'选船试航  ›':'去桥下看看  ›')
     }else{
       if(v.runs.some(r=>r.records.length)){
         p.pill('go-charms',v.wear===undefined?'船尾挂饰':'船尾  ·  '+charms[v.wear],l,Y+377,b,52,true,17)
         badge(p,v.wear??v.runs.findIndex(r=>r.records.length),l+30,Y+403,30,t)
-      }else caption('过关赢船饰',399,gold)
+      }else{
+        badge(p,0,c-72,Y+399,39,t)
+        p.text('到港得'+charms[0],c+23,Y+399,17,gold)
+      }
       if(m.goldFleet&&!m.suspended&&m.screen==='map'){
         p.pill('back','奇遇',l,Y+444,b*.32,52,false,16)
         p.pill('goldTides','六重潮汐  ›',l+b*.32+8,Y+444,b*.68-8,52,true,17)
@@ -183,7 +189,7 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
     ctx.restore()
     p.box(l,Y+69,b,245,14,'transparent',done?gold:'#6fc9cd',2)
     if(done){
-      caption(photo&&!friend?'归航留影':a.title,349,gold,23);caption(a.line,395,paper,16)
+      caption(photo&&!friend?'归航留影':!idx?'折叶鼬 · 叶船同行':a.title,349,gold,23);caption(a.line,395,paper,16)
       p.pill('relive','回看',l,Y+444,83,52,false,16)
       p.pill(!idx?'go-races':'back',!idx?'和折叶鼬试航  ›':'收好纪念  ›',l+91,Y+444,b-91,52,true,16)
     }else{

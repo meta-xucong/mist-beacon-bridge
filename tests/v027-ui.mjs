@@ -8,7 +8,7 @@ import {layout,voyage,frontier} from '../src/domain/starlight.ts'
 import {explore} from './v027-fixtures.mjs'
 import {pack} from '../src/platform/save.ts'
 import {twelve,classic,solve} from './v026-fixtures.mjs'
-const dir='artifacts/v027/new/'
+const dir=process.argv.includes('--v030')?'artifacts/v030/new/':process.argv.includes('--v029')?'artifacts/v029/new/':process.argv.includes('--v028')?'artifacts/v028/new/':'artifacts/v027/new/'
 const all=twelve()
 const old=classic(all,3)
 old.voyage.homeward.sky.at=3

@@ -217,7 +217,8 @@ try{
   }
   await hit('claim')
   await snap('21-flight')
-  await go('hub','go-weekInfo')
+  await go('hub')
+  assert.equal(await el('go-weekInfo').isDisabled(),true)
   assert.equal(await el('net-open').count(),0)
   await hit('home')
   assert.equal((await read()).voyage.school.library,old)

@@ -1,4 +1,5 @@
 import {courses,demoPoints,start,clone,type Subject,points,question,cardsFor,rules,pointName} from './content.ts'
+import {apparatus} from './manipulatives.ts'
 import {response,validInput,helpLimit} from './response.ts'
 import {validDate,verification,validVerification,abandonVerification,untried,practicePool,allowed,complete,firstAnswer,openHint,issue,mailEligible,transferFor,confirmDay,courseStep} from './study.ts'
 import type {Game,Command,Issued,Purpose} from './model.ts'
@@ -109,7 +110,7 @@ export function taskFor(s:Game,p:string,kind:string){
     const prerequisite=prerequisiteFor(s,p)
     return (prerequisite?pick(prerequisite):undefined)??pick(p)
   }else if(kind==='hands'){
-    const cards=candidates(p).filter(q=>/^H2[06]_/.test(q.id))
+    const cards=candidates(p).filter(q=>/^H2[06]_/.test(q.id)||apparatus(q))
     const recent=new Map(study.history.map((r,i)=>[r.id,i]))
     return cards.sort((a,b)=>(recent.get(a.id)??-1)-(recent.get(b.id)??-1))[0]
   }
@@ -121,8 +122,8 @@ export function mistakes(s:Game){
   for(const h of s.study.history.slice().reverse()){
     const q=question(h.id)
     if(!q||q.kind!=='base'&&!(q.ref&&q.kind==='transfer')||h.kind==='invite'||
-      !['help','wrong'].includes(h.first)||ids.has(q.id)||!allowed(s,q))continue
-    ids.add(q.id)
+      !['help','wrong'].includes(h.first)||ids.has(h.first+q.id)||!allowed(s,q))continue
+    ids.add(h.first+q.id)
     list.push({id:q.id,point:q.point,title:q.prompt,transfer:q.kind==='transfer',first:h.first,day:h.day})
   }
   return list

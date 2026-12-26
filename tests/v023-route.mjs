@@ -16,6 +16,12 @@ export async function followSurge({p,read,pic,hit,final,log}){
     if(i===5){await hit('tideMap');await pic('waves')}
     await hit('port-'+i)
     await pic('two-'+i)
+    if(!i&&process.argv.includes('--v034')){
+      await hit('petPower-F02');await hit('crystal-0-2',440);await pic('guard-pearl')
+      const s=await read(),b=board(0,s.voyage.homeward.ports[0].run)
+      assert.deepEqual([!!b.trained,b.pearls,b.hearts],[true,1,3])
+      await hit('retryPort')
+    }
     for(let j=0;j<36;j++){
       const current=await read(),run=current.voyage.homeward?.ports?.[i]?.run
       const b=run&&board(i,run)

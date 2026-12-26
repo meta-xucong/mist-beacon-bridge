@@ -78,7 +78,7 @@ test('题库 · 六个来源、答键、证据、题量、缺陷修订和文件�
   }
   const workshop=allQuestions.filter(q=>q.id.startsWith('H20_'))
   assert.deepEqual(['diagnostic','base'].map(kind=>workshop.filter(q=>q.kind===kind).length),[6,6])
-  assert.equal(allQuestions.length,56+lib.items.length+20)
+  assert.equal(allQuestions.length,56+lib.items.length+52)
 })
 test('题库 · 逐册逐站各档上限、回访、固定主题和空池',()=>{
   let s=start()
@@ -140,13 +140,21 @@ test('题库 · 真四岛战斗、结伴、领过不重领、各岛由浅入深�
     }
     if(d.type==='守塔')assert.ok(new Set(ids).size>=Math.min(4,Math.ceil(s.activity.roundsDone/2)),d.node+' '+draws)
     log.push(d.node+' '+draws.join('/'))
-    if(canInvite(s))s=ans(hello(s,step))
+    if(canInvite(s)){
+      const n=s.study.history.length
+      s=hello(s,step)
+      assert.equal(s.activity.joined,true)
+      assert.equal(s.activity.issued,null)
+      assert.equal(s.study.history.length,n)
+      assert.equal(s.study.bonds?.at(-1)?.method,'receipt')
+    }
     s=step(s,'claim');refuse(s,'claim')
   }
   const avg=ranks.map(a=>a.reduce((a,b)=>a+b)/a.length)
   console.log(log.join('  '),avg)
   assert.ok(avg.every((v,i)=>!i||avg[i-1]<v))
   assert.equal(s.growth.clears.length,24)
+  assert.equal(s.study.bonds?.length,9)
   assert.equal(Object.keys(s.growth.families).length,10)
   assert.equal(s.growth.xp,280)
   s=hit(go(step(s,'travel',{area:0})))

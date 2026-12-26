@@ -21,6 +21,18 @@ export function cross(s:Vessel,j:number,row:Grid[number]){
     pearls:Math.min(3,s.pearls+(tile==='shell'?2:Number(tile==='pearl')))}
 }
 
+export function replay(rows:Grid,path:string,code:string){
+  if(typeof path!=='string'||path.length>rows.length)return
+  let state=launch()
+  for(let i=0;i<path.length;i++){
+    const j=code.indexOf(path[i])
+    const v=cross(state,j,rows[i])
+    if(!v)return
+    state=v
+  }
+  const {stars,pearls,wing}=state,end=path.length===rows.length
+  return {...state,end,points:4*stars+pearls,win:end&&stars>0,drift:end&&wing&&stars===3,full:end&&stars+pearls===6}
+}
 const slide=1,lock=2,breeze=4
 // First flight is a guided bend. Other layouts put ordinary rewards on a competing route.
 const cove:Grid=[
