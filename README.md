@@ -1,6 +1,6 @@
-# 雾海灯塔队 · 四岛归航
+# 雾海灯塔队 · 逆潮归航
 
-**[打开即玩 · 全册版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[下载 V0.20.0 离线版（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.20.0-full/mist-beacon-bridge-v0.20.0-full.zip)
+**[打开即玩 · 全册版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[下载 V0.22.0 离线版（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.22.0-full/mist-beacon-bridge-v0.22.0-full.zip)
 
 <a href="https://meta-xucong.github.io/mist-beacon-bridge/"><img src="docs/play.png" width="152" height="152" alt="手机扫码打开雾海灯塔队"></a>
 
@@ -20,7 +20,7 @@
 
 [按周查看 48 项工作](docs/下一阶段/排班看板.html) · [V3.1 融合蓝图](docs/下一阶段/优化蓝图V3.1.md) · [可编辑清单](docs/下一阶段/优化清单.csv) · [三轮审计](docs/下一阶段/三轮审计.md) · [V0.10 结伴基线](docs/下一阶段/V0.10-结伴复测.csv) · [V0.11 结伴复测](docs/下一阶段/V0.11-结伴复测.csv)
 
-V3.1 是接在原开发定稿后的设计补充。先做第一岛的作答、战斗、结伴、成长与守塔回报，再看真实试玩决定推广范围。开发版 V0.22.0。原清单 41 项达到内部完成标准，家庭观察、手机实测、双机接续和独立学科复核待补。
+V3.1 是接在原开发定稿后的设计补充。先做第一岛的作答、战斗、结伴、成长与守塔回报，再看真实试玩决定推广范围。当前发布版 V0.22.0。原清单 41 项达到内部完成标准，家庭观察、手机实测、双机接续和独立学科复核待补。
 
 [第二章「逆潮归航」方案与审计](docs/下一阶段/V0.22-逆潮归航方案与审计.md) · [实拍和测试](docs/下一阶段/V0.22-验收与试玩.md)
 
