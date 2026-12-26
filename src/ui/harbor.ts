@@ -1,3 +1,6 @@
+import {emblemPage} from '../domain/starlight.ts'
+import {starRay,skySeal} from './wakePrize.ts'
+import {launchButton} from './tideArt.ts'
 import {badge,weasel} from './leafFriend.ts'
 import {panel,medallion,tablet,artPart} from './atelier.ts'
 import {shipWake} from './coast.ts'
@@ -10,7 +13,7 @@ import {age,corona,celebration,elementLight,ease,glow,flare,islandLight,rays,spr
 import {crestWave} from './rigging.ts'
 import {weather} from './surge.ts'
 import {beacon,seaRoutes} from './beacons.ts'
-import {tools as relics} from '../domain/homeward.ts'
+import {pennantCount,tools as relics} from '../domain/homeward.ts'
 import {breaker} from './weather.ts'
 import {course} from '../domain/crossing.ts'
 import {bridgeBadge,raceAgain} from './regatta.ts'
@@ -241,22 +244,32 @@ function starter(p:Paint,u:Frame,w:number,h:number,t:number){
   const H=wide?Math.min(358,h*.52):Math.min(146,(h-topY-76)/3),X=mid-(wide?(B*3+2*gap)/2:B/2)
   rules.starters.forEach((id,i)=>{
     const a=person(id),xx=X+(wide?i*(gap+B):0),yy=topY+17+(wide?0:i*(H+gap))
-    const key='adopt-'+id,y=yy+p.button(key,'选择'+a.name,xx,yy,B,H)
+    const choice=wide?H-72:B-66
+    const key='adopt-'+id,y=yy+p.button(key,'选择'+a.name,xx,yy,wide?B:choice,wide?choice:H)
     const accent=[mint,'#99e0ff','#ffb67e'][i],colors=['#177769','#21699a','#ad5032']
 
     tablet(p,xx,y,B,H,colors[i],'#09273f',p.hover===key?white:accent,p.hover===key)
-    const r=wide?H*.52:Math.min(H*.80,B*.30)
+    const r=wide?H*.44:Math.min(H*.8,B*.267)
     const cx=xx+(wide?B*.5:r*.58+7)
     const color=elementLight(a.element)
-    corona(p,cx,y+(wide?H*.327:H*.5),r*.526,t+i,color,p.hover===key||p.pressed===key)
-    p.sprite(a.index,cx,y+(wide?H*.58:H*.5+r*.46)+Math.sin(t*2+i)*2,r)
-    const tx=wide?cx:xx+r*1.12+15,ty=y+H*(wide?.677:.275),align=wide?'center':'left'
-    p.text(a.name+'  ·  '+a.element,tx,ty,wide?24:20,paper,align)
+    corona(p,cx,y+(wide?H*.28:H*.5),r*.526,t+i,color,p.hover===key||p.pressed===key)
+    p.sprite(a.index,cx,y+(wide?H*.505:H*.5+r*.46)+Math.sin(t*2+i)*2,r)
+    const tx=wide?cx:xx+r+24,ty=y+H*(wide?.573:.247),align=wide?'center':'left'
+    p.text(a.name+'  ·  '+a.element,tx,ty,wide?24:18,paper,align,wide?B:B-r-94)
     p.text(a.burst,tx,ty+(wide?35:H*.232),wide?18:16,accent,align)
-    const px=wide?tx-23:tx,py=ty+(wide?63:H*.47)
-    emblem(p,id,[1,3,0][i],px+9,py+11,25)
-    p.text(['+5','+4','+2'][i],px+43,py,17,white)
-    if(!wide)p.text('›',xx+B-18,y+H/2,27,gold)
+    const px=wide?xx+48:tx+10,py=wide?y+H-44:ty+H*.48
+    const sx=wide?xx+B-76:xx+B-63,sy=wide?yy+H-69:yy+H/2-28
+    const down=p.button('sample-'+id,'试用'+a.name,sx,sy,wide?74:60,wide?66:56)
+    const cx2=sx+(wide?37:30),cy=sy+down+(wide?33:28)
+    breaker(p,px+7,py,14,t)
+    p.icon('go',px+31,py,14,paper)
+    if(i===0)artPart(p,'shield',px+51,py,18)
+    else p.icon(i===1?'heart':'sword',px+51,py,18,i===1?'#ff918b':gold)
+    p.text(['5','+4','+2'][i],px+77,py,16,white)
+    p.circle(cx2,cy,24,ink,accent,2)
+    emblem(p,id,2,cx2,cy+17,34)
+    p.circle(cx2+16,cy+14,10,gold)
+    p.icon('play',cx2+17,cy+14,12,ink)
   })
   top(p,u,w,false)
 }
@@ -381,7 +394,22 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     if(m.cove.wear!==undefined)badge(p,m.cove.wear,sx+ship*.35,sy-ship*.48,ship*.38,t)
   }
   if(complete&&!m.area)bridgeBadge(p,m,side*.37,my+Math.max(mh*.448,mh*.236+68),t)
-  if(m.tideCrown)tideCrown(p,sx,sy-ship*.86,ship*.51)
+  if(m.tideCrown){
+    const flags=pennantCount(m.homeward)
+    if(flags)for(let i=0;i<flags;i++){
+      const q=(i+1)/12,xx=sx-ship*(.47+q*1.07)
+      const yy=sy+ship*(.075+.09*Math.sin(q*5+t*1.4))
+      glow(p,xx,yy,ship*.115,mint,.72)
+      p.star(xx,yy,ship*.077,i%2?mint:gold)
+    }
+    if(flags===12){
+      const sky=m.homeward.sky
+      starRay(p,sx-ship*1.03,sy-ship*.19,ship*.8,sky?.skin)
+      const page=sky?emblemPage(sky):-1
+      if(page>=0)skySeal(p,sx-ship*1.04,sy-ship*.81,ship*.28,page)
+    }
+    tideCrown(p,sx,sy-ship*.86,ship*.51)
+  }
   if(!complete)p.sprite(m.squad[0].index,sx+ship*.13,sy-ship*.12,ship*.43)
   if(!m.area&&!m.suspended&&m.places){
     const bx=side*.865,by=my+mh*.675
@@ -465,8 +493,8 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   else if(m.canReplay&&m.area===3){
     const yy=bottom-(wide?75:56)
     const part=(B-14)/3
-    p.pill('ending','看结局',x,yy,part,wide?59:48,false,15)
-    p.pill('rescueNow','救援站',x+part+7,yy,part,wide?59:48,true,16)
+    p.pill('ending','看结局',x,yy,part,wide?59:48,m.tideCrown,15)
+    launchButton(p,u,x+part+7,yy,part,wide?59:48,!m.tideCrown)
     p.pill('newLap',m.lap<(u.furthest??1)?'下一轮':'再玩一遍',x+2*part+14,yy,part,wide?59:48,false,15)
   }
   else p.pill(m.suspended?'resume':complete?(m.area<3?'area-'+(m.area+1):'ending'):'sail-'+island[route].node,m.suspended?'继续战斗':complete?(m.area<3?'启程去'+lands[m.area+1].name+'  ›':'回看四岛结局'):route===5?(m.area?'挑战'+island[5].enemy:'帮巨蟹撑桥')+'  ›':'前往下一站  ›',x,bottom-(wide?75:56),B,wide?59:48,true,wide?21:18)
@@ -488,10 +516,9 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     if(m.total>=6){
       const part=(B-mid-22)/3,right=x+mid+10
       p.pill('shop','船饰',right,bottom,part,48,false,15)
-      p.pill('go-cove','奇遇',right+part+6,bottom,part,48,m.cove.stories[m.area].length<3&&complete,15)
-      const pending=!m.homeward.ports[m.area]?.best&&complete
-      p.pill('go-homeward','逆潮',right+2*(part+6),bottom,part,48,pending,15)
-      breaker(p,x+B-8,bottom+4,13,t)
+      p.pill('go-cove','奇遇',right+part+6,bottom,part,48,false,15)
+      if(m.canReplay&&m.area===3&&m.eligible)p.pill('rescueNow','救援站',right+2*(part+6),bottom,part,48,false,15)
+      else launchButton(p,u,right+2*(part+6),bottom,part,48,false)
     }
     else p.pill('go-study','练习',x+mid+10,bottom,mid,48,false,16)
   }
@@ -630,8 +657,19 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     const col=elementLight(a.element)
     if(!i)corona(p,l+sz*.54+4,mid,sz*.51,p.time,col)
     else glow(p,l+sz*.54+4,mid,sz*.63,col,.53)
-    p.sprite(a.index===1?4:a.index,l+sz*.54+4,mid+sz*.46,sz)
-    adorn(p,u,a.id,l+sz*.54+4,mid+sz*.46,sz)
+    const sx=l+sz*.54+4
+    p.button('sample-'+a.id,'试用'+a.name+'的三种形态',l,y,sz+8,rh-7)
+    if(u.grown===a.id){
+      const q=age(u,'evolve',960,Date.now())
+      glow(p,sx,mid,sz*.69,gold,.76)
+      grow(p,u,sx,mid+sz*.46,sz,q,p.time,a)
+      if(q<1)flare(p,sx,mid+sz*(.48-q),17,gold)
+    }else{
+      p.sprite(a.index===1?4:a.index,sx,mid+sz*.46,sz)
+      adorn(p,u,a.id,sx,mid+sz*.46,sz)
+    }
+    p.circle(sx+sz*.36,mid+sz*.29,9,ink,gold)
+    p.icon('play',sx+sz*.36+1,mid+sz*.29,11,gold)
     if(a.id==='F04'&&m.pets.crown==='worn')crown(p,l+sz*.54+4,mid+sz*.46,sz)
     p.text(a.name,tx,mid-12,18,paper,'left',b*.24)
     const alt=talents[a.id]?trait(a.id,a.form):['','一阶','二阶','三阶'][a.form]+' · '+a.role
@@ -657,8 +695,18 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     else p.text(u.tab||i>=3?'留港':'随行',area+bw*1.5+7,mid,15,mint)
   }
   const pages=Math.ceil(data.length/4)
-  if(pages>1)p.pill('page-'+((u.tab+1)%pages),'翻页 '+(u.tab+1)+'/'+pages,L+20,Y+cardH-65,100,48)
-  p.pill('harbor','回到海图',L+20+(pages>1?110:0),Y+cardH-65,W-40-(pages>1?110:0),48,true,18)
+  const by=Y+cardH-65,bx=L+14,space=W-28
+  if(u.grown){
+    const skip=by+p.button('crew','收起进化演示',bx,by,46,48)
+    p.circle(bx+23,skip+24,21,ink,mint)
+    p.icon('check',bx+23,skip+24,23,mint)
+    p.pill('trySkill','试一招',bx+52,by,space-52-(pages>1?76:0)-70,48,true,16)
+    if(pages>1)p.pill('page-'+((u.tab+1)%pages),'翻页',bx+space-140,by,64,48,false,15)
+    p.pill('harbor','海图',bx+space-70,by,70,48,false,15)
+  }else{
+    if(pages>1)p.pill('page-'+((u.tab+1)%pages),'翻页 '+(u.tab+1)+'/'+pages,L+20,by,100,48)
+    p.pill('harbor','回到海图',L+20+(pages>1?110:0),by,W-40-(pages>1?110:0),48,true,18)
+  }
   top(p,u,w)
 }
 
@@ -769,8 +817,8 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     if(!m.area)keepsakeButton(p,'roots',L+42,Y-46,29)
     if(m.area===3&&m.canReplay){
       const part=(W-48)/3
-      p.pill('photo','看合影',L+17,Y+124,part,48,false,15)
-      p.pill('rescueNow','救援站',L+24+part,Y+124,part,48,true,15)
+      p.pill('photo','看合影',L+17,Y+124,part,48,m.tideCrown,15)
+      launchButton(p,u,L+24+part,Y+124,part,48,!m.tideCrown)
       p.pill('newLap',m.lap<(u.furthest??1)?'下一轮':'再玩一遍',L+31+part*2,Y+124,part,48,false,15)
     }else if(!m.area){
       const half=(W-44)*.39
@@ -781,7 +829,8 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     p.pill('harbor','海图',L+17,Y+H-72,bw,52,false,15)
     p.pill('shop','船饰',L+23+bw,Y+H-72,bw,52,false,15)
     p.pill('crew',ready?'进化':'伙伴',L+29+2*bw,Y+H-72,bw,52,false,15)
-    p.pill('go-homeward','逆潮',L+35+3*bw,Y+H-72,bw,52,!m.homeward.ports[m.area]?.best,15)
+    if(m.area===3&&m.canReplay)p.pill('rescueNow','救援站',L+35+3*bw,Y+H-72,bw,52,false,15)
+    else launchButton(p,u,L+35+3*bw,Y+H-72,bw,52,false,u.reduced?1:clamp((elapsed-.42)/.72,0,1))
   }else{
     p.text((a!.form===3?'三':'二')+'阶形态    ·    '+trait(a!.id,a!.form),x,Y+80,19,mint,'center',W-30)
     p.text(unlocked?'进化纪念  ·  '+finales[Number(a!.id.slice(1))-1]:family(a!.id).trait,x,Y+124,17,white,'center',W-27)

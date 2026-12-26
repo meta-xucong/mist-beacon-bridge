@@ -78,7 +78,7 @@ test('题库 · 六个来源、答键、证据、题量、缺陷修订和文件�
   }
   const workshop=allQuestions.filter(q=>q.id.startsWith('H20_'))
   assert.deepEqual(['diagnostic','base'].map(kind=>workshop.filter(q=>q.kind===kind).length),[6,6])
-  assert.equal(allQuestions.length,56+lib.items.length+12)
+  assert.equal(allQuestions.length,56+lib.items.length+20)
 })
 test('题库 · 逐册逐站各档上限、回访、固定主题和空池',()=>{
   let s=start()

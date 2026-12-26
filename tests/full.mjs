@@ -5,14 +5,23 @@ import {readFileSync} from 'node:fs'
 import {personal,launch,page,tap,status,errors,shot} from './browser.mjs'
 import {boardRead} from './voyage-state.mjs'
 import {installLibrary,campaign,question,lands,decoration} from '../src/domain/content.ts'
+import {pilot} from '../src/domain/pilot.ts'
+import {passage} from '../src/domain/seas.ts'
 import {knotNeeded} from '../src/domain/voyage.ts'
 import assert from 'node:assert/strict'
 if(personal)installLibrary(JSON.parse(readFileSync('.local-bank/bank.json','utf8')))
+const journey=process.argv.includes('--homeward')?await import('./v023-route.mjs'):undefined
+const routes=process.argv.includes('--island-routes')
+const active=process.argv.includes('--v027')
+const newest=active||process.argv.includes('--v026')
+const nextVersion=newest||process.argv.includes('--v025')
+const folder=active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
+const log=journey?.tripLog(routes?folder:undefined)
 const browser=await launch()
 try{
   const p=await page(await browser.newContext({reducedMotion:'reduce',hasTouch:true,isMobile:true}),390,844)
   p.useTouch=true
-  const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>shot(p,(personal?'course-':'full-')+id)
+  const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>routes?p.screenshot({path:folder+id+'.png',scale:'css'}):shot(p,(personal?'course-':'full-')+id)
   const hit=async(id,ms=260)=>{
     try{
       await p.locator('[data-action="'+id+'"]:enabled').first().waitFor({timeout:4200})
@@ -28,7 +37,16 @@ try{
     assert.deepEqual(before.voyage,after.voyage)
     assert.deepEqual(before.activity,after.activity)
   }
-  await hit('start');await hit('adopt-F02')
+  await hit('start')
+  if(nextVersion){
+    const s=await read()
+    await pic('start')
+    await hit('sample-F01')
+    for(const k of [1,2,3]){await hit('compare-'+k,155);await pic('start-'+k)}
+    await hit('back')
+    assert.deepEqual(await read(),s)
+  }
+  await hit('adopt-F02')
   if(personal){
     await hit('keep-book')
     assert.equal((await read()).voyage.school.library,'math_1a_rjb')
@@ -67,6 +85,7 @@ try{
       if(i)await hit('area-'+area)
       await pic('map-'+area)
     }
+    const prior=journey?await read():undefined
     await hit('sail-'+d.node)
     if(i%6===0)await pic('story-'+area)
     await hit('land')
@@ -104,7 +123,10 @@ try{
         if(a.knots)await pic('puzzle-'+area+'-'+a.knots)
         await hit('knot-'+lands[area].order[a.knots])
       }else{
-        await hit(d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light')
+        if(routes&&a.sea&&d.type!=='守塔'){
+          if(a.roundsDone===1||a.roundsDone===2)await pic('choice-'+d.node+'-'+a.roundsDone)
+          await hit(pilot(a).skill)
+        }else await hit(d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light')
         const b=(await read()).activity
         if(b.issued)await answer()
         else assert.equal(b.turns.at(-1).echo,true)
@@ -114,11 +136,22 @@ try{
     if(await p.locator('[data-action="invite"]:enabled').count()){
       await hit('invite');await friendly(read,hit);if((await read()).activity.issued)await answer()
       assert.ok((await read()).activity.joined)
+      if(nextVersion)await pic('joined-'+d.node)
+    }
+    if(log){
+      const now=await read(),a=now.activity
+      if(routes&&a.sea&&d.type!=='守塔')assert.equal(passage(a).boats,2,d.node)
+      log('route',{node:d.node,boats:routes&&a.sea?passage(a).boats:undefined,turns:a.roundsDone,shots:a.turns?.map(t=>t.skill[0]).join(''),hp:a.health,cap:a.limit,
+        questions:now.study.history.length-prior.study.history.length,squad:a.party,joined:a.joined,fam:Object.keys(now.growth.families).length})
     }
     await hit('claim')
     assert.equal((await read()).growth.clears.length,i+1)
     if(d.type!=='守塔')continue
     await pic('ending-'+area)
+    if(journey&&!area){
+      await hit('go-homeward');await pic('early-tide');await hit('port-0');await pic('early-port')
+      await hit('close');await hit('close')
+    }
     await reload()
     if(area===3){
       await hit('photo');await hit('closePhoto')
@@ -152,7 +185,23 @@ try{
       }
       const id=await p.locator('button[data-action^="evolve"]').first().getAttribute('data-action',{timeout:400}).catch(()=>null)
       if(!id)break
-      await hit(id);await hit('grow-'+id.slice(7));await hit('crew')
+      const who=id.slice(7)
+      await hit(id);await hit('grow-'+who)
+      if(nextVersion){
+        const s=await read()
+        assert.equal(s.voyage.screen,'crew')
+        if(s.growth.families[who]===3){
+          await pic('grown-'+who)
+          await hit('trySkill',175)
+          for(const form of [1,2,3]){
+            await hit('compare-'+form,151)
+            await hit('trialCast',161)
+            if(['F02','F06','F10'].includes(who))await pic('trial-'+who+'-'+form)
+          }
+          await hit('back',162)
+          assert.deepEqual(await read(),s)
+        }
+      }else await hit('crew')
     }
     await pic('crew-'+tab)
   }
@@ -175,6 +224,7 @@ try{
     const {completeJobs}=await import('./rescue-ui.mjs')
     await completeJobs({p,read,pic,hit,reload})
   }
+  if(journey)await journey.followSurge({p,read,pic,hit,final,log})
   assert.deepEqual(errors,[])
   console.log(personal?'PASS 个人题库手机触控、四岛、全收集、重访':'PASS 手机触控全流程、家庭设置、短练恢复与退出、全收集、重访',final.rev)
 }finally{await browser.close()}

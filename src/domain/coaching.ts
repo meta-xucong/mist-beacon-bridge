@@ -50,6 +50,7 @@ const cues:[RegExp,string,string][]=[
 export function coach(q:Question,level:number){
   if(!level)return ''
   if(!q.ref)return level===1?q.hint:q.explanation
+  if(q.id?.startsWith('H26_')&&level===1)return ({angle:'先把角拼在一起。',scale:'两边哪些积木一样？',beam:'从支点向两边数格。',split:'点拆项，找相反的两项。'} as Record<string,string>)[q.id.slice(4,-1)]??q.hint
   if(level>=3){
     const choice=q.choices.find(c=>c.id===q.answer)
     return choice?q.answer+' · '+choice.label+'。'+q.explanation:q.explanation

@@ -26,12 +26,20 @@ function ring(p:Paint,x:number,y:number,r:number,energy:number){
 function rope(p:Paint,v:number[]){
   p.line(v,'#48273a',7);p.line(v,'#b87039',5);p.line(v.map((n,j)=>j%2?n-1:n),'#ffdc85',2)
 }
-function skiff(p:Paint,x:number,y:number,t:number){
+function skiff(p:Paint,x:number,y:number,t:number,tender=false){
   const c=p.c;c.save();c.translate(x,y+Math.sin(t*3)*2);c.rotate(.042*Math.cos(t*3))
   // The painted hull meets the same waterline as its wake and reflection.
   c.save();c.translate(0,19);c.scale(1,-.37);c.globalAlpha*=.26
   artPart(p,'boat',0,-30,66);c.restore()
   artPart(p,'boat',0,-11,66)
+  if(tender){
+    // A forked sea-green pennant follows this specific boat from the pier to the exit.
+    p.line([3,-20,3,-55],night,3);p.line([3,-20,3,-55],gold,1.5)
+    const flap=Math.sin(t*4)*2
+    p.line([3,-54,29,-54+flap,22,-46+flap,29,-39+flap,3,-39],paper,1,true)
+    p.line([4,-53,27,-53+flap,20,-46+flap,27,-40+flap,4,-40],'#008a86',.5,true)
+    p.star(12,-46,5,white)
+  }
   p.line([-28,16,-9,18,12,18,24,16],'#fffbdbab',1.7);c.restore()
 }
 function planks(p:Paint,x:number,y:number,w:number,angle:number,side=1){
@@ -215,8 +223,8 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     }
     if(z){
       const dock=bend*.73,out=r.done>=2
-      const small=(x:number,y:number,s:number)=>{
-        c.save();c.translate(x,y);c.scale(s,s);skiff(p,0,0,t);c.restore()
+      const small=(x:number,y:number,s:number,tender=false)=>{
+        c.save();c.translate(x,y);c.scale(s,s);skiff(p,0,0,t,tender);c.restore()
       }
       const pull=m.lastMoves.at(-1)?.secured==='pull'
       const half=z.route==='escort'?3:2
@@ -253,12 +261,24 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
         rope(p,[moved,lane+10,boatX,lane-11])
         p.circle(boatX,lane-11,6,night,gold,3)
       }
-      if(boats(z)===2){
-        const arrival=z.ferry===1&&z.event==='推木'&&u.motion&&!u.reduced?ease((now-u.motion.start)/410):1
-        const spareX=moved-(54+39*(1-arrival))*S
-        braid(p,spareX+11*S,lane+9*S,moved-19*S,lane+2*S,4,true,t)
-        crestWave(p,spareX,lane+11*S,24*S,t)
-        small(spareX,lane+6*S,.55*S)
+      const fork=progress===1&&!z.route&&!open
+      if(fork||boats(z)===2){
+        const tying=boats(z)===2&&z.ferry===1&&z.event==='推木'&&u.motion&&!u.reduced
+        const q=fork?0:tying?ease((now-u.motion!.start)/410):1
+        const spareX=moved-(54+13*(1-q))*S
+        const spareY=lane+6*S
+        const hoverFast=fork&&(u.pressed==='burst'||u.hover==='burst')
+        if(fork){
+          glow(p,spareX,spareY-10*S,32*S,mint,hoverFast?.16:.65)
+          if(!hoverFast){
+            for(let n=0;n<4;n++)p.circle(spareX+(14+n*10)*S,spareY+(3-n)*S,2.3,n===Math.floor(t*6)%4?gold:mint)
+          }
+        }else{
+          braid(p,spareX+11*S,spareY+3*S,spareX+11*S+(moved-spareX-30*S)*q,spareY-4*S,4,true,t)
+          if(q<1)flare(p,spareX+12*S+24*q*S,spareY,9,gold)
+        }
+        crestWave(p,spareX,spareY+5*S,24*S,t)
+        small(spareX,spareY,.59*S,true)
       }
       if(progress===0){
         for(let j=0;j<2;j++){
@@ -394,7 +414,12 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       }
     }
     if(open){
-      const off=p.button('secure-'+key,labels[key],X-39,Y-36,78,72)
+      const extra=z&&key!=='bridge'?'，消雾 1，护盾 +2':''
+      const off=p.button('secure-'+key,labels[key]+extra,X-39,Y-36,78,72)
+      if(tug>0){
+        p.circle(X,by,40*S,'#a3ffeb38',mint,3)
+        p.icon('check',X+34*S,by-22*S,23,white)
+      }
       p.circle(X,by+off,35*S+3*Math.sin(t*5),'#ffd15036','#fff29a',3)
       for(let j=0;j<8;j++)p.star(X+42*S*Math.cos(t+j*tau/8),by+33*S*Math.sin(t+j*tau/8),4+j%3,gold)
     }
@@ -420,6 +445,10 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       if(key==='bubble')artPart(p,'bubble',0,0,62)
       grip(p,0,2,1,t,tug,open)
     }else prop(p,key,0,0,t)
+    if(z&&open&&key!=='bridge'){
+      p.circle(-30,23,13,night,gold,1.8)
+      artPart(p,'shield',-30,23,19)
+    }
     c.restore()
     if(open&&!tug)finger(p,X+19,Y+6+(physical?Math.sin(t*3)*7:0),t)
   }
@@ -610,7 +639,34 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   const top=y+66,bottom=y+h-14,H=bottom-top
   if(!r.left){
     paddle(p,x+104,cy,false,.72);paddle(p,x+125,cy,false,.72)
-    emblem(p,m.player.id,2,cx-57,cy+13,26);ring(p,cx-57,cy,16,m.energy)
+    if(m.energy>0){
+      // Preserve the charged move in its normal column. Both halves only open the lamp.
+      const tile=(W-16)/3,l=x+W-tile,mx=l+tile/2,bw=W-tile-8
+      const off=p.button('charge',m.energy===2?'大招已满，点灯补两桨':'点灯补两桨，保留能量',x,top,W,H)
+      const y0=top+off,yy=y0+H*.48,full=m.energy===2
+      const sz=Math.min(57,H*.47),center=y0+sz*.5+4
+      keySkin(p,x,y0,bw,H,true,p.hover==='charge')
+      const lampX=x+bw*.26
+      p.circle(lampX,yy,25,night,paper,2)
+      cabin(p,lampX,yy+1,.72,false,t)
+      p.text('点灯',x+bw*.68,yy-13,20,oak)
+      const q=x+bw*.68
+      for(const j of [-1,1]){
+        p.circle(q+j*16,yy+15,13,night,paper,1)
+        paddle(p,q+j*16,yy+15,true,.72)
+      }
+      const fly=u.reduced?1:Math.min(1,(t*1.08)%1.48)
+      if(fly<1)stream(p,x+114,cy+7,lampX,yy-22,fly,20,gold,3)
+      if(hint||!m.total)finger(p,lampX+16,yy+5,t)
+      tablet(p,l,y0,tile,H,'#183953',night,full?gold:'#6387a0',false)
+      if(full)glow(p,mx,center,sz*.79,'#ffb741',.36)
+      p.c.save();p.c.globalAlpha=full?.86:.48
+      emblem(p,m.player.id,2,mx,y0+sz+4,sz);p.c.restore()
+      ring(p,mx,center,sz*.51,m.energy)
+      p.icon('back',l+8,y0+H*.78,17,gold)
+      paddle(p,mx-9,y0+H*.78,false,.74);paddle(p,mx+11,y0+H*.78,false,.74)
+      return
+    }
     const B=Math.min(330,W-6),hh=Math.min(83,H-4),l=mid-B/2
     const base=top+H/2-hh/2
     const oy=base+p.button('charge','点灯，答对后出两招',l,base,B,hh)
@@ -714,7 +770,7 @@ function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
     c.translate(cx,Y+h*.346);c.scale(z,z)
     if(!fast){
       braid(p,-25,12,9,6,4,true,t)
-      c.save();c.translate(-35,12);c.scale(.56,.56);skiff(p,0,0,t);c.restore()
+      c.save();c.translate(-35,12);c.scale(.59,.59);skiff(p,0,0,t,true);c.restore()
     }else for(let j=0;j<3;j++)p.line([-59+j*6,-13+j*10,-35,-13+j*10],paper,1.6)
     skiff(p,fast?0:33,0,t)
     c.restore()
@@ -742,10 +798,10 @@ function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number
   for(let j=0;j<(one?1:2);j++){
     const cx=one?mid:x+width/2+j*(width+10),l=cx-width*.5
     const gain=bonus?.health||bonus?.energy||0
-    const label=one?title:j?bonus?.health?'回血':'蓄力':'护盾'
+    const label=one?title:j?!gain?'扶稳':bonus?.health?'回血':'蓄力':'护盾'
     const id=(j?'steady-':'lift-')+key
     const guest=r.visitor?.choice===(j?'steady':'pull')
-    const Y=y+65+p.button(id,title+'，消雾 1'+(one?'':'，'+label+' +'+(j?gain:2)),l,y+65,width,H)
+    const Y=y+65+p.button(id,title+'，消雾 1'+(one?'':'，'+label+(j&&!gain?'':' +'+(j?gain:2))),l,y+65,width,H)
     tablet(p,l,Y,width,H,j?'#167d75':'#24699f',j?'#083e47':'#103457',j?mint:gold,guest||!j)
     if(one){
       artPart(p,part,cx-36,Y+H*.51,50)
@@ -756,20 +812,24 @@ function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number
       }
       continue
     }
-    const yy=Y+H*.33
-    artPart(p,part,cx-34,yy,30)
-    p.text(title,cx+6,yy,18,white)
-    const benefit=Y+H*.74
-    if(j&&bonus?.health)p.icon('heart',cx-40,benefit,22,'#ff928d')
-    else if(j&&bonus?.energy)ring(p,cx-40,benefit,11,m.energy+1)
-    else if(!j)artPart(p,'shield',cx-40,benefit,24)
-    if(!j||gain)p.text(label+' +'+(j?gain:2),cx+7,benefit,15,j?mint:gold)
+    // One mechanism, two effects. The gold path matches the shield on the physical grip.
+    const yy=Y+H*.37,benefit=Y+H*.75
+    const points=[mid,y+51,mid,y+55,cx,y+55,cx,Y+4]
+    p.line(points,night,5);p.line(points,j?mint:gold,2)
+    p.circle(cx,Y+3,4,j?mint:gold)
+    const radius=Math.min(H*.24,28)
+    glow(p,cx,yy,radius*1.7,j?mint:gold,.4)
+    if(!j)artPart(p,'shield',cx,yy,radius*1.85)
+    else if(bonus?.health)p.icon('heart',cx,yy,radius*1.8,'#ff928d')
+    else if(bonus?.energy)ring(p,cx,yy,radius*.75,m.energy+1)
+    else artPart(p,part,cx,yy,radius*1.6)
+    p.text(label+(j&&!gain?'':'  +'+(j?gain:2)),cx,benefit,18,j?mint:gold,'center',width-12,800,night)
     if(guest){
       const face=cx+width*.34
       glow(p,face,yy,27,gold)
       p.sprite(({F05:16,F08:25,F10:31} as Record<string,number>)[r.visitor!.guest],face,yy+15,35)
       p.star(face+7,yy-14,5,paper)
     }
-    if(j&&!gain)p.text('扶稳',cx,benefit,16,white)
+
   }
 }

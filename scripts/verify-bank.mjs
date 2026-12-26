@@ -52,8 +52,8 @@ for(const [file,personal] of [['雾海灯塔队-个人题库.html',true],['wecha
   const wanted=personal?new Set(bank.items.map(q=>q.id)):new Set()
   assert.equal(packed.size,wanted.size,file+' 题卡总数不一致');for(const id of wanted)assert.ok(packed.has(id),file+' '+id)
   assert.ok(!html.includes('id="source"'))
-  const workshop=allQuestions.filter(q=>q.id.startsWith('H20_'))
-  assert.equal(workshop.length,12)
+  const workshop=allQuestions.filter(q=>/^H2[06]_/.test(q.id))
+  assert.equal(workshop.length,20)
   for(const q of workshop)assert.equal(html.includes(q.prompt),personal,file+' '+q.id)
   console.log(file,packed.size,'道原目录题 +',personal?workshop.length:0,'道自编题')
 }

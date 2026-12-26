@@ -10,7 +10,7 @@ await writeFile(dir+'/启动服务.cmd',[
   '@echo off','cd /d "%~dp0"','set "PORT=4173"','set "WEEK_DB="','node scripts/serve.mjs','pause',''
 ].join('\r\n'))
 await writeFile(dir+'/开始试玩.txt',[
-  '雾海灯塔队 · 逆潮归航 0.22.0 内部试玩','',
+  '雾海灯塔队 · 逆潮归航 0.27.0 内部试玩','',
   '含周榜的玩法需要 Node.js 24。先把整个压缩包解压到可写的固定目录。',
   '在 Windows 双击“启动服务.cmd”。出现网址后，在浏览器中打开 http://127.0.0.1:4173/ 。',
   '其他系统可在这个目录执行 node scripts/serve.mjs 。试玩时保留窗口，按 Ctrl+C 可关闭。',

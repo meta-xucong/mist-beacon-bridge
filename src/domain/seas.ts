@@ -1,6 +1,7 @@
 import type {Game} from './model.ts'
 import {home,stage,lands,rules,rankOf,question} from './content.ts'
 import {lowFog} from './battle.ts'
+import {tidePath,sails24} from './currents.ts'
 import {chain} from './tactics.ts'
 import {replay} from './rescue.ts'
 
@@ -28,7 +29,8 @@ export function passage(a:Log){
   const first=moves.findIndex(z=>z.skill==='burst')
   const late=moves.some((z,i)=>z.skill==='burst'&&i>0&&2*moves[i-1].fog<=stage(a.node).initialFog&&(i===first||used&&at<=first))
   const linked=moves.some((z,i)=>z.skill==='burst'&&chain(moves.slice(0,i)))
-  const two=area===1?swaps>0||used:area===2?late:
+  const path=tidePath(a)
+  const two=path?path.saved:area===1?swaps>0||used:area===2?late:
     a.sea!.coast?used&&moves.slice(at).some(z=>z.skill==='light'):linked
   const relay=moves.some((z,i)=>i>0&&z.active!==moves[i-1].active&&
     Math.max(a.sea!.forms?.[z.active]??1,a.sea!.forms?.[moves[i-1].active]??1)>=2)
@@ -49,6 +51,7 @@ function possible(a:Log){
     sea.link&&!a.id.endsWith('/sea15')||
     sea.coast!==undefined&&(sea.coast!==true||home(a.node)!==3)||
     !/\/sea1[45]$/.test(a.id)||!!sea.coast!==a.id.includes('/coast/'))return false
+  if(sails24(a)&&(d.type==='守塔'||!sea.link||!a.id.includes('/wake24/link22/')))return false
   if(n===undefined)return true
   if(!Number.isSafeInteger(n)||n<0||n>a.turns!.length)return false
   if(a.node==='2-6'&&(!n||2*a.turns![n-1].fog>d.initialFog||n>1&&2*a.turns![n-2].fog<=d.initialFog))return false

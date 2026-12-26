@@ -1,6 +1,6 @@
 import {writeFileSync} from 'node:fs'
 import {planStars} from './tide-strategy.mjs'
-import {board,emptyRun,hauls,stars,codeOf,surge} from '../src/domain/homeward.ts'
+import {board,emptyRun,stars,codeOf,surge} from '../src/domain/homeward.ts'
 // A private, isolated browser context. All checkpoints come from legal game commands.
 import assert from 'node:assert/strict'
 
@@ -145,6 +145,7 @@ try{
         assert.equal(s.hearts,0)
         await snap('lost');await hit('retryPort');s=await get(i)
       }
+      if(await p.locator('[data-action="teamTide"]').count())await hit('teamTide')
       const route=planStars(i,s.aid,(await view()).roster.map(a=>a.id))
       assert.ok(route)
       while(!s.end){
@@ -164,7 +165,7 @@ try{
         const k=i===1?0:1
         await hit('net-'+i)
         await snap('net-'+k)
-        for(const action of hauls[k])await hit('haul-'+action,247)
+        await (await import('./nets.mjs')).finishNet(i,hit,view)
         assert.equal((await view()).homeward.nets[k],'123')
         await snap('friend-'+k)
         await hit('back')

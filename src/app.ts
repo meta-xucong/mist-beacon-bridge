@@ -1,4 +1,6 @@
-import {board,codeOf,familyId,openPort,gearFor,hauls} from './domain/homeward.ts'
+import {board,trialBest,codeOf,emptyRun,familyId,openPort,gearFor,pennantCount} from './domain/homeward.ts'
+import {netView} from './domain/shoals.ts'
+import {freshSky,voyage} from './domain/starlight.ts'
 import {chapters,trail} from './domain/cove.ts'
 import {greetings,drills} from './domain/companions.ts'
 import {editDraft} from './ui/draft.ts'
@@ -8,6 +10,9 @@ import {apply} from './domain/game.ts'
 import {memory,today,type Saves} from './platform/save.ts'
 import {type Frame,present,type Panel} from './ui/model.ts'
 import {Paint,type Images} from './ui/paint.ts'
+import {rehearsal} from './ui/challenge.ts'
+import {example,nextPort,relayOptions} from './ui/portGuide.ts'
+import {pullDistance,releasePull} from './ui/pull.ts'
 import {mistLeft} from './ui/mist.ts'
 import {animated,carry,PaintClock} from './ui/pacing.ts'
 import {render} from './ui/render.ts'
@@ -75,7 +80,7 @@ export function createApp(host:Host) {
   }
   function refresh(){dirty=true;ui.pressed='';ui.hover='';ui.busy=false}
   function show(panel:Panel){
-    if(ui.panel!==panel){cancel();ui.fx=undefined;ui.tails=undefined;ui.motion=null}
+    if(ui.panel!==panel){ui.tideTeam=false;ui.tideReview=undefined;ui.scout=undefined;cancel();ui.fx=undefined;ui.tails=undefined;ui.motion=null}
     if(ui.panel==='original'&&panel!=='original')host.read?.('')
     if(panel==='original')ui.voice=!!host.canRead?.()
     if(panel!=='photo')ui.woven=false
@@ -122,7 +127,8 @@ export function createApp(host:Host) {
   async function open(profile:Profile,force=false,lap=lastLap(profile),seed?:Game,copy=selection(profile)){
     ui.lapFailed=ready&&mode===profile&&lap!==(state.lap??1)
     requested=lap
-    ui.marks=[];ui.earnedGem=undefined;ui.draft='';mode=profile;ui.week=undefined;ui.weekMsg='';ui.stack=[];ui.tab=0;ui.busy=true;dirty=true
+    ui.grown=undefined;ui.lab=undefined;ui.aimLamp=undefined;ui.challenge=undefined
+    ui.marks=[];ui.earnedGem=undefined;ui.draft='';mode=profile;ui.dissect=undefined;ui.week=undefined;ui.weekMsg='';ui.stack=[];ui.tab=0;ui.busy=true;dirty=true
     try{
       store??=await host.storage()
       ui.portable=!!host.portable&&!!store.copies&&!!store.addCopy
@@ -171,7 +177,7 @@ export function createApp(host:Host) {
       return
     }
     const old=ui.model,was=old.task
-    if(old.task?.issue!==next.activity.issued?.issue||old.lesson?.issue!==next.voyage?.school?.card?.issue||type==='reset'||type==='restart')ui.draft=''
+    if(old.task?.issue!==next.activity.issued?.issue||old.lesson?.issue!==next.voyage?.school?.card?.issue||type==='reset'||type==='restart'){ui.draft='';ui.dissect=undefined}
     if(['buy','equip','conduct','harbor','shop'].includes(type))ui.dress=undefined
     if(type==='claim'&&old.reward&&!old.boss)ui.earnedGem=old.cleared
     else ui.earnedGem=undefined
@@ -179,6 +185,7 @@ export function createApp(host:Host) {
     ui.missed=undefined;ui.replay=false;ui.demoAt=undefined
     const prior={...ui}
     setState(next)
+    ui.grown=type==='evolve'&&ui.model.screen==='crew'?prior.focus:undefined
     const m=ui.model,now=Date.now()
     if(type==='attack'||type==='secure')ui.tails=carry(prior,m,now)
     if(type==='settings'&&['shelves','contents','family'].includes(panel)){
@@ -186,12 +193,23 @@ export function createApp(host:Host) {
       if(m.scheduled)notice('下场使用 '+m.scheduled.title)
     }else if(m.enroll){
       home()
+    }else if(type==='soar'){
+      ui.scout=undefined
+      const sky=m.homeward.sky!,r=voyage(sky,sky.at,sky.line)!
+      const switched=old.homeward.sky?.at!==undefined&&old.homeward.sky.at!==sky.at
+      if(panel==='wings'&&(switched||old.homeward.sky?.line&&!sky.line))close()
+      else show(panel)
+      tone(r.win?'win':r.end?'wrong':panel==='wings'?'grow':'chime')
     }else if(type==='expedition'){
       const i=Number(ui.focus),run=m.homeward.ports[i]?.run
-      if(panel==='salvage')tone(m.homeward.nets[i===1?0:1].length===3?'join':'chime')
+      if(panel==='salvage'){
+        ui.aimLamp=2;ui.lightFrom=0
+        const spot=netView(m.homeward,i===1?0:1,m.lap)
+        tone(spot.n===3?spot.round?'win':'join':'chime')
+      }
       else{
         const b=run&&board(i,run)
-        ui.tab-=ui.tab%10
+        ui.tab=run?.log?Number(run.log.at(-3))*10:ui.tab-ui.tab%10
         tone(!b?'bubble':b.won?'win':b.end?'wrong':b.turn?'guard':'grow')
       }
       show(panel)
@@ -247,7 +265,12 @@ export function createApp(host:Host) {
     }
     if(race&&ui.panel==='play'&&m.screen==='map'&&!m.area&&m.all)go('regatta')
     gate=now+115
-    if(!ui.reduced){
+    if(!ui.reduced&&type==='expedition'&&panel==='breakers'){
+      const port=Number(ui.focus),log=m.homeward.ports[port]?.run
+      const sea=log&&board(port,log)
+      if(sea&&(sea.end||!sea.turn))gate=now+275
+    }
+    if(!ui.reduced&&(type!=='soar'||(m.homeward.sky?.line.length??0)===(old.homeward.sky?.line.length??0)+1)){
       const key=type==='secure'?old.reef?.ready:type==='knot'?old.land.order[old.knots]:undefined
       const hit=type==='pick'&&was?.skill&&m.reef&&!m.task
       ui.fx={type:hit?'lit':type,start:now,target:key,pulled,safe:m.lastMoves.at(-1)?.secured==='steady',
@@ -343,13 +366,88 @@ export function createApp(host:Host) {
       ui.draft=edited
       return
     }
+    if(id==='unfold'){
+      const issue=(ui.model.lesson??ui.model.task)?.issue
+      ui.dissect=ui.dissect===issue?undefined:issue
+      return
+    }
     if(id==='submitDraft')return send(ui.panel==='lesson'?'lessonPick':'pick',{option:ui.draft})
     if(['pause','help','switch','journal','records','profiles','restart','manage','collection','original'].includes(id)){
       go(id as Panel);return
     }
     const m=ui.model
     if(id==='goldTides'&&m.goldFleet)return go('homeward','',1)
-    if(id==='go-homeward'&&!m.suspended&&m.total>=6)return go('homeward','',0)
+    if(id==='go-homeward'&&!m.suspended&&m.total>=6){
+      const next=nextPort(m.homeward,m.total,m.goldFleet)
+      go('homeward','',Number(m.tideCrown&&next===undefined||m.total===24&&next!==undefined&&next>=5))
+      if(pennantCount(m.homeward)===12&&next===undefined)go('sky')
+      return
+    }
+    if(id==='mainCourse'&&['homeward','breakers'].includes(ui.panel)&&!m.suspended&&m.total>=6&&m.total<24){
+      return send('travel',{area:Math.floor(m.total/6)})
+    }
+    if(id==='ledger'&&ui.panel==='homeward')return go('ledger','',ui.tab)
+    if(id==='otherScores'&&ui.panel==='ledger'){ui.tab=1-ui.tab;return}
+    if(id==='sky'&&pennantCount(m.homeward)===12)return go('sky')
+    if(ui.panel==='sky'||ui.panel==='wings'){
+      const s=m.homeward.sky??freshSky(),area=s.at,action=s.line.length
+      const step=(key:string,option:string)=>send('soar',{area,action,key,option})
+      if(id.startsWith('look-scout-'))id=id.slice(5)
+      if(id.startsWith('scout-')&&ui.panel==='sky'){
+        ui.scout=ui.scout===id?undefined:id
+        tone('bubble')
+        return
+      }
+      if(id==='wings')return go('wings','',Math.floor(area/4))
+      if(id==='previousPage'||id==='nextPage'){ui.tab+=id==='nextPage'?1:-1;return}
+      if(id.startsWith('skin-'))return step('skin',id.slice(5))
+      if(id.startsWith('chart-')){
+        const picked=id.slice(6)
+        if(picked===String(area)){
+          if(s.line&&voyage(s,area,s.line)?.end)return step('retry',s.line)
+          return close()
+        }
+        return step('map',picked)
+      }
+      if(id.startsWith('landStar-'+area+'-'+action+'-'))return step('land',id.slice(-1))
+      if(id==='undoStar')return step('undo',s.line)
+      if(id==='retryStar')return step('retry',s.line)
+      if(id==='nextStar')return step('map',String(area+1))
+    }
+    if(id==='pennants'&&m.tideCrown){
+      if(ui.stack.at(-1)?.panel==='pennants')return close()
+      if(ui.panel==='breakers')close()
+      return go('pennants')
+    }
+    if(ui.panel==='pennants'&&id.startsWith('flag-')&&m.tideCrown){
+      const [,num,kind]=id.split('-'),i=Number(num),run=m.homeward.ports[i]?.run
+      if(i>=5&&i<=10&&(kind==='solo'||kind==='bare')){
+        const pending=run&&!board(i,run)?.end
+        ui.challenge=kind
+        go('breakers',num,10*(pending?Number(run.log.at(-3)):codeOf(m.squad[0].id)))
+        if(run&&!pending)return send('expedition',{area:i,key:'retry',action:run.log.length/3})
+      }
+      return
+    }
+    if(ui.panel==='sandbox'&&ui.lab){
+      const area=Number(ui.focus),best=trialBest(m.homeward.ports[area],ui.challenge)!,lab=ui.lab
+      const b=board(area,{...best,log:best.log.slice(0,lab.turn*3)})!
+      if(id==='back'||id==='close'){ui.lab=undefined;return close()}
+      if(id==='resetProbe'||id.startsWith('step-')){
+        ui.lab=rehearsal(area,best,lab.turn+(id==='resetProbe'?0:id==='step-prev'?-1:1))
+      }else if(id.startsWith('partner-')){
+        const crew=m.roster.map(r=>codeOf(r.id))
+        lab.f=crew[(crew.indexOf(lab.f)+(id==='partner-prev'?-1:1)+crew.length)%crew.length]
+        tone('relay')
+      }else if(id.startsWith('probeTool-')){
+        const k=Number(id.slice(10))
+        if(!b.spent&&gearFor(area).includes(k)&&m.total>=6*k)lab.tool=lab.tool===k?0:k
+      }else if(id.startsWith('probe-')){
+        const j=Number(id.slice(6))
+        if(b.left[j]){lab.j=j;ui.demoAt=Date.now();tone('guard')}
+      }
+      return
+    }
     if(ui.panel==='homeward'){
       if(id==='tideMap'||id==='rescueMap'){ui.tab=Number(id==='tideMap');refresh();tone('bubble');return}
       if(id.startsWith('port-')){
@@ -357,18 +455,57 @@ export function createApp(host:Host) {
         if(!openPort(m.homeward,m.total,m.goldFleet,area))return
         const r=m.homeward.ports[area]?.run
         const f=r?Number(r.log.at(-3)):codeOf(m.squad[0].id)
+        ui.challenge=undefined
         return go('breakers',String(area),10*f)
       }
     }
-    if(id.startsWith('net-')&&['breakers','homeward'].includes(ui.panel))return go('salvage',id.slice(4))
+    if(id.startsWith('net-')&&['breakers','homeward'].includes(ui.panel)){
+      ui.aimLamp=2;ui.lightFrom=0;ui.missed=undefined
+      return go('salvage',id.slice(4))
+    }
     if(ui.panel==='salvage'){
-      const area=Number(ui.focus),k=area===1?0:1,action=m.homeward.nets[k].length
-      if(id==='haul-'+hauls[k][action])return send('expedition',{area,action,key:'haul',option:hauls[k][action]})
+      const area=Number(ui.focus),k=area===1?0:1,net=netView(m.homeward,k,m.lap),action=net.n
+      if(id==='traceNet'){
+        ui.missed='traceNet';ui.lastMiss=Date.now();tone('bubble')
+        return
+      }
+      if(id==='againNet')return send('expedition',{area,action,key:'dive',option:String(net.round)})
+      const current=ui.aimLamp??2
+      const prefix='tilt-'+action+'-'+current+'-'
+      if(k&&id.startsWith(prefix)){
+        const turn=id.endsWith('-r')?1:-1
+        ui.aimLamp=Math.max(0,Math.min(4,current+turn))
+        ui.lightFrom=current-ui.aimLamp;ui.demoAt=Date.now();ui.missed=undefined
+        tone('bubble');return
+      }
+      const move=id.replace(/^(wind|lens)-/,'')
+      if(move.startsWith('haul-')&&action<3){
+        const option=move.slice(5)
+        if(option===net.option&&(!k||current===net.lane))return send('expedition',{area,action,key:'haul',option})
+        ui.missed=move;ui.lastMiss=Date.now();tone('wrong');return
+      }
     }
     if(ui.panel==='breakers'){
       const area=Number(ui.focus),run=m.homeward.ports[area]?.run
       const action=run?run.log.length/3:0,gear=ui.tab%10
-      if(id==='retryPort')return send('expedition',{area,key:'retry',action})
+      if(id==='testBest'&&run&&board(area,run)?.end){
+        const best=trialBest(m.homeward.ports[area],ui.challenge)
+        if(best){ui.lab=rehearsal(area,best);return go('sandbox',ui.focus)}
+        return
+      }
+      if(id==='seeHeart'||id==='seePace'||id==='endReview'||id==='close'&&ui.tideReview){
+        ui.tideReview=run&&(id==='seeHeart'||id==='seePace')?example(area,run,m.total,id==='seeHeart'?1:2):undefined
+        ui.fx=undefined
+        return
+      }
+      if(id==='teamTide'||id==='foldTide'){ui.tideTeam=id==='teamTide';refresh();return}
+      if(id==='retryPort'){ui.tideTeam=false;return send('expedition',{area,key:'retry',action})}
+      if(id.startsWith('assist-')){
+        const b=board(area,run??emptyRun(m.homeward))
+        const move=b&&relayOptions(b,Math.floor(ui.tab/10),gear,m.roster.map(x=>codeOf(x.id))).find(a=>a.id===id)
+        if(move)return send('expedition',{area,key:'cast',action,family:familyId(move.f),option:''+move.j+gear})
+        return
+      }
       if(id.startsWith('bring-')){
         const f=Number(id.slice(6))
         if(m.roster.some(a=>a.id===familyId(f))){ui.tab=f*10+gear;refresh();tone('relay')}
@@ -475,7 +612,23 @@ export function createApp(host:Host) {
       if(key===site.path[site.found.length])return send('trace',{family:site.family,key})
       ui.missed=key;ui.lastMiss=Date.now();tone('wrong');return
     }
-    if(id==='trySkill'&&m.evolved){ui.demoAt=undefined;return go('trial')}
+    if(id==='firstMate'&&m.joined)return send('claim',{family:m.stage.family,node:m.stage.node})
+    if(id==='crew'&&ui.grown&&m.screen==='crew'){ui.grown=undefined;ui.fx=undefined;return}
+    if(id.startsWith('sample-')||id==='trySkill'){
+      const pet=id==='trySkill'?(ui.grown??m.evolved?.id):id.slice(7)
+      const member=m.roster.find(a=>a.id===pet)
+      if(pet&&(member||m.screen==='starter'&&rules.starters.includes(pet))){
+        ui.demoAt=Date.now()
+        return go('trial',pet,member?.form??1)
+      }
+      return
+    }
+    if(ui.panel==='trial'&&id.startsWith('compare-')){
+      const j=Number(id.slice(8))
+      if(m.screen==='starter')ui.focus=rules.starters[j-1]
+      else ui.tab=j
+      ui.demoAt=Date.now();tone('relay');return
+    }
     if(id==='trialCast'&&ui.panel==='trial'){
       ui.demoAt=Date.now();tone('burst');dirty=true;return
     }
@@ -550,7 +703,7 @@ export function createApp(host:Host) {
     }
     if(id==='unqueue')return send('settings',{key:'unqueue'})
     if(id==='go-family'){startPlan();return go('family')}
-    if(id.startsWith('page-')||id.startsWith('prev-')){ui.dress=undefined;ui.tab=Number(id.slice(5));return}
+    if(id.startsWith('page-')||id.startsWith('prev-')){ui.grown=undefined;ui.dress=undefined;ui.tab=Number(id.slice(5));return}
     if(id==='stay-training'){host.pref('training-v07','1');return home()}
     if(id==='keep-book')return send('settings',{key:'enroll',point:m.library?.id??'demo',option:'keep'})
     if(id.startsWith('placement-'))return go('placement',id.slice(10))
@@ -674,7 +827,7 @@ export function createApp(host:Host) {
       if(ui.panel==='rehearsal')return show('transform')
       return go('transform',id.slice(7),ui.tab)
     }
-    if(id.startsWith('grow-'))return send('evolve',{family:id.slice(5)})
+    if(id.startsWith('grow-'))return send('evolve',{family:id.slice(5),key:'aboard',action:m.roster.find(a=>a.id===id.slice(5))?.form})
     if(id.startsWith('tryOn-')){ui.dress=id.slice(6);return}
     if(id.startsWith('buy-'))return send('buy',{key:id.slice(4)})
     if(id.startsWith('dest-'))return send('sail',{node:id.slice(5)})
@@ -745,7 +898,7 @@ export function createApp(host:Host) {
     if(!clock.paint(now,force||dirty,animated(ui,now)))return
     if(ui.tails?.length)ui.tails=ui.tails.filter(v=>!ui.reduced&&now-v.at<370)
     view.lean=clock.lean||!!ui.model.task||ui.reduced
-    const interactive=['homeward','breakers','salvage','cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
+    const interactive=['sky','wings','ledger','pennants','sandbox','homeward','breakers','salvage','cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
     const playing=interactive||['play','lesson','weekly','guide'].includes(ui.panel)
     if(playing&&!ui.busy)active+=Math.min(200,elapsed)
     if(!ui.busy&&!ui.rest&&active>=ui.model.minutes*60000&&playing){
@@ -774,10 +927,10 @@ export function createApp(host:Host) {
     clock.sample(Date.now()-now)
     dirty=false
   }
-  let origin:{x:number;y:number;key?:string}|null=null
+  let origin:{x:number;y:number;peak:number;key?:string}|null=null
   function down(x:number,y:number){
     if(!ready||!visible||ui.busy||ui.gated||Date.now()<gate||origin)return
-    ui.pressed=view.hit(x,y)?.id??'';origin={x,y,key:ui.pressed};dirty=true
+    ui.pressed=view.hit(x,y)?.id??'';origin={x,y,key:ui.pressed,peak:0};dirty=true
   }
   function pulling(key?:string){
     return (key==='secure-rope'||key==='secure-bubble'||key==='secure-anchor'||key==='secure-bridge')&&
@@ -785,7 +938,10 @@ export function createApp(host:Host) {
   }
   function move(x:number,y:number) {
     if(origin&&pulling(origin.key)){
-      ui.tension=Math.abs(x-origin.x)<68?Math.max(0,Math.min(1,(y-origin.y)/46)):0
+      const peak=pullDistance(origin.peak,x-origin.x,y-origin.y,x>=0&&x<w&&y>=0&&y<h)
+      if(peak===null){cancel();return}
+      origin.peak=peak
+      ui.tension=Math.max(0,Math.min(1,(y-origin.y)/46))
       dirty=true
     }
     if(origin?.key==='pullHome'&&ui.panel==='roots'){ui.dragX=x;dirty=true}
@@ -796,9 +952,13 @@ export function createApp(host:Host) {
   function cancel(){ui.tension=undefined;ui.dragX=undefined;origin=null;ui.pressed='';ui.hover='';dirty=true}
   function up(x:number,y:number){
     const id=ui.pressed,originKey=origin?.key,ox=origin?.x??x,oy=origin?.y??y
+    const peak=origin?.peak??0
     cancel()
-    if(id&&id===view.hit(x,y)?.id&&(!pulling(id)||Math.hypot(x-ox,y-oy)<=14))void input(id)
-    else if(pulling(originKey)&&originKey&&Math.abs(x-ox)<68&&y-oy>=36&&y-oy<=158&&x>=0&&x<w&&y<h)void input(originKey,Math.min(1,(y-oy)/46))
+    if(originKey&&pulling(originKey)){
+      const amount=releasePull(peak,x-ox,y-oy,x>=0&&x<w&&y>=0&&y<h,view.hit(x,y)?.id===originKey)
+      if(amount!==null)void input(originKey,amount)
+    }
+    else if(id&&id===view.hit(x,y)?.id)void input(id)
     else if(originKey==='pullHome'&&x>w/2&&Math.abs(y-oy)<100)void input(originKey)
     else if((originKey?.startsWith('pet-')||originKey==='offer')&&oy-y>36&&Math.abs(x-w/2)<w*.38)void input(originKey)
     else if(originKey?.startsWith('place-')&&Math.hypot(x-ox,y-oy)>14){

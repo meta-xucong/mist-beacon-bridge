@@ -108,7 +108,11 @@ export function taskFor(s:Game,p:string,kind:string){
     if(s.voyage?.school?.lastRemedy?.[p]===s.day)return
     const prerequisite=prerequisiteFor(s,p)
     return (prerequisite?pick(prerequisite):undefined)??pick(p)
-  }else if(kind==='hands')return candidates(p).find(q=>q.id.startsWith('H20_'))
+  }else if(kind==='hands'){
+    const cards=candidates(p).filter(q=>/^H2[06]_/.test(q.id))
+    const recent=new Map(study.history.map((r,i)=>[r.id,i]))
+    return cards.sort((a,b)=>(recent.get(a.id)??-1)-(recent.get(b.id)??-1))[0]
+  }
   else if(kind==='retry')return pick(p,true)
   else if(kind==='practice')return pick(p)
 }

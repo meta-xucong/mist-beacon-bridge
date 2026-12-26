@@ -155,7 +155,7 @@ export function stagePool(s:Game,base:Question[],tower=false){
     // scoring family within the unlocked band. Keep the first card on-level.
     const early=s.activity.reef&&!ease&&target<=6&&s.activity.reef.bulbs.length>0
     const window=s.study.stars[q.point]>=2?0:s.study.masteryWindows[q.point]?.length??0
-    const clash=(q.id.startsWith('H20_')&&!distance&&!ease&&!seenGroup?-24:0)+(ago===0?3000:0)-(early&&!seenGroup?600+100*window:0)
+    const clash=(/^H2[06]_/.test(q.id)&&!distance&&!ease&&!seenGroup?-24:0)+(ago===0?3000:0)-(early&&!seenGroup?600+100*window:0)
     return (ease?(q.difficulty-1)*2500:0)+clash+(used===undefined?0:10000+used/(1+history.length))+
       distance*100+(ago===0?55:ago>0?20-ago:0)+(seenGroup?12:0)+variety+
       (recent[0]&&question(recent[0].id)?.point===q.point?4:0)+
