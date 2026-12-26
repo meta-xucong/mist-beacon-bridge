@@ -1,6 +1,6 @@
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomInt,createHash} from 'node:crypto'
-import {stormWeek,period,validateOrder,alias,playWeek,matchView,type Run} from '../src/domain/contest.ts'
+import {scoreboard,stormWeek,period,validateOrder,alias,playWeek,matchView,type Run} from '../src/domain/contest.ts'
 import type {Weekly,Order} from '../src/platform/week.ts'
 export {period}
 
@@ -47,7 +47,7 @@ export function league(file:string){
   const request=(body:Order&{token?:string},now=Date.now())=>{
     validateOrder(body)
     let token=body.token
-    const w=period(now)
+    const week=period(now),w=week+'/'+scoreboard
     db.exec('BEGIN IMMEDIATE')
     try{
       prune(now)
@@ -60,7 +60,7 @@ export function league(file:string){
       if(!user)throw Error('IDENTITY')
       const p=Number(user.id)
       const row=db.prepare('SELECT body,best FROM contest WHERE w=? AND p=?').get(w,p)
-      const run=playWeek(row?JSON.parse(String(row.body)) as Run:undefined,body,fresh,randomInt,stormWeek(w))
+      const run=playWeek(row?JSON.parse(String(row.body)) as Run:undefined,body,fresh,randomInt,stormWeek(week))
       let best=Number(row?.best??0)
       if(run&&body.op!=='open'){
         best=Math.max(best,run.score??0)
@@ -70,7 +70,7 @@ export function league(file:string){
       const rows=db.prepare('SELECT p,best,rank() OVER (ORDER BY best DESC) AS rank FROM contest WHERE w=? AND best>0 ORDER BY best DESC,p LIMIT 30').all(w)
         .map(x=>({alias:alias(Number(x.p)),score:Number(x.best),rank:Number(x.rank)}))
       const rank=best?Number(db.prepare('SELECT count(*) AS n FROM contest WHERE w=? AND best>?').get(w,best)!.n)+1:0
-      const view:Weekly={period:w,alias:alias(p),best,rank,rows}
+      const view:Weekly={period:week,alias:alias(p),best,rank,rows}
       if(run)view.match=matchView(run)
       db.exec('COMMIT')
       return {token:body.token?undefined:token,view}

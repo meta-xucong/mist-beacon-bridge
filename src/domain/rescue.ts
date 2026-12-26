@@ -112,10 +112,11 @@ export function replay(a:Run){
   const d=stage(a.node),played=a.turns!
   let state={health:a.limit,fog:a.startFog??d.initialFog,roundsDone:0,energy:0}
   for(const step of played){
+    if(step.skill==='burst'&&state.energy<rules.burstEnergy)return
     if(!state.health||!state.fog||!a.party.includes(step.active)||!['light','guard','burst'].includes(step.skill))return
     const incoming=d.intent[state.roundsDone%d.intent.length]
     state=resolve({...state,limit:a.limit,rank:a.rank,active:step.active},step.skill,incoming,d.element,
-      {...a,fog:state.fog,turns:played.slice(0,state.roundsDone)})
+      {...a,fog:state.fog,energy:state.energy,turns:played.slice(0,state.roundsDone)})
     if(step.fog!==state.fog||step.health!==state.health||step.incoming!==(state.fog?incoming:0))return
   }
   return state

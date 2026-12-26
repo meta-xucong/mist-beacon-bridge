@@ -25,6 +25,8 @@ export const lowFog=(fog:number,initial=node.initialFog)=>fog>0 && fog*100<=init
 export const intent=(rounds:number)=>node.intent[rounds%node.intent.length]
 export type Fighter = {health:number,limit:number,energy:number,fog:number,roundsDone:number,active:string,rank:number}
 export function resolve(a:Fighter,skill:Skill, incoming=intent(a.roundsDone), element=node.element,context:Context={}) {
+  // The star relay refunds energy after the cast. It cannot pay for the cast itself.
+  if(skill==='burst'&&a.energy<r.burstEnergy)throw new Error('INSUFFICIENT_ENERGY')
   const effect=values(skill,a.active,a.rank,element,context)
   if(a.energy+effect.energy<0) throw new Error('INSUFFICIENT_ENERGY')
   // Replays can bring a high-rank crew to an early tower. The first phase

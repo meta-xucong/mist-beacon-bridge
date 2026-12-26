@@ -12,6 +12,14 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.22.0': {
+        page: 'e8db2d0792c73e18cb61d36022fa42c206563b83c0362cf1394b4ca63835d552',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.21.0': {
+        page: 'f00afd4cc8dc640e93e2f2ba7620a469f0b477c304f22558d7e9a7cde9fff723',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.20.0': {
         page: 'bc2d7ac604571fdc6bd6bb7bd83cad606c5b56bb98d76475e7ae5e63dbc6c67d',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -63,10 +71,11 @@ files['启动周榜.cmd'] = (
     '@echo off\r\ncd /d "%~dp0" || exit /b 1\r\nset "PORT=4173"\r\n'
     'set "WEEK_DB="\r\nnode scripts/serve.mjs --full\r\npause\r\n'
 ).encode('ascii')
-files['开始试玩.txt'] = f"""雾海灯塔队 · 四岛归航 v{version}
+files['开始试玩.txt'] = f"""雾海灯塔队 · 逆潮归航 v{version}
 
 解压整个文件夹，再用 Chrome 或 Edge 打开「{page}」。
 选蓝帆号，选伙伴，点书封就能换教材。四岛和全册题库均可离线玩。
+打通第一座灯塔后，在海图右下角点「逆潮」。旧档按已经点亮的灯塔开放航线。
 
 想玩本机周榜，请先安装 Node.js 24。Windows 双击「启动周榜.cmd」，
 其他系统在解压目录运行 npm start。打开 http://127.0.0.1:4173/ 进入港口。

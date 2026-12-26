@@ -11,7 +11,7 @@ export interface Portable {
 }
 export function archive(s:Game){
   if(!s.voyage)throw Error('MODE')
-  const body=JSON.stringify({kind:'mist-harbour',format:1,source:source(),version:'0.20.0',mode:s.mode,save:pack(s)})
+  const body=JSON.stringify({kind:'mist-harbour',format:1,source:source(),version:'0.22.0',mode:s.mode,save:pack(s)})
   if(new Blob([body]).size>limit)throw Error('SIZE')
   inspectArchive(body,s.mode)
   return body
@@ -19,7 +19,7 @@ export function archive(s:Game){
 export function inspectArchive(body:string,mode:Profile){
   if(body.length>limit||new Blob([body]).size>limit)throw Error('SIZE')
   const a=JSON.parse(body)
-  if(!a||a.kind!=='mist-harbour'||a.format!==1||a.version!=='0.20.0'||a.source!==source()||a.mode!==mode||
+  if(!a||a.kind!=='mist-harbour'||a.format!==1||!['0.20.0','0.21.0','0.22.0'].includes(a.version)||a.source!==source()||a.mode!==mode||
     Object.keys(a).sort().join()!=='format,kind,mode,save,source,version'||typeof a.save?.body!=='string'||Object.keys(a.save).sort().join()!=='body,sum'||
     /"(?:__proto__|constructor|prototype|auth|token|password|weekToken)"\s*:/.test(a.save.body))throw Error('FORMAT')
   // Inspect parsed keys too, including escaped spellings nested in the snapshot.

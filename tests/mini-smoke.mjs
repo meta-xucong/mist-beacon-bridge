@@ -1,3 +1,4 @@
+import {board,emptyRun,surge} from '../src/domain/homeward.ts'
 import {solve} from './answer-ui.mjs'
 import {editDraft} from '../src/ui/draft.ts'
 import {readFileSync} from 'node:fs'
@@ -118,7 +119,20 @@ try{
     assert.equal(s.voyage.screen,i===6?'finish':'map')
   }
   await shot(p,'wx-first-clear')
-  await press(305,756)
+  const preview=new Paint(new Proxy({}, {get:()=>()=>({addColorStop(){}})}),{})
+  const pressOn=async(key,panel='play',area=0,writes=false)=>{
+    const model=present(await read())
+    render(preview,{panel,tab:panel==='homeward'?Number(area>=5):10,focus:String(area),model,motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+    const button=preview.buttons.find(b=>b.id===key&&!b.disabled)
+    assert.ok(button,key)
+    return touch(button.x+button.w/2,button.y+button.h/2+58,writes?++rev:rev,275)
+  }
+  await pressOn('go-homeward')
+  await pressOn('port-0','homeward')
+  await pressOn('crystal-0-0','breakers',0,true)
+  await p.reload();await p.waitForTimeout(720)
+  assert.equal((await read()).voyage.homeward.ports[0].run.log,'100')
+  await pressOn('crew','play',0,true)
   await touch(302,293,rev)
   const evolved=await press(196,573)
   assert.equal(evolved.growth.families.F02,2)
@@ -165,6 +179,21 @@ try{
   await p.reload()
   await p.waitForTimeout(800)
   assert.equal((await read()).voyage.screen,'finish')
+  await pressOn('go-homeward')
+  for(let i=0;i<11;i++){
+    if(i===5)await pressOn('tideMap','homeward')
+    await pressOn('port-'+i,'homeward',i)
+    for(let n=0;n<33;n++){
+      const v=(await read()).voyage.homeward,s=board(i,v.ports[i]?.run??emptyRun(v))
+      if(s.end){assert.ok(s.won&&s.hearts===3);break}
+      await pressOn('crystal-'+s.step+'-'+surge(s),'breakers',i,true)
+    }
+    assert.ok((await read()).voyage.homeward.ports[i].best)
+    if(i===4)await shot(p,'wx-tide-boss')
+    await pressOn(i===1||i===3?'close':'back','breakers',i)
+  }
+  await pressOn('close','homeward')
+  console.log('PASS 微信适配层模拟逆潮十一场、单宠、无工具、跨页续战')
   const final=rev
   rev=-1;await action('newLap')
   assert.equal(state.voyage.screen,'starter')
@@ -172,9 +201,11 @@ try{
   assert.deepEqual([state.lap,state.voyage.screen,state.growth.xp],[2,'map',0])
   await p.reload();await p.waitForTimeout(850)
   assert.equal((await read()).lap,2)
+  assert.equal((await read()).voyage.homeward,undefined)
   await p.evaluate(personal=>wx.setStorageSync('pref-'+(personal?'course-':'demo-')+'island-lap','1'),personal)
   await p.reload();await p.waitForTimeout(850)
   assert.equal((await read()).growth.xp,280)
+  assert.ok((await read()).voyage.homeward.ports[10].best)
   console.log('PASS 微信模拟新轮选伴、重新加载、首轮留存')
   rev=final
   assert.deepEqual(errors,[])

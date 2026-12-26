@@ -1,3 +1,4 @@
+import {board,codeOf,familyId,openPort,gearFor,hauls} from './domain/homeward.ts'
 import {chapters,trail} from './domain/cove.ts'
 import {greetings,drills} from './domain/companions.ts'
 import {editDraft} from './ui/draft.ts'
@@ -185,12 +186,26 @@ export function createApp(host:Host) {
       if(m.scheduled)notice('下场使用 '+m.scheduled.title)
     }else if(m.enroll){
       home()
+    }else if(type==='expedition'){
+      const i=Number(ui.focus),run=m.homeward.ports[i]?.run
+      if(panel==='salvage')tone(m.homeward.nets[i===1?0:1].length===3?'join':'chime')
+      else{
+        const b=run&&board(i,run)
+        ui.tab-=ui.tab%10
+        tone(!b?'bubble':b.won?'win':b.end?'wrong':b.turn?'guard':'grow')
+      }
+      show(panel)
     }else if(type==='cove'){
       ui.missed=undefined
-      const i=Number(ui.focus)
-      const r=m.cove.runs[i]
-      const success=panel==='postcard'?m.cove.stories[i].length===3:r.path.length===6&&trail(i,r.lap,r.path).win
-      tone(success?'win':'bubble')
+      if(panel==='charms')tone('chime')
+      else if(panel==='courses'){
+        show('river')
+        tone('bubble')
+      }else{
+        const i=Number(ui.focus),r=m.cove.runs[i]
+        const success=panel==='postcard'?m.cove.stories[i].length===3:r.path.length===6&&trail(i,r.lap,r.path).win
+        tone(success?'win':'bubble')
+      }
     }else if(type==='trace'){
       show('discovery')
       ui.demoAt=now
@@ -333,6 +348,40 @@ export function createApp(host:Host) {
       go(id as Panel);return
     }
     const m=ui.model
+    if(id==='goldTides'&&m.goldFleet)return go('homeward','',1)
+    if(id==='go-homeward'&&!m.suspended&&m.total>=6)return go('homeward','',0)
+    if(ui.panel==='homeward'){
+      if(id==='tideMap'||id==='rescueMap'){ui.tab=Number(id==='tideMap');refresh();tone('bubble');return}
+      if(id.startsWith('port-')){
+        const area=Number(id.slice(5))
+        if(!openPort(m.homeward,m.total,m.goldFleet,area))return
+        const r=m.homeward.ports[area]?.run
+        const f=r?Number(r.log.at(-3)):codeOf(m.squad[0].id)
+        return go('breakers',String(area),10*f)
+      }
+    }
+    if(id.startsWith('net-')&&['breakers','homeward'].includes(ui.panel))return go('salvage',id.slice(4))
+    if(ui.panel==='salvage'){
+      const area=Number(ui.focus),k=area===1?0:1,action=m.homeward.nets[k].length
+      if(id==='haul-'+hauls[k][action])return send('expedition',{area,action,key:'haul',option:hauls[k][action]})
+    }
+    if(ui.panel==='breakers'){
+      const area=Number(ui.focus),run=m.homeward.ports[area]?.run
+      const action=run?run.log.length/3:0,gear=ui.tab%10
+      if(id==='retryPort')return send('expedition',{area,key:'retry',action})
+      if(id.startsWith('bring-')){
+        const f=Number(id.slice(6))
+        if(m.roster.some(a=>a.id===familyId(f))){ui.tab=f*10+gear;refresh();tone('relay')}
+        return
+      }
+      if(id.startsWith('relic-')){
+        const k=Number(id.slice(6))
+        if(gearFor(area).includes(k)){ui.tab+=k===gear?-gear:k-gear;refresh();tone('chime')}
+        return
+      }
+      if(id.startsWith('crystal-'+action+'-'))return send('expedition',{area,key:'cast',action,
+        family:familyId(Math.floor(ui.tab/10)),option:id.split('-')[2]+gear})
+    }
     if(id==='copy-menu'){
       pendingCopy=undefined;ui.copyPreview=undefined
       return go('copies')
@@ -382,6 +431,17 @@ export function createApp(host:Host) {
       return send('cove',{area,key:'find',option})
     }
     if(id==='findR1'){home();go('dispatch');return go('casefile','R1')}
+    if(id==='go-races'&&ui.panel==='postcard'&&ui.stack.at(-1)?.panel==='cove'){
+      ui.tab=0
+      return show('races')
+    }
+    if(id==='go-charms')return go('charms',ui.focus,m.cove.wear??Math.max(0,m.cove.runs.findIndex(r=>r.records.length)))
+    if(ui.panel==='charms'){
+      if(id.startsWith('charm-')){ui.tab=Number(id.slice(6));tone('bubble');return}
+      if(id==='fasten')return send('cove',{area:ui.tab,key:'wear'})
+    }
+    if(id.startsWith('courses-'))return go('courses',id.slice(8))
+    if(ui.panel==='courses'&&id.startsWith('course-'))return send('cove',{area:Number(ui.focus),key:'course',option:id.slice(7)})
     if(id.startsWith('river-'))return go('river',id.slice(6))
     if(ui.panel==='river'){
       const area=Number(ui.focus)
@@ -685,7 +745,7 @@ export function createApp(host:Host) {
     if(!clock.paint(now,force||dirty,animated(ui,now)))return
     if(ui.tails?.length)ui.tails=ui.tails.filter(v=>!ui.reduced&&now-v.at<370)
     view.lean=clock.lean||!!ui.model.task||ui.reduced
-    const interactive=['cove','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
+    const interactive=['homeward','breakers','salvage','cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
     const playing=interactive||['play','lesson','weekly','guide'].includes(ui.panel)
     if(playing&&!ui.busy)active+=Math.min(200,elapsed)
     if(!ui.busy&&!ui.rest&&active>=ui.model.minutes*60000&&playing){

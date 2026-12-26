@@ -1,6 +1,6 @@
 import type {Voyage} from './voyage.ts'
 import type {Turn} from './records.ts'
-import {start, adventure, stage, clone, profileID, type Skill, type Subject, type Profile} from './content.ts'
+import {question,start, adventure, stage, clone, profileID, type Skill, type Subject, type Profile} from './content.ts'
 
 export type First='right'|'wrong'|'help'|'none'
 export type Phase='choose'|'answer'|'correct'|'invite'|'won'|'lost'
@@ -15,6 +15,7 @@ export type Mail={cycle:number;step:number;due:string|null;errors:string[];used:
 export type RecordItem={battleRun?:string;lampRun?:string;pairStart?:number;passed?:boolean;held?:boolean;revision?:number;evidenceId?:string;purposeSlot?:number|null;mailCycle?:number|null;repeat?:boolean;support?:number;id:string;first:First;kind:Purpose|'diagnostic';day?:string;issue?:number;done?:string}
 export interface Game {
   lap?:number
+  recentBase?:string[]
   generation?:number
   withdrawn?:Record<string,number>
   dateAnchor?:string
@@ -70,6 +71,15 @@ export function lapSuffix(lap=1){
   if(!Number.isSafeInteger(lap)||lap<1)throw new Error('BAD_LAP')
   return lap===1?'':'/lap-'+lap
 }
+// A bounded deck preference. It never becomes history, mastery or proof of a turn.
+export const rotationSize=384
+export function validRotation(s:Game){
+  const ids=s.recentBase
+  if(ids===undefined)return true
+  return !!s.lap&&!!s.voyage&&Array.isArray(ids)&&ids.length>0&&ids.length<=rotationSize&&
+    new Set(ids).size===ids.length&&ids.every(id=>typeof id==='string'&&id.length<=160&&
+      /^[a-zA-Z0-9_.-]+$/.test(id)&&(!question(id)||question(id).kind==='base'))
+}
 // Carry parental choices across journeys. Never copy evidence, loot or outstanding tasks.
 export function newLap(prev:Game,day:string){
   const t=prev.voyage,d=t?.school
@@ -78,6 +88,13 @@ export function newLap(prev:Game,day:string){
   const s=initial(prev.mode,day)
   s.lap=(prev.lap??1)+1
   s.profile+=lapSuffix(s.lap)
+  const recent=new Set(prev.recentBase)
+  for(const h of prev.study.history){
+    if(!h.done||h.kind==='invite'||question(h.id)?.kind!=='base')continue
+    recent.delete(h.id)
+    recent.add(h.id)
+  }
+  if(recent.size)s.recentBase=[...recent].slice(-rotationSize)
   s.voyage!.screen='starter'
   if(d){
     const {confirmed,library,rest,permits,routes}=d
@@ -104,7 +121,7 @@ export function normalizeHistory(history:{first:string;id:string;kind:string}[])
   return history.map(h=>({...h,first:h.first==='correct'?'right':h.first})) as RecordItem[]
 }
 
-export type Operation='cove'|'trace'|'signal'|'exchange'|'conduct'|'befriend'|'rehearse'|'garland'|'moor'|'giveUp'|'mission'|'train'|'travel'|'equip'|'settings'|'lesson'|'leaveLesson'|'lessonPick'|'lessonHint'|'pin'|'tag'|'stopCheck'|'start'|'adopt'|'sail'|'land'|'harbor'|'resume'|'knot'|'claim'|'ending'|'shop'|'buy'|'crew'|'lead'|'evolve'|
+export type Operation='expedition'|'cove'|'trace'|'signal'|'exchange'|'conduct'|'befriend'|'rehearse'|'garland'|'moor'|'giveUp'|'mission'|'train'|'travel'|'equip'|'settings'|'lesson'|'leaveLesson'|'lessonPick'|'lessonHint'|'pin'|'tag'|'stopCheck'|'start'|'adopt'|'sail'|'land'|'harbor'|'resume'|'knot'|'claim'|'ending'|'shop'|'buy'|'crew'|'lead'|'evolve'|
   'charge'|'secure'|'attack'|'pick'|'hint'|'invite'|'cancelInvite'|'switch'|'begin'|'restart'
 export type Args={preferences?:import('./school.ts').Preferences;restore?:boolean;area?:number;point?:string;key?:string;skill?:Skill;family?:string;issue?:number;action?:number;attempt?:number;option?:string;node?:string}
 export type Command={type:Operation;profile:string;writerEpoch:number;expectedRev:number;activity:string;commandId:string;args:Args}

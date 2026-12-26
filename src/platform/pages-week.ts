@@ -1,4 +1,4 @@
-import {stormWeek,alias,matchView,period,playWeek,validateOrder,type Run} from '../domain/contest.ts'
+import {scoreboard,stormWeek,alias,matchView,period,playWeek,validateOrder,type Run} from '../domain/contest.ts'
 import type {Order,Weekly,WeeklyClient} from './week.ts'
 
 type Entry={profile:string;best:number;run?:Run}
@@ -45,7 +45,7 @@ export const pageWeek:WeeklyClient=(profile,body)=>new Promise((resolve,reject)=
     if(blocked){db.close();return}
     try{
       const tx=db.transaction('board','readwrite')
-      const store=tx.objectStore('board'),read=store.get('current')
+      const store=tx.objectStore('board'),read=store.get(scoreboard)
       let result:Weekly
       tx.onabort=()=>reject(tx.error??Error('SAVE_FAILED'))
       tx.oncomplete=()=>resolve(result)
@@ -53,7 +53,7 @@ export const pageWeek:WeeklyClient=(profile,body)=>new Promise((resolve,reject)=
         try{
           const {board,view}=updateBoard(read.result,profile,body,Date.now(),
             ()=>crypto.getRandomValues(new Uint32Array(4)).join('-'),n=>Math.floor(Math.random()*n))
-          store.put(board,'current')
+          store.put(board,scoreboard)
           result=view
         }catch(e){tx.abort();reject(e)}
       }

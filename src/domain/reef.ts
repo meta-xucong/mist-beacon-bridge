@@ -58,7 +58,7 @@ export function tide(a:Battle){
   const {hit,next}=a.reef?.pattern?forecast(a,objects[a.node][done]):{hit:pattern[n%pattern.length],next:pattern[(n+1)%pattern.length]}
   return {done,n,hit,next,object:objects[a.node][done],heavy:hit>=8}
 }
-export function effect(a:Battle,skill:Skill){
+export function effect(a:Battle,skill:Skill,powered=true){
   const id=a.active,form=a.reef!.forms[id],d=stage(a.node)
   const {hit,object,heavy,n}=tide(a),last=a.turns!.at(-1)
   const light=skill==='light',guard=skill==='guard',big=skill==='burst',fresh=last?.skill!=='guard'
@@ -92,7 +92,7 @@ export function effect(a:Battle,skill:Skill){
   const out=tactics({damage,heal,shield,energy},a,id,skill,true)
   out.tech=[tech,out.tech].filter(Boolean).join('＋')
   if(a.reef!.pattern){
-    const {z,reveal,breakWave,shield:cover,heal:gift}=steer(a,object,skill,block,hit)
+    const {z,reveal,breakWave,shield:cover,heal:gift}=steer(a,object,skill,block,hit,powered)
     out.shield+=cover;out.heal+=gift
     if(z.relay)out.tech=({F01:'避浪',F02:'回春',F03:'火盾',F04:'稳船'} as Record<string,string>)[id]
     const incoming=hit
@@ -132,8 +132,8 @@ export function effect(a:Battle,skill:Skill){
   return {...out,damage:a.fog-fog,fog,health,incoming,power:Math.min(2,a.energy+out.energy),
     target:health&&reveal?object:undefined,scene,rescue:undefined}
 }
-export function strike(a:Battle,skill:Skill){
-  const b=effect(a,skill)
+export function strike(a:Battle,skill:Skill,powered=true){
+  const b=effect(a,skill,powered)
   const turn:Turn={active:a.active,skill,health:b.health,fog:b.fog,incoming:b.incoming}
   if(b.target)turn.exposed=b.target
   if(b.rescue)turn.rescue=b.rescue
@@ -261,7 +261,8 @@ export function validReef(s:Game){
       !['guard','light','burst'].includes(v.skill)||v.skill==='burst'&&copy.energy!==2)return false
     if(r.moor===copy.roundsDone&&crossing(copy).drift)return false
     copy.active=v.active
-    strike(copy,v.skill)
+    // Preserve old blows on a suspended board. New input always uses the live effect.
+    strike(copy,v.skill,v.rescue?.surge===true)
     if(v.secured&&!touch(copy,v.exposed,v.secured))return false
     const z=copy.turns!.at(-1)!
     if(z.scene!==v.scene||JSON.stringify(z.rescue)!==JSON.stringify(v.rescue))return false

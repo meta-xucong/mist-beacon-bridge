@@ -98,8 +98,9 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const active=enabled&&p.hover===id
     const r=mob?14:19
     const center=ty+steph*.5
+    const link=m.link?.skill===id&&enabled?m.link:undefined
     const glow=!ui.gated&&m.suggestion===id&&enabled&&!m.partner&&!(m.sea?.available&&(!m.index||m.sea.coast))
-    tablet(p,left,ty,stepw,steph,from,to,active?white:glow?gold:trim,active||glow,!enabled)
+    tablet(p,left,ty,stepw,steph,from,to,active?white:link?mint:glow?gold:trim,active||glow||!!link,!enabled)
     p.box(left+9,ty+5,stepw-18,steph*.39,r-5,p.grad(ty,steph*.47,active?'#ffffff33':'#ffffff18','#ffffff00'))
     const width=Math.min(stepw*.37,steph*.80)
     const ix=left+width*.5+stepw*.055
@@ -119,14 +120,15 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     }
     const tx=left+stepw*.455
     p.text(title,tx,center-steph*.132,mob?(single?18:21):26,enabled?white:'#c3d3dd','left',stepw*.47,800,enabled?'#0a344a':'')
-    p.text(desc,tx,center+steph*.165,mob?(single?12:14):17,enabled?'#d2f6ff':'#a5bdcc','left',stepw*.505,600)
+    if(link){p.circle(left+stepw-12,ty+10,10,ink,mint);p.icon('swap',left+stepw-12,ty+10,15,mint)}
+    p.text(link?link.name+' +'+link.value:desc,tx,center+steph*.165,mob?(single?12:14):17,enabled?'#d2f6ff':'#a5bdcc','left',stepw*.505,600)
     if(m.paired&&enabled&&j<3){
       const xx=left+14,yy=ty+14
       p.circle(xx,yy,11,ink,m.echo?gold:'#66c3ed',1.5)
       if(m.echo)paddle(p,xx,yy,true,.67)
       else p.icon('book',xx,yy,16,paper)
     }
-    if(glow){
+    if(glow&&!link){
       p.star(left+stepw-13,ty+11,10,'#fff7c2')
       if(m.isVoyage){
         const t=ui.reduced?0:(Date.now()-ui.since)/1000

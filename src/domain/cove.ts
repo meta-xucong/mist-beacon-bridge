@@ -43,9 +43,14 @@ export function trail(id:number,lap:number,path:string){
   const end=path.length===6
   return {invalid,grid,hp,load,strokes,col,end,win:!invalid&&end&&hp>0&&(id?load>=3:hp>=2)}
 }
+export const betweenRaces=(id:number,r:Run)=>{
+  const z=trail(id,r.lap,r.path)
+  return !r.path.length||z.end||!z.hp
+}
 export function voyageCove(s:Game,a:Args){
   const t=s.voyage!,i=a.area!,key=a.key
-  if(t.screen!=='map'||t.suspended||s.activity.issued||!Number.isInteger(i)||i<0||i>3||!key||
+  const onDeck=t.screen==='map'||(t.screen==='shop'&&key==='wear')
+  if(!onDeck||t.suspended||s.activity.issued||!Number.isInteger(i)||i<0||i>3||!key||
     Object.keys(a).some(k=>!['area','key','option'].includes(k)))return false
   const v=t.cove??=emptyCove()
   if(key==='find'){
@@ -61,6 +66,13 @@ export function voyageCove(s:Game,a:Args){
     else v.wear=i
     return true
   }
+  if(key==='course'){
+    if(typeof a.option!=='string'||!/^[0-5]$/.test(a.option)||!betweenRaces(i,r)||
+        !r.records.length||Number(a.option)>r.records.length)return false
+    r.lap=Number(a.option);r.path=''
+    delete r.previous
+    return true
+  }
   if(a.option===undefined&&(key==='next'&&r.records[course]||key==='again'&&r.path)){
     r.path=''
     if(key==='next')r.lap++
@@ -73,7 +85,7 @@ export function voyageCove(s:Game,a:Args){
   if(next.win){
     const saved=r.records[course]
     if(saved)r.previous=saved
-    if(!r.records.length)v.wear=i
+    if(v.runs.every(run=>!run.records.length))v.wear=i
     if(!saved||next.strokes<trail(i,course,saved).strokes)r.records[course]=r.path
   }
   return true
@@ -93,7 +105,7 @@ export function validCove(s:Game){
   return v.runs.every((r,i)=>{
     if(!r||Object.keys(r).some(k=>!['path','lap','records','previous'].includes(k))||
       typeof r.path!=='string'||!/^[012]{0,6}$/.test(r.path)||!Number.isSafeInteger(r.lap)||r.lap<0||r.lap>s.rev||
-      !Array.isArray(r.records)||r.records.length<Math.min(6,r.lap)||r.records.length>Math.min(6,r.lap+1)||
+      !Array.isArray(r.records)||r.records.length<Math.min(6,r.lap)||r.records.length>6||
       (r.lap||r.path||r.records.length)&&!available(v,i,!!s.voyage!.rescue?.prizes.R1))return false
     for(let j=0;j<r.records.length;j++)if(!routeOK(i,j,r.records[j]))return false
     const now=trail(i,r.lap,r.path),course=r.lap%6,best=r.records[course]

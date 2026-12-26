@@ -1,4 +1,5 @@
 import {panel as framePanel,medallion} from './atelier.ts'
+import {homeward} from './homeward.ts'
 import {cove} from './cove.ts'
 import {crossingChart} from './crossingView.ts'
 import {discovery} from './discovery.ts'
@@ -20,7 +21,7 @@ import {controls,deckHeight} from './deck.ts'
 function panel(p:Paint,u:Frame,w:number,h:number) {
   if(u.panel==='discovery')return discovery(p,u,w,h)
   if(u.panel==='trial')return trial(p,u,w,h,Date.now())
-  if(cove(p,u,w,h)||racingPanel(p,u,w,h)||extra(p,u,w,h))return
+  if(homeward(p,u,w,h)||cove(p,u,w,h)||racingPanel(p,u,w,h)||extra(p,u,w,h))return
   const m=u.model
   const x=(w-Math.min(430,w-22))/2,W=w-2*x,L=x+19,R=w-L,B=R-L
   const header=(title:string,height:number,closable=true)=>{
@@ -155,7 +156,12 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
         p.box(L,ty,B,58,12,active?'#173748':'#23546b',active?'#386177':'#83bdc8')
         p.sprite(a.index,L+30,ty+51,46)
         p.text(a.name,L+60,ty+20,18,white,'left')
-        p.text(a.burst+' · '+a.role,L+60,ty+41,14,mint,'left')
+        const link=m.links[j]
+        if(link&&!active){
+          const ready=link.skill!=='burst'||m.energy>=2
+          const sym=link.skill==='light'?'轻击':link.skill==='burst'?'大招':'守击'
+          p.text(sym+'  →  '+link.name+' +'+link.value,L+60,ty+41,14,ready?gold:mint,'left',B-108)
+        }else p.text(a.burst+' · '+a.role,L+60,ty+41,14,mint,'left',B-108)
         p.text(active?'出场中':'换上',R-16,ty+29,16,gold,'right')
       })
       words('每回合限换一次，体力和能量共享。',y+225,mint,15)
@@ -200,7 +206,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
-  p.time=ui.reduced||!['play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','cove'].includes(ui.panel)?0:now*.001
+  p.time=ui.reduced||!['play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','breakers','salvage'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
   else if(ui.model.screen==='fight'){

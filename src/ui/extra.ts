@@ -1,4 +1,6 @@
-import {artPart,panel,medallion} from './atelier.ts'
+import {artPart,panel,medallion,tablet} from './atelier.ts'
+import {breaker,cloud} from './weather.ts'
+import {emblem} from './emblem.ts'
 import {adorn} from './discovery.ts'
 import {age,stream,glow,corona,spray,celebration,islandLight} from './shine.ts'
 import {mark,marks} from './locks.ts'
@@ -687,7 +689,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         if(week.rows.length>6)pages(Math.ceil(week.rows.length/6),372)
         btn('net-start',run&&!['win','loss'].includes(run.phase)?'继续挑战':'开始挑战',437,true)
       }else{
-        title(run.storm?'风浪周 · 挡大浪 +10':'守塔周 · 少受伤')
+        title(run.storm?'风浪周':'守塔周')
         p.icon('cup',L+18,Y+33,24,gold)
         const k=age(u,'weekly',790,Date.now())
         const a=L+B*.21,b=L+B*.78
@@ -706,7 +708,14 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
           p.text('+'+10*(run.saved??0),a+14,Y+75,15,gold)
         }
         p.sprite(12,L+B*.78,Y+200,111)
-        msg('体力 '+run.hp+'       能量 '+run.energy+'       剩雾 '+run.fog,231,gold,18)
+        p.icon('heart',L+16,Y+231,22,'#ff929b')
+        p.text(String(run.hp),L+44,Y+231,19,paper)
+        for(let j=0;j<2;j++){
+          p.circle(c-16+32*j,Y+231,13,ink,gold)
+          if(j<run.energy)p.star(c-16+32*j,Y+231,10,gold)
+        }
+        cloud(p,L+B-44,Y+231,14)
+        p.text(String(run.fog),L+B-15,Y+231,19,paper)
         if(['win','loss'].includes(run.phase)){
           msg(run.phase==='win'?'守塔成功   '+run.score+' 分':'本次挑战已结束',289,gold,24)
           btn('net-open','返回本周排行榜',353,true)
@@ -728,10 +737,48 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
             token(p,key,x+(cell-9)/2,top+30,19,ok?paper:'#7193a1',bg)
           })
         }else{
-          msg('下一波反击 '+run.incoming+'   ·   守击可挡 8 点',276,mint)
-          half('move-light','轻击  +1 能量',310,false,run.incoming!==9&&run.energy<2)
-          half('move-guard','守击',310,true,run.incoming===9)
-          btn('move-burst','大招   ·   消耗 2 能量',368,run.incoming!==9&&run.energy===2,run.energy!==2)
+          const wave=run.incoming>=8,sz=(B-14)/3
+          if(run.moves&&Object.values(run.moves).every(a=>!a||a.clear===run.fog)){
+            cloud(p,c-36,Y+279,13)
+            p.text('0',c-15,Y+279,17,mint)
+            p.icon('go',c+7,Y+279,15,paper)
+            p.icon('cup',c+34,Y+279,24,gold)
+          }else{
+            breaker(p,c-23,Y+279,wave?26:15,p.time)
+            p.icon('heart',c+9,Y+279,15,'#ff929b')
+            p.text('−'+run.incoming,c+33,Y+279,16,paper)
+          }
+          ;(['light','guard','burst'] as const).forEach((id,j)=>{
+            const a=run.moves?.[id],xx=L+j*(sz+7),mid=xx+sz/2
+            const title=j===1?(run.resting?'歇盾':'挡浪'):j?'大招':'轻击'
+            const label=title+(a?'，消雾 '+a.clear+'，受伤 '+a.loss+(a.bonus?'，挡浪加 10 分':''):'')
+            const yy=Y+308+p.button('move-'+id,label,xx,Y+308,sz,114,!a)
+            const good=!!a&&(a.clear===run.fog||!!a.bonus||wave&&!a.loss)
+            tablet(p,xx,yy,sz,114,a?['#2069a2','#157b75','#ae5824'][j]:'#32465e',ink,good?gold:a?mint:'#4b6480',good)
+            p.c.save();p.c.globalAlpha*=a?1:.48
+            emblem(p,run.storm?'F03':'F02',j,mid,yy+39,35)
+            p.c.restore()
+            if(j===0&&run.energy<2){
+              p.text('+',mid+19,yy+12,12,gold)
+              p.star(mid+30,yy+12,6,gold)
+            }
+            if(!a&&j===1)p.line([mid-18,yy+7,mid+18,yy+40],'#ff8971',4)
+            p.text(title,mid,yy+53,16,a?paper:'#a2bacc')
+            if(a){
+              cloud(p,mid-16,yy+77,10)
+              p.text('−'+a.clear,mid+12,yy+77,15,paper)
+              if(a.bonus){
+                p.icon('heart',mid-31,yy+98,12,'#ff929b')
+                p.text('−'+a.loss,mid-16,yy+98,13,paper)
+                p.icon('cup',mid+4,yy+98,13,gold)
+                p.text('+'+a.bonus,mid+25,yy+98,13,gold)
+              }else if(a.loss){p.icon('heart',mid-15,yy+98,14,'#ff929b');p.text('−'+a.loss,mid+9,yy+98,14,paper)}
+              else p.icon('check',mid,yy+98,16,mint)
+            }else if(j===2)for(let k=0;k<2;k++){
+              p.circle(mid+22*k-11,yy+83,9,ink,gold)
+              if(run.energy>k)p.star(mid+22*k-11,yy+83,7,gold)
+            }else p.icon('reset',mid,yy+83,18,mint)
+          })
           btn('net-exit','结束本次挑战',433)
         }
       }

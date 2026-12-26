@@ -4,8 +4,8 @@ export type Style='signature'|'support'
 export type Training={style:Style;level:number}
 export type Loadout=Record<string,Training>
 export type Context={
-  sea?:{forms?:Record<string,number>}
-  node?:string;balance?:number;fog?:number;startFog?:number
+  sea?:{link?:22;forms?:Record<string,number>}
+  node?:string;energy?:number;balance?:number;fog?:number;startFog?:number
   turns?:{skill:Skill;active:string}[];training?:Loadout
 }
 type Effect={damage:number;heal:number;shield:number;energy:number}
@@ -49,6 +49,17 @@ export function talentAtSea(id:string,form:number){
   const value=form<2?0:key==='energy'?form-1:key==='damage'?form*2:form+1
   return {name,skill,key,value}
 }
+export function linkAtSea(c:Context,id:string){
+  const prev=c.turns?.at(-1)
+  if(!c.sea?.link||!c.node||!prev||prev.active===id)return
+  const skill=talentsAtSea[id][0]
+  if(skill==='guard'&&prev.skill==='guard')return
+  const area=Number(c.node[0])
+  const name=['','','碎镜','暖流','星涌'][area]
+  const talent=talentAtSea(id,c.sea.forms?.[id]??1)
+  const overflow=area===4&&skill!=='burst'&&(c.energy??0)+(skill==='light'?1:0)+(talent.key==='energy'?talent.value:0)>=2
+  if(name)return {skill,name:overflow?'星击':name,area,overflow,value:overflow?4:[0,0,4,3,1][area]}
+}
 // Forecast, resolution and save replay all use the same immutable opening loadout.
 export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=false){
   const turns=c.turns??[],n=turns.length,prev=turns[n-1],guard=skill==='guard',big=skill==='burst'
@@ -66,6 +77,15 @@ export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=fal
   if(c.node==='4-6'&&big&&chain(turns))bonus('连星',6,4)
   const form=c.sea?.forms?.[active]??1
   if(c.sea?.forms&&swap)bonus('接力',2,3)
+  const duo=linkAtSea(c,active)
+  if(duo&&duo.skill===skill){
+    if(duo.area===2)bonus(duo.name,duo.value)
+    if(duo.area===3)bonus(duo.name,0,duo.value,duo.value)
+    if(duo.area===4){
+      if(duo.overflow)bonus(duo.name,duo.value)
+      else{bonus(duo.name);info.energy+=duo.value}
+    }
+  }
   if(form>1){
     const t=talentAtSea(active,form)
     if(t.skill===skill){

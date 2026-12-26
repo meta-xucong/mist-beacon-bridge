@@ -1,6 +1,6 @@
 import {logFleet} from './seas.ts'
 import {exposed,lamp,objects,strike,tide,touch} from './reef.ts'
-import {lapSuffix} from './model.ts'
+import {lapSuffix,validRotation} from './model.ts'
 import {response,validInput,helpLimit} from './response.ts'
 import {courses,stage,adventure,profiles,rankOf,rules,clone,question,profileID,family,start,points} from './content.ts'
 import {settleBook,useCourse,actions,assignSubject,lessonAction,validSchool} from './school.ts'
@@ -111,6 +111,10 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
       const coast=prev.node===id&&(restart||prev.phase==='lost'&&s.voyage.screen==='fight')&&prev.sea?.coast
       s.activity.sea=coast?{coast:true}:{}
       const dual=!restart||prev.id.endsWith('/sea15')
+      if(dual&&(!restart||prev.sea?.link)){
+        s.activity.sea.link=22
+        s.activity.id+='/link22'
+      }
       if(dual)s.activity.sea.forms=Object.fromEntries(s.activity.party.map(k=>[k,g.families[k]]))
       s.activity.id+=(coast?'/coast':'')+(dual?'/sea15':'/sea14')
     }
@@ -337,6 +341,7 @@ export function valid(s:Game):boolean {
   try {
     const a=s.activity,g=s.growth,i=a.issued,node=stage(a.node)
     const cleared=g.clears.includes(node.node)
+    if(!validRotation(s))return false
     if(!validDate(s.day)||s.dateAnchor!==undefined&&(!s.dateHold||!validDate(s.dateAnchor)))return false
     if(!Object.prototype.hasOwnProperty.call(profiles,s.mode)||adventure(s.mode)!==!!s.voyage||s.schema!==start.schema || s.deck!==start.deck || s.design!==rules.version || s.buildMode!=='internal-test' ||
       (s.generation!==undefined&&(!Number.isSafeInteger(s.generation)||s.generation<=0||s.generation>s.rev))||

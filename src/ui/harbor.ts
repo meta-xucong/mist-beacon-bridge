@@ -10,10 +10,11 @@ import {age,corona,celebration,elementLight,ease,glow,flare,islandLight,rays,spr
 import {crestWave} from './rigging.ts'
 import {weather} from './surge.ts'
 import {beacon,seaRoutes} from './beacons.ts'
-import {gifts} from '../domain/seas.ts'
+import {tools as relics} from '../domain/homeward.ts'
+import {breaker} from './weather.ts'
 import {course} from '../domain/crossing.ts'
 import {bridgeBadge,raceAgain} from './regatta.ts'
-import {flower,crown,keepsakeButton,crest} from './keepsakes.ts'
+import {flower,crown,tideCrown,keepsakeButton,crest} from './keepsakes.ts'
 import {drills} from '../domain/companions.ts'
 import {describe} from '../domain/crossing.ts'
 import {paddle} from './pictures.ts'
@@ -380,6 +381,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     if(m.cove.wear!==undefined)badge(p,m.cove.wear,sx+ship*.35,sy-ship*.48,ship*.38,t)
   }
   if(complete&&!m.area)bridgeBadge(p,m,side*.37,my+Math.max(mh*.448,mh*.236+68),t)
+  if(m.tideCrown)tideCrown(p,sx,sy-ship*.86,ship*.51)
   if(!complete)p.sprite(m.squad[0].index,sx+ship*.13,sy-ship*.12,ship*.43)
   if(!m.area&&!m.suspended&&m.places){
     const bx=side*.865,by=my+mh*.675
@@ -426,8 +428,8 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   card(p,L,Y,W,H)
   const x=L+17,B=W-34,cx=L+W/2
   const pos=Y+(wide?39:29)
-  p.text('队伍 Lv.'+m.rank,x+(wide?11:8),pos,wide?22:16,gold,'left')
-  p.text('灯贝  '+m.shells,x+B-(wide?11:8),pos,wide?20:16,paper,'right')
+  p.text((B<312?'Lv.':'队伍 Lv.')+m.rank,x+(wide?11:8),pos,wide?22:16,gold,'left')
+  p.text((B<312?'贝 ':'灯贝  ')+m.shells,x+B-(wide?11:8),pos,wide?20:16,paper,'right')
   if(!wide)gems(p,cx-42,pos,106,gemCount,m.area)
   if(u.earnedGem&&filling){
     const [ax,ay]=points[u.earnedGem-1],tx=(wide?w*.4:cx-42)+(u.earnedGem-1)*(wide?164:106)/5
@@ -472,20 +474,24 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     p.sprite(m.player.index,cx-29,bottom+43,43)
     p.icon('book',cx+23,bottom+22,32,mint)
   }else{
-    const mid=(B-10)/2
+    const mid=m.total>=6?B*.28:(B-10)/2
     const available=(a:typeof m.player)=>a.form<m.forms&&(!drills[a.id]||!!m.pets.memories[a.id])
     const ready=m.squad.find(available)??m.roster.find(available)
-    p.pill('crew','   伙伴',x,bottom,mid,48,false,16)
-    p.sprite(m.squad[0].index,x+24,bottom+42,40)
+    p.pill('crew',mid>=100?'   伙伴':' ',x,bottom,mid,48,false,16)
+    if(mid<100)p.buttons[p.buttons.length-1].label='伙伴'
+    p.sprite(m.squad[0].index,x+(mid>=100?24:mid/2),bottom+42,40)
     if(ready){
       p.circle(x+mid-12,bottom+8,13,'#f8b94a',paper,2)
       p.line([x+mid-18,bottom+9,x+mid-12,bottom+3,x+mid-6,bottom+9],ink,3)
       p.line([x+mid-12,bottom+3,x+mid-12,bottom+15],ink,3)
     }
     if(m.total>=6){
-      const part=(mid-6)/2,right=x+mid+10
+      const part=(B-mid-22)/3,right=x+mid+10
       p.pill('shop','船饰',right,bottom,part,48,false,15)
       p.pill('go-cove','奇遇',right+part+6,bottom,part,48,m.cove.stories[m.area].length<3&&complete,15)
+      const pending=!m.homeward.ports[m.area]?.best&&complete
+      p.pill('go-homeward','逆潮',right+2*(part+6),bottom,part,48,pending,15)
+      breaker(p,x+B-8,bottom+4,13,t)
     }
     else p.pill('go-study','练习',x+mid+10,bottom,mid,48,false,16)
   }
@@ -660,7 +666,14 @@ function shop(p:Paint,u:Frame,w:number,h:number,t:number){
   const m=u.model,x=w*.5,W=Math.min(w-20,469),L=x-W/2
   backdrop(p,0,w,h,.79);shade(p,w,h,'#072242ae','#14395412','#04253f99')
   const Y=h-291
-  heading(p,'港口船坞',x,90,29,w-60)
+  const pendants=m.cove.runs.some(row=>row.records.length)
+  if(pendants){
+    heading(p,'港口船坞',x-58,90,23,W-138)
+    const bx=L+W-122,by=66+p.button('go-charms','船尾挂饰',bx,66,116,48)
+    tablet(p,bx,by,116,48,'#246c82','#0a2947',gold,true)
+    badge(p,m.cove.wear??m.cove.runs.findIndex(row=>row.records.length),bx+24,by+24,28,t)
+    p.text('船尾饰',bx+75,by+24,17,paper)
+  }else heading(p,'港口船坞',x,90,29,w-60)
   const act=u.dress==='flag'||u.dress==='star'?u.dress:m.guideBoat
   const r=Math.min((Y-113)*(act==='star'?.58:.68),w*(act==='flag'?.44:.64),244)
   corona(p,x,Y-r*.69,r*.68,t,islandLight[u.tab])
@@ -670,6 +683,7 @@ function shop(p:Paint,u:Frame,w:number,h:number,t:number){
     if(q<1)spray(p,x,Y-r*.58,r*.85,q,gold)
   }
   boat(p,u,x+(act==='flag'?r*.31:0),Y-r*.17-8+Math.sin(t*2)*3,r,t,true)
+  if(m.cove.wear!==undefined)badge(p,m.cove.wear,x+(act==='flag'?.66:.35)*r,Y-r*.63,Math.max(27,r*.28),t)
   card(p,L,Y,W,269)
   const pages=Math.floor(m.total/6)
   p.text(lands[u.tab].name+'   ·   '+m.shells+' 灯贝',x,Y+30,21,gold)
@@ -745,12 +759,12 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
   const a=m.evolved
   const unlocked=a&&Object.entries(m.pins).some(([k,v])=>k.startsWith('shine-')&&v===a.id)
   if(!end&&a&&unlocked)flourish(p,a.id,x,y-size*.5,size*.69,progress)
-  const title=end?m.land.medal+(m.area?'  ·  '+gifts[m.area]:''):person(a!.id,a!.form-1).name+'   →   '+a!.name
+  const title=end?m.land.medal+'  ·  '+relics[m.area]:person(a!.id,a!.form-1).name+'   →   '+a!.name
   p.text(title,x,Y+35,wide?29:25,gold,'center',W-32)
   if(end){
     if(m.area===3)chart(p,marks,x-122,Y+74,244,4,t,true)
     else p.text(m.land.done,x,Y+78,wide?21:17,paper,'center',W-31)
-    p.text('队伍 Lv.'+m.rank+'     '+m.xp+' 经验     '+m.shells+' 灯贝',x,Y+112,18,mint)
+    p.text('队伍 Lv.'+m.rank+'     '+m.xp+' 经验     '+m.shells+' 灯贝',x,Y+110,18,mint,'center',W-34)
     const ready=m.roster.some(a=>a.form<m.forms&&(!drills[a.id]||!!m.pets.memories[a.id]))
     if(!m.area)keepsakeButton(p,'roots',L+42,Y-46,29)
     if(m.area===3&&m.canReplay){
@@ -763,10 +777,11 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
       raceAgain(p,L+17,Y+124,half,48)
       p.pill('area-1',lands[1].name+'  ›',L+27+half,Y+124,W-44-half,48,true,18)
     }else p.pill(m.area===3?'photo':'area-'+(m.area+1),m.area===3?'查看归港合影  ›':'启程前往 '+lands[m.area+1].name+'  ›',L+21,Y+124,W-42,48,true,17)
-    const bw=(W-54)/3
-    p.pill('harbor','回海图',L+17,Y+H-72,bw,52)
-    p.pill('shop','装饰船',L+27+bw,Y+H-72,bw,52)
-    p.pill('crew',ready?'进化 ↑':'伙伴',L+37+2*bw,Y+H-72,bw,52,false)
+    const bw=(W-52)/4
+    p.pill('harbor','海图',L+17,Y+H-72,bw,52,false,15)
+    p.pill('shop','船饰',L+23+bw,Y+H-72,bw,52,false,15)
+    p.pill('crew',ready?'进化':'伙伴',L+29+2*bw,Y+H-72,bw,52,false,15)
+    p.pill('go-homeward','逆潮',L+35+3*bw,Y+H-72,bw,52,!m.homeward.ports[m.area]?.best,15)
   }else{
     p.text((a!.form===3?'三':'二')+'阶形态    ·    '+trait(a!.id,a!.form),x,Y+80,19,mint,'center',W-30)
     p.text(unlocked?'进化纪念  ·  '+finales[Number(a!.id.slice(1))-1]:family(a!.id).trait,x,Y+124,17,white,'center',W-27)
