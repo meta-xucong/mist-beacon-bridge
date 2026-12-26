@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雾海灯塔队 · 可懂性复测</title>
+<style>
+:root{--bg:#081c2a;--text:#f9f7ea;--sub:#b6cbd4;--ink:#102c3d;--line:#315467;--mint:#8aedd3;--gold:#fed987;--rose:#ffb39c;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding:82px}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+main,header,footer{max-width:1120px;margin:auto;padding:0 28px}header{padding-top:48px;padding-bottom:28px}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(30px,5vw,47px);letter-spacing:.035em}h2{font-size:25px}h3{font-size:19px}small,.note{color:var(--sub);font-size:14px}
+a{color:var(--mint);text-underline-offset:5px}strong{color:var(--gold)}header p{max-width:820px;color:var(--sub)}
+button,select,input,textarea{font:inherit}button,select{cursor:pointer;background:var(--ink);border:1px solid #618394;color:inherit;min-height:44px;padding:7px 15px;border-radius:10px}button:hover,button[aria-pressed=true]{border-color:var(--mint);background:#164958}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+#history{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:4px 0 15px}#history button{text-align:left;padding:13px;font-size:14px}#history b{display:block;font-size:26px;color:var(--gold);font-variant-numeric:tabular-nums}
+#history span{font-size:13px;display:block;color:var(--sub)}nav,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{justify-content:space-between;padding-bottom:20px}
+#history button>span{display:flex;font-size:12px;gap:0 4px;flex-wrap:wrap}#history span span{white-space:nowrap}
+#scorebar{position:sticky;top:0;background:#082132f7;border-block:1px solid var(--line);z-index:3}
+#live{max-width:1120px;margin:auto;padding:10px 28px;display:flex;gap:24px;align-items:center;font-size:15px}#live b{color:var(--mint);font-size:23px;margin-left:6px}#live em{font-weight:700;font-style:normal;color:var(--gold);margin-left:auto}
+section{margin:34px 0 44px}.band{padding:22px;background:var(--ink);border:1px solid var(--line);border-radius:18px}
+#status{margin-bottom:9px}#description{min-height:56px}#gates{display:grid;grid-template-columns:repeat(2,1fr)}
+label{display:flex;align-items:center;gap:11px;cursor:pointer;padding:9px 2px;min-height:46px;break-inside:avoid}input[type=checkbox]{width:21px;height:21px;flex:none;accent-color:var(--mint)}
+label:has(input:not(:checked)){color:var(--rose)}
+#sheet{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-top:18px}
+article{background:var(--ink);border:1px solid var(--line);border-radius:15px;padding:18px 22px}
+article h3{display:flex;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:6px}
+article h3 b{margin-left:auto;color:var(--mint)}article.red{border-color:var(--rose)}article.red h3 b{color:var(--rose)}article h3 small{align-self:center}
+[hidden]{display:none!important}.filters{display:flex;gap:7px;flex-wrap:wrap}.filters button{font-size:15px}textarea{width:100%;background:#071f31;color:var(--text);border-radius:8px;border:1px solid var(--line);padding:13px;min-height:84px;margin:8px 0}
+#pair{display:grid;grid-template-columns:minmax(185px,1fr) 2.3fr;gap:24px;align-items:start}
+#pairList{display:flex;flex-direction:column;gap:4px;max-height:766px;overflow:auto;padding:4px 5px}
+#pairList button{border:1px solid transparent;font-size:15px;text-align:left;padding:8px 10px;background:transparent}
+#pairList button[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#13404b}
+#pairList span{font-size:13px;color:var(--gold);padding-right:9px}
+#pairBody{display:grid;grid-template-columns:1fr 1fr;gap:14px}figure{margin:0}figcaption{margin:5px 0 14px;line-height:1.6;color:var(--sub)}figcaption strong{display:block}
+figure img{max-width:100%;width:100%;object-fit:contain;border-radius:12px;max-height:625px;cursor:zoom-in;background:#061724}
+dialog{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--bg)}dialog img{height:auto;max-height:83vh;max-width:90vw;display:block;margin:5px auto}dialog::backdrop{background:#000a}
+footer{padding-bottom:36px}summary{cursor:pointer;color:var(--gold);margin:7px 0}li{margin:6px 0}
+#history.patch{grid-template-columns:repeat(9,minmax(0,1fr))}
+#history.patch button{padding:10px 8px}
+#history.patch button>span{display:grid;gap:0}
+@media(max-width:1030px){#history.patch{grid-template-columns:repeat(3,minmax(0,1fr))}#history.patch button>span{display:flex;gap:0 6px}}
+@media(max-width:480px){#history.patch button>span{display:grid}}
+@media(max-width:830px){#history{grid-template-columns:repeat(3,1fr)}#pair{grid-template-columns:1fr;gap:10px}#pairList{flex-direction:row;overflow-x:auto}#pairList button{flex:none}#sheet{grid-template-columns:1fr}}
+@media(max-width:380px){#history span{font-size:11px!important;letter-spacing:-.4px}}
+@media(max-width:540px){h1{font-size:clamp(24px,7.9vw,34px);letter-spacing:0}header,main,footer{padding-inline:14px}header{padding-top:24px}#live{padding:10px 12px;gap:10px;font-size:13px}#live b{font-size:19px;margin-left:3px}#live em{font-size:13px}.band,article{padding:13px}#gates{grid-template-columns:1fr}#history button{padding:9px;font-size:13px}#history b{font-size:22px}#history span{font-size:12px}#pairBody{gap:9px}figcaption{font-size:14px}nav{gap:3px}nav a{font-size:14px}}
+</style>
+<header id="top">
+<nav><strong>✦　雾海灯塔队　/　<span id="version"></span></strong><div class="flex"><a href="#gallery">前后对照</a><a href="#audit">逐项评分</a><a href="#trial">盲测方法</a></div></nav>
+<h1 id="title">看懂故事，做对下一步</h1>
+<p>这份百分制评估检查画面、剧情和操作是否一致。分数来自开发者审计，儿童独立完成率还需实测。点选任意一轮可查看当时的判断。</p>
+</header>
+<div id="scorebar"><div id="live" aria-live="polite"></div></div>
+<main>
+<section>
+<div id="history" aria-label="各轮评分"></div>
+<p id="description"></p>
+<div class="flex"><button id="blank">空表复测</button><button id="reset">还原本轮</button><a id="losses" href="#filters">检查失分项 ↓</a><a id="limits" href="#gallery">查看三项扣分画面</a></div>
+<details><summary>怎样才算超过 90 分</summary>
+<p>剧情、玩法各有 10 组，每组 5 项。通过一项记 1，没看清、没验证、说法矛盾都记 0。各域通过数乘 2 得到域分。合计为全部通过数。</p>
+<p>剧情、玩法、合计三项均须超过 90，每组至少 4/5。还要排除四个阻断风险。每轮按同一张表复核，未变的项目沿用已验证的观察。中间轮没有完整复跑时，相关风险保留未确认。</p></details>
+</section>
+<section id="gallery"><h2 id="photos"></h2>
+<p id="context" class="note"></p>
+<div id="pair"><div id="pairList"></div><div><h3 id="pairTitle"></h3><div id="pairBody"></div><div class="flex"><button id="prev">上一组</button><button id="next">下一组</button><a id="jump" href="#audit">查看评分项</a></div></div></div></section>
+<section id="audit">
+<h2>逐项复核</h2>
+<div class="band"><p>每个勾都代表已验证。没有验证的项目留空。</p><div id="gates"></div>
+<p id="status" aria-live="polite"></p>
+<textarea id="notes" aria-label="现场观察" placeholder="写下在哪一关、做了什么、哪里没看懂。不要填写姓名。"></textarea>
+<div class="flex"><button id="download">导出本轮 JSON</button><span class="note" id="saveHint">修改仅保留在本页。不会读取或更改游戏存档。</span></div></div>
+</section>
+<div class="filters" id="filters"></div>
+<p id="none" hidden>本轮所有观察项都已勾选。仍可用空表记录新玩家的实际操作。</p>
+<div id="sheet"></div>
+<section id="trial" class="band">
+<h2>下一次，怎样让孩子独立试</h2>
+<p>用一个新档，先让孩子自己看和玩。观察第一次操作，等这一幕结束再请他用自己的话说说刚刚发生的事。可以指给你看。不要先念出题目或告诉他应该点哪里。</p>
+<ol><li>到桥下时，问两条船分别在送什么。能不能指出桥现在为什么不能放下来。</li>
+<li>敲钟后，等孩子选择护送或抢渡。观察能不能预料小艇的去处和下一招。</li>
+<li>到镜湾和炉火岬，观察孩子怎样换起手，交信后能不能说出信在谁手里。</li>
+<li>拿到星图时，记录第一下点哪边。到外海时，观察能否利用锤子保心取珠、区分两波和三根绳。</li></ol>
+<p class="note">另开空表，保留实际操作、是否求助、能否解释结果。未见到的分支留空。单人一次试玩不能证明所有儿童都能理解，独立完成率应按实际观察人数和关卡另算。</p>
+</section></main>
+<footer><a href="#top">回顶部 ↑</a></footer>
+<dialog id="zoom"><button id="exit">关闭</button><img alt="放大画面"></dialog>
+<script>
+const {patch,version,questions,gates,rounds,results,images}=/* bundle */
+/* scoring */
+const by=id=>document.getElementById(id)
+by('version').textContent=version
+by('photos').textContent=images.length+' 组关键画面'
+by('context').textContent=patch?'同一关、同一进度，320 像素宽，静音并减弱动画。点击图片可放大。':'同一关卡的 V0.37 与 V0.38。图像来自 320 宽的操作检查点和 390 宽的新档全程。点击图片可放大。'
+if(patch){
+  by('history').classList.add('patch')
+  by('limits').textContent='查看三处改动'
+  by('title').textContent='吊桥、炉火与风眼'
+  by('trial').querySelector('ol').innerHTML='<li>扣好锚以后，等孩子指出桥靠什么撑住，再观察他怎样安排两艘船。</li><li>到炉火岬，观察孩子能否从上一关找到送到窑门的灯。漏接绿旗艇时，记录他是否敢继续点火。</li><li>到风眼，先观察他第一次点哪颗晶石，再让他指出这一次浪会打哪里、工具还会打中哪里。</li>'
+}
+let at=rounds.length-1,active=0,mask='all',data,modified=false
+const mode={all:'全部 100 项',S:'剧情',G:'玩法',lost:'只看失分组'}
+const make=(tag,host,body)=>{
+  const node=document.createElement(tag)
+  if(body!==undefined)node.textContent=body
+  host.append(node)
+  return node
+}
+function toggle(node,isOn){node.setAttribute('aria-pressed',String(isOn))}
+function picture(i){
+  active=(i+images.length)%images.length
+  const pair=images[active]
+  Array.from(by('pairList').children).forEach((b,j)=>toggle(b,j===active))
+  const btn=by('pairList').children[active]
+  if(by('pairList').clientWidth<by('pairList').scrollWidth)by('pairList').scrollLeft=btn.offsetLeft-by('pairList').offsetLeft
+  else by('pairList').scrollTop=btn.offsetTop-by('pairList').offsetTop-155
+  by('pairTitle').textContent=pair.num+'　'+pair.title
+  by('jump').textContent='评分项 '+pair.key
+  by('pairBody').replaceChildren()
+  for(const [j,url] of pair.frames.entries()){
+    const f=make('figure',by('pairBody')),img=make('img',f),caption=make('figcaption',f)
+    img.src=url;img.alt=j?pair.now:pair.was;img.tabIndex=0
+    img.onclick=()=>{by('zoom').querySelector('img').src=url;by('zoom').showModal()}
+    img.onkeydown=e=>{if(e.key==='Enter')img.click()}
+    make('strong',caption,j?version:patch?'V0.38':'V0.37')
+    caption.append(img.alt)
+  }
+  by('jump').onclick=()=>{mask='all';refresh()}
+  by('jump').href='#'+pair.key
+}
+function update(node,on,txt,fn){
+  const label=make('label',node),box=make('input',label)
+  box.type='checkbox';box.checked=on;label.append(txt)
+  box.onchange=()=>{fn(box.checked);modified=true;refresh()}
+}
+function refresh(){
+  const result=score(data)
+  by('live').replaceChildren()
+  for(const [k,v] of [['剧情',result.story],['玩法',result.game],['合计',result.total]]){
+    make('b',make('span',by('live'),k),v)
+  }
+  make('em',by('live'),result.ok?'已达标':'待复核')
+  by('none').hidden=mask!=='lost'||!!result.misses.length
+  by('status').textContent='未通过 '+result.misses.length+' 项　'+(result.weak.length?'低于 4 项的组　'+result.weak.join('、'):'各组均达到 4 项')+'　'+(result.blocked.length?'未排除　'+result.blocked.join('、'):'四项风险已排除')
+  Array.from(by('filters').children).forEach(b=>toggle(b,b.dataset.which===mask))
+  for(const [id,m] of data.checks){
+    const node=by(id),points=m.split('1').length-1
+    node.hidden=mask==='lost'?points===5:mask!=='all'&&id[0]!==mask
+    node.classList.toggle('red',points<4)
+    node.querySelector('h3 b').textContent=points+' / 5'
+  }
+  by('saveHint').textContent=modified?'当前为本页试评。切换轮次前请导出。':'本页不读取或写入游戏存档。'
+}
+function load(i){
+  if(modified&&!confirm('要放弃未导出的试评吗？'))return
+  at=i;modified=false
+  data=structuredClone(rounds[i<0?0:i])
+  if(i<0){
+    data.name='独立复测'
+    data.checks.forEach(r=>r[1]='00000')
+    Object.keys(gates).forEach(k=>data.gates[k]=false)
+    data.observations='尚无现场记录'
+  }
+  by('description').textContent=i<0?'空表从零开始。只有亲眼看到并确认的项目才勾选。':data.observations
+  by('notes').value=i<0?'':data.observations
+  by('sheet').replaceChildren();by('gates').replaceChildren()
+  const labels={wrongMove:'照图出招正确',stuck:'主线可以走完',save:'学习与存档一致',double:'一次操作只执行一次'}
+  for(const k in gates)update(by('gates'),data.gates[k],labels[k],v=>data.gates[k]=v)
+  questions.forEach(([id,name,...items],i)=>{
+    const node=make('article',by('sheet')),head=make('h3',node)
+    node.id=id;make('small',head,id);head.append(name);make('b',head)
+    const row=data.checks[i]
+    items.forEach((text,j)=>update(node,row[1][j]==='1',text,v=>{
+      const bits=row[1].split('')
+      bits[j]=v?'1':'0';row[1]=bits.join('')
+    }))
+  })
+  Array.from(by('history').children).forEach((b,j)=>toggle(b,j===i))
+  toggle(by('blank'),i<0)
+  refresh()
+}
+for(const [i,r] of results.entries()){
+  const b=make('button',by('history'),rounds[i].name)
+  make('b',b,r.total+' 分')
+  const line=make('span',b)
+  make('span',line,'剧情 '+r.story)
+  make('span',line,'玩法 '+r.game)
+  b.onclick=()=>load(i)
+}
+for(const [i,p] of images.entries()){
+  const b=make('button',by('pairList'));make('span',b,p.num);b.append(p.title)
+  b.onclick=()=>picture(i)
+}
+for(const k in mode){
+  const b=make('button',by('filters'),mode[k])
+  b.dataset.which=k;b.onclick=()=>{mask=k;refresh()}
+}
+by('blank').onclick=()=>load(-1)
+by('losses').onclick=()=>{mask='lost';refresh()}
+by('reset').onclick=()=>load(at)
+by('prev').onclick=()=>picture(active-1)
+by('limits').onclick=()=>picture(patch?0:16)
+by('next').onclick=()=>picture(active+1)
+by('exit').onclick=()=>by('zoom').close()
+by('notes').oninput=e=>{data.observations=e.target.value.trim()||'尚无现场记录';modified=true;refresh()}
+by('download').onclick=()=>{
+  if((at<0||modified)&&(!by('notes').value.trim()||data.observations===rounds[at]?.observations)){
+    by('notes').focus();by('saveHint').textContent='请先写下一条自己的现场观察。';return
+  }
+  const out=structuredClone(data)
+  if(modified||at<0){out.id='recheck-'+Date.now();out.name='独立复测'}
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([JSON.stringify([out],null,2)],{type:'application/json'}))
+  link.download='clarity-'+out.id+'.json';link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1500)
+  modified=false;refresh()
+}
+load(at);picture(0)
+</script>
+</html>

@@ -2,7 +2,7 @@ import {schoolAtSea} from './paths.ts'
 import {pennant} from './tale.ts'
 import {channelHeight,routeWater} from './courseRibbon.ts'
 import {shipWake} from './coast.ts'
-import {cabin} from './rigging.ts'
+import {wick,hearth,furnaceY} from './transfer.ts'
 import {panel,artPart} from './atelier.ts'
 import {Paint,clamp,ink,gold,paper,white,mint,tau} from './paint.ts'
 import {person,type Frame} from './model.ts'
@@ -118,14 +118,29 @@ export function keeperField(p:Paint,u:Frame,w:number,h:number,x:number,y:number,
       glow(p,xx,yy,10+light*7,'#ff7626',.76)
       p.line([xx-6*(xx-x)/size,yy+8,xx,yy],j%3?'#ffad48':paper,2.4)
     }
-    for(let j=0;j<3;j++){
-      const xx=w*(.3+j*.16),yy=h*.26
-      p.line([xx,51,xx,yy-9],'#7e4024',3)
-      p.line([xx-1,51,xx-1,yy-9],gold,1.3)
-      const warm=j<n&&(j<n-1||k>.54)
-      if(warm)glow(p,xx,yy+16,41,'#ff9914',.57)
-      cabin(p,xx,yy+11,.68,warm,t?t+j:0)
-      if(warm)for(let q=0;q<[2,1,3][j];q++)p.star(xx+(q-([2,1,3][j]-1)/2)*10,yy+37,4,gold)
+    // One lantern supplies three sockets. The optional green boat never
+    // supplies these lights. Each socket follows a committed puzzle step.
+    const fireY=furnaceY(h)
+    const scale=Math.min(1.1,w/430,Math.max(.58,(h-148)/130))
+    const lit=n===qty&&m.fog===0
+    const start=w*.11
+    p.line([start,51,start,fireY-15*scale],gold,2.5)
+    wick(p,start,fireY,.72*scale,t,true)
+    if(!n&&!m.lighting){
+      p.line([start+18*scale,fireY, .52*w,fireY],gold,2)
+      artPart(p,'veil',.35*w,fireY,.38*w,42*scale)
+    }else{
+      const step=w*.13
+      for(let j=0;j<qty;j++){
+        const xx=start+(j+1)*step
+        const count='一二三'.indexOf(m.land.order[j])+1
+        const warm=j<n
+        p.line([xx,51,xx,fireY-21*scale],ink,4)
+        p.line([xx,51,xx,fireY-21*scale],gold,1.7)
+        if(warm&&j===n-1&&k<1)stream(p,start+12*scale,fireY,xx,fireY,ease(k),-10,gold,3)
+        hearth(p,xx,fireY,.61*scale,warm?count:0,lit,t,count)
+        if(!warm&&j===n)p.line([xx-5,fireY+29*scale,xx,fireY+24*scale,xx+5,fireY+29*scale],gold,2)
+      }
     }
   }else{
     const pts=[[.09,.45],[.24,.30],[.41,.38],[.58,.26],[.79,.32],[.94,.22]]

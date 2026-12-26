@@ -70,6 +70,21 @@ export function reflection(p:Paint,x:number,y:number,index:number,count:number,h
 }
 
 // Turquoise shows the crystals hit by the branches of a selected strike.
+// A ring is the selected move. Striped pips show collateral damage.
+// The frame of the incoming wave and its shelter marker stay unobstructed.
+export function focusCrystal(p:Paint,x:number,y:number,echo:boolean){
+  for(const d of [-1,1]){
+    const xx=x+d*36
+    if(echo){
+      p.line([xx, y-6,xx-3*d,y+5],ink,5)
+      p.line([xx, y-6,xx-3*d,y+5],mint,2.5)
+    }else{
+      const edge=[xx+d*5,y-7,xx-2*d,y,xx+d*5,y+7]
+      p.line(edge,ink,6);p.line(edge,paper,3)
+    }
+  }
+}
+
 export function branches(p:Paint,xs:number[],y:number,j:number,damage:number[]){
   const from=xs[j]
   damage.forEach((amount,k)=>{
@@ -184,9 +199,9 @@ export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:numb
       p.star(x,y,15+6*Math.sin(f*Math.PI),gold)
       flare(p,x+10,y-9,4+4*Math.sin(f*Math.PI),white)
     }else{
-      p.star(x,y,16,'#bbd0e3');p.star(x,y,12,ink)
-      p.circle(l+part-14,y-6,10,'#207685',mint,1)
-      p.icon('play',l+part-13,y-6,11,white)
+      p.star(x-18,y,13,'#bbd0e3');p.star(x-18,y,10,ink)
+      p.circle(x+13,y,14,'#207685',mint,1.6)
+      p.icon('play',x+14,y,16,white)
     }
     p.line([x,y+16,x,y+21],lit?gold:paper,2)
     if(!k){
@@ -207,6 +222,42 @@ export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:numb
 }
 
 type Review=NonNullable<ReturnType<typeof example>>
+// Both miniatures come from the same recorded turn. Never play the move here.
+export function compareTurn(p:Paint,r:Review,l:number,y:number,w:number,sprite:(id:number)=>number|undefined){
+  if(!r.alternative)return
+  const b=(w-20)/2,cy=y+73,from=r.before
+  const label='第 '+(from.step+1)+' 招，'+r.actual.hit.label+'，试试'+r.alternative.hit.label
+  p.heading+='，'+label
+  const dy=p.button('compareTurn',label,l,y,w,137)
+  for(const [j,a] of [r.actual,r.alternative].entries()){
+    const left=l+j*(b+20),x=left+b*.5,col=j?mint:gold,idx=sprite(a.f)
+    const Y=cy+dy
+    p.box(left,y+dy,b,137,15,'#092a46',col,1.7)
+    p.text(j?a.after.won?a.after.step+' 招 ✓':'换一招':'第 '+(from.step+1)+' 招',left+9,Y-51,14,col,'left',b-69)
+    if(idx!==undefined)p.sprite(idx,left+b-(a.tool?47:24),Y-32,36)
+    if(a.tool)relic(p,a.tool,left+b-18,Y-49,30)
+    const d=b*.3
+    for(let k=0;k<3;k++){
+      const cx=x+(k-1)*d
+      if(!from.left[k]){p.icon('check',cx,Y,17,mint);continue}
+      if(k===a.target){
+        p.circle(cx,Y,19,'#176380',col,2)
+        p.line([cx-5,Y-25,cx,Y-20,cx+5,Y-25],col,3)
+      }
+      crystal(p,cx,Y,14,affinity(from,k))
+      if(k===pearlAt(from))pearl(p,cx+11,Y-13,7)
+      if(k===surge(from))crestWave(p,cx,Y+12,20,p.time)
+      const hit=a.hit.damage[k]
+      if(hit)p.text('−'+hit,cx,Y+27,14,k===a.target?gold:mint)
+    }
+    for(let n=0;n<3;n++)p.icon('heart',x-32+n*18,Y+48,16,n<a.after.hearts?rose:'#546987')
+    pearl(p,x+32,Y+48,8,a.hit.pearl)
+    if(a.hit.pearl)p.icon('check',x+44,Y+48,14,mint)
+  }
+  p.circle(l+w/2,cy,16,ink,gold,1.6)
+  p.icon('play',l+w/2+1,cy,18,gold)
+}
+
 export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:(id:number)=>number|undefined){
   const {actual,alternative,extra}=review,c=l+w/2
   const xs=[l+w*.19,c,l+w*.81]

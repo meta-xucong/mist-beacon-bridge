@@ -1,4 +1,5 @@
 import {pennant,cargo,tendril} from './tale.ts'
+import {arch,clasp,hanger} from './transfer.ts'
 import {shipWake,reflection} from './coast.ts'
 import {describeMove,eventName,moveName,shift,focusMove} from './actionGuide.ts'
 import {advance,boats,strokesToWave} from './mist.ts'
@@ -24,6 +25,18 @@ function ring(p:Paint,x:number,y:number,r:number,energy:number){
     p.line(points,night,6);p.line(points,energy>j?gold:'#708294',energy>j?4:2)
   }
   if(energy===2)p.star(x+r*.71,y-r*.71,6,white)
+}
+// Animate only an earned charge. Its two segments stay visible without motion.
+function sparkToMove(p:Paint,u:Frame,x:number,top:number,b:number,h:number){
+  if(!u.fx?.energy||u.fx.type!=='attack'||u.reduced)return
+  const q=unit((Date.now()-u.fx.start)/585)
+  if(q>=1)return
+  const a=x+(u.model.reef?.last==='guard'?1:0)*(b+8)+b-21
+  const end=x+2*(b+8)+b/2,y=top+Math.min(h*.47,57)*.5+4
+  const k=ease(q),cx=a+(end-a)*k,cy=top+14+(y-top-14)*k-20*Math.sin(k*Math.PI)
+  glow(p,cx,cy,22,gold,.8)
+  p.circle(cx,cy,11,night,gold,1.5)
+  p.icon('bolt',cx,cy,17,gold)
 }
 function rope(p:Paint,v:number[]){
   p.line(v,'#48273a',7);p.line(v,'#b87039',5);p.line(v.map((n,j)=>j%2?n-1:n),'#ffdc85',2)
@@ -140,6 +153,14 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     const lane=y+h*.83
     // Separate the boat lane from the road. The towers pivot around fixed hinges.
     const L=X-bend,R=X+bend
+    const hangerScale=Math.min(.82,h/155)
+    const crown=y+h*.046
+    const lift=progress===1?(released?ease(wind):1):0
+    const socket=y+h*(.32-.16*lift)
+    if(z){
+      if(progress===1)hanger(p,X,crown,socket,hangerScale)
+      arch(p,X,crown,bend,deckY-h*.41+7,hangerScale)
+    }
     p.box(0,y,w,h,0,p.grad(y,h,'#1a224430','#05416522','#041d4360'))
     for(const side of [-1,1]){
       const xx=X+side*bend,oy=deckY-h*.41
@@ -183,6 +204,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       artPart(p,'wheel',0,0,Math.min(29,h*.20));c.restore()
       const top=oy+7
       braid(p,xx,top,tip,yy-7,5*(1-lowered),open||wind<1,t)
+      if(z&&progress===1)braid(p,tip,yy,X,socket,8*(1-lift),true,t)
       for(let j=1;j<5;j++){
         const i=j/5,a=xx-side*len*i
         p.line([a,top+(yy-top-7)*i+20*(1-lowered)*i*(1-i),a,deckY+(yy-deckY)*i],gold,1.55)
@@ -202,6 +224,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       }
       artPart(p,'wheel',xx,top,Math.min(16,h*.109))
     }
+    if(z&&progress===1)clasp(p,X,socket,hangerScale,true)
     if(closed&&lowered>.975){
       // A brass splice seals the midpoint. No gap, even at fractional device scales.
       const centerY=deckY-bend*Math.sin(Math.min(1.10,h*.487/bend)*(1-lowered))
@@ -767,6 +790,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       emblem(p,m.player.id,2,mx,y0+sz+4,sz);p.c.restore()
       ring(p,mx,center,sz*.51,m.energy)
       p.text(full?'先点灯':'蓄力 1/2',mx,y0+H*.78,15,full?gold:paper,'center',tile-8)
+      sparkToMove(p,u,x,top,tile,H)
       return
     }
     const B=Math.min(330,W-6),hh=Math.min(83,H-4),l=mid-B/2
@@ -854,6 +878,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     if(lit&&(hint||r.current&&!m.all&&!u.reduced&&Math.sin(t*3)>.36))finger(p,mx+10,Y+H*.3,t)
     if(j===1&&(!a.shield||r.last==='guard'))p.line([mx-16,Y+9,mx+17,Y+size+4],'#ff8777',4)
   })
+  sparkToMove(p,u,x,top,B,H)
 }
 
 function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
@@ -884,7 +909,18 @@ function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
     if(want)p.star(l+b-18,Y+18,9,gold)
     p.text(title,cx,Y+h*.645,17,off?'#b1c2cc':white,'center',b-13)
     if(off){p.text('蓄力 '+m.energy+'/2',cx,Y+h*.85,14,paper);continue}
-    p.text(fast?'客船先走  +2':'下招挡浪  +1',cx,Y+h*.85,14,fast?gold:mint)
+    const base=Y+h*.85,accent=fast?gold:mint
+    const lamp=l+b-(want?39:17)
+    p.circle(lamp,Y+17,12,night,fast?'#8994a0':gold,1.4)
+    cabin(p,lamp,Y+19,.33,!fast,t)
+    if(!fast)flare(p,lamp,Y+15,6,gold)
+    if(fast)p.text('客船先走',cx-25,base,14,accent)
+    else{
+      p.text('下招',cx-40,base,14,accent)
+      emblem(p,m.player.id,1,cx-10,base+12,26)
+    }
+    const cleared=advance(m,id)
+    for(let j=0;j<2;j++)p.box(cx+13+j*21,base-5,17,10,3,j<cleared?accent:night,accent,1.3)
     if(u.compass&&r.hint===id)finger(p,cx+25,Y+h*.4,t)
   }
 }

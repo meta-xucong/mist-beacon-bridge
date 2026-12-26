@@ -1,3 +1,4 @@
+import {activation} from './activation.ts'
 import {arrival} from '../ui/tale.ts'
 import {notes as pitches} from './chimes.ts'
 import {currentPage} from '../ui/plot.ts'
@@ -53,6 +54,7 @@ async function play(){
   const speech=window.speechSynthesis
   const voice=()=>speech?.getVoices().find(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang))
   voice()
+  const inputSource=activation()
   const app=createApp({images,context:ctx,tone,storage:indexed,portable:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
     canRead:()=>!!voice(),
     read:speech?text=>{
@@ -89,7 +91,7 @@ async function play(){
       const goal=m.work?instruction(m.job!.id):m.reef?.current?'修桥 '+bridgeDone(m)+' / '+fullMist+(m.phase==='choose'?'，'+stepName(m):''):'剩雾 '+m.fog
       const description=m.lesson?m.lesson.title+' '+m.lesson.hint:u.panel==='weekly'&&u.week?.match?.prompt?u.week.match.prompt:m.screen!=='fight'?m.caption:m.stage.name+'。体力 '+m.hp+'，'+goal+'，蓄力 '+m.energy+(m.reef||m.work?'，风浪 ':'，预告反击 ')+m.revenge+'。'+
         (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?(m.job?m.stage.onClear:arrival(m)):m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯后答对一道题，可以用两招':costName(m)+'，请选择招式')
-      const value=currentPage(u)?p.heading:(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
+      const value=currentPage(u)||m.lighting&&m.area===1&&m.sea?.available?p.heading:(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
       if(prompt.textContent!==value)prompt.textContent=value
       alt.setAttribute('aria-label',p.heading||'雾海灯塔队')
       // A moving target (e.g. invitation) must not detach every other control.
@@ -103,7 +105,7 @@ async function play(){
         el.dataset.action=b.id
         Object.assign(el.style,{left:b.x/vw*100+'%',top:b.y/vh*100+'%',width:b.w/vw*100+'%',height:b.h/vh*100+'%'})
         // Pointer input is checked by the shared hit tester. Retain keyboard activation.
-        el.onclick=e=>{if(e.detail===0&&el.isConnected){unlock();void app.input(b.id)}}
+        el.onclick=e=>{if(inputSource.allow(e)&&el.isConnected&&!el.disabled){unlock();void app.input(b.id)}}
         return el
       })
       const wanted=new Set<HTMLElement>(controls)
@@ -140,8 +142,14 @@ async function play(){
     main=e.pointerId;root.setPointerCapture(main);app.down(...coord(e))
   }
   root.onpointermove=e=>{if(e.isPrimary)app.move(...coord(e))}
-  root.onpointerup=e=>{if(main===e.pointerId){main=-1;app.up(...coord(e))}}
-  root.onpointercancel=e=>{if(main===e.pointerId){main=-1;app.cancel()}}
+  root.onpointerup=e=>{
+    inputSource.pointer(e)
+    if(main===e.pointerId){main=-1;app.up(...coord(e))}
+  }
+  root.onpointercancel=root.onlostpointercapture=e=>{
+    if(main===e.pointerId){inputSource.pointer(e);main=-1;app.cancel()}
+  }
+  window.addEventListener('blur',()=>{main=-1;app.cancel()})
   root.onpointerleave=()=>{if(main===-1)app.cancel()}
   document.onvisibilitychange=()=>{
     if(document.hidden){app.hide();main=-1;void sound?.suspend()}

@@ -71,9 +71,12 @@ export function eventName(m:View,o:Preview){
   return o.link||(!o.hit?'安全':o.health>=m.hp?'挡住了':'消雾')
 }
 
+export function losesFireBoat(m:View,o:Preview){
+  return o.skill==='burst'&&m.area===2&&m.boss&&!!m.sea&&!m.sea.fired&&!m.sea.used&&m.fog*2>m.stage.initialFog
+}
 export function describeMove(m:View,o:Preview){
   const hp=o.health-m.hp,delta=m.fog-o.fog
-  const goal=m.work?'':o.rescue?'，修桥 '+shift(fullMist-remaining(m.reef!.done,o.rescue)-bridgeDone(m)):'，消雾 '+delta
+  const goal=losesFireBoat(m,o)?'，小艇会掉队':m.work?'':o.rescue?'，修桥 '+shift(fullMist-remaining(m.reef!.done,o.rescue)-bridgeDone(m)):'，消雾 '+delta
   return [moveName(m,o.skill),costName(m),eventName(m,o)+goal,'体力'+shift(hp),'蓄力'+o.energy+'/2'].join('，')
 }
 export const bridgeDone=(m:View)=>fullMist-remaining(m.reef!.done,m.reef!.current!)

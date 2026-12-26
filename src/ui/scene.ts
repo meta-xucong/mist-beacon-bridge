@@ -1,3 +1,5 @@
+import {mark} from './locks.ts'
+import {ropeEnd} from './storyArt.ts'
 import {focusMove,shift} from './actionGuide.ts'
 import {workSite} from './errands.ts'
 import {itinerary,mistGauge} from './crossingView.ts'
@@ -7,6 +9,7 @@ import {labels} from '../domain/reef.ts'
 import {perform,bellResponse} from './poses.ts'
 import {channelHeight} from './courseRibbon.ts'
 import {keeperField,escort} from './escort.ts'
+import {furnaceY} from './transfer.ts'
 import {lanternField} from './rigging.ts'
 import {battleLight} from './surge.ts'
 import {answerLight} from './coast.ts'
@@ -53,7 +56,7 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
     p.text('试招',xx,y+17,14,gold)
   }
   const amount=val+'/'+max,numberWidth=Math.min(space*.46,f*(amount.length*.65))
-  const name=player?m.player.name:m.job?m.stage.enemy:'海雾'
+  const name=player?m.player.name:m.job?m.stage.enemy:m.lighting?['','对镜','添火','接星'][m.area]:'海雾'
   const tint=player?'#a4ffe1':'#e3d3ff'
   if(look){
     p.text(String(val),left+pad,ty,f,white,'left')
@@ -98,8 +101,17 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
   }
   if(!player&&m.area&&m.boss){
     const done=m.knots===m.land.order.length
-    if(!done)p.line([x,by-3,x,by+bh+3],gold,2.5)
-    else {p.circle(x,by+bh*.5,8,'#07595b',mint);p.icon('check',x,by+bh*.5,14,white)}
+    if(!done){
+      const sy=by+bh*.5
+      p.circle(x,sy,11,ink,m.lighting?mint:gold,1.8)
+      mark(p,['','月','火','星'][m.area],x,sy,8,m.lighting?mint:gold)
+    }
+    else if(!val){p.circle(x,by+bh*.5,8,'#07595b',mint);p.icon('check',x,by+bh*.5,14,white)}
+    else{
+      // The seal is open. Never stamp a check on a half-full fog bar.
+      const edge=left+12+bar*val/max
+      p.icon('back',Math.max(left+23,edge-11),by+bh*.5,16,ink)
+    }
   }
 }
 
@@ -232,13 +244,20 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     if(z.brace)p.icon('check',fx+foe*.34,fy-foe*.68,20,mint)
   }
   if(!attack&&m.boss&&!m.reef&&!saved&&h>320&&(!m.area||!m.lighting)){
-    const caption=m.lighting?m.land.puzzle:m.job?(m.achieved?'救援目标已达成':m.job.title):m.knots===m.land.order.length?'第二阶段 · '+m.land.goal:m.revenge>=8?'重击将至！':'第一阶段 · '+m.land.wave
-    const b=mobile?122:178,cy=mobile?82:114
+    const clear=!m.lighting&&!m.job&&m.knots===m.land.order.length
+    const caption=m.lighting?m.land.puzzle:m.job?(m.achieved?'救援目标已达成':m.job.title):clear?'接着清雾':m.revenge>=8?'重击将至！':'第一阶段 · '+m.land.wave
+    const b=mobile?122:178,cy=m.area===2?furnaceY(h)+(mobile&&h<430?42:49):mobile?82:114
     const center=mobile&&h<430?w*.27:w/2
     p.box(center-b/2,cy-14,b,29,14,'#5b1c35f2','#ffc176')
-    p.text(caption,center,cy,mobile?14:18,gold)
+    if(clear){
+      const bx=center-b*.36
+      mark(p,['','月','火','星'][m.area],bx,cy,8,mint)
+      p.icon('check',bx+8,cy+5,13,white)
+    }
+    p.text(caption,center+(clear?9:0),cy,mobile?14:18,gold)
   }
   if(!m.reef?.current)shroud(p,ui,fx,fy,foe,time,t,true)
+  if(!m.area&&!m.index&&saved&&!m.job)ropeEnd(p,fx+foe*.21,fy-foe*.18,Math.min(1.32,foe/84),time)
   const image=m.player.index===0?(attack&&motion.kind!=='guard'&&t<.42?5:m.phase==='won'?6:0):m.player.index===1?4:m.player.index
   perform(p,ui,image,sx+react*.45,sy-bob*(.5-.5*fidget),size,attack?t:10,motion?.taken??0)
   if(m.player.id==='F04'&&m.pets.crown==='worn')

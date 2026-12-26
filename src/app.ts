@@ -89,7 +89,7 @@ export function createApp(host:Host) {
   function show(panel:Panel){
     if(ui.panel!==panel){
       if(panel!=='toolTest'&&ui.panel!=='toolTest')ui.tideTeam=false
-      ui.tideReview=undefined;ui.scout=undefined;ui.bouncing=undefined;ui.practiceShot=undefined;cancel()
+      ui.tideReview=undefined;ui.tideTip=undefined;ui.scout=undefined;ui.bouncing=undefined;ui.practiceShot=undefined;cancel()
       if(panel==='trial'&&ui.panel!=='transform'||panel==='transform'&&ui.panel!=='trial')ui.branch=undefined
       ui.fx=undefined;ui.tails=undefined;ui.motion=null
     }
@@ -250,6 +250,8 @@ export function createApp(host:Host) {
       }
       else{
         const b=run&&board(i,run)
+        ui.tideTip=run&&b?.won&&!old.homeward.ports[i]?.best&&!ui.challenge?
+          example(i,run,m.total,b.hearts<3?1:2,m.roster.map(v=>codeOf(v.id))):undefined
         ui.tab=run?.log?Number(run.log.at(-3))*10:ui.tab-ui.tab%10
         tone(!b?'bubble':b.won?'win':b.end?'wrong':b.turn?'guard':'grow')
       }
@@ -322,7 +324,7 @@ export function createApp(host:Host) {
       const key=type==='secure'?old.reef?.ready:type==='knot'?old.land.order[old.knots]:undefined
       const hit=type==='pick'&&was?.skill&&m.reef&&!m.task
       ui.fx={type:hit?'lit':type,start:now,target:key,pulled,safe:m.lastMoves.at(-1)?.secured==='steady',
-        energy:type==='secure'&&m.energy>old.energy,miss:type==='pick'&&!!m.task,win:m.phase==='won'&&old.phase!=='won',
+        energy:(type==='secure'||type==='attack'||type==='pick')&&m.energy>old.energy,miss:type==='pick'&&!!m.task,win:m.phase==='won'&&old.phase!=='won',
         amount:type==='secure'?mistLeft(old)-mistLeft(m):undefined}
     }
     if(type==='adopt'||type==='sail'||type==='mission')tone('bubble')
@@ -401,7 +403,7 @@ export function createApp(host:Host) {
     gate=Date.now()+160
   }
   const boardKit=()=>ui.panel==='lesson'?ui.model.lesson?.kit:ui.panel==='play'?ui.model.task?.kit:undefined
-  async function input(id:string,pull=0,drag?:{from?:number;slot?:number}){
+  async function input(id:string,pull=0,drag?:{from?:number;slot?:number;tool?:number}){
     if(!ready||!visible||ui.busy||ui.rest||ui.gated||Date.now()<gate)return
     if(!view.buttons.some(b=>b.id===id&&!b.disabled))return
     ui.toast='';refresh()
@@ -698,10 +700,14 @@ export function createApp(host:Host) {
     }
     if(ui.panel==='breakers'){
       const area=Number(ui.focus),run=m.homeward.ports[area]?.run
-      const action=run?run.log.length/3:0,gear=ui.tab%10
+      const action=run?run.log.length/3:0,gear=drag?.tool??ui.tab%10
       if(id==='testBest'&&run&&board(area,run)?.end){
         const best=trialBest(m.homeward.ports[area],ui.challenge)
         if(best){ui.lab=rehearsal(area,best);return go('sandbox',ui.focus)}
+        return
+      }
+      if(id==='compareTurn'&&run&&ui.tideTip?.alternative){
+        ui.tideReview=ui.tideTip;ui.fx=undefined
         return
       }
       if(id==='probeReview'&&run&&ui.tideReview){
@@ -942,7 +948,7 @@ export function createApp(host:Host) {
     if(id==='go-family'){startPlan();return go('family')}
     if(id.startsWith('page-')||id.startsWith('prev-')){ui.grown=undefined;ui.dress=undefined;ui.refund=false;ui.tab=Number(id.slice(5));return}
     if(id==='stay-training'){host.pref('training-v07','1');return home()}
-    if(id==='keep-book')return send('settings',{key:'enroll',point:m.library?.id??'demo',option:'keep'})
+    if(id==='keep-book')return send('settings',{key:'enroll',point:m.boardingBook?.id??'demo',option:'keep'})
     if(id.startsWith('placement-'))return go('placement',id.slice(10))
     if(id.startsWith('startAt-')){ui.option=id.slice(8);reviewBook(ui.focus);return close()}
     if(id==='books'){
@@ -1070,6 +1076,7 @@ export function createApp(host:Host) {
     }
     if(id==='night')return send('sail',{node:'1-6',option:'night'})
     if(id==='land-coast')return send('land',{key:'coast'})
+    if(id==='carry-letter')return send('signal',{key:'carry'})
     if(id==='signal')return send('signal')
     if(id==='raceAgain')return send(m.screen==='finish'?'harbor':'claim',{},true)
     if(id.startsWith('race-')){
@@ -1190,6 +1197,10 @@ export function createApp(host:Host) {
   function down(x:number,y:number){
     if(!ready||!visible||ui.busy||ui.gated||Date.now()<gate||origin)return
     ui.pressed=view.hit(x,y)?.id??'';origin={x,y,key:ui.pressed,peak:0};dirty=true
+    if(ui.panel==='breakers'&&/^relic-[1-4]$/.test(ui.pressed)){
+      const area=Number(ui.focus),run=ui.model.homeward.ports[area]?.run
+      ui.relicDrag={x,y,tool:Number(ui.pressed.at(-1)),rev:state.rev,area,action:run?run.log.length/3:0,moving:false}
+    }
   }
   function pulling(key?:string){
     return (key==='secure-rope'||key==='secure-bubble'||key==='secure-anchor'||key==='secure-bridge')&&
@@ -1210,17 +1221,27 @@ export function createApp(host:Host) {
         ui.pressed='';dirty=true
       }
     }
+    if(ui.relicDrag&&origin&&Math.hypot(x-origin.x,y-origin.y)>14){
+      ui.relicDrag.x=x;ui.relicDrag.y=y;ui.relicDrag.moving=true
+      ui.pressed='';dirty=true
+    }
     if(origin?.key==='pullHome'&&ui.panel==='roots'){ui.dragX=x;dirty=true}
     const b=view.hit(x,y)?.id??''
     if(origin && (Math.abs(origin.x-x)>14 || Math.abs(origin.y-y)>14))ui.pressed=''
     if(ui.hover!==b){ui.hover=b;dirty=true}
   }
-  function cancel(){ui.blockDrag=undefined;ui.tension=undefined;ui.dragX=undefined;origin=null;ui.pressed='';ui.hover='';dirty=true}
+  function cancel(){ui.relicDrag=undefined;ui.blockDrag=undefined;ui.tension=undefined;ui.dragX=undefined;origin=null;ui.pressed='';ui.hover='';dirty=true}
   function up(x:number,y:number){
     const id=ui.pressed,originKey=origin?.key,ox=origin?.x??x,oy=origin?.y??y
-    const peak=origin?.peak??0,drag=ui.blockDrag
+    const peak=origin?.peak??0,drag=ui.blockDrag,tool=ui.relicDrag
     cancel()
-    if(drag||originKey?.startsWith('pad-')&&Math.hypot(x-ox,y-oy)>9){
+    if(tool&&(tool.moving||Math.hypot(x-ox,y-oy)>14)){
+      const to=view.hit(x,y)?.id
+      if(ui.panel==='breakers'&&tool.rev===state.rev&&tool.area===Number(ui.focus)&&
+        to?.startsWith('crystal-'+tool.action+'-')&&view.buttons.some(b=>b.id===originKey&&!b.disabled))
+        void input(to,0,{tool:tool.tool})
+    }
+    else if(drag||originKey?.startsWith('pad-')&&Math.hypot(x-ox,y-oy)>9){
       const to=view.hit(x,y)?.id
       if(drag&&to?.startsWith('pad-cell-'))void input(to,0,drag)
     }

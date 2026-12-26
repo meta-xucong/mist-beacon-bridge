@@ -3,21 +3,26 @@ import {artPart,tablet,panel,medallion} from './atelier.ts'
 import {backdrop} from './harbor.ts'
 import {vessel,tableau,plate,cargo} from './tale.ts'
 import {flameSlot,braid,crestWave} from './rigging.ts'
-import {cloud,breaker} from './weather.ts'
+import {cloud} from './weather.ts'
+import {tideStory} from './tideLesson.ts'
 import {emblem} from './emblem.ts'
 import {glow,flare,unit,ease,stream} from './shine.ts'
-import {mark} from './locks.ts'
+import {mark,chart} from './locks.ts'
+import {openingMoves,seaLesson} from './lesson.ts'
 import {type currentPage} from './plot.ts'
+import {handoff} from './storyArt.ts'
+import {deliverLamp,feedHearth} from './transfer.ts'
 import type {Frame} from './model.ts'
 type Page=NonNullable<ReturnType<typeof currentPage>>
 
 // The illustrated space is independent of the clickable battle. A still frame
 // already shows the cause and its consequence, including with motion disabled.
-function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number,height:number,f:number){
+function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number,height:number,f:number,progress:number){
   const m=u.model,[shot]=page.beat,t=p.time,ctx=p.c
   const a=m.area
-  if(['storm','sail','stage','anchor','road','clue'].includes(shot)){
-    tableau(p,m,x,top,width,height,t,shot==='clue'?'stage':shot)
+  const landing=shot==='stage'&&a===2&&m.boss
+  if(!landing&&['storm','sail','stage','anchor','road','fork'].includes(shot)){
+    tableau(p,m,x,top,width,height,t,shot,undefined,progress)
     return
   }
   const z=Math.min((width-6)/340,(height-5)/228,2.3)
@@ -57,7 +62,11 @@ function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number
       p.circle(xx,base-34,4,'#487283')
     }
   }
-  if(shot==='shoal'){
+  if(landing){
+    deliverLamp(p,m.enemy,t,progress)
+  }else if(shot==='clue'){
+    handoff(p,a,m.index,t)
+  }else if(shot==='shoal'){
     const both=m.docking?.route==='escort'
     pier(-52,22,84)
     beacon(-10,-26,true)
@@ -139,42 +148,30 @@ function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number
     vessel(p,tx,89,a,false,t,.85)
     p.icon('go',tx+48,63,21,gold)
     if(a===1&&m.docking)shoreLamp(-122,88,m.docking.route==='escort')
-  }else if(shot==='fleet'||shot==='fork'){
-    const tie=shot==='fork'
+  }else if(shot==='fleet'){
     glow(p,-78,0,86,mint,.48);glow(p,81,0,88,gold,.48)
-    if(tie){
-      braid(p,-47,45,46,45,5,true,t)
-      breaker(p,-113,7,36,t)
-      artPart(p,'shield',-113,-25,48)
-    }
     vessel(p,-81,60,a,true,t,1.09)
     vessel(p,79,60,a,false,t,1.37)
-    if(!tie){
-      cargo(p,a,-84,-72,43)
-      p.icon('heart',77,-86,27,'#ff8e82')
-    }
-    plate(p,-81,89,tie?'挡浪护艇':'送'+['灯油','家书','火种','星图'][a],true)
-    plate(p,79,89,tie?'牵住小艇':'送人回家',false)
+    cargo(p,a,-84,-72,43)
+    p.icon('heart',77,-86,27,'#ff8e82')
+    plate(p,-81,89,'送'+['灯油','家书','火种','星图'][a],true)
+    plate(p,79,89,'送人回家',false)
   }else if(shot==='tide'){
-    const boss=page.c.key==='sea-4'||page.c.key==='sea-10'
-    glow(p,0,-39,78,gold,.5)
-    if(boss)breaker(p,103,-31,57,t)
-    vessel(p,0,-2,0,false,t,.91)
-    for(const j of [-1,0,1]){
-      const xx=j*103
-      braid(p,j*26,-3,xx,46,4,true,t)
-      if(j===-1)breaker(p,xx-13,22,29,t)
-      p.line([xx,23,xx+24,49,xx,75,xx-24,49],['#25af82','#287cc5','#c06135'][j+1],0,true)
-      p.line([xx,23,xx+24,49,xx,75,xx-24,49,xx,23],white,2)
-      mark(p,['星','月','火'][j+1],xx,49,9,white)
-    }
-    if(page.c.part)artPart(p,'shield',-132,46,34)
-    for(let j=-1;j<=1;j++)p.icon('heart',j*22,94,18,'#ff8887')
+    tideStory(p,Number(page.c.key.slice(4)),t,page.c.part,page.count)
   }else if(shot==='lock'){
     const order=m.land.order
     glow(p,0,-21,92,gold,.46)
-    p.sprite(m.enemy,0,13,111)
-    for(const [i,key] of order.entries()){
+    if(a===2){
+      p.sprite(m.enemy,-79,9,108)
+      feedHearth(p,63,-41,1.28,0,false,t)
+      for(const j of [-1,0,1]){
+        const xx=78*j
+        p.line([63,-6,xx,19,xx,32],ink,5)
+        p.line([63,-6,xx,19,xx,32],gold,2)
+      }
+    }else p.sprite(m.enemy,0,13,111)
+    if(a===3)chart(p,order,-144,65,288,0,t)
+    else for(const [i,key] of order.entries()){
       const xx=(i-(order.length-1)/2)*78
       p.circle(xx,65,29,ink,i?paper:gold,2)
       if(a===2)for(let n=0;n<'一二三'.indexOf(key)+1;n++)mark(p,'火',xx+(n-'一二三'.indexOf(key)/2)*13,65,8,'#ffae58')
@@ -189,17 +186,15 @@ function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number
       stream(p,-60,-15,58,-15,f,22,gold,3)
     }else vessel(p,99,17,a,true,t,1)
     p.icon('go',0,-7,32,gold)
-    const opening=shot==='password'
-    if(first||opening){
-      if(!first)emblem(p,m.player.id,0,-120,88,47)
-      p.icon('book',first?-100:-58,62,38,white)
-      p.icon('go',first?-57:-15,62,21,mint)
-      for(let j=0;j<2;j++)flameSlot(p,(first?-14:29)+j*44,62,true,1.5)
-      if(first){p.icon('go',69,62,20,mint);emblem(p,m.player.id,0,113,87,49)}
+    if(first){
+      p.icon('book',-100,62,38,white)
+      p.icon('go',-57,62,21,mint)
+      for(let j=0;j<2;j++)flameSlot(p,-14+j*44,62,true,1.5)
+      p.icon('go',69,62,20,mint);emblem(p,m.player.id,0,113,87,49)
+    }else if(shot==='password'){
+      seaLesson(p,m,0,64)
     }else{
-      const r=m.route
-      const path=a===1?r?.lane==='light'?['light','guard']:['guard','light']:
-        a===2?r?.armored?['light','light','burst']:['light','guard']:r?.wind??[]
+      const path=openingMoves(m)
       path.forEach((k,j)=>{
         const xx=(j-(path.length-1)/2)*82
         if(j)p.icon('go',xx-41,65,18,mint)
@@ -226,7 +221,7 @@ export function chronicle(p:Paint,u:Frame,page:Page,w:number,h:number,now:number
   const bw=wide?tw:Math.min(tw,space*1.62)
   p.c.save()
   p.c.globalAlpha*=.78+.22*fade
-  illustration(p,u,page,artX,artY,bw,space,fade)
+  illustration(p,u,page,artX,artY,bw,space,fade,u.reduced?1:unit((now-c.at)/840))
   p.c.restore()
   p.heading=title+(/[？！]$/.test(title)?'':'。')+speaker+'说，'+line+second
   const name=sea?'第二章　逆潮归航':m.stage.node+'　'+m.land.name

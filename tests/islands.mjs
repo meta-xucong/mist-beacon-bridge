@@ -42,6 +42,7 @@ for(const [n,d] of campaign.entries()){
       continue
     }
     if(m.lighting){
+      if(m.area===1&&m.sea?.available){act('signal',{key:'carry'});continue}
       if(!m.knots)save('lock-'+m.area)
       act('knot',{key:m.land.order[m.knots]})
       continue

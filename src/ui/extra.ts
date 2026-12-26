@@ -328,7 +328,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       break
     }
     case 'enroll':{
-      const b=m.library
+      const b=m.boardingBook
       title(m.player.name+'准备好了','')
       p.c.drawImage(p.images.night,0,528,759,430,L,Y+80,B,154)
       p.sprite(m.player.index,c-B*.20,Y+225,120)
@@ -338,9 +338,10 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       p.icon('book',L+31,Y+285,32,mint)
       p.text(b?.title??'未选教材',L+61,Y+271,20,paper,'left',B-76)
       p.text(b?b.points[0].name:'可以先试一试',L+61,Y+302,15,mint,'left',B-76)
-      btn(b?'keep-book':'practiceDemo',b?'用这本出发':'数星星',346,true)
-      btn('books','家长换教材',416)
-      if(!b)p.pill('profiles','换档',L,Y+11,52,48,false,14)
+      btn('keep-book','用这本出发',340,true)
+      half('practiceDemo','数星星',410)
+      half('books','家长换教材',410,true)
+      p.pill('profiles','换档',L,Y+11,52,48,false,14)
       break
     }
     case 'practiceDemo':{

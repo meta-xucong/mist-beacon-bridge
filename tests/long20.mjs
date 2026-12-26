@@ -1,3 +1,4 @@
+import {letterPending} from '../src/domain/seas.ts'
 // Construct checkpoints only with commands. Require the actual earlier client to
 // open each before testing a swap to the current build in the same origin.
 import {readFileSync,writeFileSync,existsSync} from 'node:fs'
@@ -99,7 +100,8 @@ try{
              if(exposed(a))await hit('secure-'+exposed(a))
              else if(lamp(a))await hit(pathHint(a))
              else await hit('charge')
-           }else if(knotNeeded(a))await hit('knot-'+lands[Math.floor(i/6)].order[a.knots])
+           }else if(letterPending(a)){await hit('carry-letter');continue}
+           else if(knotNeeded(a))await hit('knot-'+lands[Math.floor(i/6)].order[a.knots])
            else await hit(d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light')
          }
          await p.waitForTimeout(480)

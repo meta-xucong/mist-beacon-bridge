@@ -1,6 +1,6 @@
 # 雾海灯塔队 · 逆潮归航
 
-**[打开即玩 · V0.36.0 全册版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[下载 V0.36.0 离线版（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.36.0-full/mist-beacon-bridge-v0.36.0-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.36.0-full)
+**[打开即玩 · V0.38.1 全册版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[下载 V0.38.1 离线版（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.38.1-full/mist-beacon-bridge-v0.38.1-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.38.1-full)
 
 <a href="https://meta-xucong.github.io/mist-beacon-bridge/"><img src="docs/play.png" width="152" height="152" alt="手机扫码打开雾海灯塔队"></a>
 
@@ -15,6 +15,15 @@
 - **题库来源**　改编自 K12-KGraph（Hao Liang 等），经 xgteacher 1.7.3 整理。改编题库沿用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)，供非商业试玩。见[题库来源、改动与许可](题库来源与许可.txt)。文中的“个人题库版”即本次全册版。每位玩家的记录都在其本机。
 
 下文的 `dist/`、`artifacts/` 和旧版试玩手记是开发机上的产物。开发者可查看[网页版构建与验收](docs/下一阶段/V0.14-GitHub-Pages.md)和[离线包说明](docs/下一阶段/V0.14-公开试玩包.md)。
+
+## V0.38.1 · 吊桥、炉火与风眼
+
+- 追着绳头和铜扣修桥。看清巨蟹托住哪块桥板，再决定让哪艘船先过。
+- 从船头找铜框红穗的灯，把余火带到窑口。即使小艇没跟上，仍能点燃窑火。
+- 风眼里，留意浪头和避风盾。拖动工具试试不同落点，晶石下方会一起显示这次能打掉几格。
+- 保留既有进度。可以在战前回看主线，或在领奖后试一试另一种打法。
+
+[玩法蓝图](docs/下一阶段/优化蓝图V3.1.md)　·　[复测与已知限制](docs/下一阶段/V0.38.1-交接动作与战场可读性.md)
 
 ## V0.36.0 · 送小星回家 · 全册版
 

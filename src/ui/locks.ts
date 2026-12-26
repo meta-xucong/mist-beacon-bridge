@@ -1,7 +1,7 @@
 import {tablet,medallion,artPart} from './atelier.ts'
 import {age as since,glow,islandLight,spray} from './shine.ts'
 import {Paint,ink,mint,white,gold,paper,clamp} from './paint.ts'
-import {cargo} from './tale.ts'
+import {cargo,vessel} from './tale.ts'
 import {token} from './pictures.ts'
 import type {Frame} from './model.ts'
 
@@ -9,9 +9,8 @@ const sea='#0c273f',dim='#62839b',sky='#7eeaff',orange='#ff9653'
 export const marks=['桥','月','火','星']
 export function mark(p:Paint,key:string,x:number,y:number,r:number,col=gold,bg=sea){
   const shape=({'星':'star','桥':'bridge','火':'flame','月':'moon','日':'sun'} as const)[key as '星'|'桥'|'火'|'月'|'日']
-  if(shape&&r>=10&&col!==dim&&col!=='#92aebd'&&col!==mint){
-    if(shape==='bridge')glow(p,x,y,r*1.25,'#ffe693',.92)
-    artPart(p,shape,x,y,r*(shape==='flame'?1.43:shape==='bridge'?2.36:2.05))
+  if(shape&&shape!=='bridge'&&r>=10&&col!==dim&&col!=='#92aebd'&&col!==mint){
+    artPart(p,shape,x,y,r*(shape==='flame'?1.43:2.05))
     return
   }
   const c=p.c
@@ -55,10 +54,41 @@ export function chart(p:Paint,keys:string[],x:number,y:number,width:number,step:
     if(got&&!small){p.circle(cx+r*.72,y+r*.74,9,ink);p.icon('check',cx+r*.72,y+r*.74,16,mint)}
     if(active&&!small){
       const travel=clamp(t*1.9,0,1)
-      artPart(p,'boat',cx+(reverse?1:-1)*(step?gap:0)*(1-travel)**2,y-r-15+Math.sin(t*4)*1.7,26)
+      artPart(p,'boat',cx+(reverse?1:-1)*(step?gap:0)*(1-travel)**2,y-r-14+Math.sin(t*4)*1.7,38)
       p.line([cx-6,y+r+5,cx+6,y+r+5,cx,y+r+12],gold,1,true)
     }
   })
+}
+
+// The envelope is a first-class choice. Nothing underneath it receives a tap.
+function postLetter(p:Paint,c:number,y:number,w:number,h:number,t:number){
+  const gap=12,b=(w-gap)/2,top=y+50,height=h-66
+  p.heading='小星的家书，交给邮船还是自己带回家？'
+  p.text('给妈妈的信',c,y+25,19,gold)
+  for(const send of [true,false]){
+    const x=c+(send?-1:1)*(b+gap)/2,l=x-b/2,id=send?'signal':'carry-letter'
+    const cy=top+p.button(id,send?'交给绿星邮船，提前送到妈妈手里':'小星自己带，回家亲手交给妈妈',l,top,b,height)
+    const edge=send?mint:gold
+    tablet(p,l,cy,b,height,send?'#157471':'#664477',send?'#092d43':'#2a234b',edge,p.pressed===id)
+    const z=Math.min(1.17,(height-42)/113,b/147)
+    const ctx=p.c
+    ctx.save();ctx.translate(x,cy+(height-38)/2);ctx.scale(z,z)
+    glow(p,0,-1,59,edge,.46)
+    if(send)vessel(p,2,51,1,true,t,1.02)
+    else{
+      // A satchel on the red passenger ship keeps the stamp visible.
+      vessel(p,15,49,1,false,t,.8)
+      p.box(-56,1,58,46,9,'#984019','#ffd389',2.3)
+      p.box(-57,2,60,19,6,'#dc8038',gold,2)
+      p.box(-33,14,11,12,2,gold)
+    }
+    const v=(Math.sin(t*2.5)+1)/2
+    cargo(p,1,-33,-33+v*6,39)
+    p.icon('go',-6,-21+v*4,15,paper)
+    ctx.restore()
+    p.box(l+5,cy+height-37,b-10,31,10,'#0a2139')
+    p.text(send?'邮船先送':'自己带回',x,cy+height-21,17,paper,'center',b-15)
+  }
 }
 
 export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
@@ -71,6 +101,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
   const lane=(i:number)=>L+i*stride+bw/2
   const pos=(i:number)=>lane(mirror?(i+(m.sea?.offset??0))%3:i)
   const yy=y+(by-y)*.63
+  if(mirror&&m.sea?.available&&!step)return postLetter(p,c,y,W,h,t)
   const title=mirror?'镜中航标':fire?'添火入炉':'四岛星图'
   p.text(title,L+3,y+33,18,paper,'left')
   p.text((step+1)+' / '+order.length,L+90,y+33,16,gold,'left')
@@ -79,14 +110,10 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
   p.icon('reset',dx,dy,23,white)
   const shapes=['月','日','星']
   if(mirror){
-    if(m.sea?.available){
-      const xx=dx-68,cy=y+34+p.button('signal','拨镜接船，送小星的家书',xx-38,y+10,76,48)
-      tablet(p,xx-37,cy-21,74,42,'#178b82','#155064',gold,true)
-      p.icon('swap',xx-17,cy,21,paper)
-      cargo(p,1,xx+12,cy-2+Math.sin(t*3),31)
-    }else if(m.sea?.boats===2){
-      cargo(p,1,dx-83,y+34,27)
-      p.icon('check',dx-57,y+33,22,mint)
+    if(m.sea){
+      const sent=m.sea.boats===2
+      cargo(p,1,dx-108,y+33,28)
+      p.text(sent?'已寄出':'随身带',dx-64,y+33,14,sent?mint:gold)
     }
     const top=y+76,bot=by-5
     for(const j of [0,1,2].sort((a,b)=>Number(a===step)-Number(b===step))){

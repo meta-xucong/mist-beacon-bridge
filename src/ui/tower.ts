@@ -1,3 +1,4 @@
+import {starCourse} from './beacons.ts'
 import {workSteps} from './errands.ts'
 import {plans} from '../domain/rescue.ts'
 import {courseRibbon} from './courseRibbon.ts'
@@ -78,11 +79,13 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
       skill(0,c-39,lit)
       for(let j=0;j<3;j++)mark(p,'星',c-2+j*18,y+Math.sin(t*3+j)*4,8,lit||b.used&&j===0?gold:dim)
     }else{
-      const last=m.lastMoves.at(-1)?.skill,linked=/lg$|gl$/.test(m.moves)
-      const first=linked?kind(m.lastMoves[0].skill):last==='guard'?1:0
-      skill(first,x,lit||linked||last===['light','guard'][first]);link(c-79)
-      skill(1-first,c-44,lit||linked);link(c-8)
-      skill(2,c+27,lit)
+      const {steps,done}=starCourse(m),pitch=steps.length===4?51:72
+      steps.forEach((step,j)=>{
+        const xx=x+j*pitch
+        if(j)p.icon('go',xx-pitch/2,y,pitch-41,'#79bec7')
+        skill(kind(step),xx,j<done)
+        if(j===done)p.circle(xx,y,22,'transparent',gold,2)
+      })
     }
     if(b.beacon){p.star(c+61,y,10,gold);p.star(c+61,y,5,white)}
     else if(b.relay){p.star(c+61,y,9,gold);p.star(c+61,y,6,ink)}

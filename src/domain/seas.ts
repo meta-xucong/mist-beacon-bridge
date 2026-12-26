@@ -6,7 +6,7 @@ import {chain} from './tactics.ts'
 import {replay} from './rescue.ts'
 
 type Battle=Game['activity']
-export type Passage={link?:22;coast?:true;signal?:number;forms?:Record<string,number>}
+export type Passage={link?:22;coast?:true;signal?:number;carry?:number;forms?:Record<string,number>}
 type Log=Pick<Battle,'id'|'node'|'turns'|'rank'|'party'|'balance'|'training'|'limit'|'sea'>
 export type Fleet=Record<string,Log>
 export const gifts=['榕根','映月','引火','织星路']
@@ -15,12 +15,14 @@ export function orderFor(a:Battle){
   return a.sea?.coast?row.slice().reverse():row
 }
 export function canSignal(a:Battle){
-  if(!a.sea||a.sea.signal!==undefined||a.issued||a.phase!=='choose'||a.outcome)return false
+  if(!a.sea||a.sea.signal!==undefined||a.sea.carry!==undefined||a.issued||a.phase!=='choose'||a.outcome)return false
   const area=home(a.node)
-  if(area===1)return a.node!=='2-6'||!a.knots&&a.fog*2<=stage(a.node).initialFog
+  if(area===1)return a.node!=='2-6'||!a.knots&&a.fog*2<=stage(a.node).initialFog&&!passage(a).swaps
   if(area===2)return !a.turns!.some(z=>z.skill==='burst')
   return !!a.sea.coast
 }
+export const letterPending=(a:Battle)=>a.node==='2-6'&&canSignal(a)
+
 // Outcomes depend on completed actions only. A free preview or changing the lead
 // at the dock cannot count as two different sailors taking turns.
 export function passage(a:Log){
@@ -30,11 +32,11 @@ export function passage(a:Log){
   const late=moves.some((z,i)=>z.skill==='burst'&&i>0&&2*moves[i-1].fog<=stage(a.node).initialFog&&(i===first||used&&at<=first))
   const linked=moves.some((z,i)=>z.skill==='burst'&&chain(moves.slice(0,i)))
   const path=tidePath(a)
-  const two=path?path.saved:area===1?swaps>0||used:area===2?late:
+  const two=path?path.saved:area===1?a.sea!.carry===undefined&&(swaps>0||used):area===2?late:
     a.sea!.coast?used&&moves.slice(at).some(z=>z.skill==='light'):linked
   const relay=moves.some((z,i)=>i>0&&z.active!==moves[i-1].active&&
     Math.max(a.sea!.forms?.[z.active]??1,a.sea!.forms?.[moves[i-1].active]??1)>=2)
-  return {relay,beacon:two&&relay,boats:two?2:1,offset:(swaps+Number(used))%3,swaps,used,coast:!!a.sea!.coast,fired:first!==-1}
+  return {carried:a.sea!.carry!==undefined,relay,beacon:two&&relay,boats:two?2:1,offset:(swaps+Number(used))%3,swaps,used,coast:!!a.sea!.coast,fired:first!==-1}
 }
 export function logFleet(s:Game){
   const {id,node,turns,rank,party,balance,training,limit,sea}=s.activity
@@ -52,6 +54,12 @@ function possible(a:Log){
     sea.coast!==undefined&&(sea.coast!==true||home(a.node)!==3)||
     !/\/sea1[45]$/.test(a.id)||!!sea.coast!==a.id.includes('/coast/'))return false
   if(sails24(a)&&(d.type==='守塔'||!sea.link||!a.id.includes('/wake24/link22/')))return false
+  const kept=sea.carry
+  if(kept!==undefined){
+    if(a.node!=='2-6'||n!==undefined||!Number.isSafeInteger(kept)||kept<1||kept>a.turns!.length)return false
+    const prefix=a.turns!.slice(0,kept)
+    if(prefix.some((z,i)=>z.active!==prefix[0].active||(i===kept-1)!==(2*z.fog<=d.initialFog)))return false
+  }
   if(n===undefined)return true
   if(!Number.isSafeInteger(n)||n<0||n>a.turns!.length)return false
   if(a.node==='2-6'&&(!n||2*a.turns![n-1].fog>d.initialFog||n>1&&2*a.turns![n-2].fog<=d.initialFog))return false

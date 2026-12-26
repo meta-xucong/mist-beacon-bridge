@@ -22,7 +22,7 @@ function frame(m){
     const u={model:m,panel:'play',marks:[],stack:[],reduced:true,muted:true,pressed:'',hover:'',tab:0,focus:'',toast:'',since:0}
     render(paint,u,width,height,1000)
     const buttons=paint.buttons.filter(b=>!b.disabled)
-    const target=m.lighting?'knot-'+m.land.order[m.knots]:m.partner?'swap-'+m.partner.id:m.suggestion
+    const target=m.lighting&&m.area===1&&m.sea?.available?'carry-letter':m.lighting?'knot-'+m.land.order[m.knots]:m.partner?'swap-'+m.partner.id:m.suggestion
     assert.ok(buttons.find(b=>b.id===target),m.stage.node+' '+target)
     for(const b of buttons.filter(b=>b.id.startsWith('knot-')||b.id===target||b.id==='showPath')){
       assert.ok(b.w>=48&&b.h>=48&&b.x>=0&&b.y>=0&&b.x+b.w<=width+.01&&b.y+b.h<=height+.01,b.id)
@@ -61,6 +61,7 @@ function route(family,book,recruit,withJobs=false){
       }
       if(m.lighting){
         if(m.area)frame(m)
+        if(m.area===1&&m.sea?.available){wrong('knot',{key:m.land.order[0]});step('signal',{key:'carry'});continue}
         const key=m.land.order[m.knots]
         const old=command(s,'knot',{key})
         wrong('knot',{key:m.land.order[(m.knots+1)%m.land.order.length]})

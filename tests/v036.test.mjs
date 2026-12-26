@@ -34,7 +34,8 @@ test('All 24 stops provide a distinct reason before landing, no player action is
     assert.equal(JSON.stringify(s),initial)
   }
   assert.equal(titles.size,24)
-  const why=speech(departure(view('story-1-1')))
+  assert.equal(departure(view('story-1-1')).length,4)
+  const why=speech(sequenceFor(view('story-1-1'),'retell'))
   for(const fact of [/小星.*红旗客船.*妈妈.*第四/,/坐满.*油桶.*绿星.*小灯/,/暴风.*桥绳.*巨蟹/,/风吹灭.*灯塔/,/紫条.*雾.*出招/,/暗号.*两团火/])assert.match(why,fact)
   assert.match(speech(departure(view('story-1-6'))),/锚撑住桥.*坐满.*水路.*存油.*岸灯/)
   assert.match(speech(sequenceFor(view('story-3-3'),'retell')),/妈妈.*坐满.*绿星艇.*火种/)
@@ -98,7 +99,7 @@ test('Local cargo, the letter to Mother and both reunion outcomes are independen
 })
 
 test('Each seal is introduced at its first visible move and never while an answer is pending',()=>{
-  for(const [key,re] of [['2-6',/倒影.*镜/],['3-6',/炉口.*填进/],['4-6',/船.*相同的图案/]]){
+  for(const [key,re] of [['2-6',/三面镜.*家书.*倒影/],['3-6',/炉口.*填进/],['4-6',/船.*相同的图案/]]){
     const m=view('lock-'+key)
     assert.equal(cue(m),'lock',key)
     assert.match(speech(sequenceFor(m,'lock')),re)

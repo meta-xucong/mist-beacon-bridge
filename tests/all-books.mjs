@@ -1,3 +1,4 @@
+import {letterPending} from '../src/domain/seas.ts'
 import {greet} from './hello.ts'
 import {lamp,pathHint,exposed,secured} from '../src/domain/reef.ts'
 import fs from 'node:fs'
@@ -29,6 +30,7 @@ for(const course of courses){
     for(let n=0;n<30&&s.activity.phase!=='won';n++){
       const a=s.activity
       if(a.phase==='lost'){step('begin',{node:d.node});continue}
+      if(letterPending(a)){step('signal',{key:'carry'});continue}
       if(knotNeeded(a)){step('knot',{key:sequence(d.node)[a.knots]});continue}
       if(a.reef&&exposed(a)){step('secure',{key:exposed(a)});continue}
       if(a.reef&&lamp(a)){step('attack',{skill:slow&&!a.roundsDone&&d.node!=='1-2'?'guard':pathHint(a)});continue}
@@ -91,6 +93,7 @@ for(const course of courses){
     step('sail',{node:d.node});step('land')
     for(let n=0;n<25&&s.activity.phase!=='won';n++){
       const a=s.activity
+      if(letterPending(a)){step('signal',{key:'carry'});continue}
       if(knotNeeded(a)){step('knot',{key:sequence(d.node)[a.knots]});continue}
       if(a.reef&&exposed(a)){step('secure',{key:exposed(a)});continue}
       if(a.reef&&lamp(a)){step('attack',{skill:pathHint(a)});continue}

@@ -5,6 +5,69 @@ import {crestWave} from './rigging.ts'
 import {lee,tow,surge,type SeaBoard} from '../domain/homeward.ts'
 import type {lastCast} from './portGuide.ts'
 
+export function ray(p:Paint,x:number,y:number,r:number,storm=false,impact=0,side=0){
+  const c=p.c,t=p.time*(storm?3.2:2.2),hue=storm?'#ff9c85':'#78fffc'
+  const back=storm?'#64185c':'#182566'
+  c.save();c.translate(x+side*impact*r*.075,y+(Math.sin(t)*.038-impact*.1)*r);c.scale(r/100,r/100)
+  c.rotate(-side*impact*.115)
+  glow(p,0,0,114,hue,.56)
+  // A tapered whip tail trails the body, while the fins recoil at different rates.
+  c.beginPath();c.moveTo(-6,20)
+  c.bezierCurveTo(-13,56,-60,18,-72+Math.sin(t)*12,56)
+  c.bezierCurveTo(-59,26,-4,64,8,23)
+  c.fillStyle=back;c.fill();c.strokeStyle=hue;c.lineWidth=1.6;c.stroke()
+  for(const d of [-1,1]){
+    const hit=impact*(d===side||!side?1:.41)
+    c.save();c.scale(d*(1-hit*.16),1)
+    const fin=-22+Math.sin(t+d*.17)*17-30*hit+(storm?-10:0)
+    c.beginPath();c.moveTo(1,-23)
+    c.bezierCurveTo(37,-24,66,fin-17,103,fin-5)
+    c.bezierCurveTo(76,fin+6,77,24,23,30);c.lineTo(0,28);c.closePath()
+    c.fillStyle=p.grad(fin-11,41-fin,white,hue,storm?'#bc3868':'#4261bb',back,'#081238');c.fill()
+    c.lineWidth=2;c.strokeStyle=gold;c.stroke()
+    c.save();c.clip()
+    for(let k=0;k<6;k++){
+      c.beginPath();c.moveTo(23,-18+7*k)
+      c.quadraticCurveTo(39+6*k,-28+6*k,58+k*8,fin+3*k+4)
+      c.strokeStyle=k%2?'#f8fffd59':'#72efff4e';c.lineWidth=1.25;c.stroke()
+    }
+    c.beginPath();c.moveTo(19,19);c.quadraticCurveTo(59,19,91,fin)
+    c.quadraticCurveTo(60,31,19,23);c.fillStyle=hue;c.fill()
+    c.beginPath();c.moveTo(14,-22);c.quadraticCurveTo(65,fin-10,103,fin-4)
+    c.lineWidth=2.7;c.strokeStyle='#fffdd9';c.stroke()
+    c.restore()
+    for(let k=0;k<5;k++){
+      const v=39+9*k,z=-5+.41*k+fin*k/6
+      p.circle(v,z,3.3-k*.4,k%2?hue:gold)
+      if(!(k%2))p.star(v,z,2.7,white)
+    }
+    flare(p,93,fin-7,5+Math.sin(t),white)
+    c.restore()
+  }
+  const g=c.createRadialGradient(-10,-17,3,0,0,38)
+  g.addColorStop(0,storm?'#ff9aa9':'#8aabfe');g.addColorStop(.48,storm?'#a5266e':'#3350a5')
+  g.addColorStop(.8,back);g.addColorStop(1,'#090d33')
+  p.circle(0,0,34,g,gold,1.7)
+  for(const d of [-1,1]){
+    c.save();c.scale(d,1)
+    p.line([5,-21,18,-29,37,-42,25,-12],gold,1,true)
+    p.line([12,-22,32,-37,19,-18],paper,1,true)
+    p.line([11,14,28,5,23,17,8,24],hue+'90',0,true)
+    p.circle(17,0,9,'#060d30',gold,2)
+    if(impact>.4)p.line([12,-1,17,2,22,-2],paper,2)
+    else{
+      p.circle(16,0,5,hue);p.circle(15,1,3,ink);p.circle(18,-3,2,white)
+    }
+    p.circle(27,-8,2.3,hue)
+    c.restore()
+  }
+  p.line([-9,15,0,12+impact*6,9,15],paper,2.5)
+  p.line([-10,-20,0,-34,10,-20,0,-7],hue,2,true)
+  p.line([0,-34,0,-7,10,-20],white,0,true)
+  flare(p,0,-20,8+impact*14,white)
+  c.restore()
+}
+
 // A storm has a hollow, revolving silhouette. Rule changes only follow casts.
 function cyclone(p:Paint,x:number,y:number,r:number,turn=0,eye=false){
   const c=p.c,t=p.time,spin=turn%2?-1:1
@@ -77,7 +140,10 @@ export function phaseCue(p:Paint,b:SeaBoard,xs:number[],Y:number,tool:number,y=Y
       glow(p,x,y,38,gold,.85)
     }
     artPart(p,'lamp',x,y,29,38)
-    if(j<0)p.line([x-10,y+12,x+10,y-12],ink,3)
+    if(j<0){
+      p.circle(x,y,19,'#021831a8','#f9b8ab',2)
+      p.line([x-12,y+12,x+12,y-12],'#ffb8a5',3)
+    }
   }
 }
 

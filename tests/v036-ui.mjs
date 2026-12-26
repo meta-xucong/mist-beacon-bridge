@@ -104,6 +104,7 @@ try{
     await onlyPlot('mirror-resume')
     await same(lock)
     await hit('plot-next-lock-0')
+    if(await btn('carry-letter').count())await hit('carry-letter')
     await hit('knot-中')
     assert.equal((await read()).activity.knots,0)
     for(const [s,name,key,re] of pending){

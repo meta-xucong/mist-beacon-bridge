@@ -59,6 +59,7 @@ export interface Frame {
   marks?:number[]
   sketch?:Sketch
   blockDrag?:{x:number;y:number;from?:number}
+  relicDrag?:{x:number;y:number;tool:number;rev:number;area:number;action:number;moving:boolean}
   slide?:{id:string;x:number;y:number;start:number}
   lapFailed?:boolean
   damaged?:boolean
@@ -75,6 +76,7 @@ export interface Frame {
   lab?:{turn:number;f:number;tool:number;j?:number;current?:boolean}
   tideTeam?:boolean
   tideReview?:ReturnType<typeof import('./portGuide.ts').example>
+  tideTip?:ReturnType<typeof import('./portGuide.ts').example>
   fx?:{type:string;start:number;target?:string;pulled?:number;safe?:boolean;energy?:boolean;miss?:boolean;win?:boolean;amount?:number}
   demoAt?:number;replay?:boolean
   compass?:boolean
@@ -164,6 +166,7 @@ export function present(s:Game) {
     locked:!!(t?.suspended||screen==='fight'||screen==='story'||card||summary||a.issued),
     lap:s.lap??1,canReplay:total===24&&!t?.suspended&&['finish','map'].includes(screen)&&!school.active&&!school.pending&&!a.issued&&!s.waiting,
     count:courses.length,bookSteps:school.steps,independentPace:!!(library&&school.custom?.[library.id]),
+    boardingBook:library??courses.find(b=>b.subject===(s.mode==='pinyin'?'Y':'M'))??courses[0],
     library,trends:familyReport(s,visible),mistakes:mistakes(s),hold:!!s.dateHold,pace:courseStep(s),hasLibrary:!!courses.length,step:library&&a.courseStep?'学习第'+a.courseStep+'/24站':stageLabel(d.node),limited:!!library&&basics.length<6,
     lastSource:s.study.history.slice().reverse().map(h=>question(h.id)?.ref).find(r=>r?.book===library?.id&&!!r),
     canCheck:!!school.check?.length||cardsFor(s.voyage?.school?.library).some(q=>q.kind==='diagnostic'&&(!!library||s.selection.learned.includes(q.point))&&allowed(s,q)&&!s.study.seen.includes(q.evidenceId)),

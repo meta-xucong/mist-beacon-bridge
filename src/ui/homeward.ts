@@ -11,7 +11,8 @@ import {panel,medallion,tablet,artPart} from './atelier.ts'
 import {age,celebration,corona,flare,glow,unit} from './shine.ts'
 import {backdrop} from './harbor.ts'
 import {relic} from './tideArt.ts'
-import {windEye,phaseCue} from './seaFoes.ts'
+import {windEye,phaseCue,ray} from './seaFoes.ts'
+import {goals,shelter} from './tideLesson.ts'
 import {salvage} from './salvage.ts'
 import {bench} from './bench.ts'
 import {earned,forecast,lastCast,nextPort,spentTool,relayOptions} from './portGuide.ts'
@@ -23,7 +24,7 @@ import {finger} from './pictures.ts'
 import {family,lands} from '../domain/content.ts'
 import {starPrint} from './field.ts'
 import {canTrain,power as learnedPower,rebounds,pearlGoal,trialBest,aim,affinity,board,codeOf,emptyRun,essence,familyId,gearFor,goal,havens,helpers,isBossPort,pearlAt,openPort,stars,surge,talents,tools} from '../domain/homeward.ts'
-import {branches,crystal,cells,depart,dyes,glyphs,glints,reflection,impact,pearl,reprise,resultStars} from './tideFeedback.ts'
+import {compareTurn,branches,focusCrystal,crystal,cells,depart,dyes,glyphs,glints,reflection,impact,pearl,reprise,resultStars} from './tideFeedback.ts'
 
 const sea='#0c2747',rose='#ff8d83'
 
@@ -50,69 +51,6 @@ function mainCourse(p:Paint,total:number,x:number,y:number,w:number,primary:bool
 
 // A ray swims by rippling the leading and trailing edges in opposite phase.
 // Its four eyes and centre gem change colour when the second swell arrives.
-function ray(p:Paint,x:number,y:number,r:number,storm=false,impact=0,side=0){
-  const c=p.c,t=p.time*(storm?3.2:2.2),hue=storm?'#ff9c85':'#78fffc'
-  const back=storm?'#64185c':'#182566'
-  c.save();c.translate(x+side*impact*r*.075,y+(Math.sin(t)*.038-impact*.1)*r);c.scale(r/100,r/100)
-  c.rotate(-side*impact*.115)
-  glow(p,0,0,114,hue,.56)
-  // A tapered whip tail trails the body, while the fins recoil at different rates.
-  c.beginPath();c.moveTo(-6,20)
-  c.bezierCurveTo(-13,56,-60,18,-72+Math.sin(t)*12,56)
-  c.bezierCurveTo(-59,26,-4,64,8,23)
-  c.fillStyle=back;c.fill();c.strokeStyle=hue;c.lineWidth=1.6;c.stroke()
-  for(const d of [-1,1]){
-    const hit=impact*(d===side||!side?1:.41)
-    c.save();c.scale(d*(1-hit*.16),1)
-    const fin=-22+Math.sin(t+d*.17)*17-30*hit+(storm?-10:0)
-    c.beginPath();c.moveTo(1,-23)
-    c.bezierCurveTo(37,-24,66,fin-17,103,fin-5)
-    c.bezierCurveTo(76,fin+6,77,24,23,30);c.lineTo(0,28);c.closePath()
-    c.fillStyle=p.grad(fin-11,41-fin,white,hue,storm?'#bc3868':'#4261bb',back,'#081238');c.fill()
-    c.lineWidth=2;c.strokeStyle=gold;c.stroke()
-    c.save();c.clip()
-    for(let k=0;k<6;k++){
-      c.beginPath();c.moveTo(23,-18+7*k)
-      c.quadraticCurveTo(39+6*k,-28+6*k,58+k*8,fin+3*k+4)
-      c.strokeStyle=k%2?'#f8fffd59':'#72efff4e';c.lineWidth=1.25;c.stroke()
-    }
-    c.beginPath();c.moveTo(19,19);c.quadraticCurveTo(59,19,91,fin)
-    c.quadraticCurveTo(60,31,19,23);c.fillStyle=hue;c.fill()
-    c.beginPath();c.moveTo(14,-22);c.quadraticCurveTo(65,fin-10,103,fin-4)
-    c.lineWidth=2.7;c.strokeStyle='#fffdd9';c.stroke()
-    c.restore()
-    for(let k=0;k<5;k++){
-      const v=39+9*k,z=-5+.41*k+fin*k/6
-      p.circle(v,z,3.3-k*.4,k%2?hue:gold)
-      if(!(k%2))p.star(v,z,2.7,white)
-    }
-    flare(p,93,fin-7,5+Math.sin(t),white)
-    c.restore()
-  }
-  const g=c.createRadialGradient(-10,-17,3,0,0,38)
-  g.addColorStop(0,storm?'#ff9aa9':'#8aabfe');g.addColorStop(.48,storm?'#a5266e':'#3350a5')
-  g.addColorStop(.8,back);g.addColorStop(1,'#090d33')
-  p.circle(0,0,34,g,gold,1.7)
-  for(const d of [-1,1]){
-    c.save();c.scale(d,1)
-    p.line([5,-21,18,-29,37,-42,25,-12],gold,1,true)
-    p.line([12,-22,32,-37,19,-18],paper,1,true)
-    p.line([11,14,28,5,23,17,8,24],hue+'90',0,true)
-    p.circle(17,0,9,'#060d30',gold,2)
-    if(impact>.4)p.line([12,-1,17,2,22,-2],paper,2)
-    else{
-      p.circle(16,0,5,hue);p.circle(15,1,3,ink);p.circle(18,-3,2,white)
-    }
-    p.circle(27,-8,2.3,hue)
-    c.restore()
-  }
-  p.line([-9,15,0,12+impact*6,9,15],paper,2.5)
-  p.line([-10,-20,0,-34,10,-20,0,-7],hue,2,true)
-  p.line([0,-34,0,-7,10,-20],white,0,true)
-  flare(p,0,-20,8+impact*14,white)
-  c.restore()
-}
-
 function buddy(p:Paint,k:number,x:number,y:number,r:number){
   if(!k)weasel(p,x,y,r,p.time,true)
   else{
@@ -322,21 +260,25 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     const flagBest=attempt&&row?.[attempt]
     glow(p,c,Y+189,131,won?gold:mint,.6)
     if(won){
-      if(canHaul){
-        buddy(p,k,c-b*.31,Y+185,59)
-        p.icon('go',c-b*.18,Y+191,18,mint)
-      }
-      crestWave(p,c,Y+256,136,t)
-      if(boss)for(const d of [-2,-1,1,2])artPart(p,'boat',c+d*b*.19,Y+145+Math.abs(d)*12,43)
-      artPart(p,'boat',c,Y+206,130)
-      p.sprite(chosen.index,c,Y+230,87)
-      if(run.aid&1)buddy(p,0,c-88,Y+233,77)
-      if(run.aid&2)buddy(p,1,c+88,Y+233,77)
-      if(allGold){
-        const cy=Y+154-39*(1-timer)**2
-        glow(p,c,cy,39,gold,.64)
-        tideCrown(p,c,cy,47)
-        flare(p,c+18,cy-8,7,gold)
+      const tip=u.tideTip
+      if(tip?.alternative)compareTurn(p,tip,l,Y+122,b,id=>m.roster.find(a=>a.id===familyId(id))?.index)
+      else{
+        if(canHaul){
+          buddy(p,k,c-b*.31,Y+185,59)
+          p.icon('go',c-b*.18,Y+191,18,mint)
+        }
+        crestWave(p,c,Y+256,136,t)
+        if(boss)for(const d of [-2,-1,1,2])artPart(p,'boat',c+d*b*.19,Y+145+Math.abs(d)*12,43)
+        artPart(p,'boat',c,Y+206,130)
+        p.sprite(chosen.index,c,Y+230,87)
+        if(run.aid&1)buddy(p,0,c-88,Y+233,77)
+        if(run.aid&2)buddy(p,1,c+88,Y+233,77)
+        if(allGold){
+          const cy=Y+154-39*(1-timer)**2
+          glow(p,c,cy,39,gold,.64)
+          tideCrown(p,c,cy,47)
+          flare(p,c+18,cy-8,7,gold)
+        }
       }
       p.heading+='，救船成功，'+state.hearts+' 心，'+state.step+' 招，目标 '+goal(i)+' 招'+
         (pearlGoal(state)?'，珠 '+state.pearls+' 颗，目标 '+pearlGoal(state)+' 颗':'')
@@ -398,7 +340,7 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
 
 function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const i=Number(u.focus),m=u.model,run=m.homeward.ports[i]?.run??emptyRun(m.homeward)
-  const state=board(i,run)!,boss=isBossPort(i),f=Math.floor(u.tab/10),tool=u.tab%10
+  const state=board(i,run)!,boss=isBossPort(i),f=Math.floor(u.tab/10),tool=u.relicDrag?.tool??u.tab%10
   const tracking=m.tideCrown&&i>=5&&state.edition!==22&&u.challenge
   const good=Array.from({length:state.step},(_,n)=>n*3).every(n=>tracking==='solo'?run.log[n]===run.log[0]:run.log[n+2]==='0')
   const solo=tracking==='solo'&&good,bare=tracking==='bare'&&good
@@ -407,16 +349,19 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const chosen=m.roster.find(a=>a.id===familyId(f))!
   const plan=stagePlan(w,h,spread),{l,b,c,size}=plan,t=p.time,ctx=p.c
   const timer=age(u,'expedition',850,Date.now())
-  const recent=run.log?lastCast(i,run):undefined
-  const cast=timer<.62&&!p.pressed?recent:undefined
-  const settling=!!cast&&!!state.turn&&timer<.31
+  const wind=state.i===10&&state.wave===1
+  const last=run.log&&timer<.62&&!p.pressed&&!u.relicDrag?lastCast(i,run):undefined
+  // Once the board accepts a new decision the old impact can no longer
+  // cover a badge or read like a prediction. Do not extend the input gate.
+  const cast=u.gated?last:undefined
+  const settling=!!cast&&!!state.turn
   const Y=plan.crystalY-219,sail=plan.sail+Math.sin(t*2)*2
   horizon(p,plan,state,h)
   if(cast&&state.turn===0&&timer*850<270&&u.gated){
     depart(p,cast,l,Y,b,timer*850/270,false)
     return true
   }
-  const pearlLane=pearlAt(state),lesson=i===0&&state.edition===33&&pearlLane>=0&&!state.spent
+  const pearlLane=pearlAt(state),lesson=i===0&&!bare&&m.total>=6&&state.edition===33&&pearlLane>=0&&!state.spent
   const danger=surge(state),xs=[0,1,2].map(n=>l+b*(n+.5)/3)
   if(boss){
     ctx.save()
@@ -437,11 +382,10 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   if(boss){
     if(i===10&&state.edition!==22)windEye(p,c,sail-1,Math.min(165,b*.263),state.turn,!!state.wave)
     else{
-      const recoil=cast?Math.sin(Math.PI*Math.min(1,Math.max(0,(timer-.13)/.48))):0
-      ray(p,c,sail-1,Math.min(178,b*.26),!!state.wave,recoil,cast?1-cast.j:0)
+      const recoil=last?Math.sin(Math.PI*Math.min(1,Math.max(0,(timer-.13)/.48))):0
+      ray(p,c,sail-1,Math.min(178,b*.26),!!state.wave,recoil,last?1-last.j:0)
     }
     if(!settling)phaseCue(p,state,xs,Y,tool,sail)
-    for(let n=0;n<2;n++)p.circle(c+16*n-8,u.challenge?86:62,5,n<=state.wave?gold:ink,paper,1.3)
   }else{
     const r=plan.size
     adrift(p,c,sail,86*r,state.left.filter(n=>n>0).length,i===2||i===7)
@@ -460,20 +404,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     }
   }
   navigation(p,state,plan.width,plan.wide)
-  p.box(l+5,49,86,26,13,'#041834d9')
-  for(let j=0;j<3;j++)p.icon('heart',l+18+20*j,62,20,state.hearts>j?rose:'#657387')
-  if(state.ward)artPart(p,'shield',l+78,62,17,21)
-  p.box(l+b-92,49,87,26,13,'#041834d9')
-  p.star(l+b-79,62,9,state.step>=goal(i)?'#799bae':gold)
-  p.text(state.step+' / '+goal(i)+' 招',l+b-40,62,14,state.step>=goal(i)?paper:gold,'center',61)
-  if(!tracking&&!boss){
-    const count=state.left.filter(n=>!n).length
-    p.box(c-49,49,98,26,13,'#031d35e8')
-    p.text('解绳  '+count+' / 3',c,62,15,count===2?gold:mint)
-  }
-  if(pearlGoal(state)){
-    for(let n=0;n<pearlGoal(state);n++)pearl(p,l+b-18-n*23,91,8,n<state.pearls)
-  }
+  goals(p,state,l,b,!!tracking)
   if(tracking){
     p.box(c-50,46,100,30,13,ink,good?gold:'#df8880')
     pennant(p,c-35,61,tracking,good,.6)
@@ -486,7 +417,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     }
     if(!good)p.icon('exit',c-34,61,16,'#ff9b86')
   }
-  const pointed=p.pressed||p.hover||''
+  const pointed=u.relicDrag?(p.hover?.startsWith('crystal-')?p.hover:''):(p.pressed||p.hover||'')
   const hovered=pointed.startsWith('crystal-'+state.step+'-')?Number(pointed.at(-1)):-1
   const team=m.roster.map(a=>codeOf(a.id))
   const relays=solo||u.tideTeam&&!spread&&!plan.wide?[]:relayOptions(state,f,tool,team)
@@ -503,7 +434,9 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const actor=m.roster[team.indexOf(active)]??chosen
   const preview=relay?.hit??forecast(state,active,target,active!==f&&tool>=5?0:showing)
   const split=preview.damage.filter(Boolean).length>1
-  if(!settling||!!relay)branches(p,xs,Y+219,target,preview.damage)
+  const demo=lesson&&!settling&&!relay&&tool===1&&target===pearlLane&&pearlLane!==danger&&preview.damage[danger]>0
+  const focusHammer=lesson&&!tool&&hovered<0&&!relay&&active===f
+  if(!demo&&!wind&&!settling)branches(p,xs,Y+219,target,preview.damage)
   for(let j=0;j<3;j++){
     const xx=xs[j],power=state.left[j],hot=danger===j&&!settling
     if(!power){
@@ -515,7 +448,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       continue
     }
     const mark=affinity(state,j),a=target===j?preview:forecast(state,f,j,tool),catchable=a.pearl
-    if(catchable&&!settling&&a.hearts>=0)glints(p,xx+14*size,Y+219-30*size,l+b-18-state.pearls*23,l+b-5)
+    if(!wind&&catchable&&!settling&&a.hearts>=0)glints(p,xx+14*size,Y+219-30*size,l+b-13-state.pearls*20,l+b-5)
     const link=links.includes(j)
     const bounce=link?forecast(state,f,target,tool+links.indexOf(j)):undefined
     const hint=bounce?'接力 '+bounce.label:first===j?'重选':a.label
@@ -530,21 +463,22 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     if(hot){
       breaker(p,xx-24,yy-42+2*Math.sin(3*t),18,t)
       crestWave(p,xx,yy+27,54,t)
-      p.circle(xx,yy,36,'#0e47677f',gold,2.5)
-      corona(p,xx,yy,38,t,gold)
-      p.line([xx-8,yy-50,xx,yy-40,xx+8,yy-50],gold,4)
+      p.circle(xx,yy,36,'#0e47677f',demo?mint:gold,2.5)
+      if(!demo&&!focusHammer)corona(p,xx,yy,38,t,gold)
+      if(!demo&&!focusHammer)p.line([xx-8,yy-50,xx,yy-40,xx+8,yy-50],gold,4)
     }
     const n=settling?0:preview.damage[j],echo=n>0&&j!==target
     if(!settling&&j===target&&!hot)p.circle(xx,yy,32,'#194b6855',white,2)
     if(echo)p.circle(xx,yy,31,'#0c345980',mint,2)
+    if(wind&&n>0)focusCrystal(p,xx,yy,echo)
     crystal(p,xx,yy,hot?30:26,settling&&u.gated?affinity(cast.before,j):mark)
     if(a.sheltered&&!settling){
       p.circle(xx,yy,32,'#73ffe927',mint,2.5)
-      flare(p,xx-23,yy-21,7,paper)
+      shelter(p,xx-21,yy-25,14)
     }
     if(catchable&&!settling){
       pearl(p,xx+14,yy-22+2*Math.sin(3*t),11)
-      if(a.hearts>=0){
+      if(a.hearts>=0&&!a.sheltered){
         if(!a.ward){
           p.line([xx+17,yy-33,xx+26,yy-40,xx+31,yy-30],mint,2)
           glow(p,xx+24,yy-12,26,mint,.5)
@@ -552,13 +486,13 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
         p.circle(xx+25,yy-9,9,ink,mint,1)
         artPart(p,'shield',xx+25,yy-9,13)
         if(a.ward)p.line([xx+19,yy-3,xx+30,yy-15],gold,2)
-      }else{
+      }else if(a.hearts<0){
         p.circle(xx+26,yy-7,11,ink,rose,1.6)
         p.icon('heart',xx+26,yy-7,16,rose)
         p.line([xx+27,yy-15,xx+24,yy-8,xx+28,yy-8,xx+25,yy-1],ink,1.8)
       }
     }
-    if(a.trick&&!echo&&!settling&&a.trick!=='回弹'){
+    if(!a.sheltered&&a.trick&&!echo&&!settling&&a.trick!=='回弹'){
       const tx=xx-22
       p.circle(tx,yy-13,12,ink,mint,1.5)
       if(tool>=7)p.icon('bolt',tx,yy-13,16,gold)
@@ -574,38 +508,55 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     cells(p,xx,yy+33,power,n,echo,b/(3*size))
     if(settling){ctx.restore();continue}
     const yy2=yy+52
-    // A reflected hit is not the cost of tapping that crystal. Show each
-    // direct choice separately, even under a live splash preview.
-    const loss=own.hearts<0,open=own.damage[j]>=power
-    const tint=loss?rose:open?mint:paper
+    // Echoes in the eye of the storm are part of the same equation as
+    // the focused crystal. A press changes the focus before committing.
+    // Keep independent choices for the second step of a rebound.
+    const splash=wind&&echo&&!bounce&&first===undefined&&!selecting
+    const hit=splash?n:own.damage[j]
+    const loss=!splash&&own.hearts<0,open=hit>=power
+    const tint=loss?rose:open||splash?mint:paper
     if(cancel||blocked||selecting){
       p.box(xx-40,yy2-11,80,23,11,ink,blocked?'#446e88':gold)
       p.text(cancel?'重选':blocked?'—':'选起点',xx,yy2,14,blocked?paper:gold)
     }else{
-    p.box(xx-40,yy2-11,80,23,11,ink,loss?rose:open?mint:'#446e88')
-    if(loss)p.icon('heart',xx-29,yy2,14,rose)
-    else if(own.ward||hot||own.release||own.sheltered)artPart(p,'shield',xx-29,yy2,14,16)
-    else p.icon('sword',xx-29,yy2,14,paper)
-    p.text(loss?'−1':open?'✓':'−'+own.damage[j],xx-13,yy2,13,tint,'center',18)
-    p.line([xx-1,yy2-6,xx-1,yy2+6],'#678899',1)
-    p.text(open?'解开':'剩'+(power-own.damage[j]),xx+18,yy2,14,open?mint:paper,'center',32)
+      p.box(xx-40,yy2-11,80,23,11,splash?'#063936':ink,loss?rose:open||splash?mint:'#446e88')
+      if(splash){
+        for(const dx of [-3,3])p.line([xx-31+dx,yy2+4,xx-27+dx,yy2-4],mint,2)
+      }else if(loss)p.icon('heart',xx-29,yy2,14,rose)
+      else if(own.ward||hot||own.release||own.sheltered)artPart(p,'shield',xx-29,yy2,14,16)
+      else p.icon('sword',xx-29,yy2,14,paper)
+      p.text(loss?'−1':open?'✓':'−'+hit,xx-13,yy2,13,tint,'center',18)
+      p.line([xx-1,yy2-6,xx-1,yy2+6],'#678899',1)
+      p.text(open?'解开':'剩'+(power-hit),xx+18,yy2,14,open?mint:paper,'center',32)
     }
+    const badgeX=xx+(wind?-17:21),badgeY=yy-(wind?0:35)
     if(link){
       p.circle(xx,yy,35,'#56ffe016',mint,2.5)
-      p.circle(xx+21,yy-35,12,ink,gold,1.5)
-      p.text('2',xx+21,yy-35,15,gold)
-      if(j===(links.includes(danger)?danger:links[0]))finger(p,xx+15,yy+6,t)
+      p.circle(badgeX,badgeY,12,ink,gold,1.5)
+      p.text('2',badgeX,badgeY,15,gold)
+      if(!wind&&j===(links.includes(danger)?danger:links[0]))finger(p,xx+15,yy+6,t)
     }else if(first===j){
-      p.circle(xx+21,yy-35,12,ink,mint)
-      p.text('1',xx+21,yy-35,15,mint)
-    }else if(lesson&&catchable&&tool===1){
+      p.circle(badgeX,badgeY,12,ink,mint)
+      p.text('1',badgeX,badgeY,15,mint)
+    }else if(demo&&catchable&&!u.relicDrag){
       relic(p,1,xx-20,yy-40+Math.sin(t*4)*4,33)
       finger(p,xx+16,yy+4,t)
     }
     else if(hot&&!state.step&&i===0&&!lesson&&first===undefined)finger(p,xx+21,yy+2,t)
     ctx.restore()
   }
-  onDeck(p,u,plan,actor,state,xs,state.turn?cast:undefined,timer/.62,!!relays.length)
+  if(demo){
+    const a=xs[pearlLane],b=xs[danger],sgn=Math.sign(b-a),y=Y+172
+    const from=a+sgn*18,to=b-sgn*14,via=(from+to)/2
+    const path=[from,y-1,via,y-16,to,y-1]
+    p.line(path,ink,7);p.line(path,mint,3)
+    p.line([to-8*sgn,y-9,to,y-1,to-10*sgn,y+3],mint,3)
+    const q=u.reduced?.5:t*1.3%1
+    flare(p,from+(to-from)*q,y-1-15*(1-Math.abs(q*2-1)),6,white)
+    artPart(p,'shield',b,y+3,25)
+  }
+  const beat=Math.min(1,timer*850/115)
+  onDeck(p,u,plan,actor,state,xs,settling?cast:undefined,beat,!!relays.length)
   if(!settling||!u.gated)for(const move of relays){
     const xx=xs[move.j],mate=m.roster[team.indexOf(move.f)]
     const y=plan.crystalY+size*66+25
@@ -636,15 +587,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     else if(!call)p.text('1',x+66,y+13,14,gold)
     ctx.restore()
   }
-  if(cast&&state.turn)impact(p,cast,xs,Y,timer/.62,false,true)
-  if(recent&&state.turn)recent.damage.forEach((hit,k)=>{
-    if(!hit||state.left[k]&&!u.reduced||settling&&timer<.095)return
-    const color=dyes[affinity(recent.before,k)],x=xs[k],cut=!state.left[k]
-    const y=plan.crystalY+(cut?41:-38)*size
-    const a=cut?x:x-29*size
-    p.box(a-17,y-10,34,20,9,ink,color,1.3)
-    p.text('−'+hit,a,y,15,color)
-  })
+  if(settling)impact(p,cast,xs,Y,beat,false,true)
   {
   const l=plan.dock,b=plan.dockW,c=l+b/2
   let Y=plan.top-294
@@ -758,6 +701,12 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       if(d>result){p.circle(x+ww-8,y+h-9,9,mint);p.text('↑',x+ww-8,y+h-9,15,ink)}
     })
   }
+  }
+  if(u.relicDrag?.moving){
+    const {x,y,tool}=u.relicDrag
+    const xx=Math.max(22,Math.min(w-22,x)),yy=Math.max(22,y-40)
+    glow(p,xx,yy,31,hovered>=0?mint:gold,.75)
+    relic(p,tool,xx,yy,42)
   }
   return true
 }

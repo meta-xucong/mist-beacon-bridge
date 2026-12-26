@@ -7,7 +7,7 @@ import {pack} from '../src/platform/save.ts'
 export const current=resolve('dist/雾海灯塔队-个人题库.html')
 export const key='personal-v1/island'
 export async function island(b,width=320,height=568,folder='study',reduced=true){
-  const dir=(process.argv.includes('--v036')?'artifacts/v036/':process.argv.includes('--v035')?'artifacts/v035/':process.argv.includes('--v034')?'artifacts/v034/':process.argv.includes('--v033')?'artifacts/v033/':process.argv.includes('--v032')?'artifacts/v032/':'artifacts/v031/')+folder+'/'
+  const dir=(process.argv.includes('--v0381')?'artifacts/v0381/':process.argv.includes('--v038')?'artifacts/v038/':process.argv.includes('--v037')?'artifacts/v037/':process.argv.includes('--v036')?'artifacts/v036/':process.argv.includes('--v035')?'artifacts/v035/':process.argv.includes('--v034')?'artifacts/v034/':process.argv.includes('--v033')?'artifacts/v033/':process.argv.includes('--v032')?'artifacts/v032/':'artifacts/v031/')+folder+'/'
   mkdirSync(dir,{recursive:true})
   const ctx=await b.newContext({viewport:{width,height},isMobile:width<1000,hasTouch:true,reducedMotion:reduced?'reduce':'no-preference'})
   const errors=[],base='http://learning.test/'

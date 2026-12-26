@@ -1,4 +1,4 @@
-import {costName,describeMove,eventName,shift} from './actionGuide.ts'
+import {losesFireBoat,costName,describeMove,eventName,shift} from './actionGuide.ts'
 import {verbs} from './errands.ts'
 import {routeMark} from './harborLife.ts'
 import {arrival,cargo,shipment} from './tale.ts'
@@ -146,7 +146,11 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     p.text(title,tx,center-steph*.132,mob?(single?18:21):26,enabled?white:'#c3d3dd','left',stepw*.47,800,enabled?'#0a344a':'')
     if(link){p.circle(left+stepw-12,ty+10,10,ink,mint);p.icon('swap',left+stepw-12,ty+10,15,mint)}
     const dy=center+steph*.175,fs=mob?(single?13:14):17
-    if(pick&&!m.work&&!pick.missed&&pick.health&&!(pick.locks||pick.partner)){
+    if(pick&&losesFireBoat(m,pick)){
+      p.icon('ship',tx+7,dy,17,'#ffb99a')
+      p.line([tx,dy+7,tx+14,dy-7],'#ff7857',2.5)
+      p.text('艇掉队',tx+19,dy,fs,'#ffe0b7','left',stepw*.49-18,800)
+    }else if(pick&&!m.work&&!pick.missed&&pick.health&&!(pick.locks||pick.partner)){
       const hp=pick.health-m.hp
       const space=stepw*.51
       p.icon('fog',tx+6,dy,fs,'#ddc9ff')

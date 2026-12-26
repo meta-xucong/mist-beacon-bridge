@@ -1,7 +1,7 @@
 import {expedition,soar,validHomeward,type Homeward} from './homeward.ts'
 import {voyageCove,validCove,type Cove} from './cove.ts'
 import {followTrail,validTrails,type Trails} from './trails.ts'
-import {canSignal,orderFor,validFleet,type Fleet} from './seas.ts'
+import {letterPending,canSignal,orderFor,validFleet,type Fleet} from './seas.ts'
 import {validPets,needsPractice,visit,type Companions} from './companions.ts'
 import {course,filled,validNight,type NightLog,better,recordKey,score,type Sailing} from './crossing.ts'
 import {validReef} from './reef.ts'
@@ -154,11 +154,13 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       t.suspended=false;t.screen='fight'
       break
     case 'signal':
-      if(p!=='fight'||!canSignal(a)||key!==undefined)return false
-      a.sea!.signal=a.roundsDone
+      if(p!=='fight'||!canSignal(a))return false
+      if(key==='carry'&&letterPending(a))a.sea!.carry=a.roundsDone
+      else if(key===undefined)a.sea!.signal=a.roundsDone
+      else return false
       break
     case 'knot':
-      if(p!=='fight'||a.phase!=='choose'||!knotNeeded(a)||key!==orderFor(a)[a.knots??0])return false
+      if(p!=='fight'||a.phase!=='choose'||!knotNeeded(a)||letterPending(a)||key!==orderFor(a)[a.knots??0])return false
       a.knots=(a.knots??0)+1
       break
     case 'claim':

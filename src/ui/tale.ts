@@ -3,6 +3,9 @@ import {artPart,panel,medallion} from './atelier.ts'
 import {glow,flare} from './shine.ts'
 import {braid,crestWave} from './rigging.ts'
 import {shipWake} from './coast.ts'
+import {evidence} from './storyArt.ts'
+import {bridgeLoad,clasp,arch,hanger} from './transfer.ts'
+import {breaker} from './weather.ts'
 import type {Frame} from './model.ts'
 
 type Model=Frame['model']
@@ -123,7 +126,7 @@ export function tendril(p:Paint,x:number,y:number,dx:number,dy:number,t:number){
   }
   c.restore()
 }
-function span(p:Paint,cut:boolean,down:boolean,t:number){
+function span(p:Paint,cut:boolean,down:boolean,t:number,waiting=false){
   const c=p.c
   for(const d of [-1,1]){
     c.save();c.scale(d,1)
@@ -153,10 +156,66 @@ function span(p:Paint,cut:boolean,down:boolean,t:number){
     p.line([2,40,-6,61,3,60,-2,79,10,55,2,57,8,40],'#fffbd4',0,true)
   }else if(!down){
     for(const d of [-1,1])braid(p,d*99,68,0,97,9,true,t)
-    artPart(p,'anchor',0,102,25)
+    if(waiting){
+      c.save();c.globalAlpha=.33;artPart(p,'anchor',0,102,30);c.restore()
+      p.circle(0,95,11,'#091e39',gold,2)
+    }else artPart(p,'anchor',0,102,25)
   }
 }
-export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:number,mode='stage',bleed?:{w:number;h:number}){
+// The same hinge points stay on screen from the introduction to the
+// saved fork. The anchor joins the cables above the navigable channel.
+function loadSpan(p:Paint,enemy:number,t:number,fixed:boolean,progress:number){
+  const c=p.c
+  const b=bridgeLoad(fixed,progress),pegY=26
+  hanger(p,0,8,pegY,1)
+  arch(p,0,8,114,44,1)
+  const cx=b.crab,cy=139-19*b.release
+  const tipX=57,tipY=50
+  if(b.roots>0){
+    for(const d of [-1,1]){
+      const start=31*d+cx,rootY=cy-33
+      c.save()
+      c.globalAlpha*=b.roots
+      tendril(p,start,rootY,(d*tipX-start)*b.roots,(tipY-rootY+1)*b.roots,t)
+      for(const dy of [68,83]){
+        const xx=d*(tipX-(dy-tipY)*.48)
+        p.line([xx-6,dy+5,xx,dy-1,xx+6,dy+5],ink,5)
+        p.line([xx-6,dy+5,xx,dy-1,xx+6,dy+5],paper,2)
+      }
+      c.restore()
+    }
+  }
+  for(const d of [-1,1]){
+    const xx=d*114,end=d*tipX
+    artPart(p,'tower',xx,80,33)
+    artPart(p,'board',d*145,117,69,11)
+    c.save();c.translate(xx,116);c.rotate(Math.atan2(tipY-116,end-xx))
+    const l=Math.hypot(114-tipX,116-tipY)
+    artPart(p,'board',l/2,0,l+3,12)
+    p.line([0,0,l,0],fixed?mint:gold,2)
+    c.restore()
+    braid(p,xx,44,end,tipY,4*(1-b.tight),b.tight>.9,t)
+    braid(p,end,tipY,0,pegY,b.slack,b.tight>.85,t)
+    artPart(p,'wheel',xx,116,23)
+    artPart(p,'wheel',end,tipY,17)
+    if(!fixed)flare(p,end,tipY,7+Math.sin(t*3),gold)
+    else if(b.tight>0)flare(p,b.tight*end,pegY+(tipY-pegY)*b.tight,6,mint)
+  }
+  const r=1-.34*b.release
+  glow(p,cx,cy-36*r,58*r,'#ffbb42',.43)
+  p.sprite(enemy,cx,cy,85*r)
+  if(b.release>.9)p.icon('heart',cx,cy-65,17,'#ff9396')
+  clasp(p,0,pegY,1,b.hook>.98)
+  if(b.hook<=.98){
+    const xx=-79*(1-b.hook)
+    glow(p,xx,28,35,gold,.69)
+    artPart(p,'anchor',xx,37+5*b.hook,35)
+    for(const i of [-48,-29])if(i>xx+16)p.icon('go',i,34,15,paper)
+  }
+  if(fixed&&b.hook>.98&&b.release<.6)flare(p,0,pegY,14*(1-b.release),paper)
+}
+
+export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:number,mode='stage',bleed?:{w:number;h:number},progress=1){
   const c=p.c,a=m.area,n=m.index
   const view=mode==='stage',broken=!a&&(mode==='storm'||view&&n<4),road=mode==='road'
   const selected=m.reef?.current?.route
@@ -200,8 +259,11 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
     c.restore()
     return
   }
-  if(!a){
-    const storm=n===0||mode==='storm'
+  const fork=mode==='fork'&&!!m.reef?.current&&m.reef.done===1
+  if(!a&&n===5&&(showEnemy||fork)){
+    loadSpan(p,m.enemy,t,fork,progress)
+  }else if(!a){
+    const storm=mode==='storm'
     if(storm){
       for(let i=0;i<28;i++){
         const x0=i*73%346-173,y0=(i*71+t*128)%121
@@ -212,7 +274,6 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
       glow(p,0,54,76,'#ffb455',.75)
       p.sprite(m.enemy,0,92+Math.sin(t*2)*2,101)
     }
-    if(showEnemy&&!broken&&n===5)for(const d of [-1,1])tendril(p,d*38,75,d*38,22,t)
     if(broken&&storm){
       // The claw and its roots touch the two raised leaves. Only the bridge cable is broken.
       for(const d of [-1,1]){
@@ -222,17 +283,21 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
       glow(p,0,110,63,'#ffb849',.66)
       p.sprite(12,0,143,93)
     }
-    span(p,broken,road,t)
+    span(p,broken,road,t,showEnemy&&n>=4)
     artPart(p,'house',137,98,49)
     p.sprite(m.player.index,road?120:-134,116,46)
     if(road)p.icon('heart',106,72,18,'#ff8884')
-    if(showEnemy&&broken&&!storm){
-      const xx=n===3?3:0
-      p.sprite(m.enemy,xx,137+Math.sin(t*2)*2,65,false,m.enemy===0)
-      if(n===2){artPart(p,'leaf',-35,108,45);artPart(p,'ring',-39,118,21)}
-      if(n===3)artPart(p,'bubble',29,111,42)
-    }else if(showEnemy&&n===4)artPart(p,'bell',32,91,38)
-    if(broken)artPart(p,'veil',-112+Math.sin(t)*17,144,150,48)
+    if(broken)artPart(p,'veil',-112+Math.sin(t)*17,135,134,41)
+    if(showEnemy){
+      if(n===0){
+        evidence(p,0,0,0,94,1.03,t)
+      }else if(n<4){
+        p.sprite(m.enemy,-40,139+Math.sin(t*2)*2,72,false,m.enemy===0)
+        evidence(p,0,n,38,103,.9,t)
+      }else if(n===4){
+        evidence(p,0,4,0,105,.84,t)
+      }
+    }
     if(storm){
       for(const d of [-1,1]){
         const xx=d*48
@@ -241,18 +306,14 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
       }
     }
   }else{
-    const q=a===1?'moon':a===2?'fire':'star'
     glow(p,0,73,98,light[a],.65)
     if(showEnemy)p.sprite(m.enemy,0,128+Math.sin(2*t)*4,m.boss?142:124)
-    artPart(p,q,-112,79+6*Math.sin(t),52)
+    if(a===1&&n===1){
+      evidence(p,1,0,-112,59,.92,t)
+      braid(p,-154,100,-77,96,7,true,t)
+    }else evidence(p,a,n,-112,69+3*Math.sin(t),.99,t)
     if(a===1){
       p.line([-158,116,-66,116],mint,1.6)
-      for(let j=0;j<6;j++){
-        c.save();c.beginPath();c.rect(-150,118+j*4,74,3.4);c.clip()
-        c.translate(-112+3*Math.sin(j+t*3),130);c.scale(1,-.47);c.globalAlpha=.77
-        artPart(p,'moon',0,0,52);c.restore()
-      }
-      for(let j=0;j<3;j++)p.line([-128+j*8,144+j*4,-90+j*4,144+j*4],'#cafaff',1.4)
       p.line([-85,121,-46,99,32,140,109,90],'#d4ffff',2)
     }else if(a===2){
       for(let j=0;j<5;j++){
@@ -265,7 +326,10 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
       p.line([-45+q,124+j*6,35+q,121+j*6,47+q,114+j*6],paper,2)
     }
     artPart(p,'beacon',117,92,43)
-    if(view&&a===1&&n===0&&m.docking){
+    if(a===3){
+      // This is a departure, before the last link is made.
+      p.circle(117,64,10,ink,'#9fb6d5',2)
+    }else if(view&&a===1&&n===0&&m.docking){
       if(m.docking.route==='escort'){
         glow(p,117,60,46,gold,.95)
         cargo(p,0,117,62,35)
@@ -283,8 +347,17 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
   }
   vessel(p,left,207,a,true,t,.72)
   vessel(p,right,207,a,false,t,.92)
+  if(fork){
+    breaker(p,-138,182,28,t)
+    artPart(p,'shield',-128,145,34)
+    for(const j of [-1,0,1])p.icon('go',j*16,181,15,mint)
+    plate(p,left,228,'挡浪护艇',true)
+    plate(p,right,228,'牵住小艇',false)
+    c.restore()
+    return
+  }
   if(!crossing){
-    if(broken||view&&!a){
+    if(broken||(view||mode==='anchor')&&!a){
       // The tow line is only tied for an actual escort. This lane is unsafe until the anchor holds.
       const dy=2*Math.sin(t*3)
       for(const d of [-1,1]){
@@ -293,8 +366,13 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
         p.line([xx-d*19,187,xx-d*12,193,xx-d*19,199],gold,2)
       }
       p.line([-18,138,18,138,29,201,-29,201],'#e5522339',0,true)
-      p.circle(0,185+dy,20,'#9d342a',paper,2)
-      p.box(-13,181+dy,26,8,3,white)
+      if(view&&n===4){
+        for(let j=0;j<3;j++)p.icon('go',-22+j*14,187,15,paper)
+        p.icon('bolt',20,179+dy,20,gold)
+      }else{
+        p.circle(0,185+dy,20,'#9d342a',paper,2)
+        p.box(-13,181+dy,26,8,3,white)
+      }
     }else for(let j=0;j<3;j++)p.icon('go',-13+j*14,184,13,j===Math.floor(t*3)%3?white:mint)
   }
   plate(p,left,228,crossing?(solo?'留湾':'到港'):'送'+shipment(a,m.index),true)

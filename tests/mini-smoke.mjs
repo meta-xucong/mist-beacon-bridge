@@ -1,3 +1,5 @@
+import {cue,sequenceFor} from '../src/ui/plot.ts'
+import {letterPending} from '../src/domain/seas.ts'
 import {board,emptyRun,surge} from '../src/domain/homeward.ts'
 import {solve} from './answer-ui.mjs'
 import {editDraft} from '../src/ui/draft.ts'
@@ -100,6 +102,20 @@ try{
   const layout=new Paint(new Proxy({}, {get:()=>()=>({addColorStop(){}})}),{})
   let state,evolved
   let draft=''
+  // In the adapter, every story page consumes a touch but never a revision.
+  const viewed=new Set()
+  async function pages(s,key=cue(present(s)),panel='play'){
+    if(!key)return
+    const model=present(s),stamp=s.activity.id+'/'+key
+    if(viewed.has(stamp))return
+    for(const part of sequenceFor(model,key).keys()){
+      render(layout,{model,panel,chapter:{key,part,at:Date.now()},motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+      const b=layout.buttons.find(btn=>btn.id==='plot-next-'+key+'-'+part)
+      assert.ok(b,key+' page '+part)
+      await touch(b.x+b.w/2,b.y+b.h/2+58,rev,210)
+    }
+    viewed.add(stamp)
+  }
   const action=async key=>{
     render(layout,{draft,panel:'play',tab:0,grown:state===evolved?'F02':undefined,model:present(state),motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
     const item=layout.buttons.find(b=>b.id===key&&!b.disabled)
@@ -107,9 +123,11 @@ try{
     const edited=editDraft(draft,key)
     draft=edited??''
     state=await touch(item.x+item.w/2,item.y+item.h/2+58,edited===undefined?++rev:rev,edited!==undefined?145:state.activity.node.startsWith('1-')?385:key.startsWith('option-')||key==='submitDraft'?350:240)
+    await pages(state)
+    if(key==='claim'&&state.growth.clears.length===24)await pages(state,'homecoming')
   }
   for(let i=1;i<=6;i++){
-    await press(192,706)
+    await pages(await press(192,706))
     state=await press(273,760)
     assert.equal(state.activity.node,'1-'+i)
     for(let n=0;n<38&&state.activity.phase!=='won';n++){
@@ -122,6 +140,7 @@ try{
     }
     assert.equal(state.activity.phase,'won')
     state=await press(276,770)
+    if(i===6)await pages(state,'harbor-lights')
     assert.equal(state.growth.clears.length,i)
     assert.equal(state.voyage.screen,i===6?'finish':'map')
   }
@@ -132,7 +151,10 @@ try{
     render(preview,{panel,tab:panel==='homeward'?Number(area>=5):10,focus:String(area),model,motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
     const button=preview.buttons.find(b=>b.id===key&&!b.disabled)
     assert.ok(button,key)
-    return touch(button.x+button.w/2,button.y+button.h/2+58,writes?++rev:rev,275)
+    const s=await touch(button.x+button.w/2,button.y+button.h/2+58,writes?++rev:rev,275)
+    if(key==='port-'+area&&!model.homeward.ports[area]?.run?.log&&!model.homeward.ports[area]?.best)
+      await pages(s,'sea-'+area,'breakers')
+    return s
   }
   await pressOn('go-homeward')
   await pressOn('port-0','homeward')
@@ -160,6 +182,7 @@ try{
       if(a.phase==='won')break
       if(a.phase==='lost'){await action('again');continue}
       if(knotNeeded(a)){
+        if(letterPending(a)){await action('carry-letter');continue}
         await action('knot-'+lands[area].order[a.knots])
         continue
       }

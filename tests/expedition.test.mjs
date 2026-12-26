@@ -1,3 +1,4 @@
+import {letterPending} from '../src/domain/seas.ts'
 import {greet,exercises} from './hello.ts'
 import {reconcile} from '../src/domain/updates.ts'
 import {cardsFor} from '../src/domain/content.ts'
@@ -56,6 +57,7 @@ function clear(d,method='ok',invite=true){
     for(let n=0;n<45&&s.activity.phase!=='won';n++){
       const a=s.activity
       if(a.phase==='lost'){step('begin',{node:d.node});continue}
+      if(letterPending(a)){step('signal',{key:'carry'});continue}
       if(knotNeeded(a)){step('knot',{key:sequence(d.node)[a.knots]});continue}
       if(a.reef&&exposed(a)){step('secure',{key:exposed(a)});continue}
       if(a.reef&&lamp(a)){step('attack',{skill:pathHint(a)});continue}

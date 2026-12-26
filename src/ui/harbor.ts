@@ -3,7 +3,7 @@ import {sigil} from './paths.ts'
 import {harborBadge,helped,landed,mail,routeMark} from './harborLife.ts'
 import {relic} from './tideArt.ts'
 import {finger} from './pictures.ts'
-import {flameSlot} from './rigging.ts'
+import {portLesson,seaLesson} from './lesson.ts'
 import {cargo,pennant} from './tale.ts'
 import {reunion} from './reunion.ts'
 import {instruction,workSteps} from './errands.ts'
@@ -577,13 +577,13 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
     tableau(p,m,split?L/2:x,y,split?L-20:w,split?h-y-30:Y-y-3,t,'stage',{w,h})
   }
   card(p,L,Y,W,H)
-  p.sprite(m.guideArt,L+(wide?65:47),Y+42,wide?103:76)
+  p.sprite(m.guideArt,L+(wide?65:47),Y+42,wide?103:h<610?54:76)
   p.text(w<375?m.land.guide:'领航员  '+m.land.guide,L+(wide?123:93),Y+32,wide?20:17,gold,'left')
   p.text(m.work?m.job!.prize:m.reef?.pattern?'撑桥 → 通船 → 落桥':m.stage.enemy+'  ·  雾 '+m.stage.initialFog,L+W-28,Y+32,wide?16:13,'#bfeded','right',W*.40)
   const lines=m.job?[m.job.story,m.work?(m.job.id==='F05'||m.job.id==='F09'?instruction(m.job.id):'答对一题，做两步'):m.job.goal]:m.story.lines
   if(m.area===3&&m.sea){
     lines.forEach((line,i)=>p.text(line,x,Y+60+24*i,wide?18:16,paper,'center',W-32))
-    seaRoutes(p,x,Y,W,H,t)
+    seaRoutes(p,x,Y,W,H,t,m)
     if(routeMark(u))finger(p,x+(routeMark(u)==='land'?-.23:.23)*W,Y+150,t)
     p.pill('harbor','返回',103,13,76,48)
     top(p,u,w);return
@@ -619,15 +619,12 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
     }
   }else if(m.work){
     workSteps(p,m.job!.id,x,Y+143,W-24,m.work.at)
-  }else if((m.reef||m.paired)&&(m.job||m.area||m.boss)){
-    p.icon('book',x-91,Y+143,28,gold)
-    p.icon('go',x-52,Y+143,21,mint)
-    for(let j=0;j<2;j++){
-      p.circle(x-10+j*40,Y+143,15,'#154676',gold,2)
-      paddle(p,x-10+j*40,Y+143)
-    }
-    p.icon('go',x+65,Y+143,21,mint)
-    p.sprite(m.player.index,x+104,Y+164,45)
+  }else if(m.paired&&!m.job&&!boss){
+    seaLesson(p,m,x,Y+143)
+  }else if(m.job&&(m.reef||m.paired)){
+    p.icon('book',x-61,Y+143,28,gold)
+    p.icon('go',x-22,Y+143,21,mint)
+    for(let j=0;j<2;j++)paddle(p,x+16+j*40,Y+143)
   }else if(!m.job&&m.area&&boss){
     if(m.area===3)chart(p,marks,x-114,Y+144,228,0,t,true)
     else {
@@ -639,14 +636,7 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
       })
     }
   }else if(!m.job&&!boss&&!m.area){
-    p.icon('book',x-95,Y+143,29,paper)
-    p.icon('go',x-69,Y+143,16,mint)
-    flameSlot(p,x-41,Y+143,true,1);flameSlot(p,x-11,Y+143,true,1)
-    p.icon('go',x+15,Y+143,16,mint)
-    emblem(p,m.player.id,m.index===1?1:0,x+43,Y+161,37)
-    p.icon('go',x+68,Y+143,16,mint)
-    if(m.index===1)artPart(p,'ring',x+94,Y+143,31)
-    else{p.icon('fog',x+89,Y+143,25,'#cbc7ff');p.text('↓',x+109,Y+143,19,mint)}
+    portLesson(p,m,x,Y+143,t)
   }else if(!m.job&&!boss){
     emblem(p,m.player.id,0,x-83,Y+161,39)
     p.icon('go',x-43,Y+143,20,mint)

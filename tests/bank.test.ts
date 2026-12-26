@@ -1,3 +1,4 @@
+import {letterPending} from '../src/domain/seas.ts'
 import {hello} from './hello.ts'
 import {lamp,pathHint,exposed,secured} from '../src/domain/reef.ts'
 import test from 'node:test'
@@ -128,6 +129,7 @@ test('题库 · 真四岛战斗、结伴、领过不重领、各岛由浅入深�
     for(let n=0;n<30&&s.activity.phase!=='won';n++){
       const a=s.activity
       if(a.phase==='lost'){s=step(s,'begin',{node:d.node});continue}
+      if(letterPending(a)){s=step(s,'signal',{key:'carry'});continue}
       if(knotNeeded(a)){s=step(s,'knot',{key:sequence(d.node)[a.knots!]});continue}
       if(a.reef&&exposed(a)){s=step(s,'secure',{key:exposed(a)});continue}
       if(a.reef&&lamp(a)){s=step(s,'attack',{skill:pathHint(a)});continue}

@@ -1,3 +1,4 @@
+import {letterPending} from '../src/domain/seas.ts'
 import {hello,train} from './hello.ts'
 import {lamp,pathHint,exposed,secured} from '../src/domain/reef.ts'
 import test from 'node:test'
@@ -36,6 +37,7 @@ function beat(s:Game,recruit=true,help=false){
     }
     if(knotNeeded(a)){
       refuse(s,'attack',{skill:'light'})
+      if(letterPending(a)){s=step(s,'signal',{key:'carry'});continue}
       s=step(s,'knot',{key:sequence(a.node)[a.knots!]});continue
     }
     const d=campaign.find(k=>k.node===a.node)!

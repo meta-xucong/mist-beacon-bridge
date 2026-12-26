@@ -1,3 +1,4 @@
+import {letterPending} from '../src/domain/seas.ts'
 // Run from project root, with the installed local library. No browser or player data.
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
@@ -22,6 +23,7 @@ function run(from,course,family){
     for(let j=0;j<50&&g.state.activity.phase!=='won';j++){
       const t=g.state.activity
       if(t.phase==='lost'){a('begin',{node:d.node});continue}
+      if(letterPending(t)){a('signal',{key:'carry'});continue}
       if(knotNeeded(t)){a('knot',{key:sequence(d.node)[t.knots]});continue}
       if(t.reef&&exposed(t)){a('secure',{key:exposed(t)});continue}
       if(t.reef&&lamp(t)){a('attack',{skill:pathHint(t)});continue}

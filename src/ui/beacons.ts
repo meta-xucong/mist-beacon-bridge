@@ -1,3 +1,5 @@
+import type {Frame} from './model.ts'
+import {emblem} from './emblem.ts'
 import {flare,glow} from './shine.ts'
 import {artPart,tablet} from './atelier.ts'
 import {Paint,ink,mint,gold,paper,clamp} from './paint.ts'
@@ -41,28 +43,63 @@ export function beacon(p:Paint,area:number,x:number,y:number,size:number,t:numbe
   }
   p.c.restore()
 }
-export function seaRoutes(p:Paint,x:number,y:number,w:number,h:number,t:number){
+// The route sign and the in-battle ribbon read the same wind pair.
+const fromRest=['light','guard','light','burst'] as const
+// On the tower's first heavy wave guard saves health, but earns no charge.
+export function starCourse(m:Frame['model']){
+  const last=m.moves.at(-1)
+  if(m.sea?.boats===2)return {steps:fromRest,done:4}
+  if(m.energy===2){
+    if(m.moves.endsWith('lgl'))return {steps:fromRest,done:3}
+    if(m.moves.endsWith('gl'))return {steps:['guard','light','burst'] as const,done:2}
+    if(m.moves.endsWith('lg'))return {steps:['light','guard','burst'] as const,done:2}
+    if(last==='g')return {steps:['guard','light','burst'] as const,done:1}
+    return {steps:['light','guard','burst'] as const,done:last==='l'?1:0}
+  }
+  if(m.energy===1&&last==='g')return m.moves.endsWith('lg')?{steps:fromRest,done:2}:
+    {steps:['guard','light','burst'] as const,done:1}
+  return {steps:fromRest,done:m.energy===1&&last==='l'?1:0}
+}
+export function crossingSteps(m:Frame['model']){
+  return m.route?.wind??fromRest
+}
+export function seaRoutes(p:Paint,x:number,y:number,w:number,h:number,t:number,m:Frame['model']){
+  const moves=crossingSteps(m)
+  const words={light:'轻击',guard:'守击',burst:'大招'}
+  const path=moves.map(k=>words[k]).join('接')
   const W=(w-42)/2
   for(const k of [0,1]){
     const cx=x+(k-.5)*(W+10),by=y+h-73,dir=k?-1:1
-    const at=by+p.button(k?'land-coast':'land',k?'沿途点灯，驶向桥港':'轻守接力，驶向星港',cx-W/2,y+105,W,by+56-y-105)
+    const at=by+p.button(k?'land-coast':'land',k?'点灯接轻击，驶向桥港':path+'，驶向星港',cx-W/2,y+105,W,by+56-y-105)
     const col=k?mint:gold
     const y0=y+105
     tablet(p,cx-W/2,y0,W,at-y0+56,k?'#13516c':'#462c66','#092b45',col,p.hover===(k?'land-coast':'land'))
-    const span=W*.66
-    p.line([cx-span/2,y0+24,cx+span/2,y0+24],col,2)
-    for(const j of [-1,1]){
-      p.circle(cx+j*span*.5,y0+24,14,ink,col,j===dir?2:1)
-      mark(p,j<0?'桥':'星',cx+j*span*.5,y0+24,10,j===dir?gold:'#77b5ca')
-    }
-    const rel=clamp((t%2.6)/1.9,0,1)
-    artPart(p,'boat',cx+dir*(rel-.5)*(span-39),y0+13,22)
-    p.icon(k?'back':'go',cx,y0+36,19,col)
+    const span=W*(m.boss?.75:.66),rel=clamp((t%3.2-.25)/2.2,0,1)
+    const order=m.boss?m.land.order:[m.land.order[0],m.land.order.at(-1)!]
+    const y1=y0+(at-y0)*.54,step=span/(order.length-1)
+    const start=k?order.length-1:0,r=Math.min(14,step*.4)
+    p.line([cx-span/2,y1,cx+span/2,y1],col,2)
+    order.forEach((key,j)=>{
+      const xx=cx-span/2+j*step
+      p.circle(xx,y1,r,ink,col,j===start?2.5:1)
+      mark(p,key,xx,y1,r*.77,j===start?gold:paper)
+    })
+    artPart(p,'boat',cx+dir*(rel-.5)*span,y1-r-9,24)
+    p.icon(k?'back':'go',cx,y1+r+8,15,col)
     p.box(cx-W/2+3,at,W-6,53,12,k?'#137376':'#674897')
     if(k){
       mark(p,'火',cx-32,at+26,16,'#ffa049')
       p.icon('go',cx,at+26,17,paper)
-      p.sprite(0,cx+32,at+44,37,true)
-    }else for(let j=0;j<3;j++)p.sprite(j,cx+(j-1)*Math.min(38,W*.30),at+44,Math.min(37,W*.30),true)
+      emblem(p,m.player.id,0,cx+32,at+44,37)
+    }else{
+      const pitch=Math.min(55,W/moves.length)
+      moves.forEach((move,j)=>{
+        const xx=cx+(j-(moves.length-1)/2)*pitch
+        if(j)p.icon('go',xx-pitch/2,at+26,12,paper)
+        const size=Math.min(36,pitch-9)
+        p.circle(xx,at+26,size*.53,'#102940',gold,1.3)
+        emblem(p,m.player.id,move==='light'?0:move==='guard'?1:2,xx,at+26+size*.47,size)
+      })
+    }
   }
 }

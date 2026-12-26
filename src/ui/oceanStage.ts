@@ -87,11 +87,17 @@ export function horizon(p:Paint,s:Plan,b:SeaBoard,h:number){
 }
 export function navigation(p:Paint,b:SeaBoard,w:number,wide:boolean){
   const y=29
-  p.heading=havens[b.i]
+  const waves=isBossPort(b.i)
+  p.heading=havens[b.i]+(waves?'，第 '+(b.wave+1)+' 波，共两波':'')
   const n=Math.min(w-120,220)
   const dy=p.button('logPort','听到呼救，查看'+havens[b.i]+'的绳结',w/2-n/2,3,n,46)
   p.box(w/2-n/2,y-21+dy,n,39,17,'#06243ebf','#70b2bf')
-  p.text(havens[b.i],w/2-11,y+dy,wide?24:19,gold,'center',n-42,900,ink)
+  if(waves){
+    const at=w/2-n/2+35
+    crestWave(p,at-19,y+5+dy,15,p.time)
+    p.text((b.wave+1)+'/2波',at+7,y+dy,14,mint)
+  }
+  p.text(havens[b.i],w/2+(waves?18:-11),y+dy,wide?24:19,gold,'center',n-(waves?106:42),900,ink)
   p.icon('book',w/2+n/2-20,y+dy,20,paper)
   for(const right of [true,false]){
     if(!right&&!b.step)continue

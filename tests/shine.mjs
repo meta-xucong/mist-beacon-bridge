@@ -539,6 +539,7 @@ try{
     for(const area of [2,3,4]){
       await load('lock-'+area+'-6')
       const m=await view()
+      if(m.area===1&&m.sea?.available)await hit('carry-letter')
       await hit('knot-'+m.land.order[1])
       assert.equal((await view()).knots,0)
       await hit('knot-'+m.land.order[0],190)
