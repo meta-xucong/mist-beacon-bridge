@@ -448,7 +448,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     if(!state.step&&sail-43*r>108){
       const captionY=sail-54*r
       p.box(c-68,captionY-11,136,23,10,'#021a38db')
-      p.text(tool>=7?'追浪':tool>=5?'护航':lesson?'回弹捞珠':i<5?'解开三根浪绳':'解绳   ·   捞珍珠',c,captionY,14,white)
+      p.text(tool>=7?'追浪':tool>=5?'护航':lesson?'敲珠能挡浪':i<5?'点晶石解绳':'解绳   ·   捞珍珠',c,captionY,14,white)
     }
     if(run.aid&1){
       buddy(p,0,c-51*r,sail+12,42*r)
@@ -464,8 +464,13 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   for(let j=0;j<3;j++)p.icon('heart',l+18+20*j,62,20,state.hearts>j?rose:'#657387')
   if(state.ward)artPart(p,'shield',l+78,62,17,21)
   p.box(l+b-92,49,87,26,13,'#041834d9')
-  p.icon('sword',l+b-78,62,17,paper)
-  p.text(state.step+' / '+goal(i),l+b-42,62,15,state.step>=goal(i)?paper:gold)
+  p.star(l+b-79,62,9,state.step>=goal(i)?'#799bae':gold)
+  p.text(state.step+' / '+goal(i)+' 招',l+b-40,62,14,state.step>=goal(i)?paper:gold,'center',61)
+  if(!tracking&&!boss){
+    const count=state.left.filter(n=>!n).length
+    p.box(c-49,49,98,26,13,'#031d35e8')
+    p.text('解绳  '+count+' / 3',c,62,15,count===2?gold:mint)
+  }
   if(pearlGoal(state)){
     for(let n=0;n<pearlGoal(state);n++)pearl(p,l+b-18-n*23,91,8,n<state.pearls)
   }
@@ -514,7 +519,12 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     const link=links.includes(j)
     const bounce=link?forecast(state,f,target,tool+links.indexOf(j)):undefined
     const hint=bounce?'接力 '+bounce.label:first===j?'重选':a.label
-    const down=p.button('crystal-'+state.step+'-'+j,hint+'，'+essence[mark]+'晶',xx-b/6+2,Y+219-56*size,b/3-4,121*size,first!==undefined&&!link&&first!==j)
+    const own=bounce??a
+    const selecting=first===undefined&&tool>=7&&rebounds(state,j,tool).length>0
+    const cancel=first===j&&!link,blocked=first!==undefined&&!link&&!cancel
+    const effect=cancel?'取消选择':blocked?'不可接力':selecting?'选择下一颗晶石':
+      (own.damage[j]>=power?'解开绳子':'还剩 '+(power-own.damage[j])+' 格')+(own.hearts<0?'，失去一颗心':'')
+    const down=p.button('crystal-'+state.step+'-'+j,hint+'，'+essence[mark]+'晶，'+effect,xx-b/6+2,Y+219-56*size,b/3-4,121*size,blocked)
     const yy=Y+219+down
     ctx.save();ctx.translate(xx,yy);ctx.scale(size,size);ctx.translate(-xx,-yy)
     if(hot){
@@ -564,25 +574,21 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     cells(p,xx,yy+33,power,n,echo,b/(3*size))
     if(settling){ctx.restore();continue}
     const yy2=yy+52
-    p.box(xx-32,yy2-11,64,22,11,ink,echo?mint:undefined)
-    if(bounce){
-      if(bounce.hearts<0)p.icon('heart',xx-18,yy2,15,rose)
-      else artPart(p,'shield',xx-18,yy2,14,16)
-      p.text(bounce.hearts<0?'−1':'×'+bounce.damage[j],xx+6,yy2,15,bounce.hearts<0?rose:mint)
-    }else if(echo||j===target){
-      if(echo){
-        const d=j>target?1:-1
-        p.line([xx-18-4*d,yy2-4,xx-18+3*d,yy2,xx-18-4*d,yy2+4],mint,2)
-      }
-      else if(a.hearts<0)p.icon('heart',xx-18,yy2,15,rose)
-      else if(hot||tool===4||a.ward||a.release||a.sheltered||a.trick&&a.trick!=='破冰')artPart(p,'shield',xx-18,yy2,14,16)
-      else p.icon('sword',xx-18,yy2,15,paper)
-      p.text('×'+n,xx+6,yy2,15,echo?mint:gold)
-    }else if(a.hearts<0){
-      p.icon('heart',xx-18,yy2,15,rose);p.text('−1',xx+5,yy2,14,rose)
+    // A reflected hit is not the cost of tapping that crystal. Show each
+    // direct choice separately, even under a live splash preview.
+    const loss=own.hearts<0,open=own.damage[j]>=power
+    const tint=loss?rose:open?mint:paper
+    if(cancel||blocked||selecting){
+      p.box(xx-40,yy2-11,80,23,11,ink,blocked?'#446e88':gold)
+      p.text(cancel?'重选':blocked?'—':'选起点',xx,yy2,14,blocked?paper:gold)
     }else{
-      p.icon('sword',xx-17,yy2,14,paper)
-      p.text('×'+a.damage[j],xx+6,yy2,14,white)
+    p.box(xx-40,yy2-11,80,23,11,ink,loss?rose:open?mint:'#446e88')
+    if(loss)p.icon('heart',xx-29,yy2,14,rose)
+    else if(own.ward||hot||own.release||own.sheltered)artPart(p,'shield',xx-29,yy2,14,16)
+    else p.icon('sword',xx-29,yy2,14,paper)
+    p.text(loss?'−1':open?'✓':'−'+own.damage[j],xx-13,yy2,13,tint,'center',18)
+    p.line([xx-1,yy2-6,xx-1,yy2+6],'#678899',1)
+    p.text(open?'解开':'剩'+(power-own.damage[j]),xx+18,yy2,14,open?mint:paper,'center',32)
     }
     if(link){
       p.circle(xx,yy,35,'#56ffe016',mint,2.5)

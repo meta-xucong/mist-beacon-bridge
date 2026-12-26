@@ -204,9 +204,10 @@ export function quizHeight(ui:Frame,w:number,h:number){
   const n=lines(t.prompt,width/20).length
   return Math.min(h-174,Math.max(255,96+Math.max(60,n*25)+(compact(t.choices)?74:146)+(t.hintLevel?Math.min(82,lines(t.explanation||t.hint,(width-12)/16).length*22+10):0)))
 }
+import {jobWord} from './actionGuide.ts'
 export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
   const m=u.model,t=m.task!,ref=t.ref!,width=Math.min(w-26,752),x=(w-width)/2
-  const kind=t.purpose==='diagnostic'?'摸底':m.reef&&t.skill?'点灯 ×2':t.purpose==='mail'?'来信':t.purpose==='transfer'?'迁移':t.purpose==='tower'?'守塔':!t.skill?'结伴':
+  const kind=t.purpose==='diagnostic'?'摸底':m.work&&t.skill?jobWord(m.job!.id,t.skill):m.reef&&t.skill?'点灯得两招':t.purpose==='mail'?'来信':t.purpose==='transfer'?'迁移':t.purpose==='tower'?'守塔':!t.skill?'结伴':
     ref.rank&&ref.rank<m.area*6||m.limited?'复习':t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
   const short=t.format==='match'&&h<405
   const lr=t.skill?0:75
@@ -214,7 +215,11 @@ export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
     const side=147+lr
     if(m.reef&&t.skill)cabin(p,x+17,y+38,.82,false,0,true)
     else emblem(p,m.player.id,t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+17,y+55,38)
-    if(width>side+90)p.text(ref.tag+' · '+kind,x+43,y+37,15,gold,'left',width-side-45)
+    if(width>side+90){
+      const compact=width-side<210
+      if(compact)p.text(ref.tag,x+43,y+26,12,paper,'left',width-side-48)
+      p.text(compact?kind:ref.tag+' · '+kind,x+43,y+(compact?45:37),15,gold,'left',width-side-45)
+    }
   }
   if(!t.skill)p.pill('cancel','跳过',x+width-68,y+14,68,48,false,14)
   if(t.purpose==='diagnostic')p.pill('skipCheck','跳过',x+width-146,y+14,63,48,false,15)

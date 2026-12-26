@@ -13,14 +13,14 @@ export async function page(context,width,height) {
  p.on('pageerror',err=>{errors.push(String(err));console.error(err)})
  p.on('console',msg=>{if(msg.type()==='error')console.error(msg.text().slice(0,180))})
  await p.setViewportSize({width,height})
- await p.goto(url)
- await p.waitForSelector('#loading',{state:'hidden',timeout:10000})
+ await p.goto(url,{timeout:process.env.PLAY_URL?90000:30000})
+ await p.waitForSelector('#loading',{state:'hidden',timeout:process.env.PLAY_URL?60000:10000})
  return p
 }
 export const status=async p=>p.locator('#status').textContent()
 export async function tap(p,id,wait=340){
  const b=p.locator('[data-action="'+id+'"]')
- await b.waitFor({state:'attached',timeout:3500})
+ await p.locator('[data-action="'+id+'"]:enabled').waitFor({state:'visible',timeout:4500})
  assert.equal(await b.isDisabled(),false,id)
  const box=await b.boundingBox()
  assert.ok(box,id)
@@ -28,6 +28,21 @@ export async function tap(p,id,wait=340){
  if(p.useTouch)await p.touchscreen.tap(x,y)
  else await p.mouse.click(x,y)
  await p.waitForTimeout(wait)
+ // Follow each new scene via its actual primary action. Story tests turn
+ // pages themselves in order to check backward navigation and speech.
+ if(!p.manualPlot&&!id.startsWith('plot-'))await readScenes(p)
+}
+export async function readScenes(p){
+ if(p.manualPlot)return
+ for(let i=0;i<9;i++){
+   const next=p.locator('button[data-action^="plot-next-"]')
+   if(!await next.count())return
+   await p.locator('button[data-action^="plot-next-"]:enabled').waitFor({state:'attached',timeout:4500})
+   const key=await next.getAttribute('data-action')
+   if(p.onStoryPage)await p.onStoryPage(key)
+   await tap(p,key,250)
+ }
+ throw Error('Story did not return to game')
 }
 export async function shot(p,name){
  await mkdir('artifacts',{recursive:true})

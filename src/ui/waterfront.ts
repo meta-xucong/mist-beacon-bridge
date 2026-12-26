@@ -1,5 +1,6 @@
 import {pennant,cargo,tendril} from './tale.ts'
 import {shipWake,reflection} from './coast.ts'
+import {describeMove,eventName,moveName,shift,focusMove} from './actionGuide.ts'
 import {advance,boats,strokesToWave} from './mist.ts'
 import {artPart,tablet,keySkin} from './atelier.ts'
 import {breaker,cloud} from './weather.ts'
@@ -113,6 +114,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     if(i%3===0)flare(p,xx,yy,r*.82,paper)
   }
   const z=r.current
+  let aimX=X,aimY=Y-9,boatFocusX=X,boatY=Y
   if(r.visitor){
     const {guest,saved,choice}=r.visitor
     const ix=({F05:16,F08:25,F10:31} as Record<string,number>)[guest]
@@ -244,6 +246,11 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       const surge=z.surge&&u.motion&&!u.reduced?unit((now-u.motion.start)/530):1
       const space=progress===1&&z.route!=='fast'?Math.min(24*S,dock*.35):0
       const moved=boatX+space+(z.drift?(out?-1:1)*19:0)-(1-ease(surge))*S*34
+      boatFocusX=moved;boatY=lane-12*S
+      if(z.drift||z.event==='拉回'||progress===1){
+        aimX=boatFocusX;aimY=boatY
+      }else if(progress===0&&z.event==='拉扣')aimX=X+(z.bolts===1?-42:42)
+      else if(progress===2){aimX=X+(z.gate===1?-51:51);aimY=Y+15}
       if(surge<1){
         const wake=Math.sin(surge*Math.PI)
         glow(p,moved-16,lane,42*S,gold,.5*wake)
@@ -463,7 +470,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       }
     }
     if(open){
-      const extra=z&&key!=='bridge'?'，消雾 1，护盾 +2':''
+      const extra=z?'，修桥进度加一'+(key==='bridge'?'':'，下招护盾 +2'):''
       const off=p.button('secure-'+key,labels[key]+extra,X-39,Y-36,78,72)
       if(tug>0){
         p.circle(X,by,40*S,'#a3ffeb38',mint,3)
@@ -527,16 +534,15 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     c.restore()
     if(open&&!tug)finger(p,X+19,Y+6+(physical?Math.sin(t*3)*7:0),t)
   }
-  if(z&&!u.reduced&&u.motion?.damage&&u.panel==='play'&&m.phase==='choose'){
-    const k=unit((now-u.motion.start-92)/410)
-    if(k>0&&k<1){
-      const dest=progress===0?(z.event==='拉扣'?X+(z.bolts===1?-42:42):X):progress===2?X+(z.gate===1?-51:51):X
-      const target=open?X:dest
-      c.save();c.globalAlpha*=Math.sin(k*Math.PI)
-      stream(p,w*.73,y-15,target,Y,ease(k),h*.13,mint,2.1,.5)
-      if(k>.46)flare(p,target,Y,13*Math.sin(Math.PI*(k-.46)/.54),gold)
-      c.restore()
-    }
+  const planned=focusMove(u),next=planned?.rescue
+  if(planned&&key&&(planned.object||next?.event||planned.skill==='guard'&&r.heavy)){
+    const bolt=next?.event==='拉扣',wheel=next&&progress===2&&next.gate!==z?.gate
+    const hull=next&&(progress===1||next.drift||next.event==='拉回')
+    const xx=hull?boatFocusX:bolt?X+(next.bolts===1?-42:42):wheel?X+(next.gate===1?-51:51):X
+    const yy=hull?boatY:wheel?Y-17:bolt?Y:Y-5
+    const color=next?.drift?'#ff927a':gold
+    circleRing(p,xx,yy,(bolt||wheel?17:30)+2*Math.sin(t*7),color,2.5)
+    p.icon('go',xx-35,yy,15,color)
   }
   if(!open&&m.phase==='choose'){
     const xx=bridge&&progress===2?(h<112?X-79:X):w-38
@@ -579,6 +585,29 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     }
   }
   c.restore()
+  const motion=u.motion
+  if(z&&u.panel==='play'&&!u.reduced&&motion&&motion.kind!=='join'&&!m.lastMoves.at(-1)?.secured&&
+    (motion.damage||z.event==='拉回'||z.drift)&&now-motion.start<680){
+    // Send the stroke to the exact bolt, boat or wheel used by this turn.
+    const q=unit((now-motion.start)/680),k=ease(q/.64)
+    const tint=z.drift?'#ff927a':motion.kind==='guard'?mint:gold
+    const startX=Math.min(w*.49,w*.24+126),startY=y-Math.min(108,y*.31)
+    c.save()
+    c.globalAlpha*=Math.min(1,(1-q)*3)
+    for(let j=0;j<17;j++){
+      const f=unit(k-j*.022),a=1-j/17
+      const dx=startX+(aimX-startX)*f+Math.sin(f*Math.PI)*w*.048
+      const dy=startY+(aimY-startY)*f
+      if(f>0&&f<1){p.circle(dx,dy,4*a,tint);p.circle(dx,dy,2*a,white)}
+    }
+    if(q>=.48){
+      const v=unit((q-.48)/.52)
+      glow(p,aimX,aimY,42,tint,.62)
+      circleRing(p,aimX,aimY,11+30*v,tint,3*(1-v))
+      for(let j=0;j<6;j++)p.star(aimX+(15+v*23)*Math.cos(j*tau/6),aimY+(15+v*23)*Math.sin(j*tau/6),4*(1-v),tint)
+    }
+    c.restore()
+  }
 }
 
 export function lantern(p:Paint,x:number,y:number,light:boolean){
@@ -671,27 +700,21 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     }
     return
   }
-  if(r.current){
-    const z=r.current,heavy=r.heavy
-    if(z.drift){
-      artPart(p,'cord',x+20,cy,35,7)
-      p.icon('go',x+45,cy,21,gold);artPart(p,'boat',x+68,cy,28)
-    }else if(r.object==='ferry'&&!z.route){
-      artPart(p,'wheel',x+17,cy,31)
-      p.text('怎么过？',x+34,cy,14,gold,'left',52)
-    }else{
-      if(heavy)breaker(p,x+10,cy,26,t)
-      else crestWave(p,x+14,cy+4,17,t)
-      p.icon('go',x+39,cy,14,gold)
-      emblem(p,m.player.id,['light','guard','burst'].indexOf(r.hint),x+63,cy+16,33)
-      if(z.cover||z.brace)p.sprite(1,x+78,cy+15,16,true)
+  const fork=r.object==='ferry'&&r.current&&!r.current.route
+  // The wave belongs to the scene. The two lights count moves, not damage.
+  const waveX=x+36
+  if(r.current?.drift)artPart(p,'boat',waveX,cy-9,32)
+  else if(fork)artPart(p,'wheel',waveX,cy-8,30)
+  else if(r.heavy){
+    if(r.current){
+      glow(p,waveX,cy-9,29,'#ff7147',.68)
+      circleRing(p,waveX,cy-9,22+1.4*Math.sin(4*t),'#ff9869',2.4,1,Math.PI*.87,Math.PI*1.26)
     }
-  }else{
-  p.icon('sword',x+11,cy,19,r.heavy?'#ff857c':'#a9e3ef')
-  p.text(String(r.hit),x+35,cy,19,r.heavy?'#ffab80':white)
-  p.icon('go',x+55,cy,13,'#78adbe')
-  p.text(String(r.next),x+73,cy,15,r.next>=8?'#ffad85':'#c2ddeb')
+    breaker(p,waveX,cy-8,24,t)
   }
+  else crestWave(p,waveX,cy-6,23,t)
+  p.text(r.current?.drift?'拉回船':fork?'选航线':(r.heavy?'大浪 ':'浪 ')+r.hit,waveX,cy+15,14,r.heavy?'#ffbc95':paper)
+  p.text(r.left?'剩 '+r.left+' 招':'灯灭了',x+117,cy+17,13,r.left?gold:'#a3c2d3')
   const crew=m.party.filter(a=>a.id!==m.player.id)
   if(r.left&&crew.length){
     crew.forEach((v,j)=>{
@@ -718,18 +741,18 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   }
   const top=y+66,bottom=y+h-14,H=bottom-top
   if(!r.left){
-    flameSlot(p,x+104,cy,false,.93);flameSlot(p,x+130,cy,false,.93)
+    flameSlot(p,x+104,cy-9,false,.88);flameSlot(p,x+130,cy-9,false,.88)
     if(m.energy>0){
       // Preserve the charged move in its normal column. Both halves only open the lamp.
       const tile=(W-16)/3,l=x+W-tile,mx=l+tile/2,bw=W-tile-8
-      const off=p.button('charge',m.energy===2?'大招已满，点灯补两桨':'点灯补两桨，保留能量',x,top,W,H)
+      const off=p.button('charge',m.energy===2?'大招已满，答题点灯补两招':'答题点灯补两招，保留蓄力',x,top,W,H)
       const y0=top+off,yy=y0+H*.48,full=m.energy===2
       const sz=Math.min(57,H*.47),center=y0+sz*.5+4
       keySkin(p,x,y0,bw,H,true,p.hover==='charge')
       const lampX=x+bw*.26
       p.circle(lampX,yy,25,night,paper,2)
       cabin(p,lampX,yy+1,.72,false,t)
-      p.text('点灯',x+bw*.68,yy-13,20,oak)
+      p.text('答题点灯',x+bw*.68,yy-13,19,oak,'center',bw*.49)
       const q=x+bw*.68
       for(const j of [-1,1]){
         p.circle(q+j*16,yy+15,13,night,paper,1)
@@ -743,8 +766,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       p.c.save();p.c.globalAlpha=full?.86:.48
       emblem(p,m.player.id,2,mx,y0+sz+4,sz);p.c.restore()
       ring(p,mx,center,sz*.51,m.energy)
-      p.icon('back',l+8,y0+H*.78,17,gold)
-      flameSlot(p,mx-9,y0+H*.78,false,.68);flameSlot(p,mx+11,y0+H*.78,false,.68)
+      p.text(full?'先点灯':'蓄力 1/2',mx,y0+H*.78,15,full?gold:paper,'center',tile-8)
       return
     }
     const B=Math.min(330,W-6),hh=Math.min(83,H-4),l=mid-B/2
@@ -756,7 +778,8 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     glow(p,lampX,yy,46,'#fffcb5',.86)
     p.circle(lampX,yy,28,'#083252','#fffcc2',2)
     cabin(p,lampX,yy+4,.8,false,t)
-    p.text('点灯',mid-32,yy,22,oak)
+    p.text('点灯',mid-32,yy-10,21,oak)
+    p.text('答对出两招',mid-32,yy+14,13,oak)
     const q=mid+17
     p.circle(q,yy,16,'#12576a',paper,1.6);p.icon('book',q,yy,20,white)
     p.icon('go',mid+43,yy,16,oak)
@@ -774,14 +797,14 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   const moves=['light','guard','burst'] as const
   moves.forEach((id,j)=>{
     const a=r.moves[id],l=x+j*(B+8),mx=l+B/2
-    const delta=advance(m,id),wait=j===0?strokesToWave(m):0
+    const delta=advance(m,id)
     const off=j===2&&m.energy<2||j===1&&r.last==='guard'
     const lit=!off&&r.hint===id&&(hint||!!r.current)
     const jewel=!off&&(delta>0||a.rescue?.relay||a.scene==='传火'||a.scene==='压绳')
-    const title=r.current&&j===2&&!off?
-      (r.current.drift?'牵回':r.heavy?'破浪':r.object==='anchor'?'拉桩':r.object==='bridge'?'拉闸':'推船'):
-      r.current?.drift&&j===0?'拉回船':[talents[m.player.id]?.[0]??'轻击',a.shield?'挡浪':'歇盾',m.player.burst][j]
-    const Y=top+p.button(id,title+(delta?'，消雾 '+delta:wait?'，再划 '+wait+' 桨迎浪':''),l,top,B,H,off)
+    const title=moveName(m,id)
+    const result=m.options.find(o=>o.skill===id)
+    const locked=j===1?'盾歇一招':'蓄力 '+m.energy+'/2'
+    const Y=top+p.button(id,result?describeMove(m,result):title+'，'+locked,l,top,B,H,off)
     const [from,to,rim]=off?['#35506b','#19334d','#678699']:colors[j]
     tablet(p,l,Y,B,H,from,to,lit||jewel?gold:rim,!!(lit||jewel),off)
     const size=Math.min(H*.47,57)
@@ -796,39 +819,35 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     p.c.globalAlpha=off?.53:1
     emblem(p,m.player.id,j,mx,Y+size+4,size);p.c.globalAlpha=1
     p.text(title,mx,Y+H*.65,Math.min(18,H*.16),off?'#a1b9cf':white,'center',B-9,800,ink)
-    const extra=a.tech&&j!==2?a.tech.split('＋')[0]:j===1?'挡 '+a.shield:j===2&&a.heal?'回 '+a.heal:''
     if(j===2)ring(p,mx,Y+size/2+4,size*.51,m.energy)
-    if(!off&&a.rescue){
-      if(j===2&&a.rescue.surge&&a.incoming>0){
-        p.circle(l+B-15,Y+15,12,night,mint,1.5)
-        artPart(p,'shield',l+B-15,Y+15,18)
-      }
-      const y0=Y+H*.846
-      if(delta){
-        if(j===2&&a.rescue.surge){
-          artPart(p,r.object==='ferry'?'boat':'wheel',mx-26,y0,20)
-          cloud(p,mx-3,y0,10);p.text('−'+delta,mx+19,y0,15,paper)
-        }else{cloud(p,mx-13,y0,11);p.text('−'+delta,mx+13,y0,16,paper)}
-      }else if(r.current?.drift&&!a.rescue.drift){
-        p.icon('go',mx-15,y0,18,gold);artPart(p,'boat',mx+10,y0,21)
-      }else if(wait){
-        for(let k=0;k<wait;k++)paddle(p,mx-12-15*k,y0,true,.58)
-        p.icon('go',mx+4,y0,12,paper);breaker(p,mx+25,y0,13,t)
-      }else if(a.rescue.drift){
-        if(m.hp>a.health){
-          p.icon('heart',mx-15,y0,17,'#ff8b89')
-          p.text('−'+(m.hp-a.health),mx+11,y0,14,'#ffb09c')
-        }else{
-          artPart(p,'boat',mx-11,y0,22);p.icon('exit',mx+12,y0,16,'#ff9988')
+    const ey=Y+H*.846
+    if(!result)p.text(locked,mx,ey,14,'#c6d7e1')
+    else{
+      const hp=result.health-m.hp,danger=!!result.rescue?.drift||!result.health
+      const scene=result.object?'可'+labels[result.object]:r.current?eventName(m,result):''
+      if(scene){
+        const gain=delta>0?' +'+delta:''
+        p.text(scene+gain,mx,ey,15,danger?'#ffc1ad':result.object||delta?gold:mint,'center',B-7)
+        if(hp){
+          p.box(l+3,Y+4,39,20,9,night)
+          p.icon('heart',l+11,Y+14,13,hp<0?'#ff978a':mint)
+          p.text(shift(hp),l+29,Y+14,13,hp<0?'#ffb7a9':mint,'center',21)
         }
-      }else if(j===1)p.text('挡 '+a.shield,mx,y0,14,mint)
-      else if(a.health>m.hp){p.icon('heart',mx-15,y0,17,'#ff9988');p.text('+'+(a.health-m.hp),mx+11,y0,14,mint)}
-      else if(a.power>m.energy)ring(p,mx,y0,10,a.power)
-      else p.icon('exit',mx,y0,17,'#98bace')
-    }else if(!off){
-      p.text((a.damage?'−'+a.damage:'')+(extra?'  '+extra:''),mx,Y+H*.85,14,paper,'center',B-10)
+      }else{
+        cloud(p,mx-32,ey,9)
+        p.text(shift(-a.damage),mx-13,ey,13,paper,'center',23)
+        const shield=hp===0&&a.incoming>0&&a.shield>0
+        if(shield)artPart(p,'shield',mx+8,ey,15)
+        else p.icon('heart',mx+8,ey,14,hp<0?'#ff8d87':mint)
+        p.text(shield?'挡住':hp?shift(hp):'安全',mx+26,ey,13,hp<0?'#ffb699':mint,'center',B*.29)
+      }
+      if(result.energy>m.energy){
+        p.box(l+B-39,Y+4,36,20,10,night,'#bb8b4f')
+        p.icon('bolt',l+B-30,Y+14,14,gold)
+        p.text('+'+(result.energy-m.energy),l+B-15,Y+14,12,gold)
+      }
     }
-    if(jewel&&!delta){
+    if(jewel&&!delta&&a.health===m.hp){
       p.circle(l+15,Y+14,11,night,gold,2)
       p.icon('swap',l+15,Y+14,16,gold)
     }
@@ -842,7 +861,7 @@ function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
   for(const fast of [false,true]){
     const id=fast?'burst':'light',off=fast&&m.energy<2,l=x+(fast?b+10:0),cx=l+b/2
     const title=fast?'抢渡 · 小艇留岸':'护送 · 两船同行',want=r.target===(fast?'fast':'escort')
-    const dy=p.button(id,title+(fast?'一艘，消雾 2':'两艘，消雾 1'),l,y,b,h,off),Y=y+dy
+    const dy=p.button(id,title+(fast?'，抢渡需要满蓄力':'，护送小艇需挡大浪'),l,y,b,h,off),Y=y+dy
     const c=p.c
     tablet(p,l,Y,b,h,off?'#344e63':fast?'#a6482a':'#13797d',off?night:fast?'#5a2432':'#09395d',want?gold:fast?'#ffb673':mint,want||!off&&!fast&&!r.target,off)
     c.save();c.globalAlpha*=off?.42:1
@@ -864,8 +883,8 @@ function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
     if(fast)ring(p,l+21,Y+19,15,m.energy)
     if(want)p.star(l+b-18,Y+18,9,gold)
     p.text(title,cx,Y+h*.645,17,off?'#b1c2cc':white,'center',b-13)
-    if(off){ring(p,cx,Y+h*.85,11,m.energy);continue}
-    cloud(p,cx-15,Y+h*.858,11);p.text('−'+advance(m,id),cx+15,Y+h*.858,16,paper)
+    if(off){p.text('蓄力 '+m.energy+'/2',cx,Y+h*.85,14,paper);continue}
+    p.text(fast?'客船先走  +2':'下招挡浪  +1',cx,Y+h*.85,14,fast?gold:mint)
     if(u.compass&&r.hint===id)finger(p,cx+25,Y+h*.4,t)
   }
 }
@@ -879,14 +898,14 @@ function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number
   artPart(p,part,mid-94,cy,30)
   p.text(title,mid-30,cy,20,gold)
   p.icon('go',mid+29,cy,16,paper)
-  cloud(p,mid+55,cy,13);p.text('−1',mid+84,cy,19,paper)
+  p.icon('check',mid+55,cy,19,mint);p.text('+1',mid+84,cy,19,gold)
   for(let j=0;j<(one?1:2);j++){
     const cx=one?mid:x+width/2+j*(width+10),l=cx-width*.5
     const gain=bonus?.health||bonus?.energy||0
     const label=one?title:j?!gain?'扶稳':bonus?.health?'回血':'蓄力':'护盾'
     const id=(j?'steady-':'lift-')+key
     const guest=r.visitor?.choice===(j?'steady':'pull')
-    const Y=y+65+p.button(id,title+'，消雾 1'+(one?'':'，'+label+(j&&!gain?'':' +'+(j?gain:2))),l,y+65,width,H)
+    const Y=y+65+p.button(id,title+'，推进一格'+(one?'':'，'+label+(j&&!gain?'':' +'+(j?gain:2))),l,y+65,width,H)
     tablet(p,l,Y,width,H,j?'#167d75':'#24699f',j?'#083e47':'#103457',j?mint:gold,guest||!j)
     if(one){
       artPart(p,part,cx-50,Y+H*.51,44)

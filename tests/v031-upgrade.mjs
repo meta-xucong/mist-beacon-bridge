@@ -19,7 +19,7 @@ const b=await launch()
 const all=twelve()
 // An older app cannot open histories containing newly authored exercises or
 // ruleset 33. Use a shared textbook and independently replayable 24 logs.
-const versions=process.argv.includes('--short')?[26]:[26,27,31,32,33,34]
+const versions=process.argv.includes('--short')?[26]:[26,27,31,32,33,34,35,36]
 const oldAlbum=voyage14('F02',true,()=>{},true,'math_3a_rjb')
 const oldSky=structuredClone(oldAlbum)
 const legacy={ports:{},nets:['123','123']}
@@ -35,7 +35,9 @@ for(let i=0;i<11;i++){
 }
 assert.ok(valid(oldSky))
 function old(ver){
-  if(ver===34)return current
+  if(ver===36)return current
+  if(ver===35&&existsSync('artifacts/v036/prev035.html'))return resolve('artifacts/v036/prev035.html')
+  if(ver===34&&existsSync('artifacts/v035/prev034.html'))return resolve('artifacts/v035/prev034.html')
   if(ver===33&&existsSync('artifacts/v034/prev033.html'))return resolve('artifacts/v034/prev033.html')
   if(ver===32&&existsSync('artifacts/v033/prev032.html'))return resolve('artifacts/v033/prev032.html')
   const file=resolve('artifacts/v031/prev0'+ver+'.html')

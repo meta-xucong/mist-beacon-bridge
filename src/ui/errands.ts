@@ -1,3 +1,4 @@
+import {plans} from '../domain/rescue.ts'
 import {Paint,ink,paper,gold,mint,white} from './paint.ts'
 import {artPart} from './atelier.ts'
 import {glow} from './shine.ts'
@@ -6,8 +7,25 @@ import type {Frame} from './model.ts'
 // Objects are drawn in their current state, including the final frame after reload.
 export const verbs:Record<string,string[]>={
   F01:['送回巢','护小鸟'],F02:['敲回声','挡水'],F03:['上发条','护钟','敲钟'],
-  F04:['敲木楔','撑桥板'],F05:['引小鱼','挡大浪'],F06:['添柴','护壶','煮茶'],
+  F04:['敲木钉','撑桥板'],F05:['引小鱼','挡大浪'],F06:['添柴','护壶','煮茶'],
   F07:['拍水','挡水','吹干'],F08:['拨灯芯','护灯'],F09:['点光','聚光','唤星'],F10:['短音','长音']
+}
+const steps=(id:string)=>[...(id==='F09'?'GLB':plans[id])].map(k=>verbs[id]['LGB'.indexOf(k)])
+export const instruction=(id:string)=>id==='F05'?'大浪来时挡住它':id==='F09'?'集齐三种光，顺序都可以':steps(id).join(' → ')
+
+// Always use the names printed on the action tiles, including after a wrong sequence.
+export function workSteps(p:Paint,id:string,x:number,y:number,width:number,at:number,moves=''){
+  const list=steps(id),slot=width/list.length
+  for(const [j,word] of list.entries()){
+    const cx=x+(j-(list.length-1)/2)*slot,free=id==='F09'
+    const completed=free?moves.includes('glb'[j]):j<at,now=free?!completed:j===at
+    if(j&&!free)p.icon('go',cx-slot/2,y,11,completed||now?mint:'#7993aa')
+    p.box(cx-slot/2+6,y-20,slot-12,40,9,completed?'#11585b':now?'#14577a':ink,completed?mint:now?gold:'#41687e',now?2:1)
+    if(completed)p.icon('check',cx,y-9,14,mint)
+    else if(free)p.star(cx,y-9,6,now?gold:paper)
+    else p.text(String(j+1),cx,y-9,12,now?gold:'#8abcd1')
+    p.text(word,cx,y+8,14,now?gold:completed?mint:paper,'center',slot-16)
+  }
 }
 export function workSite(p:Paint,u:Frame,w:number,h:number,now:number){
   const m=u.model,job=m.job!,v=m.work!,c=p.c,t=u.reduced?0:now*.001
@@ -15,15 +33,28 @@ export function workSite(p:Paint,u:Frame,w:number,h:number,now:number){
   const f=u.fx&&!u.reduced?Math.max(0,1-(now-u.fx.start)/620):0
   const x=w/2,y=(h+57)/2
   p.box(0,0,w,h,0,p.grad(0,h,'#071f3344','#092c4655','#071c39ab'))
+  if(m.options.length&&h>122){
+    const bx=Math.min(162,w*.45),by=Math.min(h-51,y+74*scale-25)
+    const top=by+p.button('compare','试招，'+job.title+'，不消耗回合',x-bx,by,Math.max(78,bx-26),48)
+    const tx=x-bx+Math.max(78,bx-26)/2
+    p.box(tx-56,top+5,112,39,14,ink,gold)
+    p.icon('heart',tx-43,top+19,14,'#ff928c')
+    p.text(String(m.hp),tx-24,top+19,15,white)
+    p.text('试招  ›',tx+23,top+19,15,gold)
+    p.box(tx-46,top+31,92,6,3,'#21445c')
+    p.box(tx-46,top+31,92*m.hp/m.maxHp,6,3,mint)
+  }
   c.save();c.translate(x,y);c.scale(scale,scale)
   const bob=Math.sin(t*2)
   glow(p,65,0,112,done?gold:'#91e6ea',.6)
   artPart(p,'board',-89,40,138,20)
   p.sprite(m.player.index,-88+f*9,36+2*bob,123)
-  p.box(-150,61,123,26,12,ink,'#638ea3')
-  p.icon('heart',-135,74,18,'#ff928c')
-  p.box(-122,69,84,10,5,'#21445c')
-  p.box(-122,69,84*m.hp/m.maxHp,10,5,mint)
+  if(!m.options.length){
+    p.box(-150,61,123,26,12,ink,'#638ea3')
+    p.icon('heart',-135,74,18,'#ff928c')
+    p.box(-122,69,84,10,5,'#21445c')
+    p.box(-122,69,84*m.hp/m.maxHp,10,5,mint)
+  }
   c.translate(74,2)
   const wood='#aa5937',sky='#67d8ff'
   const spark=(xx:number,yy:number)=>{p.star(xx,yy,10,gold);p.star(xx,yy,5,white)}
@@ -95,7 +126,7 @@ export function workSite(p:Paint,u:Frame,w:number,h:number,now:number){
     if(!done)wave(12,41)
   }else if(k==='F09'){
     p.star(0,0,48,done?gold:'#416084');p.star(0,0,28,done?paper:ink)
-    for(let j=0;j<a;j++)spark(Math.sin(j*2.09)*49,Math.cos(j*2.09)*49)
+    for(let j=0;j<(v.lights??0);j++)spark(Math.sin(j*2.09)*49,Math.cos(j*2.09)*49)
   }else{
     p.line([-60,22,-58,-50,56,-50,60,22],wood,7)
     for(let j=0;j<3;j++){

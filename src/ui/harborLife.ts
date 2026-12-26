@@ -1,6 +1,6 @@
 import {type Paint,paper,gold,ink,mint,white} from './paint.ts'
 import {artPart,medallion,panel,tablet} from './atelier.ts'
-import {cargo,freight,pennant} from './tale.ts'
+import {cargo,shipment,pennant} from './tale.ts'
 import {flare,glow,ease,unit,stream} from './shine.ts'
 import {finger} from './pictures.ts'
 import {emblem} from './emblem.ts'
@@ -130,7 +130,7 @@ export function manifest(p:Paint,u:Frame,w:number,h:number){
     p.text(d.node,X,v+30,13,n===j?gold:paper)
   }
   p.text(d.name,x,y+259,18,white)
-  p.text(boat===2?freight[a]+'已送到，'+['','信箱里有回音了！','岸边又亮了一盏灯！','星光连得更远了！'][a]:
+  p.text(boat===2?shipment(a,n)+'已送到，'+['','信箱里有回音了！','岸边又亮了一盏灯！','星光连得更远了！'][a]:
     '小艇还在湾里等你。',x,y+287,15,mint,'center',b-16)
   if(n<5){
     for(const i of [0,1]){

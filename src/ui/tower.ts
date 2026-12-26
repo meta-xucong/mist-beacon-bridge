@@ -1,3 +1,5 @@
+import {workSteps} from './errands.ts'
+import {plans} from '../domain/rescue.ts'
 import {courseRibbon} from './courseRibbon.ts'
 import {emblem} from './emblem.ts'
 import {Paint,white,ink,mint,paper,gold} from './paint.ts'
@@ -8,7 +10,7 @@ import type {Frame} from './model.ts'
 
 type View=Frame['model']
 export const ribbon=(m:View)=>m.phase==='choose'&&!m.task&&!m.lighting&&!!(m.sea||m.area&&m.boss&&m.artReady||m.job)
-export const petPlans:Record<string,string>={F01:'gl',F02:'ll',F03:'llb',F04:'lg',F05:'lg',F06:'llgb',F07:'llb',F08:'glg',F09:'gllb',F10:'lgl'}
+export const petPlans:Record<string,string>=Object.fromEntries(Object.entries(plans).map(([id,path])=>[id,path.toLowerCase()]))
 const kind=(skill:string)=>['light','guard','burst'].indexOf(skill)
 
 export function tower(p:Paint,u:Frame,c:number,y:number){
@@ -21,6 +23,7 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
     if(lit){p.circle(x+14,y+13,8,ink);p.icon('check',x+14,y+13,15,mint)}
   }
   p.box(c-146,y-27,292,54,18,'#081f36','#375d76')
+  if(m.work)return workSteps(p,m.job!.id,c,y,290,m.work.at,m.moves)
   if(m.route)return courseRibbon(p,u,c,y)
   if(m.sea){
     const b=m.sea,dim='#638397',lit=b.boats>1
@@ -96,11 +99,10 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
       skill(1,x+34,m.achieved||m.blocks>j)
     }
   }else if(m.job?.pet){
-    const plan=m.work?.path.toLowerCase()??petPlans[m.job.id]
+    const plan=petPlans[m.job.id]
     const moves=m.moves
     let done=m.achieved?plan.length:0
     if(!done)for(let i=1;i<plan.length;i++)if(moves.endsWith(plan.slice(0,i)))done=i
-    if(m.work)done=m.work.at
     ;[...plan].forEach((k,i)=>{
       const x=c+(i-(plan.length-1)/2)*65
       if(i)link(x-32)

@@ -1,8 +1,8 @@
 import {friendly,exercises} from './hello.ts'
 import {lamp,pathHint,exposed} from '../src/domain/reef.ts'
 import {solve} from './answer-ui.mjs'
-import {readFileSync} from 'node:fs'
-import {personal,launch,page,tap,status,errors,shot} from './browser.mjs'
+import {readFileSync,appendFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {personal,launch,page,tap,status,errors,shot,readScenes} from './browser.mjs'
 import {boardRead} from './voyage-state.mjs'
 import {installLibrary,campaign,question,lands,decoration} from '../src/domain/content.ts'
 import {pilot} from '../src/domain/pilot.ts'
@@ -12,7 +12,12 @@ import assert from 'node:assert/strict'
 if(personal)installLibrary(JSON.parse(readFileSync('.local-bank/bank.json','utf8')))
 const journey=process.argv.includes('--homeward')?await import('./v023-route.mjs'):undefined
 const routes=process.argv.includes('--island-routes')
-const passage34=process.argv.includes('--v034')
+const passage36=process.argv.includes('--v036')
+const desktop=process.argv.includes('--desktop')
+const published=passage36&&process.argv.includes('--published')
+if(published)assert.match(process.env.PLAY_URL??'',/^https:\/\//)
+const passage35=passage36||process.argv.includes('--v035')
+const passage34=passage35||process.argv.includes('--v034')
 const passage33=passage34||process.argv.includes('--v033')
 const errands=passage33||process.argv.includes('--v032')
 const familyRoutes=errands||process.argv.includes('--v031')
@@ -25,13 +30,29 @@ const nextVersion=newest||process.argv.includes('--v025')
 const manipulativeRun=familyRoutes&&process.argv.includes('--repeat')
 const escorted=passage33&&process.argv.includes('--escort')
 const confirm34=passage34&&process.argv.includes('--confirm')
-const folder=passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
+const folder=published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
 const log=journey?.tripLog(routes?folder:undefined)
 const browser=await launch()
 try{
-  const p=await page(await browser.newContext({reducedMotion:escorted?'no-preference':'reduce',hasTouch:true,isMobile:true}),390,844)
-  p.useTouch=true
-  const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>confirm34&&!/^(error|plus|found|grow-F02|last-stamp|guard-pearl|pair|crown|two-won-10|no-pearl|ending-3|shop-1)$/.test(id)?Promise.resolve():routes?p.screenshot({path:folder+id+'.png',scale:'css'}):shot(p,(personal?'course-':'full-')+id)
+  const p=await page(await browser.newContext({reducedMotion:escorted?'no-preference':'reduce',hasTouch:!desktop,isMobile:!desktop}),desktop?1366:390,desktop?768:844)
+  p.useTouch=!desktop
+  if(published){
+    assert.match(await p.title(),/0\.36\.0/)
+    assert.equal(await p.locator('[data-action="start"]').count(),1)
+    console.log('Fresh',p.url(),await p.title(),p.viewportSize(),browser.version())
+  }
+  const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>confirm34&&!(passage36&&/^(act-|before-1-|after-[1-4]-6|battle-1-6)/.test(id))&&!/^(error|plus|found|grow-F02|last-stamp|guard-pearl|pair|crown|two-won-10|no-pearl|ending-3|shop-1)$/.test(id)?Promise.resolve():routes?p.screenshot({path:folder+id+'.png',scale:'css'}):shot(p,(personal?'course-':'full-')+id)
+  if(passage36){
+    mkdirSync(folder,{recursive:true})
+    writeFileSync(folder+'story.ndjson','')
+    p.onStoryPage=async key=>{
+      const s=await read()
+      const id=s.activity.node
+      const line=await status(p)
+      appendFileSync(folder+'story.ndjson',JSON.stringify({id,key,line,rev:s.rev})+'\n')
+      await pic('act-'+id+'-'+key)
+    }
+  }
   const hit=async(id,ms=260)=>{
     try{
       await p.locator('[data-action="'+id+'"]:enabled').first().waitFor({timeout:4200})
@@ -46,6 +67,7 @@ try{
     assert.equal(before.rev,after.rev)
     assert.deepEqual(before.voyage,after.voyage)
     assert.deepEqual(before.activity,after.activity)
+    await readScenes(p)
   }
   await hit('start')
   if(nextVersion){
@@ -139,7 +161,7 @@ try{
     if(tales)await pic('before-'+d.node)
     await hit('land')
     if(i%6===0||d.type==='守塔')await pic('battle-'+d.node)
-    if(i===23){
+    if(i===23&&!desktop){
       await p.setViewportSize({width:320,height:568});await p.waitForTimeout(210)
       await pic('boss-320');await p.setViewportSize({width:390,height:844});await p.waitForTimeout(210)
     }
@@ -172,12 +194,14 @@ try{
           if(area){
             await hit('showPath')
             assert.equal((await read()).activity.knots,0)
-            await p.setViewportSize({width:320,height:568});await p.waitForTimeout(220)
+            if(!desktop)await p.setViewportSize({width:320,height:568})
+            await p.waitForTimeout(220)
           }
           await hit('knot-'+lands[area].order[1])
           if(area){
             await pic('retry-'+area)
-            await p.setViewportSize({width:390,height:844});await p.waitForTimeout(220)
+            if(!desktop)await p.setViewportSize({width:390,height:844})
+            await p.waitForTimeout(220)
           }
           assert.equal((await read()).activity.knots,0)
         }else if(a.knots===1)await reload()
@@ -320,12 +344,12 @@ try{
     await completeJobs({p,read,pic,hit,reload})
     if(journey){
       await hit('harbor')
-      await p.setViewportSize({width:390,height:844})
+      await p.setViewportSize(desktop?{width:1366,height:768}:{width:390,height:844})
       await p.waitForTimeout(250)
     }
   }
   if(escorted)await (await import('./v033-active.mjs')).sailActive({p,read,pic,hit,final,log})
   else if(journey)await journey.followSurge({p,read,pic,hit,final:await read(),log})
   assert.deepEqual(errors,[])
-  console.log(personal?'PASS 个人题库手机触控、四岛、全收集、重访':'PASS 手机触控全流程、家庭设置、短练恢复与退出、全收集、重访',final.rev)
+  console.log(desktop?'PASS 桌面鼠标、四岛、全收集、重访':personal?'PASS 个人题库手机触控、四岛、全收集、重访':'PASS 手机触控全流程、家庭设置、短练恢复与退出、全收集、重访',final.rev)
 }finally{await browser.close()}

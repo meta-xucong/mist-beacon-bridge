@@ -1,3 +1,4 @@
+import {compareMoves} from './actionGuide.ts'
 import {shoreScene,manifest,toolScene} from './harborLife.ts'
 import {field} from './field.ts'
 import {recap} from './tale.ts'
@@ -19,9 +20,12 @@ import {extra} from './extra.ts'
 import {story} from './story.ts'
 import {harbor} from './harbor.ts'
 import {scene} from './scene.ts'
+import {chronicle} from './chronicle.ts'
+import {currentPage} from './plot.ts'
 import {controls,deckHeight} from './deck.ts'
 
 function panel(p:Paint,u:Frame,w:number,h:number) {
+  if(u.panel==='compare')return compareMoves(p,u,w,h)
   if(u.panel==='field')return field(p,u,w,h)
   if(u.panel==='discovery')return discovery(p,u,w,h)
   if(u.panel==='trial')return trial(p,u,w,h,Date.now())
@@ -88,7 +92,7 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
       }
       const y=header(m.isVoyage?'冒险指南':'怎么救出苔帽蟹？',453)
       const lights=m.screen==='map'&&!m.suspended?m.isVoyage&&m.area===0:!!m.reef
-      const rows=lights?[['点灯','每题可划两桨。'],['挡浪','有大浪时用盾，连用要歇一下。'],['满环开大','轻击和挡大浪都能蓄力。'],['救援','点发光的物件，收尾时可以结伴。']]:[['轻击蓄能','消雾并积攒 1 格能量。'],['守击防护',m.isVoyage?'通常挡 8，连续守击失去防护。':'少消 3 点雾，抵挡 8 点反击。'],['两格开大','大招更强，泡盔獭还能回 4 体力。'],['邀请结伴',m.isVoyage?'野外雾剩三成或清零可邀请。':'剩雾不超过 7 时，答熟题邀请。']]
+      const rows=lights?[['点灯','答对一题，点灯出两招。'],['挡浪','有大浪时用盾，连用要歇一下。'],['满环开大','轻击和挡大浪都能蓄力。'],['救援','点发光的物件，收尾时可以结伴。']]:[['轻击蓄能','消雾并积攒 1 格能量。'],['守击防护',m.isVoyage?'通常挡 8，连续守击失去防护。':'少消 3 点雾，抵挡 8 点反击。'],['两格开大','大招更强，泡盔獭还能回 4 体力。'],['邀请结伴',m.isVoyage?'野外雾剩三成或清零可邀请。':'剩雾不超过 7 时，答熟题邀请。']]
       rows.forEach(([s,t],i)=>{
         p.sprite(i,L+23,y+i*59+47,46,true)
         p.text(s,L+57,y+i*59+11,17,gold,'left')
@@ -245,9 +249,11 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
-  p.time=ui.reduced||!['field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
+  p.time=ui.reduced||!['compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
-  if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
+  const page=currentPage(ui)
+  if(page)chronicle(p,ui,page,w,h,now)
+  else if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
   else if(ui.model.screen==='fight'&&ui.model.task&&w>=960&&w/h>=1.42)landscapeQuiz(p,ui,w,h,now)
   else if(ui.model.screen==='fight'){
     const quay=bankSize(ui,field)
@@ -265,7 +271,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
       p.box(0,field,w,dh,0,'#06182e78')
     }
   }else harbor(p,ui,w,h,now)
-  if(ui.panel!=='play'){
+  if(!page&&ui.panel!=='play'){
     p.buttons=[]
     p.box(0,0,w,h,0,'rgba(1,17,35,.66)')
     if(['flowers','rehearsal','roots','reunion'].includes(ui.panel))encounter(p,ui,w,h,now)

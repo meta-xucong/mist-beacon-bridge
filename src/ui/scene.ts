@@ -1,3 +1,4 @@
+import {focusMove,shift} from './actionGuide.ts'
 import {workSite} from './errands.ts'
 import {itinerary,mistGauge} from './crossingView.ts'
 import {tablet,medallion,artPart} from './atelier.ts'
@@ -41,10 +42,31 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
   }
   if(player)p.icon('heart',left+17,ty,narrow?15:19,'#ff8976')
   else cloud(p,left+16,ty,narrow?11:14)
-  const pad=narrow?28:33,space=w-pad-19
+  const look=focusMove(ui),show=player&&m.options.length>0
+  const pad=narrow?27:32,space=w-pad-15
+  const after=look?(player?look.health:look.fog):val
+  const delta=after-val
+  if(show){
+    p.button('compare','试招，'+m.player.name+'，体力 '+val+'，只看效果，不消耗回合',left,y,w,h)
+    const xx=left+w-30
+    p.box(xx-21,y+5,44,24,11,'#0d3646',ui.hover==='compare'?white:gold,1.3)
+    p.text('试招',xx,y+17,14,gold)
+  }
   const amount=val+'/'+max,numberWidth=Math.min(space*.46,f*(amount.length*.65))
-  p.text(player?m.player.name:m.job?m.stage.enemy:'海雾',left+pad,ty,f,white,'left',space-numberWidth)
-  p.text(amount,left+w-11,ty,f,player?'#a4ffe1':'#e3d3ff','right',numberWidth)
+  const name=player?m.player.name:m.job?m.stage.enemy:'海雾'
+  const tint=player?'#a4ffe1':'#e3d3ff'
+  if(look){
+    p.text(String(val),left+pad,ty,f,white,'left')
+    p.icon('go',left+pad+29,ty,14,gold)
+    p.text(String(after),left+pad+41,ty,f,player&&delta<0?'#ffb29b':gold,'left')
+    if(!player)p.text(!after?'雾散':look.locks?'机关':shift(delta),left+w-11,ty,f-1,mint,'right',w-116)
+  }else if(show){
+    p.text(amount,left+pad,ty,f,tint,'left',w-pad-58)
+    if(w>=182)p.text(name,left+w-61,ty,13,white,'right',w-143)
+  }else{
+    p.text(name,left+pad,ty,f,white,'left',space-numberWidth)
+    p.text(amount,left+w-11,ty,f,tint,'right',numberWidth)
+  }
   const bar=w-24,bh=narrow?8:10,by=y+h*.61
   p.box(left+12,by,bar,bh,5,'#051629','#395265',1)
   if(val>0){
@@ -52,6 +74,12 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
     c.globalAlpha=.27
     for(let j=1;j<6;j++)p.box(left+12+bar*j/6,by,1.5,bh,0,ink)
     c.globalAlpha=1
+  }
+  if(look&&delta){
+    const a=left+12+bar*Math.min(after,val)/max,b=bar*Math.abs(delta)/max
+    const tx=left+12+bar*after/max
+    p.box(a,by,b,bh,2,player&&delta<0?'#f18777':'#ffda78')
+    p.line([tx,by-4,tx,by+bh+3],white,2)
   }
   if(player&&z&&r.ready&&r.ready!=='bridge'){
     const focus=ui.pressed||ui.hover
@@ -181,9 +209,10 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     if(!m.joined)jetty(ex,ey,foe)
   }
   shadow(fx,fy-1,foe*(.53-.12*arrived));shadow(sx,sy-1,size*.48)
-  shroud(p,ui,fx,fy,foe,time,t,false)
+  if(m.reef?.current)glow(p,fx,fy-foe*.42,foe*.61,gold,.29)
+  else shroud(p,ui,fx,fy,foe,time,t,false)
   const bob=mobile?2.5:4
-  const recoil=attack&&(!m.reef?.current||motion.damage>0)?Math.sin(Math.PI*clamp((t-.29)/.38,0,1)):0
+  const recoil=attack&&!m.reef?.current?Math.sin(Math.PI*clamp((t-.29)/.38,0,1)):0
   c.save()
   c.translate(fx+shake*.42+recoil*foe*.065,fy-bob*(.5+.5*fidget)-joinJump*foe*.13)
   c.rotate(.12*recoil+(m.boss&&m.revenge>=8&&!saved?.048*Math.sin(time*3):0))
@@ -209,7 +238,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     p.box(center-b/2,cy-14,b,29,14,'#5b1c35f2','#ffc176')
     p.text(caption,center,cy,mobile?14:18,gold)
   }
-  shroud(p,ui,fx,fy,foe,time,t,true)
+  if(!m.reef?.current)shroud(p,ui,fx,fy,foe,time,t,true)
   const image=m.player.index===0?(attack&&motion.kind!=='guard'&&t<.42?5:m.phase==='won'?6:0):m.player.index===1?4:m.player.index
   perform(p,ui,image,sx+react*.45,sy-bob*(.5-.5*fidget),size,attack?t:10,motion?.taken??0)
   if(m.player.id==='F04'&&m.pets.crown==='worn')
@@ -243,12 +272,8 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     if(t>.26&&t<.98){
       const v=(t-.32)/.59
       const event=m.reef?.ready
-      const feedback=m.reef?.finish?'雾散了！':m.reef?.current?motion.damage?'−'+motion.damage:m.reef.current.event||'':m.reef?.scene??(event==='ferry'?'破浪！':event?'解开了！':motion.damage?'消雾 '+motion.damage:'绳扣卡住')
-      if(m.reef?.current){
-        const x=motion.damage?ex-foe*.28:sx,y=motion.damage?ey-foe*.31-v*21:sy-10
-        if(motion.damage)cloud(p,x-27,y-1,12)
-        if(feedback)p.text(feedback,x+4,y,motion.damage?27:18,motion.damage?'#fff197':mint,'center',w*.36,900,ink)
-      }else p.text(feedback,ex,ey-foe*(.68+v*.25),mobile?23:36,'#fff197','center',w*.45,900,ink)
+      const feedback=m.reef?.finish?'雾散了！':m.reef?.scene??(event==='ferry'?'破浪！':event?'解开了！':motion.damage?'消雾 '+motion.damage:'绳扣卡住')
+      if(!m.reef?.current)p.text(feedback,ex,ey-foe*(.68+v*.25),mobile?23:36,'#fff197','center',w*.45,900,ink)
     }
     if(t>.62&&motion.taken)p.text('−'+motion.taken,sx,sy-size*.95-(t-.62)*34,mobile?23:34,'#ff9e81','center',90,900,ink)
 
@@ -259,6 +284,22 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   stats(p,sx,sy+5,sw,true,ui,mobile)
   if(!m.joined)stats(p,ex,ey+5,sw,false,ui,mobile)
   else p.icon('heart',ex,ey+21,32,'#ff9197')
+  // Read back a committed turn, including when animation is off or after reload.
+  const last=m.lastMoves.at(-1),seal=last?.secured,ry=ey+(mobile?72:86)
+  if(m.reef&&last&&!m.task&&m.phase==='choose'&&ry+12<=h){
+    const cleared=(m.lastMoves.at(-2)?.fog??m.stage.initialFog)-last.fog
+    const goal=last.exposed
+    const effect=seal&&goal?({anchor:'锚已扣紧',ferry:'船已过桥',bridge:'桥已落下',rope:'桥绳拉好'} as Record<string,string>)[goal]??'已完成':
+      last.rescue?last.rescue.event||(last.skill==='guard'?'原地防守':'等浪'):
+      goal?'可'+labels[goal]:cleared?'雾 −'+cleared:'雾没变'
+    const changed=seal||!last.rescue&&cleared||last.rescue?.event&&last.rescue.event!=='偏航'
+    const color=changed?mint:last.rescue?.drift?'#ffab8c':gold
+    const rw=Math.min(sw-5,146)
+    p.box(ex-rw/2,ry-11,rw,22,11,ink,'#467184')
+    p.text('刚才',ex-rw/2+9,ry,12,'#a8c6d7','left')
+    p.icon('go',ex-rw/2+43,ry,12,color)
+    p.text(effect,ex+21,ry,14,color,'center',rw-56)
+  }
   if(m.reef&&motion&&action&&t<.75){
     const hit=m.lastMoves.at(-1)!,active=m.player
     const blocked=hit.incoming>0&&!motion.taken
@@ -275,7 +316,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     const q=clamp((now-ui.fx.start)/600,0,1)
     c.save();c.globalAlpha*=Math.sin(q*Math.PI)
     const x=ex-foe*.29,y=ey-foe*.29-22*q
-    cloud(p,x-24,y,12);p.text('−1',x+5,y,26,gold,'center',50,900,ink);c.restore()
+    p.icon('check',x-24,y,21,mint);p.text('+1',x+5,y,24,gold,'center',50,900,ink);c.restore()
   }
   if(ui.fx?.win&&!ui.reduced)celebration(p,w,h,(now-ui.fx.start-260)/1310,islandLight[m.area],m.boss)
   c.globalAlpha=1

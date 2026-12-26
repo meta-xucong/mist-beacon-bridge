@@ -1,5 +1,6 @@
 import type {Frame} from './model.ts'
-import {boats,mistLeft,fullMist,strokesToWave} from './mist.ts'
+import {boats,fullMist,remaining,strokesToWave} from './mist.ts'
+import {bridgeDone,focusMove,stepName} from './actionGuide.ts'
 import {artPart} from './atelier.ts'
 import {type Paint,ink,gold,mint,white,paper} from './paint.ts'
 import {flare,glow,unit} from './shine.ts'
@@ -28,36 +29,32 @@ export function itinerary(p:Paint,x:number,y:number,width:number,phase:number,t:
 }
 export function mistGauge(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
   const m=u.model,r=m.reef!,left=x-w*.5,f=h<60?14:17
-  const value=mistLeft(m),line=y+h*.34
-  if(!value){
+  const line=y+h*.34,done=bridgeDone(m),projected=focusMove(u)?.rescue
+  const end=projected?fullMist-remaining(r.done,projected):done
+  if(done===fullMist){
     p.icon('check',x-40,line,f*1.48,mint)
-    p.text(boats(r.current!)===2?'两船到港':'主船到港',x+9,line,f,mint)
+    p.text(boats(r.current!)===2?'两船到港':'客船到港',x+9,line,f,mint)
     p.text('吊桥落稳',x,y+h*.74,f,paper)
     return
   }
-  cloud(p,left+16,line,10)
-  const explain=m.phase==='choose'&&!m.task&&u.panel==='play'
-  p.text(w<164?'迷雾':'桥上浓雾',left+29,line,f,white,'left',w-(explain?106:83))
+  const part=r.object==='anchor'?'anchor':r.object==='ferry'?'boat':'bridge'
+  const name=stepName(m),explain=m.phase==='choose'&&!m.task&&u.panel==='play'
+  artPart(p,part,left+17,line,20)
+  const amount=end+'/'+fullMist
+  p.text(name,left+31,line,f,white,'left',w-(explain?97:78))
   if(explain){
-    const x0=left+w-70
-    const off=p.button('help','桥上浓雾，查看过桥图解',left,y,w,h)
-    p.circle(x0,line+off,9,'#252253',gold,1.3)
-    p.text('?',x0,line+off,14,gold)
+    const dx=p.button('help','修桥进度 '+done+' / '+fullMist+'，'+name+'，查看过桥图解',left,y,w,h)
+    p.circle(left+w-55,line+dx,9,'#103449',gold,1.2)
+    p.text('?',left+w-55,line+dx,13,gold)
   }
-  p.text(value+'/'+fullMist,left+w-9,line,f,'#ffe894','right',50)
-  const pitch=(w-18)/fullMist
-  const age=p.time*1000-(u.fx?.start??0)
-  const hit=!u.reduced&&age>=0&&age<470?(u.motion?.damage??u.fx?.amount??0):0
+  p.text(amount,left+w-7,line,f,end!==done?mint:gold,'right',36)
+  const pitch=(w-24)/fullMist
   for(let i=0;i<fullMist;i++){
-    const on=i<value,bx=left+9+i*pitch,by=y+h*.61
-    p.box(bx,by,pitch-1.6,11,2,on?p.grad(by,11,'#f8e9ff','#c38df8','#7948db'):'#110f2b',on?'#cf94fa':'#6b6496',.65)
-    if(hit&&i>=value&&i<value+hit){
-      const k=unit(age/470)
-      p.c.save();p.c.globalAlpha*=1-k
-      p.box(bx,by,pitch-1.6,11,2,gold)
-      flare(p,bx+pitch/2,by+5-13*k,6,gold);p.c.restore()
-    }
-    if(i===3||i===7)p.line([bx-1,by-2,bx-1,by+13],gold,1.8)
+    const bx=left+9+i*pitch+(i>=4?3:0)+(i>=8?3:0),by=y+h*.61
+    const lit=i<done,now=i===done,future=i>=done&&i<end
+    p.box(bx,by,pitch-1.6,11,2,lit?p.grad(by,11,'#ffc764','#ffed9d','#bd752b'):future?mint:'#031a32',now?gold:lit?undefined:'#4b7086',now?1.6:.8)
+    if(lit&&(i===3||i===7))p.icon('check',bx+pitch*.42,by+5,10,ink)
+    if(now)flare(p,bx+pitch*.38,by+5,3+Math.sin(4*p.time),gold)
   }
 }
 
@@ -74,7 +71,7 @@ export function crossingChart(p:Paint,u:Frame,l:number,top:number,w:number){
   const skill=!!r.left&&!r.ready&&!fork,wait=strokesToWave(m)
   itinerary(p,x-32,top+26,160,r.done,0)
   arrow(x+59,top+26)
-  cloud(p,x+86,top+26,14);p.text('0',x+110,top+26,20,mint)
+  p.icon('check',x+85,top+26,19,mint);p.text('11',x+108,top+26,18,gold)
   const Y=top+89
   card(x,Y,w,56,!r.left&&!r.ready)
   cabin(p,x-93,Y+4,.69,false,0)
@@ -100,7 +97,6 @@ export function crossingChart(p:Paint,u:Frame,l:number,top:number,w:number){
     else for(let j=0;j<3;j++)p.line([cx-39+j*4,sy-16+j*6,cx-21+j*3,sy-16+j*6],gold,1.5)
     artPart(p,'boat',cx+13,sy-9,53)
     p.text(i?'抢渡':'护送',cx-29,sy+25,15,paper)
-    cloud(p,cx+10,sy+25,10)
-    p.text(i?'−2':'−1',cx+35,sy+25,15,white)
+    p.text(i?'1 艘':'2 艘',cx+26,sy+25,15,white)
   }
 }

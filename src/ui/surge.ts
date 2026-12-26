@@ -53,7 +53,8 @@ export function battleLight(p:Paint,u:Frame,w:number,h:number,x:number,y:number,
   if(!m.task)weather(p,w,h,m.area,t,m.reef?.night!==undefined)
   glow(p,x,y-s*.38,s*.85,hue,m.task?.15:.36)
   const enemyY=Y-b*.46
-  if(m.boss&&!m.joined&&!m.task){
+  // The bridge keeper holds the ropes. Only the wave is a threat here.
+  if(m.boss&&!m.joined&&!m.task&&!m.reef?.current){
     const danger=m.reef?m.reef.heavy||m.reef.next>=8:m.revenge>=8
     const signal=!m.fog?gold:m.lighting?col:danger?'#ff784d':'#b396ff'
     corona(p,X,enemyY,b*.61,t*.67,signal,!!m.lighting||!m.fog)

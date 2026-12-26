@@ -20,10 +20,17 @@ test('B08 最后一招先保存，再休息两分钟，禁止提前答题或自�
     const draw=(n:number)=>{now+=n;app.draw(true)}
     const hit=async(id:string)=>{await app.input(id);draw(340)}
     draw(0)
-    await hit('start');await hit('adopt-F02');await hit('sail-1-1');await hit('land');await hit('charge')
+    await hit('start');await hit('adopt-F02');await hit('sail-1-1')
+    let beats=0
+    while(ui!.chapter){
+      assert.ok(++beats<10)
+      await hit('plot-next-start-'+ui!.chapter!.part)
+    }
+    assert.ok(beats>0)
+    await hit('land');await hit('charge')
     const before=(await store.open('island','')).game
-    // Six foreground samples of at most 200 ms are already counted.
-    for(let n=0;n<4493;n++)draw(200)
+    // Include the time spent reading on the same foreground clock.
+    for(let n=0;n<4493-beats;n++)draw(200)
     assert.equal(ui!.panel,'play')
     const id=question(before.activity.issued!.item).answer
     await hit('option-'+id)

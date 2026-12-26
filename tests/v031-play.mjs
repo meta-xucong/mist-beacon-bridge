@@ -1,13 +1,13 @@
 import {mkdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import {tap} from './browser.mjs'
+import {tap,readScenes} from './browser.mjs'
 import {boardRead} from './voyage-state.mjs'
 import {pack} from '../src/platform/save.ts'
 export const current=resolve('dist/雾海灯塔队-个人题库.html')
 export const key='personal-v1/island'
 export async function island(b,width=320,height=568,folder='study',reduced=true){
-  const dir=(process.argv.includes('--v034')?'artifacts/v034/':process.argv.includes('--v033')?'artifacts/v033/':process.argv.includes('--v032')?'artifacts/v032/':'artifacts/v031/')+folder+'/'
+  const dir=(process.argv.includes('--v036')?'artifacts/v036/':process.argv.includes('--v035')?'artifacts/v035/':process.argv.includes('--v034')?'artifacts/v034/':process.argv.includes('--v033')?'artifacts/v033/':process.argv.includes('--v032')?'artifacts/v032/':'artifacts/v031/')+folder+'/'
   mkdirSync(dir,{recursive:true})
   const ctx=await b.newContext({viewport:{width,height},isMobile:width<1000,hasTouch:true,reducedMotion:reduced?'reduce':'no-preference'})
   const errors=[],base='http://learning.test/'
@@ -52,6 +52,7 @@ export async function island(b,width=320,height=568,folder='study',reduced=true)
   }
   async function hit(id,ms=205,target=p){
     try{
+      if(!id.startsWith('plot-')&&!target.manualPlot)await readScenes(target)
       await target.locator('[data-action="'+id+'"]:enabled').waitFor({state:'attached',timeout:3900})
       await tap(target,id,ms)
     }catch(e){

@@ -104,13 +104,14 @@ export function exchange(p:Paint,u:Frame,x:number,y:number,s:number,X:number,Y:n
   const gap=X-x,S=min(s,gap*.74),edge=x+min(.592*S,.44*gap),iy=y-s*.46
   const hx=X-b*.237,hy=Y-b*.35
   for(const tail of u.tails??[]){
+    if(m.reef?.current&&!tail.guard)continue
     scatter(p,tail.guard?edge+S*.15:hx,tail.guard?iy:hy,S,(now-tail.at)/370,tail.element,tail.guard)
   }
   if(!move||t<0||t>1.04||!['guard','burst','light'].includes(move.kind)||m.task||u.reduced)return
   const guard=move.kind==='guard',big=move.kind==='burst',el=m.player.element,hue=elementLight(el)
   const counter=m.boss||m.reef?move.taken>0||guard&&!!m.lastMoves.at(-1)?.incoming:false
   const ox=x+S*(m.player.id==='F02'&&!guard?.41:.236),oy=y-s*(m.player.id==='F01'?.53:m.player.id==='F02'&&!guard?.4:.34)
-  const connects=!m.reef?.current||move.damage>0
+  const connects=!m.reef?.current
   if(connects&&t<.37){
     c.save();c.globalAlpha*=unit((.37-t)*14)
     glow(p,ox,oy,S*.3,hue,.85*pulse(t,0,.28))
@@ -129,7 +130,8 @@ export function exchange(p:Paint,u:Frame,x:number,y:number,s:number,X:number,Y:n
     const tip=hx+(dest-hx)*z
     // Fit the complete foam curl in front of the enemy, even in portrait.
     const width=min(S*.81,(X-tip+b*.09)/1.36)
-    surf(p,tip,hy+(iy-hy)*z,width,v)
+    const origin=m.reef?.current?y:hy
+    surf(p,tip,origin+(iy-origin)*z,width,v)
   }
   if(guard){
     const a=unit((t-.14)*5.3)*unit((1-t)*6)

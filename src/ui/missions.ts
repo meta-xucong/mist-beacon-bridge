@@ -1,3 +1,4 @@
+import {workSteps,instruction,verbs} from './errands.ts'
 import {panel,tablet,medallion} from './atelier.ts'
 import {emblem} from './emblem.ts'
 import {petPlans} from './tower.ts'
@@ -112,9 +113,10 @@ export function dispatch(p:Paint,u:Frame,w:number,h:number){
   p.text(pet?pet.name:lands[k].name,L+B*.68,y+116,20,white,'center',B*.57,800,ink)
   p.text(q.pet?q.prize:q.node+'    '+stage(q.node).name,L+B*.68,y+157,15,paper,'center',B*.58,700,ink)
   if(inBattle){
-    label(m.achieved?'目标达成，继续消雾！':'本次救援目标',227,gold,18)
-    moveStrip(p,q.id,c,y+267,m.player.id)
-    label(q.goal,310,white,15)
+    label(m.achieved?'目标达成，继续消雾！':m.work?'下一步 · '+verbs[q.id]['LGB'.indexOf(m.work.next)]:'本次救援目标',227,gold,18)
+    if(m.work)workSteps(p,q.id,c,y+267,B,m.work.at,m.moves)
+    else moveStrip(p,q.id,c,y+267,m.player.id)
+    label(m.work?(q.id==='F05'||q.id==='F09'?instruction(q.id):q.story):q.goal,310,white,15)
     label(m.work?q.prize:q.elite?m.answerGoal+'  ·  '+(m.tactic||'战术已达标'):'完成目标并清雾即可领取信物',345,mint)
     label(m.work?'':m.art||'每次委托由一位伙伴独自完成。',384,paper,15)
     const half=(B-8)/2
@@ -135,11 +137,12 @@ export function dispatch(p:Paint,u:Frame,w:number,h:number){
     p.pill('train-support',style==='support'?'同舟  ✓':'同舟 · 治疗',L+bw+9,y+345,bw,48,style==='support',16,style==='support')
   }else{
     label((q.done?'已收藏  ':'奖励  ')+q.prize+(pet?' · 解锁'+gifts[pet.id][0]:''),280,gold,17)
-    moveStrip(p,q.id,c,y+322,m.player.id)
-    label(q.goal,361,white,15)
+    if(pet)workSteps(p,q.id,c,y+322,B,0)
+    else moveStrip(p,q.id,c,y+322,m.player.id)
+    label(pet?(q.id==='F05'||q.id==='F09'?instruction(q.id):'答对一题，做两步'):q.goal,361,white,15)
     if(q.lock||!m.eligible)label(q.lock||'请先在家庭区开放练习',391,mint,15)
     else if(q.elite)label('还需独立答对两道题',391,mint,15)
-    else{
+    else if(!pet){
       p.icon('book',c-60,y+396,25,paper);p.icon('go',c-30,y+396,19,mint)
       for(const j of [0,1])p.icon('sword',c+j*31,y+396,24,gold)
       p.icon('ship',c+72,y+396,27,mint)
