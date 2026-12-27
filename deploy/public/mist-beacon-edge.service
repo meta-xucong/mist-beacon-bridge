@@ -1,0 +1,21 @@
+[Unit]
+Description=Keep BBR enabled for the gallery and game gateway
+After=docker.service
+PartOf=docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I -B /opt/mist-beacon/edge-delivery.py watch
+Restart=always
+RestartSec=3s
+TimeoutStopSec=10s
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+InaccessiblePaths=-/opt/mist-beacon/data -/opt/mist-beacon/snapshots
+
+[Install]
+WantedBy=docker.service multi-user.target

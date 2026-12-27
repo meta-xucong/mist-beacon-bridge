@@ -19,6 +19,20 @@
 
 ## 弱网传输
 
-V0.50.2 的入口优化只设置当前共用网关的独立网络命名空间，适用于经过该网关的新连接。宿主机的默认算法保持原值，其他独立网络命名空间不变。网关重建或重启后应重新核对。游戏容器单独换版无需再次修改。
+共用网关在独立网络命名空间启用 BBR。宿主机和其他容器保持原值。独立的 `mist-beacon-edge.service` 随系统和 Docker 启动，检查已运行的实例并监听 Compose 网关启动事件。正常时每 30 秒复核一次，暂时找不到目标或模块时每 5 秒重试，事件流断开时由 systemd 拉起服务。无需重启网站、数据库或游戏容器。效果适用于新连接。
 
-在已核对的服务器上使用本目录的 `sudo python3 edge-delivery.py apply`，脚本检查服务与容器、加载系统自带的 BBR、切换后复查并在失败时回退。使用 `sudo python3 edge-delivery.py restore` 恢复网关 CUBIC。恢复不会强制卸载仍被使用的内核模块。保留系统自带启动配置，不写全机 sysctl，也不开放新端口。
+脚本依赖 Linux、systemd、Docker CLI、Python 3、nsenter、sysctl 和系统提供的 tcp_bbr 模块。目标为本机案例站对应的 deploy 项目、edge 服务、单一实例 1、deploy_default 网络。地址变化、网关改名或迁到其他项目时先复核匹配条件。若网关被显式设置为其他算法，脚本拒绝覆盖。自动恢复不依赖 HTTP，原有巡检继续负责站点路由、游戏健康和快照。
+
+首次安装时在授权服务器上核对同名文件，更新前保存当前版本。从本目录运行以下命令。
+
+```sh
+sudo install -o root -g root -m 0644 edge-delivery.py /opt/mist-beacon/edge-delivery.py
+sudo install -o root -g root -m 0644 mist-beacon-edge.service /etc/systemd/system/mist-beacon-edge.service
+sudo systemd-analyze verify /etc/systemd/system/mist-beacon-edge.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now mist-beacon-edge.service
+```
+
+替换了已运行版本的文件时，用 `sudo systemctl restart mist-beacon-edge.service` 重新加载监听进程。用 `sudo systemctl is-enabled mist-beacon-edge.service` 和 `sudo systemctl is-active mist-beacon-edge.service` 核对启动状态。用 `sudo python3 -IB /opt/mist-beacon/edge-delivery.py check` 验证实际算法及首页与游戏接口。故障查看 `sudo journalctl -u mist-beacon-edge.service -n 30`。在仓库根目录使用 Python 3.11 或更高版本执行 `python -B tests/edge_delivery_test.py` 可离线测试，测试不修改真实系统。
+
+需要撤销时，先执行 `sudo systemctl disable --now mist-beacon-edge.service`，再执行 `sudo python3 -IB /opt/mist-beacon/edge-delivery.py restore`。这会将网关恢复为 CUBIC，保留内核中已经加载的模块。重新启用服务即可再次应用 BBR。
