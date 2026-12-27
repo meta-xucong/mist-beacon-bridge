@@ -146,7 +146,7 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const tx=left+stepw*.455
     p.text(title,tx,center-steph*.132,mob?(single?18:21):26,enabled?white:'#c3d3dd','left',stepw*.47,800,enabled?'#0a344a':'')
     if(link){p.circle(left+stepw-12,ty+10,10,ink,mint);p.icon('swap',left+stepw-12,ty+10,15,mint)}
-    const dy=center+steph*.175,fs=mob?(single?13:14):17
+    const dy=center+steph*.175,fs=mob?(single?13:w>=400?16:14):17
     if(pick&&losesFireBoat(m,pick)){
       p.icon('ship',tx+7,dy,17,'#ffb99a')
       p.line([tx,dy+7,tx+14,dy-7],'#ff7857',2.5)

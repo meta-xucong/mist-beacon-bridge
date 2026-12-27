@@ -22,6 +22,20 @@ export class Paint {
     this.buttons.push({id,label,x,y,w,h,disabled})
     return !disabled && this.pressed===id?3:0
   }
+  // A pane has one projection for the artwork, touch targets and keyboard buttons.
+  pane(x:number,y:number,k:number,w:number,h:number,draw:()=>void){
+    const first=this.buttons.length,c=this.c
+    c.save()
+    try{
+      c.translate(x,y);c.scale(k,k)
+      c.beginPath();c.rect(0,0,w,h);c.clip()
+      draw()
+    }finally{c.restore()}
+    for(let i=first;i<this.buttons.length;i++){
+      const b=this.buttons[i]
+      b.x=x+b.x*k;b.y=y+b.y*k;b.w*=k;b.h*=k
+    }
+  }
   hit(x:number,y:number){
     return this.buttons.find(b=>!b.disabled&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)
   }
@@ -62,6 +76,11 @@ export class Paint {
     for(let j=0;j<8;j++){const a=j*Math.PI/4,l=j%2?r*.25:r; list.push(x+Math.cos(a)*l,y+Math.sin(a)*l)}
     this.line(list,col,1,true)
   }
+  // Source rectangles are authored once, in the original atlas' pixels.
+  crop(img:CanvasImageSource,sx:number,sy:number,sw:number,sh:number,x:number,y:number,w:number,h:number){
+    const k=(img as {atlasScale?:number})?.atlasScale??1
+    this.c.drawImage(img,sx*k,sy*k,sw*k,sh*k,x,y,w,h)
+  }
   // Rectangles stay inside individual cells, including the gaps between wings.
   sprite(index:number,x:number,bottom:number,size:number,skill=false,flip=false){
     const hero=[[84,26,441,572],[637,61,575,509],[5,640,620,548],[650,645,604,550]]
@@ -79,14 +98,14 @@ export class Paint {
       const sw=xs[col+1]-xs[col],sh=ys[row+1]-ys[row],z=size/Math.max(sw,sh)
       const c=this.c;c.save();c.translate(x,bottom)
       if(flip)c.scale(-1,1)
-      c.drawImage(img,xs[col],ys[row],sw,sh,-sw*z/2,-sh*z,sw*z,sh*z);c.restore()
+      this.crop(img,xs[col],ys[row],sw,sh,-sw*z/2,-sh*z,sw*z,sh*z);c.restore()
       return
     }
     const [sx,sy,sw,sh]=index>=12?guardian[index-12]:index>=8?forms[index-8]:index>=4?poses[index-4]:(skill?glyph:hero)[index]
     const c=this.c, scale=size/Math.max(sw,sh),w=sw*scale,h=sh*scale
     c.save();c.translate(x,bottom)
     if(flip)c.scale(-1,1)
-    c.drawImage(index>=12?this.images.guardian:index>=8?this.images.forms:index>=4?this.images.rescue:skill?this.images.skills:this.images.friends,sx,sy,sw,sh,-w/2,-h,w,h)
+    this.crop(index>=12?this.images.guardian:index>=8?this.images.forms:index>=4?this.images.rescue:skill?this.images.skills:this.images.friends,sx,sy,sw,sh,-w/2,-h,w,h)
     c.restore()
   }
   icon(name:string,x:number,y:number,size:number,color=paper){

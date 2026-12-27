@@ -15,6 +15,17 @@ export async function page(context,width,height) {
  await p.setViewportSize({width,height})
  await p.goto(url,{timeout:process.env.PLAY_URL?90000:30000})
  if(process.env.TEST_CLOUD_CAMPAIGN==='1')await (await import('./v046-board.mjs')).boardCloud(p)
+ if(process.argv.includes('--web-guest')){
+   const enter=async()=>{
+     const a=p.locator('#crew:not(.busy) [data-act=guest]')
+     if(process.argv.includes('--desktop'))await a.click()
+     else await a.tap()
+     await p.waitForSelector('#targets [data-action]',{state:'attached',timeout:45000})
+   }
+   const reload=p.reload.bind(p)
+   p.reload=async(...args)=>{const res=await reload(...args);await enter();return res}
+   await enter()
+ }
  await p.waitForSelector('#loading',{state:'hidden',timeout:process.env.PLAY_URL?60000:10000})
  return p
 }
@@ -23,6 +34,7 @@ export async function tap(p,id,wait=340){
  const b=p.locator('[data-action="'+id+'"]')
  await p.locator('[data-action="'+id+'"]:enabled').waitFor({state:'visible',timeout:4500})
  assert.equal(await b.isDisabled(),false,id)
+ if(process.argv.includes('--short'))await b.scrollIntoViewIfNeeded()
  const box=await b.boundingBox()
  assert.ok(box,id)
  const x=box.x+box.width/2,y=box.y+box.height/2

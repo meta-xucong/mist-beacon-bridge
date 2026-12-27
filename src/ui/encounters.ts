@@ -261,13 +261,14 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
   const memory=u.panel==='reunion'
   const id=gift||rare?'F04':visit||memory?u.focus:meet!.id
   const t=u.reduced?0:now/1000
-  const x=w/2,H=Math.min(h-70,650),y=(h-H)/2+25,b=Math.min(w-20,H*.68,414)
+  const landscape=h<530
+  const x=landscape?w*.255:w/2,H=landscape?Math.min(h,400):Math.min(h-70,650),y=landscape?(h-H)/2:(h-H)/2+25,b=landscape?Math.min(412,w*.46):Math.min(w-20,H*.68,414)
   const stage=memory?[0,1,6,2,4,7,5,10,9,8][Number(id.slice(1))-1]:visit?0:gift?3:rare?1:m.story.scene
   backdrop(p,stage,w,h,.54)
   p.box(0,0,w,h,0,p.grad(0,h,'#061e38d9','#09243e38','#082a459d','#052338fa'))
   p.buttons=[]
   p.heading=gift?'巨蟹的榕根':rare?'花冠苔帽蟹':person(id).name
-  const bar=y-21
+  const bar=landscape?32:y-21
   p.circle(x,bar,10,'#1c4560')
   p.box(x-96,bar-20,192,40,19,'#082940e8',gold,1.5)
   p.text(gift?'巨蟹的榕根':rare&&!m.pets.crown?'花丛里…':p.heading,x,bar,21,paper)
@@ -282,9 +283,9 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
   if(memory&&i>=steps.length)return reunionWork(p,u,id,x,y,b,H,t)
   const later=!drills[id]
   const bells=id==='F03',crab=id==='F04',mouse=id==='F01'
-  const cy=y+H*.123
+  const cy=landscape?h/2:y+H*.123
   const a=person(id)
-  const floor=y+H*.598,sz=Math.min(b*(.49+i*.056),H*.35)
+  const floor=landscape?y+H*.84:y+H*.598,sz=Math.min(b*(.49+i*.056),H*(landscape?.48:.35))
   const xx=x+(i?0:b*.058),yy=floor-8+Math.sin(t*3)*3
   const color=i?'#ffb287':elementLight(a.element)
   corona(p,xx,yy-sz*.45,sz*.57,t,color,crab||later)
@@ -298,6 +299,10 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
   p.sprite(crab?4:a.index,xx,yy,sz,false,mouse)
   if(i)p.icon('heart',xx+sz*.45,yy-sz*.7,29,'#ff7087')
   const row=(bells||later?steps:[key])
+  if(landscape){
+    p.c.save()
+    p.c.translate(w*.49,-H*.24)
+  }
   p.box(x-(row.length*54+32)/2,cy-31,row.length*54+32,62,29,'#113049e8',paper,2)
   p.line([x-10,cy+29,x,cy+43,x+10,cy+29],paper,1,true)
   row.forEach((symbol,j)=>{
@@ -309,6 +314,7 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
       if((bells||later)&&j===i)p.star(cx,cy-28,7,white)
     }
   })
+  if(landscape)p.c.restore()
   if(crab){
     const c=p.c
     // A diagonal brace makes the matching empty half of the joint visible.
@@ -318,10 +324,10 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
     const scale=Math.min(1,H/560)
     c.scale(scale,scale)
     artPart(p,'board',0,61,216,19)
-    c.drawImage(p.images.dockyard,65,83,88,95,-82,10,34,44)
+    p.crop(p.images.dockyard,65,83,88,95,-82,10,34,44)
     artPart(p,'cord',-65,26,42,10)
     c.save();c.beginPath();c.moveTo(23,15);c.lineTo(23,53);c.lineTo(70,53);c.closePath();c.clip()
-    c.drawImage(p.images.dockyard,39,83,119,103,22,12,59,43);c.restore()
+    p.crop(p.images.dockyard,39,83,119,103,22,12,59,43);c.restore()
     p.line([23,15,23,53,70,53,23,15],'#75421b',2)
     p.circle(32,44,3,gold,'#653613')
     c.save();c.translate(-65,6);c.rotate(.052*(1-settle))
@@ -363,14 +369,14 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
   }
   const props:Record<string,string[]>={F05:['shoal','fish'],F06:['ember','pot'],F07:['post','letter'],F08:['rock','lamp'],F09:['echo','ring'],F10:['nut','log']}
   const opts=later?props[id]:crab?i?['tap']:['rock','wedge']:mouse?['leaf','dry','rock']:bells?['moon','sun']:['star','fish']
-  const gap=b/(opts.length===3?3.08:2.34),r=Math.min(51,gap*.429,H*.087)
-  const by=y+H*.825
+  const gap=b/(opts.length===3?3.08:2.34),r=Math.min(51,gap*.429,H*(landscape?.166:.087))
+  const by=y+H*(landscape?.68:.825)
   opts.forEach((option,j)=>{
-    const cx=x+gap*(j-(opts.length-1)/2)
+    const cx=x+(landscape?w*.49:0)+gap*(j-(opts.length-1)/2)
     choice(p,u,'pet-'+option,option,cx,by,r,t,key===option)
   })
   for(let j=0;j<steps.length;j++){
-    const px=x+26*(j-(steps.length-1)/2)
+    const px=x+(landscape?w*.49:0)+26*(j-(steps.length-1)/2)
     if(j<i)p.icon('heart',px,y+H*.962,19,'#ff8ca2')
     else p.circle(px,y+H*.962,j===i?6:4,j===i?gold:'#92b8bb')
   }

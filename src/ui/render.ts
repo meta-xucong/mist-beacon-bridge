@@ -22,11 +22,12 @@ import {Paint,ink,white,paper,gold,mint} from './paint.ts'
 import {modes,type Frame} from './model.ts'
 import {extra} from './extra.ts'
 import {story} from './story.ts'
-import {harbor} from './harbor.ts'
+import {harbor,backdrop} from './harbor.ts'
 import {scene} from './scene.ts'
 import {chronicle} from './chronicle.ts'
 import {currentPage} from './plot.ts'
 import {controls,deckHeight} from './deck.ts'
+import {sideQuiz} from './quiz.ts'
 
 function panel(p:Paint,u:Frame,w:number,h:number) {
   if(u.panel==='cup')return cupScreen(p,u,w,h)
@@ -170,12 +171,21 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
       break
     }
     case 'switch':{
-      const y=header('换宠试招',412)
+      const short=h<530
+      if(short){
+        p.heading='换宠试招'
+        p.text(p.heading,w*.16,32,20,paper)
+        const d=p.button('close','关闭',w*.32-27,6,48,48)
+        medallion(p,w*.32-3,30+d,20);p.icon('exit',w*.32-3,30+d,21)
+      }
+      const y=short?(h-218)/2+7:header('换宠试招',412)
+      const L=short?w*.37:x+19,R=short?w-9:w-L,B=R-L
       const picked=m.options[u.tab]??m.options[0]
-      const width=(B-12)/Math.max(1,m.options.length)
+      const width=short?w*.32-6:(B-12)/Math.max(1,m.options.length)
       m.options.forEach((o,k)=>{
-        const x=L+(width+6)*k,selected=o===picked,label=o.skill==='light'?'轻击':o.skill==='guard'?'守击':'大招'
-        const yy=y+p.button('swapTry-'+k,'比较'+label,x,y,width,46)
+        const x=short?14:L+(width+6)*k,selected=o===picked,label=o.skill==='light'?'轻击':o.skill==='guard'?'守击':'大招'
+        const row=short?58+k*51:y
+        const yy=row+p.button('swapTry-'+k,'比较'+label,x,row,width,46)
         p.box(x,yy,width,46,12,selected?'#237d77':'#123650',selected?gold:'#4a7596',1.6)
         if(o.skill==='guard')artPart(p,'shield',x+width*.25,yy+23,20)
         else if(o.skill==='burst')p.star(x+width*.25,yy+23,11,gold)
@@ -183,11 +193,11 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
         p.text(label,x+width*.64,yy+23,16,selected?gold:paper)
       })
       m.party.forEach((a,j)=>{
-        const top=y+57+j*81,active=a.id===m.player.id
+        const top=short?y+j*70:y+57+j*81,active=a.id===m.player.id
         const q=m.swaps[j]?.find(o=>o.skill===picked?.skill)
-        const ty=top+p.button('swap-'+a.id,(active?'当前':'换成')+a.name+(q?'，雾剩'+q.fog+'，体力剩'+q.health:''),L,top,B,74,active)
-        p.box(L,ty,B,74,14,active?'#143548':'#20516b',active?'#486980':'#82c9ca',1.5)
-        p.sprite(a.index,L+31,ty+64,56)
+        const ty=top+p.button('swap-'+a.id,(active?'当前':'换成')+a.name+(q?'，雾剩'+q.fog+'，体力剩'+q.health:''),L,top,B,short?67:74,active)
+        p.box(L,ty,B,short?67:74,14,active?'#143548':'#20516b',active?'#486980':'#82c9ca',1.5)
+        p.sprite(a.index,L+31,ty+(short?61:64),56)
         p.text(a.name,L+62,ty+19,17,white,'left',B-148)
         p.text(active?'出场中':'换上  ›',R-12,ty+19,15,active?mint:gold,'right')
         if(!q){p.text(a.burst+' · '+a.role,L+62,ty+49,15,mint,'left',B-85);return}
@@ -196,14 +206,14 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
         for(let k=0;k<2;k++){
           const left=L+59+slot*k,delta=k?life:gain
           const hue=delta>0?mint:delta<0?'#ffad91':paper
-          p.box(left,ty+34,slot-3,32,9,delta>0?'#115756':'#102f49')
+          p.box(left,ty+34,slot-3,short?29:32,9,delta>0?'#115756':'#102f49')
           p.icon(k?'heart':'sword',left+14,ty+50,17,k?'#ff999e':gold)
           p.text(String(k?q.health:Math.max(0,m.fog-q.fog)),left+28,ty+50,17,hue,'left',slot-57)
           if(delta)p.text((delta>0?'+':'')+delta,left+slot-9,ty+50,13,hue,'right',25)
         }
         if(q.partner||q.rescue?.relay)p.icon('ship',R-80,ty+19,22,gold)
       })
-      if(!m.options.length)words('这一步先换伙伴',y+21,mint,15)
+      if(!short&&!m.options.length)words('这一步先换伙伴',y+21,mint,15)
       break
     }
     case 'blocked':{
@@ -272,6 +282,70 @@ function landscapeQuiz(p:Paint,u:Frame,w:number,h:number,now:number){
   p.line([divide,0,divide,h],gold,2)
   if(u.gated&&u.panel==='play'&&!u.reduced)p.box(divide,0,w-divide,h,0,'#06182e78')
 }
+function quickPanel(p:Paint,u:Frame,w:number,h:number){
+  const m=u.model
+  backdrop(p,m.story.scene,w,h)
+  p.box(0,0,w,h,0,p.grad(0,h,'#032b4790','#071e36e8'))
+  if(u.panel==='enroll'){
+    const cut=w*.46,b=m.boardingBook,d=w-cut-34,top=(h-200)/2
+    p.heading=m.player.name+'准备好了'
+    framePanel(p,cut,top-9,w-cut-6,218)
+    const left=cut+14
+    p.text(p.heading,cut/2,top+35,23,paper,'center',cut-156,800,ink)
+    p.pill('profiles','换档',9,top+6,64,48,false,16)
+    p.crop(p.images.night,0,528,759,430,12,top+65,cut-22,140)
+    p.sprite(m.player.index,cut*.28,top+193,121)
+    p.icon('go',cut/2,top+131,30,gold)
+    p.sprite(14,cut*.72,top+190,113)
+    p.icon('book',left+30,top+46,33,mint)
+    p.text(b?.title??'未选教材',left+61,top+30,21,paper,'left',d-72)
+    p.text(b?b.points[0].name:'可以先试一试',left+61,top+58,16,mint,'left',d-72)
+    p.pill('keep-book','用这本出发',left,top+82,d,53,true,19)
+    p.pill('practiceDemo','数星星',left,top+144,d*.4,48,false,16)
+    p.pill('books','家长换教材',left+d*.4+8,top+144,d*.6-8,48,false,16)
+    return
+  }
+  const W=Math.min(w-14,860),x=(w-W)/2,y=(h-210)/2,left=x+15,right=x+W-15
+  framePanel(p,x,y-5,W,220)
+  p.heading=m.lap>1?'第 '+m.lap+' 轮':'航行暂停'
+  p.text(p.heading,left+7,y+30,21,paper,'left',143)
+  p.text(u.temporary?'不保存':m.scheduled?'下场 · '+m.scheduled.title:m.library?.title??m.land.name,
+    left+159,y+31,16,mint,'left',W-400)
+  if(u.shipAccount)p.pill('account',u.cloud?'云档':'换船',right-159,y+7,89,46,false,16)
+  const dy=p.button('close','关闭',right-50,y+6,48,48)
+  medallion(p,right-26,y+30+dy,19);p.icon('exit',right-26,y+30+dy,20)
+  const cells=[['back','继续游戏'],['profiles',u.cloud?'我的航程':'切换试玩档'],['help','怎么玩'],['sound',u.muted?'声音  关':'声音  开'],
+    ['motion',u.reduced?'动效  弱':'动效  开']]
+  if(m.isVoyage){
+    cells.push(['go-permit','家长设置'])
+    if(m.hasLibrary&&['story','map','fight'].includes(m.screen))cells.push(['books','换教材'])
+    if(m.screen==='fight'&&!m.afterWin)cells.push(['harbor','先回港'],m.phase==='lost'?['again','再试一次']:['restart','重开本场'])
+    if(m.lap>(u.minLap??1))cells.push(['prevLap','上一轮'])
+    if(m.lap<(u.furthest??1))cells.push(['nextLap','下一轮'])
+    else if(m.canReplay)cells.push(['newLap','再玩一遍'])
+  }else cells.push(m.afterWin||m.phase==='lost'?['again','再玩一场']:['restart','重开本场'],['reset','重置此档'])
+  const n=cells.length<=9?3:4,pitch=(right-left+6)/n
+  cells.forEach(([id,label],i)=>p.pill(id,label,left+i%n*pitch,y+57+Math.floor(i/n)*50,pitch-6,47,i===0,16))
+}
+function broadside(p:Paint,u:Frame,w:number,h:number,now:number){
+  const m=u.model
+  if(m.task?.ref)return sideQuiz(p,u,w,h)
+  const cut=Math.floor(w*.48),right=w-cut
+  const fieldH=m.reef&&!m.task?320:m.route?320:250
+  const z=Math.min(1.27,h/fieldH,cut/325)
+  const sw=cut/z,sh=h/z,quay=bankSize(u,sh)
+  p.pane(0,0,z,sw,sh,()=>{
+    scene(p,u,sw,sh-quay,true,now,z)
+    if(quay)waterfront(p,u,sw,sh-quay,quay,now)
+  })
+  const base=deckHeight(u,right,650,true)-(m.phase==='choose'&&!m.reef&&!m.lighting&&!m.task?Math.max(0,Math.min(29,260-h)):0)
+  const k=Math.min(1.26,h/base,right/324)
+  const dw=right/k,dh=h/k,top=(dh-base)/2
+  p.box(cut,0,right,h,0,p.grad(0,h,'#184965','#062034','#04172c'))
+  p.pane(cut,0,k,dw,dh,()=>controls(p,u,dw,top,base,true))
+  p.line([cut,0,cut,h],gold,2)
+  if(u.gated&&!u.reduced&&m.phase!=='won')p.box(cut,0,right,h,0,'#06182e78')
+}
 export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
@@ -279,8 +353,11 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   p.time=ui.reduced||!['cup','fair','arena','paints','partners','compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   const page=currentPage(ui)
-  if(page)chronicle(p,ui,page,w,h,now)
+  const quick=h<530&&(ui.panel==='pause'||ui.panel==='enroll')
+  if(quick)quickPanel(p,ui,w,h)
+  else if(page)chronicle(p,ui,page,w,h,now)
   else if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
+  else if(h<530&&ui.model.screen==='fight')broadside(p,ui,w,h,now)
   else if(ui.model.screen==='fight'&&ui.model.task&&w>=960&&w/h>=1.42)landscapeQuiz(p,ui,w,h,now)
   else if(ui.model.screen==='fight'){
     const quay=bankSize(ui,field)
@@ -298,7 +375,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
       p.box(0,field,w,dh,0,'#06182e78')
     }
   }else harbor(p,ui,w,h,now)
-  if(!page&&ui.panel!=='play'){
+  if(!quick&&!page&&ui.panel!=='play'){
     p.buttons=[]
     p.box(0,0,w,h,0,'rgba(1,17,35,.66)')
     if(['flowers','rehearsal','roots','reunion'].includes(ui.panel))encounter(p,ui,w,h,now)
@@ -321,7 +398,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   if(ui.toast || ui.busy){
     const s=ui.busy?(ui.panel==='cup'||ui.panel.startsWith('week')?'正在连接…':'正在保存…'):ui.toast
     const width=Math.min(w-30,Math.max(150,s.length*18+52))
-    const line=ui.panel==='play'&&ui.model.screen==='fight'?field:h-20
+    const line=h>=530&&ui.panel==='play'&&ui.model.screen==='fight'?field:h-20
     p.box((w-width)/2,line-53,width,42,20,'#091f35f5','#ebbd74')
     p.text(s,w/2,line-32,16,paper,'center',width-14)
   }

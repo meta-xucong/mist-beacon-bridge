@@ -16,7 +16,7 @@ const objects={
 } as const
 export function artPart(p:Paint,id:keyof typeof objects,x:number,y:number,w:number,h?:number){
   const [map,sx,sy,sw,sh]=objects[id],height=h??w*sh/sw
-  p.c.drawImage(p.images[map],sx,sy,sw,sh,x-w/2,y-height/2,w,height)
+  p.crop(p.images[map],sx,sy,sw,sh,x-w/2,y-height/2,w,height)
 }
 
 // Preserve the four fan shells, compass rose and bottom scallop. Stretch only
@@ -24,7 +24,7 @@ export function artPart(p:Paint,id:keyof typeof objects,x:number,y:number,w:numb
 function slices(p:Paint,sx:number[],sy:number[],dx:number[],dy:number[]){
   for(let r=1;r<sy.length;r++)for(let i=1;i<sx.length;i++){
     const w=dx[i]-dx[i-1],h=dy[r]-dy[r-1]
-    if(w>0&&h>0)p.c.drawImage(p.images.enamel,sx[i-1],sy[r-1],sx[i]-sx[i-1],sy[r]-sy[r-1],
+    if(w>0&&h>0)p.crop(p.images.enamel,sx[i-1],sy[r-1],sx[i]-sx[i-1],sy[r]-sy[r-1],
       dx[i-1],dy[r-1],w+(i<sx.length-1?.45:0),h+(r<sy.length-1?.45:0))
   }
 }
@@ -36,7 +36,7 @@ export function panel(p:Paint,x:number,y:number,w:number,h:number){
 }
 export function deckSkin(p:Paint,x:number,y:number,w:number,h:number){
   const c=p.c,m=x+w/2,b=Math.min(69,w*.165)
-  c.drawImage(p.images.enamel,150,218,720,651,x,y,w,h)
+  p.crop(p.images.enamel,150,218,720,651,x,y,w,h)
   p.box(x,y,w,h,0,p.grad(y,h,'#2272836b','#112a4300','#000f2080'))
   slices(p,[248,311,713,779],[15,122],[x,m-b,m+b,x+w],[y-7,y+12])
 }
@@ -47,7 +47,7 @@ export function tablet(p:Paint,x:number,y:number,w:number,h:number,from:string,t
   p.box(x,y,w,h,r,p.grad(y,h,from,to),edge,active?2.3:1.35)
   c.save();c.clip()
   c.globalAlpha*=off?.62:.31
-  c.drawImage(p.images.enamel,88,230,840,605,x,y,w,h)
+  p.crop(p.images.enamel,88,230,840,605,x,y,w,h)
   c.restore()
   p.box(x+3,y+3,w-6,h-6,r-2,'transparent',off?'#55839540':active?'#ffe1879c':'#b8f4ec46',1)
   if(!off){

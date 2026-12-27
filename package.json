@@ -28,7 +28,7 @@
     "start:accounts": "node scripts/accounts.mjs",
     "start:legacy": "node scripts/serve.mjs --full",
     "build:v050": "node scripts/pages.mjs --public-game && node scripts/accounts.mjs --build",
-    "test:v050": "node --test tests/v050.test.mjs && node tests/v050-ui.mjs",
+    "test:v050": "node --test tests/v050.test.mjs && node tests/v050-ui.mjs && node tests/v050-mobile.mjs",
     "campaign:v050": "node tests/full.mjs --personal --homeward --island-routes --v050 && node tests/v046-campaign.mjs --v050 --desktop --escort",
     "test:v049": "node --test tests/v0491.test.mjs && node scripts/accounts.mjs --build && node tests/v0491-ui.mjs",
     "test:v0491": "npm run test:v049",

@@ -11,11 +11,11 @@ import zipfile
 root = Path(__file__).resolve().parents[2]
 public = root / 'dist' / 'public-game'
 manifest = json.loads((public / 'manifest.json').read_text('utf-8'))
-assert len(manifest) == 24 and {'index.html', 'NOTICE.txt'} <= manifest.keys()
+assert len(manifest) == 46 and {'index.html', 'NOTICE.txt'} <= manifest.keys()
 files = {'accounts.mjs': (root / 'dist' / 'accounts.mjs').read_bytes(),
          'web/manifest.json': (public / 'manifest.json').read_bytes()}
 for name, digest in manifest.items():
-    assert re.fullmatch(r'(?:index\.html|NOTICE\.txt|[\w]+-[a-f0-9]{12}\.(?:png|jpg|js))', name)
+    assert re.fullmatch(r'(?:index\.html|NOTICE\.txt|[\w]+-[a-f0-9]{12}\.(?:png|jpg|js|json|webp))', name)
     body = (public / name).read_bytes()
     assert sha256(body).hexdigest() == digest
     files['web/'+name] = body

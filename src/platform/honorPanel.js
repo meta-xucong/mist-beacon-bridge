@@ -70,7 +70,7 @@ export function honorPanel(images,api){
   if(key.startsWith('race'))return paintLeague(p,key,w,h)
   if(!key.startsWith('sea'))return artPart(p,key,w/2,h/2,w*.85)
   const scale=Math.max(w/764,h/508)
-  c.drawImage(images.night,2,2,764,508,(w-scale*764)/2,(h-scale*508)/2,764*scale,508*scale)
+  p.crop(images.night,2,2,764,508,(w-scale*764)/2,(h-scale*508)/2,764*scale,508*scale)
   const shade=c.createLinearGradient(0,0,w,0)
   shade.addColorStop(0,'#04162bfc');shade.addColorStop(.51,'#041c35dc');shade.addColorStop(1,'#0a36451f')
   c.fillStyle=shade;c.fillRect(0,0,w,h)

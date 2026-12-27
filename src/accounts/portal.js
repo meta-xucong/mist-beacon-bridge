@@ -73,7 +73,7 @@ function paintCrew(root,images){
     else if(k.startsWith('pet'))pet(+k.at(-1),x,y,w*.90)
     else if(k.startsWith('hero')){
       const z=Math.max(w/764,h/508)
-      ctx.drawImage(images.night,2,2,764,508,(w-z*764)*.58,(h-z*508)*.46,z*764,z*508)
+      p.crop(images.night,2,2,764,508,(w-z*764)*.58,(h-z*508)*.46,z*764,z*508)
       const g=ctx.createLinearGradient(0,0,w,0)
       g.addColorStop(0,'#011f3bf5');g.addColorStop(.51,'#09244198');g.addColorStop(1,'#102a4210')
       ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
@@ -247,7 +247,7 @@ function gate(images,resolve,tools){
     resolve({space:s?'-ship-'+s.id:'',name:s?.name||'本机冒险',cloud,honor,leave,allowed:()=>!blocked&&playing})
   }
   async function welcome(){
-    if(session.role==='player'){
+    if(session.role==='player'||session.role==='admin'){
       root.hidden=true
       wrap.style.display=''
       const loaded=await tools.ready
@@ -255,6 +255,8 @@ function gate(images,resolve,tools){
       wrap.style.display='none'
       if(blocked)return
       if(!loaded)return lock('画面没载完')
+    }
+    if(session.role==='player'){
       const s=session.ship
       let known=false
       try{known=!!localStorage.getItem('harbor-ship-'+s.id+'/voyage-mode')}catch{}

@@ -64,7 +64,7 @@ export function shroud(p:Paint,u:Frame,x:number,y:number,s:number,t:number,phase
       c.save();c.translate(x+s*(sway+d*spread),y-s*(.15+.087*f))
       c.scale(d,1);c.rotate(.046*Math.sin(t*1.48+d))
       // Pull two transparent ends apart with every hit.
-      c.drawImage(p.images.vapour,0,70,686,493,-s*.671,-s*.27*f,s*.742,s*(.14+.37*f))
+      p.crop(p.images.vapour,0,70,686,493,-s*.671,-s*.27*f,s*.742,s*(.14+.37*f))
       c.restore()
       for(let j=0;j<4;j++){
         const a=(t*.37+j*.25)%1

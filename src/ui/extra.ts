@@ -152,7 +152,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     }
     case 'atlas':{
       title('四岛航线')
-      p.c.drawImage(p.images.oceans,770,515,760,503,L,Y+77,B,157)
+      p.crop(p.images.oceans,770,515,760,503,L,Y+77,B,157)
       msg('已完成 '+m.total+' / 24 站     ·     '+m.xp+' 经验',252,mint)
       lands.forEach((d,j)=>{
         const n=Math.min(6,Math.max(m.total-j*6,0)),unlocked=m.total>=j*6
@@ -279,7 +279,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       const work=jobsLeft('work'),shine=jobsLeft('shine')
       const earned=(k:string)=>Object.entries(m.pins).some(([key,id])=>key.startsWith(k+'-')&&id===a.id)
       const job=jobs[families.findIndex(f=>f.id===a.id)]
-      p.c.drawImage(p.images.night,1,555,765,387,L,Y+80,B,138)
+      p.crop(p.images.night,1,555,765,387,L,Y+80,B,138)
       p.sprite(a.index,c,Y+213,132)
       msg(a.name+'   ·   '+job[0],240,gold,19)
       msg(earned('work')?job[1]:'每点二星给一枚章，三星给一个大招收尾。',268,mint,15)
@@ -337,7 +337,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     case 'enroll':{
       const b=m.boardingBook
       title(m.player.name+'准备好了','')
-      p.c.drawImage(p.images.night,0,528,759,430,L,Y+80,B,154)
+      p.crop(p.images.night,0,528,759,430,L,Y+80,B,154)
       p.sprite(m.player.index,c-B*.20,Y+225,120)
       p.icon('go',c,Y+157,26,gold)
       p.sprite(14,c+B*.22,Y+227,Math.min(B*.39,121))

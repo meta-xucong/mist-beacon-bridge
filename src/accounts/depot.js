@@ -26,7 +26,9 @@ export async function cacheShell(){
   if(!navigator.serviceWorker)return false
   try{
     const pier=new URL('./',location.href)
-    await navigator.serviceWorker.register(new URL('sail-worker.js',pier),{scope:pier.pathname,updateViaCache:'none'})
+    const worker=new URL('sail-worker.js',pier)
+    if(document.documentElement.dataset.art==='small')worker.searchParams.set('art','small')
+    await navigator.serviceWorker.register(worker,{scope:pier.pathname,updateViaCache:'none'})
     return await Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(done=>setTimeout(()=>done(false),10000))])
   }catch{return false}
 }

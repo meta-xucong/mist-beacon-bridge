@@ -208,16 +208,16 @@ function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number
 
 export function chronicle(p:Paint,u:Frame,page:Page,w:number,h:number,now:number){
   const m=u.model,{beat,c,count}=page,[shot,speaker,title,line,second,action]=beat
-  const wide=w>=835,W=wide?Math.min(526,w*.45):Math.min(w-18,535)
-  const H=wide?294:h<611?213:241,x=wide?w-W/2-w*.045:w/2,L=x-W/2,Y=wide?(h-H)/2+35:h-H-13
+  const side=h<530,wide=!side&&w>=835,W=side?Math.min(520,w*.53):wide?Math.min(526,w*.45):Math.min(w-18,535)
+  const H=side?Math.min(249,h-6):wide?294:h<611?213:241,x=side?w-W/2-6:wide?w-W/2-w*.045:w/2,L=x-W/2,Y=side?(h-H)/2:wide?(h-H)/2+35:h-H-13
   const sea=c.key.startsWith('sea-')
   const fade=u.reduced?1:ease(unit((now-c.at)/420))
   const coast=sea?5:shot==='lamps'?11:shot==='reunion'?10:shot==='shoal'?0:m.story.scene
   backdrop(p,coast,w,h,.5)
   p.box(0,0,w,h,0,p.grad(0,h,'#031625dc','#05193657','#002b44aa','#031728ea'))
-  const tw=wide?L-20:w,artX=wide?L/2:w/2
-  const artY=wide?83:h<611?95:129
-  const space=(wide?h-48:Y)-artY
+  const tw=wide||side?L-12:w,artX=wide||side?L/2:w/2
+  const artY=side?64:wide?83:h<611?95:129
+  const space=side?h-artY-4:(wide?h-48:Y)-artY
   const bw=wide?tw:Math.min(tw,space*1.62)
   p.c.save()
   p.c.globalAlpha*=.78+.22*fade
@@ -225,12 +225,12 @@ export function chronicle(p:Paint,u:Frame,page:Page,w:number,h:number,now:number
   p.c.restore()
   p.heading=title+(/[？！]$/.test(title)?'':'。')+speaker+'说，'+line+second
   const name=sea?'第二章　逆潮归航':m.stage.node+'　'+m.land.name
-  const z=wide?x:w/2
-  p.text(name,z,wide?Y-94:32,wide?19:15,mint,'center',wide?W:w-130,800,ink)
-  p.text(title,z,wide?Y-47:h<611?71:89,wide?35:h<611?24:29,white,'center',W-10,900,ink)
+  const z=side?artX:wide?x:w/2
+  p.text(name,z,wide?Y-94:side?15:32,wide?19:15,mint,'center',side?tw-110:wide?W:w-130,800,ink)
+  p.text(title,z,wide?Y-47:side?43:h<611?71:89,wide?35:h<611?24:29,white,'center',side?tw-100:W-10,900,ink)
   if(u.voice){
-    const v=p.button('plot-say','朗读这一幕',w-60,10,50,50)
-    medallion(p,w-35,35+v,22);p.icon('sound',w-35,35+v,23,paper)
+    const v=p.button('plot-say','朗读这一幕',side?L-60:w-60,10,50,50)
+    medallion(p,(side?L:w)-35,35+v,22);p.icon('sound',(side?L:w)-35,35+v,23,paper)
   }
   if(c.manual||m.screen==='story'||sea){
     const v=p.button('plot-exit',c.manual?'回故事':sea?'回航图':'回海图',10,10,50,50)

@@ -30,8 +30,8 @@ function windowAt(p:Paint,w:number,h:number,title:string,a:number){
   const c=p.c
   c.save();p.box(l,y+74,b,236,16,ink);c.clip()
   const bg=[0,4,6,8][a]
-  if(!a)c.drawImage(p.images.vista,0,0,1536,1024,l,y+74,b,236)
-  else c.drawImage(a<3?p.images.horizon:p.images.night,2,2+(bg%4?512:0),764,508,l,y+74,b,236)
+  if(!a)p.crop(p.images.vista,0,0,1536,1024,l,y+74,b,236)
+  else p.crop(a<3?p.images.horizon:p.images.night,2,2+(bg%4?512:0),764,508,l,y+74,b,236)
   p.box(l,y+74,b,236,16,p.grad(y+74,236,'#030c2e38','#0732556e','#061837e0'))
   for(let j=0;j<18;j++)p.star(l+12+(b-24)*((j*.35)%1),y+87+(t*13+j*53)%199,j%3+1)
   c.restore()

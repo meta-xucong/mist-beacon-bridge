@@ -19,8 +19,8 @@ export function launchBoat(p:Paint,x:number,y:number,s:number,tilt:number,flag=f
   c.save();c.translate(x,y);c.scale(s,s);c.rotate(tilt)
   // The keel stays level while the sail rises out of the hull.
   const h=10+23*raise
-  c.drawImage(p.images.foundry,632,643,614,393,-24,-h-5,48,h+.6)
-  c.drawImage(p.images.foundry,632,1036,614,172,-24,-5,48,13)
+  p.crop(p.images.foundry,632,643,614,393,-24,-h-5,48,h+.6)
+  p.crop(p.images.foundry,632,1036,614,172,-24,-5,48,13)
   pennant(p,2,-h-4,.72,flag,p.time)
   c.restore()
 }

@@ -2,6 +2,7 @@ import {activation} from './activation.ts'
 import {arrival} from '../ui/tale.ts'
 import {notes as pitches} from './chimes.ts'
 import {currentPage} from '../ui/plot.ts'
+import type {Frame} from '../ui/model.ts'
 import {fullMist} from '../ui/mist.ts'
 import {bridgeDone,stepName,costName} from '../ui/actionGuide.ts'
 import {instruction} from '../ui/errands.ts'
@@ -15,6 +16,11 @@ import {art,type Images} from '../ui/paint.ts'
 declare const GITHUB_PAGES:boolean
 declare const ONLINE_GAME:boolean
 declare const BOARDING_ART:string[]
+import {installLibrary,allQuestions} from '../domain/content.ts'
+import {expand} from '../domain/compact.ts'
+declare const SMALL_ART:Record<string,[string,number]>
+declare const COURSE_FILE:string
+declare const COURSE_DIGEST:string
 import {voyageTools} from './sailing.ts'
 import type {Saves} from './save.ts'
 import {createHonors,type Honors} from './honors.js'
@@ -48,18 +54,73 @@ function tone(name:Tone){
 async function play(){
   const images={} as Images
   const meter=document.querySelector<HTMLProgressElement>('#loading progress')
-  if(meter)meter.max=art.length
-  const decode=async (key:typeof art[number])=>{
+  const early=typeof ONLINE_GAME!=='undefined'&&ONLINE_GAME
+  const compact=early&&matchMedia('(pointer:coarse)').matches
+  if(meter)meter.max=art.length+(early?1:0)
+  document.getElementById('retryPort')?.addEventListener('click',event=>{event.preventDefault();location.reload()})
+  let useSmall=compact
+  // Only immutable assets can be retried. Never replay an account or a gameplay command.
+  const twice=async <T>(read:()=>Promise<T>)=>{
+    try{return await read()}catch{return read()}
+  }
+  const picture=async(path:string)=>{
     const image=new Image()
-    image.src=EMBED[key]
-    await image.decode()
-    images[key]=image
+    image.src=path
+    let timer=0
+    try{
+      await Promise.race([image.decode(),new Promise<never>((_,reject)=>{
+        timer=window.setTimeout(()=>{image.removeAttribute('src');reject(Error('PICTURE_TIMEOUT'))},18000)
+      })])
+      return image
+    }finally{clearTimeout(timer)}
+  }
+  const decode=async (key:typeof art[number])=>{
+    if(useSmall){
+      const [file,factor]=SMALL_ART[key]
+      try{images[key]=Object.assign(await twice(()=>picture(file)),{atlasScale:1/factor})}
+      catch{
+        useSmall=false
+        images[key]=await picture(EMBED[key])
+      }
+    }else if(early)images[key]=await twice(()=>picture(EMBED[key]))
+    else{
+      const image=new Image()
+      image.src=EMBED[key]
+      await image.decode()
+      images[key]=image
+    }
     if(meter)meter.value++
   }
-  // The account portal can paint and accept a login before the later islands load.
-  const early=typeof ONLINE_GAME!=='undefined'&&ONLINE_GAME
+  const library=async()=>{
+    const integrity='sha256-'+btoa(String.fromCharCode(...COURSE_DIGEST.match(/../g)!.map(s=>parseInt(s,16))))
+    const rows=await twice(async()=>{
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000)
+      try{
+        const response=await fetch(COURSE_FILE,{integrity,signal:controller.signal})
+        if(!response.ok)throw Error('COURSE_DATA')
+        return await response.json()
+      }finally{clearTimeout(timer)}
+    })
+    const data=expand(rows)
+    if(data.items.length!==12272||data.courses.length!==48)throw Error('COURSE_COUNT')
+    installLibrary(data)
+    if(allQuestions.filter(q=>q.ref).length!==12326)throw Error('COURSE_EXTRA')
+    if(meter)meter.value++
+  }
+  // Prioritize login. No save or adventure is opened until the complete edition is installed.
   await Promise.all((early?art.filter(key=>BOARDING_ART.includes(key)):art).map(decode))
-  const ready=early?Promise.all(art.filter(key=>!BOARDING_ART.includes(key)).map(decode)).then(()=>true,()=>false):Promise.resolve(true)
+  if(early)document.body.style.setProperty('--sea','url("'+(images.cove as HTMLImageElement).src+'")')
+  const rest=async()=>{
+    // Let the portal start its status request before filling the network queue.
+    await Promise.resolve()
+    const queue=art.filter(key=>!BOARDING_ART.includes(key))
+    const drain=async()=>{for(let key=queue.shift();key;key=queue.shift())await decode(key)}
+    await Promise.all([library(),...Array.from({length:compact?5:8},drain)])
+  }
+  const ready=early?rest().then(()=>{
+    document.documentElement.dataset.art=useSmall?'small':'full'
+    return true
+  },()=>false):Promise.resolve(true)
   let vw=390,vh=844,signature='',interaction='',waitingFocus=''
   let previousDepth=0
   const focusIds:string[]=[]
@@ -78,7 +139,55 @@ async function play(){
   const onDevice=!!room&&!document.querySelector('meta[name="mist-week"]')
   const cloud=identity?.cloud
   const honor=identity?.honor??createHonors(images,space)
-  const app=createApp({images,context:ctx,tone,account:identity,honor,storage:()=>cloud?Promise.resolve(cloud.store):indexed(space,identity?.allowed,honor),portable:cloud?undefined:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const wrap=document.getElementById('wrap')!
+  let bounds=wrap.getBoundingClientRect(),shape='',lastPage='',main=-1
+  function fit(u:Frame){
+    const {width,height}=bounds
+    const phone=early&&height<530&&width>=500&&width>=height*1.17
+    const m=u.model
+    const side=phone&&(!!currentPage(u)||['pause','enroll','switch'].includes(u.panel)||u.panel==='play'&&(
+      ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'&&!(m.task?.kit&&height<315)&&!m.task?.id.startsWith('H26_')))
+    const tall=early&&!side&&height<530
+    const key=side?'side':tall?'long':'classic'
+    const page=tall?[u.panel,m.screen,u.tab,m.stage.node].join('/'):''
+    if(lastPage!==page){wrap.scrollTop=0;lastPage=page}
+    const view=currentPage(u)?'plot':m.meeting?'pet':u.panel==='play'?m.screen:u.panel
+    if(wrap.dataset.view!==view)wrap.dataset.view=view
+    if(shape!==key){
+      shape=key
+      const k=Math.min(1,width/640,height/221)
+      const v=side?{w:Math.round(width/k),h:Math.min(529,Math.round(height/k))}
+        :tall?{w:Math.max(320,Math.min(444,Math.round(width))),h:570}
+        :viewport(width,height)
+      vw=v.w;vh=v.h
+      const unit=tall?Math.min(1,width/vw):Math.min(width/vw,height/vh)
+      wrap.dataset.layout=key
+      root.style.width=vw*unit+'px';root.style.height=vh*unit+'px'
+      const px=Math.min(compact?2:2.5,devicePixelRatio*unit)
+      canvas.width=Math.round(vw*px);canvas.height=Math.round(vh*px)
+      ctx.setTransform(canvas.width/vw,0,0,canvas.height/vh,0,0)
+      if(early)syncScroll()
+    }
+    return {w:vw,h:vh}
+  }
+  const step=()=>{
+    if(shape!=='long')return
+    wrap.scrollBy({top:Math.max(100,wrap.clientHeight-60)*(wrap.scrollTop+wrap.clientHeight>=wrap.scrollHeight-2?-1:1),
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  }
+  const more=document.createElement('button')
+  function syncScroll(){
+    const bottom=wrap.scrollTop+wrap.clientHeight>=wrap.scrollHeight-2
+    more.hidden=shape!=='long'||wrap.clientWidth-vw<108
+    more.setAttribute('aria-label',bottom?'回顶部':'向下看')
+    more.textContent=bottom?'↑':'↓'
+  }
+  if(early){
+    more.id='moreDeck';more.hidden=true;more.onclick=step
+    wrap.appendChild(more)
+    wrap.addEventListener('scroll',syncScroll,{passive:true})
+  }
+  const app=createApp({fit,images,context:ctx,tone,account:identity,honor,storage:()=>cloud?Promise.resolve(cloud.store):indexed(space,identity?.allowed,honor),portable:cloud?undefined:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
     cup:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:room?browserCup(room):undefined,
     cupMode:room?onDevice?'home':'local':undefined,
     canRead:()=>!!voice(),
@@ -149,26 +258,22 @@ async function play(){
       }
     }})
   const resize=()=>{
-    const {width,height}=document.getElementById('wrap')!.getBoundingClientRect()
-    const v=viewport(width,height)
-    vw=v.w;vh=v.h
-    const unit=Math.min(width/vw,height/vh)
-    root.style.width=vw*unit+'px';root.style.height=vh*unit+'px'
-    const px=Math.min(2.5,devicePixelRatio*unit)
-    canvas.width=Math.round(vw*px);canvas.height=Math.round(vh*px)
-    ctx.setTransform(canvas.width/vw,0,0,canvas.height/vh,0,0)
+    const next=wrap.getBoundingClientRect()
+    if(!next.width||!next.height||shape&&next.width===bounds.width&&next.height===bounds.height)return
+    if(main!==-1&&root.hasPointerCapture(main))root.releasePointerCapture(main)
+    main=-1;bounds=next;shape=''
     app.resize(vw,vh)
   }
   resize()
   window.addEventListener('resize',resize)
-  let main=-1
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(wrap)
   function coord(e:PointerEvent):[number,number] {
     const rect=canvas.getBoundingClientRect()
     return [(e.clientX-rect.left)/rect.width*vw,(e.clientY-rect.top)/rect.height*vh]
   }
   root.onpointerdown=e=>{
     if(main!==-1||!e.isPrimary||e.button!==0)return
-    unlock();e.preventDefault()
+    unlock();if(shape!=='long')e.preventDefault()
     main=e.pointerId;root.setPointerCapture(main);app.down(...coord(e))
   }
   root.onpointermove=e=>{if(e.isPrimary)app.move(...coord(e))}

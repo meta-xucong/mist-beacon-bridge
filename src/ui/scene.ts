@@ -115,8 +115,10 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
   }
 }
 
-export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:number) {
+export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:number,touchScale=1) {
   const c=p.c,m=ui.model,small=w<370, time=ui.reduced?0:now*.001
+  const hud=Math.min(1/touchScale,w/318)
+  const nav=()=>hud>1?p.pane(0,0,hud,w/hud,64,()=>navigation(p,ui,w/hud,true,time,true)):navigation(p,ui,w,mobile,time)
   c.save()
   c.beginPath();c.rect(0,0,w,h);c.clip()
   const bh=clamp(w/1.60,h,h*1.30),bw=Math.min(Math.max(w,bh*1.6),w*2.1),bx=(w-bw)/2,by=-(bh-h)*.40
@@ -125,7 +127,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   if(m.work){
     workSite(p,ui,w,h,now)
     c.restore()
-    navigation(p,ui,w,mobile,time)
+    nav()
     return
   }
   if(m.reef&&!m.task){
@@ -213,7 +215,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   if(m.story.scene===0){
     const jetty=(x:number,y:number,b:number)=>{
       const span=Math.min(b*1.21,sw*.98)
-      for(const d of [-1,1])c.drawImage(p.images.foundry,212,478,70,133,x+d*span*.41-6,y,12,21)
+      for(const d of [-1,1])p.crop(p.images.foundry,212,478,70,133,x+d*span*.41-6,y,12,21)
       artPart(p,'board',x,y+1,span,Math.min(19,span*.118))
     }
     const sw=mobile?w*.462:w*.26
@@ -299,12 +301,18 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     if(!m.reef&&motion.heal>0)p.text('+'+motion.heal,sx,sy-size*.74,mobile?24:34,mint,'center',90,900,ink)
   }
   answerLight(p,ui,w,h,fx,fy,foe,now)
-  const sw=mobile?Math.min(w*.46,187):Math.min(w*.235,230)
-  stats(p,sx,sy+5,sw,true,ui,mobile)
-  if(!m.joined)stats(p,ex,ey+5,sw,false,ui,mobile)
+  const zoom=Math.max(1,Math.min(1.36,hud))
+  const sw=mobile?Math.min(w*.46,187*zoom):Math.min(w*.235,230)
+  const meter=(cx:number,top:number,player:boolean)=>{
+    if(zoom===1)return stats(p,cx,top,sw,player,ui,mobile)
+    const span=sw/zoom
+    p.pane(cx-sw/2,Math.min(top,h-54*zoom),zoom,span,54,()=>stats(p,span/2,0,span,player,ui,true))
+  }
+  meter(sx,sy+5,true)
+  if(!m.joined)meter(ex,ey+5,false)
   else p.icon('heart',ex,ey+21,32,'#ff9197')
   // Read back a committed turn, including when animation is off or after reload.
-  const last=m.lastMoves.at(-1),seal=last?.secured,ry=ey+(mobile?72:86)
+  const last=m.lastMoves.at(-1),seal=last?.secured,ry=ey+(mobile?72+(zoom-1)*53:86)
   if(m.reef&&last&&!m.task&&m.phase==='choose'&&ry+12<=h){
     const cleared=(m.lastMoves.at(-2)?.fog??m.stage.initialFog)-last.fog
     const goal=last.exposed
@@ -342,12 +350,12 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   c.restore()
   // Navigation stays in the artwork, outside the play surface.
   escort(p,ui,w,h+channel,now)
-  navigation(p,ui,w,mobile,time)
+  nav()
 }
-function navigation(p:Paint,ui:Frame,w:number,mobile:boolean,time:number){
+function navigation(p:Paint,ui:Frame,w:number,mobile:boolean,time:number,short=false){
   const m=ui.model,small=w<370
-  const pad=mobile?10:24,top=mobile?10:19
-  const badge=mobile?small?135:158:214,hh=mobile?50:63
+  const pad=mobile?10:24,top=short?1:mobile?10:19
+  const badge=mobile?small?135:158:214,hh=short?46:mobile?50:63
   tablet(p,pad,top,badge,hh,'#133a50','#061b32','#dbb573')
   if(!m.job&&m.isVoyage){
     const dy=p.button('recap','回看故事，'+m.story.title,pad,top,badge,hh)
@@ -359,7 +367,7 @@ function navigation(p:Paint,ui:Frame,w:number,mobile:boolean,time:number){
   else p.text((m.job?'救援':m.boss?'BOSS':m.land.name)+'  ·  '+m.stage.node,pad+(mobile?40:60),top+hh*.29,mobile?11:14,gold,'left',badge-48)
   if(m.reef?.current)itinerary(p,pad+badge*.50,top+hh*.69,Math.min(badge*.78,hh*1.97),m.reef.done,time)
   else p.text(m.job?.title??m.story.title,pad+(mobile?39:59),top+hh*.705,mobile?18:24,paper,'left',badge-49)
-  const btn=mobile?48:54,gap=mobile?3:10
+  const btn=short?46:mobile?48:54,gap=mobile?3:10
   for(const [j,id,ic,label] of [[0,'pause','pause','暂停与设置'],[1,'journal','book','航行手帐'],[2,'sound',ui.muted?'mute':'sound',ui.muted?'开启声音':'关闭声音']] as const){
     const x=w-pad-(btn+gap)*j-btn/2,y=top+hh/2+p.button(id,label,x-btn/2,top+(hh-btn)/2,btn,btn)
     const rr=(mobile?20:25)

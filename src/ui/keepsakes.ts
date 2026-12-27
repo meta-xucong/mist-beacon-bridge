@@ -81,7 +81,7 @@ export function crest(p:Paint,x:number,y:number,r:number,key:string){
   }else if(key==='nut'){
     p.sprite(7,0,23,48)
   }else if(key==='log'){
-    c.drawImage(p.images.dockyard,41,90,92,82,-22,-13,37,28)
+    p.crop(p.images.dockyard,41,90,92,82,-22,-13,37,28)
     p.circle(13,1,14,'#d79845','#54290e',2)
     for(let i=0;i<3;i++)p.circle(13,1,10-i*3,'#efb557','#9f4a24',1.5)
     p.line([12,-12,14,-7],ink,1.5)
@@ -104,7 +104,7 @@ export function crest(p:Paint,x:number,y:number,r:number,key:string){
     p.circle(0,-11,3,gold)
   }else if(key==='wedge'){
     c.save();c.beginPath();c.moveTo(-21,-17);c.lineTo(21,-17);c.lineTo(21,17);c.closePath();c.clip()
-    c.drawImage(p.images.dockyard,44,89,92,81,-21,-17,55,36)
+    p.crop(p.images.dockyard,44,89,92,81,-21,-17,55,36)
     for(let j=-12;j<18;j+=6)p.line([-21,j,3,j+1,21,j-2],'#9a4a15aa',1)
     c.restore()
     p.line([-21,-17,21,-17,21,17,-21,-17],'#693018',4)

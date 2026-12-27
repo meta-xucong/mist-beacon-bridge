@@ -140,7 +140,7 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
     const photo=done&&idx===3,mid=Y+211,kk=phase<1?Math.sin(phase*Math.PI):0
     ctx.save();ctx.beginPath();ctx.rect(l,Y+69,b,245);ctx.clip()
     if(!idx)p.c.drawImage(p.images.lagoon,l,Y+69,b,245)
-    else p.c.drawImage(p.images.oceans,2+(idx-1)%2*768,2+Math.floor((idx-1)/2)*512,764,508,l,Y+69,b,245)
+    else p.crop(p.images.oceans,2+(idx-1)%2*768,2+Math.floor((idx-1)/2)*512,764,508,l,Y+69,b,245)
     p.box(l,Y+69,b,245,0,p.grad(Y+69,245,'#0d113888','#28195140','#0c3759df'))
     for(let i=0;i<13;i++)flare(p,l+b*((i*.186+t*.013)%1),Y+95+185*((.69*i+t*.078)%1),2+2*Math.sin(i+t),paper)
     glow(p,c,mid,125,idx===2?'#ff9053':mint,.48)

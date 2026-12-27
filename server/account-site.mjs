@@ -12,14 +12,18 @@ export async function webBundle(dir){
   const assets=new Map()
   let html
   for(const [name,hash] of Object.entries(manifest)){
-    if(!/^(?:index\.html|NOTICE\.txt|[a-zA-Z0-9_]+-[a-f0-9]{12}\.(?:js|png|jpg))$/.test(name))throw Error('Unexpected asset')
+    if(!/^(?:index\.html|NOTICE\.txt|[a-zA-Z0-9_]+-[a-f0-9]{12}\.(?:js|png|jpg|json|webp))$/.test(name))throw Error('Unexpected asset')
     const body=await readFile(resolve(dir,name))
     if(sha(body)!==hash||name.includes('-')&&!name.includes('-'+hash.slice(0,12)+'.'))throw Error('Asset digest mismatch')
     if(name==='index.html')html=body.toString('utf8')
     else assets.set(name,body)
   }
   const scripts=[...assets.keys()].filter(name=>name.endsWith('.js'))
-  if(assets.size!==23||!assets.has('NOTICE.txt')||scripts.length!==1||!html?.includes('src="'+scripts[0]+'"')||
+  const small=[...assets.keys()].filter(n=>n.endsWith('.webp'))
+  const masters=[...assets.keys()].filter(n=>/\.(?:jpg|png)$/.test(n))
+  const catalogs=[...assets.keys()].filter(n=>/^lessons-[a-f0-9]{12}\.json$/.test(n))
+  const paired=small.length===21&&catalogs.length===1&&masters.every(k=>small.some(s=>s.split('-')[0]===k.split('-')[0]))
+  if(masters.length!==21||!(assets.size===23||assets.size===45&&paired)||!assets.has('NOTICE.txt')||scripts.length!==1||!html?.includes('src="'+scripts[0]+'"')||
     ![...assets.keys()].every(name=>html.includes(name)||assets.get(scripts[0]).includes(name)))throw Error('Incomplete web bundle')
   return {html,assets}
 }
@@ -27,7 +31,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
   const publicSite=origin!==''
   if(publicSite&&(!origin.startsWith('https://')||new URL(origin).origin!==origin))throw Error('MIST_ORIGIN 必须为 HTTPS 站点源，不带路径或尾斜线')
   if(!/^\/(?:[a-z][a-z0-9-]{0,39}\/)?$/.test(base))throw Error('Invalid MIST_BASE_PATH')
-  const boot=`<meta name="mist-identity" content="1"><link rel="stylesheet" href="${base}identity.css"><script src="${base}identity.js"></script>`
+  const boot=`<meta name="mist-identity" content="1"><link rel="stylesheet" href="${base}identity.css"><script ${assets.size?'defer ':''}src="${base}identity.js"></script>`
   const script=html.split('<script>')[1]?.split('</script>')[0]
   if(!html.includes('V0.50.0')||(!script&&!assets.size))throw Error('请使用 V0.50 完整版')
   const digest=script?" 'sha256-"+createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')+"'":''
@@ -55,7 +59,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
       if(assets.has(key)){
         const ext=key.split('.').at(-1)
         if(ext!=='txt')res.setHeader('Cache-Control','public,max-age=31536000,immutable')
-        res.setHeader('Content-Type',({png:'image/png',jpg:'image/jpeg',js:'application/javascript',txt:'text/plain; charset=utf-8'})[ext])
+        res.setHeader('Content-Type',({json:'application/json',webp:'image/webp',png:'image/png',jpg:'image/jpeg',js:'application/javascript',txt:'text/plain; charset=utf-8'})[ext])
         res.setHeader('Content-Length',assets.get(key).length)
         return res.end(assets.get(key))
       }

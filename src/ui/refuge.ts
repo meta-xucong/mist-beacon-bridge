@@ -262,7 +262,7 @@ export function refuge(p:Paint,u:Frame,width:number,height:number){
   p.box(l,y,b,306,17,deep,col,2)
   c.save();c.clip()
   const index=[0,1,3][id-1]
-  c.drawImage(p.images.scenes,2+768*(index%2),2+512*Math.floor(index/2),764,508,x-234,y,468,306)
+  p.crop(p.images.scenes,2+768*(index%2),2+512*Math.floor(index/2),764,508,x-234,y,468,306)
   p.box(l,y,b,306,0,p.grad(y,306,'#021939d8',id===2?'#272258a8':'#052b485c','#0020438c','#001737ea'))
   for(let k=0;k<16;k++){
     const X=l+(k*79+Math.sin(t+k)*6)%b,Y=y+290-(k*19+t*11)%275

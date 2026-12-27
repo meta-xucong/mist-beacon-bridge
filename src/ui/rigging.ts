@@ -116,7 +116,7 @@ export function braid(p:Paint,x:number,y:number,X:number,Y:number,dip:number,lit
   for(let j=0;j<n;j++){
     const a=path[j*2],b=path[j*2+1],dx=path[j*2+2]-a,dy=path[j*2+3]-b
     c.save();c.translate(a,b);c.rotate(Math.atan2(dy,dx))
-    c.drawImage(p.images.dockyard,44+(j%5)*228,275,228,82,-.62,-3.6,Math.hypot(dx,dy)+1.2,7)
+    p.crop(p.images.dockyard,44+(j%5)*228,275,228,82,-.62,-3.6,Math.hypot(dx,dy)+1.2,7)
     c.restore()
   }
   if(lit){

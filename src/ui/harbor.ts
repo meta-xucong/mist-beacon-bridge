@@ -57,7 +57,7 @@ export function backdrop(p:Paint,index:number,w:number,h:number,focus=.5){
     return
   }
   const sw=764,sh=508,scale=Math.max(w/sw,h/sh)
-  c.drawImage(index<4?p.images.scenes:index<8?p.images.horizon:p.images.night,2+768*(index%2),2+512*Math.floor(index%4/2),sw,sh,(w-sw*scale)*focus,(h-sh*scale)*.43,sw*scale,sh*scale)
+  p.crop(index<4?p.images.scenes:index<8?p.images.horizon:p.images.night,2+768*(index%2),2+512*Math.floor(index%4/2),sw,sh,(w-sw*scale)*focus,(h-sh*scale)*.43,sw*scale,sh*scale)
 }
 function shade(p:Paint,w:number,h:number,...colors:string[]){
   const c=p.c;c.fillStyle=p.grad(0,h,...colors);c.fillRect(0,0,w,h)
@@ -171,13 +171,13 @@ function lighthouse(p:Paint,w:number,h:number,focus:number,t:number){
   }
 }
 function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
-  const x=w/2,wide=w>800
+  const side=h<530,x=side?w*.28:w/2,wide=w>800&&!side
   backdrop(p,0,w,h,wide?.5:.865)
   shade(p,w,h,'#02305c99','#11395c13','#082f4812','#032032db')
   lighthouse(p,w,h,wide?.5:.865,t)
   glints(p,w,h,t)
-  const size=Math.min(w*.323,h*.275)
-  const base=h*.73
+  const size=side?Math.min(h*.49,w*.157):Math.min(w*.323,h*.275)
+  const base=side?h*.70:h*.73
   const radius=Math.min(w*.48,size*1.41)
   glow(p,x,base-size*.58,radius,'#063967',.86)
   rays(p,x,base-size*.49,radius*1.25,t*.5,'#ffdb7d',.52)
@@ -194,7 +194,7 @@ function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
   for(const d of [-1,1]){
     const px=x+span*.84*d
     for(const off of [-16,16]){
-      c.drawImage(p.images.foundry,212,462,73,150,px+off-12,deckY+13,24,58)
+      p.crop(p.images.foundry,212,462,73,150,px+off-12,deckY+13,24,58)
       crestWave(p,px+off,deckY+69,30,t+1)
     }
     artPart(p,'tower',x+span*.895*d,deckY-21,21)
@@ -217,6 +217,18 @@ function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
   }
   draw(2,x-size*.86,base-17,size*1.02);draw(3,x+size*.84,base-18,size*.98)
   draw(0,x,base+1,size*1.16)
+  if(side){
+    const mid=w*.756,B=Math.min(w*.417,360),y=h/2
+    const fs=Math.min(B*.165,h*.165)
+    banner(p,'四岛归航   ·   第一章',x,Math.max(25,h*.1),w*.43)
+    heading(p,'雾海灯塔队',mid,y-72,fs,B)
+    p.text('护送小星回家，点亮四座灯塔。',mid,y-32,16,paper,'center',B,700,ink)
+    p.pill('start','出发救援   ›',mid-B/2,y-7,B,55,true,22)
+    p.pill('profiles',(u.model.hasLibrary?'个人题库 '+u.model.count+' 册':u.model.subject==='M'?'数学冒险':'拼音冒险')+'   ·   切换档案  ›',mid-B*.44,y+55,B*.88,48,false,16)
+    const dy=p.button('pause','暂停与设置',8,7,48,48)
+    medallion(p,32,31+dy,20);p.icon('pause',32,31+dy,22)
+    return
+  }
   const ty=Math.max(133,h*.22)
   banner(p,'四岛归航   ·   第一章',x,ty-(wide?78:49),w-44)
   const fs=Math.min(w*.145,h*.095)
@@ -237,9 +249,28 @@ function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
 }
 
 function starter(p:Paint,u:Frame,w:number,h:number,t:number){
-  const wide=w>800,mid=w/2
+  const side=h<530,wide=w>800||side,mid=w/2
   backdrop(p,0,w,h,.81)
   shade(p,w,h,'#052b48b8','#10284648','#063352a8')
+  if(side){
+    const B=Math.min(286,(w-40)/3),H=Math.min(h-64,309),y=(h-H+48)/2
+    heading(p,'选一位出发伙伴',mid,y/2,24,w-170)
+    rules.starters.forEach((id,i)=>{
+      const a=person(id),left=mid+(i-1)*(B+10)-B/2,cx=left+B/2
+      const tint=[mint,'#99e0ff','#ffb67e'][i],k=Math.min(H-81,138)
+      const key='adopt-'+id,dy=p.button(key,'选择'+a.name,left,y,B,H-50)
+      tablet(p,left,y+dy,B,H,['#177769','#21699a','#ad5032'][i],'#09273f',tint,p.hover===key)
+      corona(p,cx,y+11+k*.48,k*.5,t+i,tint,p.hover===key)
+      p.sprite(a.index,cx,y+dy+k+5+Math.sin(t*1.8)*2,k)
+      p.text(a.name+'  ·  '+a.element,cx,y+H-66+dy,18,paper,'center',B-18)
+      const off=p.button('sample-'+id,'试用'+a.name,left+10,y+H-50,B-20,46)
+      p.box(left+11,y+H-48+off,B-22,39,16,'#082838',tint)
+      p.icon('play',left+32,y+H-28+off,18,tint)
+      p.text(a.burst,cx+11,y+H-28+off,16,tint,'center',B-72)
+    })
+    top(p,u,w,false)
+    return
+  }
   const topY=wide?h*.26:h*.29
   const guide=Math.min(h*.121,104)
   p.sprite(13,mid,topY-75+Math.sin(t*1.8)*3,guide)
@@ -289,18 +320,22 @@ function gems(p:Paint,x:number,y:number,w:number,n:number,area:number){
 }
 
 function map(p:Paint,u:Frame,w:number,h:number,t:number){
-  const m=u.model,wide=w>=835
+  const short=h<530,wide=!short&&w>=835,m=u.model
+  if(short&&h<238)return p.pane(0,0,h/238,w*238/h,238,()=>map(p,u,w*238/h,238,t))
+  const total=w
+  if(short)w=Math.max(324,w-Math.min(504,w*.49))
   const island=m.island,land=m.land,offset=m.area*6
   const route=m.suspended?m.index:Math.min(5,m.cleared),complete=m.all&&!m.suspended
-  const W=wide?338:Math.min(510,w-18),L=wide?w-W-14:(w-W)/2,H=wide?h-105:clamp(h*.285,226,236),Y=h-H-12
-  const side=wide?L-4:w,topH=wide?84:72
-  p.box(0,0,w,h,0,p.grad(0,h,'#082d46','#1a85a5','#0b4764','#082942'))
-  const ah=wide?h-topH:Y-topH+4
+  const W=short?total-w-4:wide?338:Math.min(510,w-18),L=short?w+2:wide?w-W-14:(w-W)/2
+  const H=short?Math.min(238,h-2):wide?h-105:clamp(h*.285,226,236),Y=short?(h-H)/2:h-H-12
+  const side=wide?L-4:w,topH=short?65:wide?84:72
+  p.box(0,0,total,h,0,p.grad(0,h,'#082d46','#1a85a5','#0b4764','#082942'))
+  const ah=wide||short?h-topH:Y-topH+4
   const mh=wide?Math.min(ah,side*.86):Math.min(ah,w*.99)
   const my=topH+(ah-mh)/2
   // Map labels and hit circles use the same projection as the coastline.
   if(!m.area)p.c.drawImage(p.images.isle,0,my,side,mh)
-  else p.c.drawImage(p.images.oceans,2+(m.area-1)%2*768,2+Math.floor((m.area-1)/2)*512,764,508,0,my,side,mh)
+  else p.crop(p.images.oceans,2+(m.area-1)%2*768,2+Math.floor((m.area-1)/2)*512,764,508,0,my,side,mh)
   p.box(0,my,side,22,0,p.grad(my,22,'#0b5170a8','#0b517000'))
   p.box(0,my+mh-24,side,25,0,p.grad(my+mh-24,24,'#0b486200','#0b4862bd'))
   p.c.save();p.c.translate(0,my);p.c.beginPath();p.c.rect(0,0,side,mh);p.c.clip()
@@ -344,7 +379,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     const extent=count===6?105:count>1?65:26
     const angle=count===6?0:count>=4?-.3:count>=2?-.46:.18
     c.rotate(angle)
-    c.drawImage(p.images.dockyard,98,81,extent*9,110,0,4,extent+1,10)
+    p.crop(p.images.dockyard,98,81,extent*9,110,0,4,extent+1,10)
     artPart(p,'wheel',0,7,13)
     if(count>=4)p.line([0,-8,extent*.5,-3,extent,-5,extent,9],'#693d2c',3)
     if(count>=5)p.star(0,-10,7,'#fff4a0')
@@ -557,14 +592,16 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
 }
 
 function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
-  const m=u.model,wide=w>800,boss=m.boss
+  const side=h<530,m=u.model,wide=!side&&w>800,boss=m.boss
+  if(side&&h<245)return p.pane(0,0,h/245,w*245/h,245,()=>storyCard(p,u,w*245/h,245,t))
   const split=wide&&!m.job&&w>h*1.18
-  const W=split?Math.min(605,w*.445):Math.min(w-22,647),H=wide?265:245
-  const x=split?w-W/2-w*.039:w/2,L=x-W/2,Y=split?Math.max(211,h*.56-H/2):h-H-(wide?35:16)
+  const W=side?Math.min(536,w*.536):split?Math.min(605,w*.445):Math.min(w-22,647),H=wide?265:245
+  const x=side?w-W/2-4:split?w-W/2-w*.039:w/2,L=x-W/2,Y=side?(h-H)/2:split?Math.max(211,h*.56-H/2):h-H-(wide?35:16)
   backdrop(p,m.story.scene,w,h,.56)
   shade(p,w,h,boss?'#240c49bb':'#0423449f','#0f344103','#04132e9c')
   weather(p,w,h,m.area,t,m.reef?.night!==undefined)
-  const brief=h<632&&!m.job&&!split,topY=brief?0:split?Math.max(95,Y-105):wide?82:90
+  if(side)w=L
+  const brief=side||h<632&&!m.job&&!split,topY=brief?0:split?Math.max(95,Y-105):wide?82:90
   if(!m.job){
     const l=14
     const y=13+p.button('recap','看故事，了解船队和救援目标',l,13,82,48)
@@ -573,17 +610,22 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
   }
   if(!brief)
   banner(p,m.reef?.night!==undefined?'第 '+(m.reef.night+1)+' 夜  ·  吊桥':m.job?m.job.pet?'伙伴委托':m.job.elite?'终章挑战':'灯塔救援':m.reef?.pattern?'吊桥救援  ·  BOSS':boss?'守塔战   ·   BOSS':m.land.name+'   ·   '+m.stage.node,x,topY,split?W-30:w-30)
-  heading(p,m.job?.title??m.story.title,x,brief?84:topY+(wide?57:48),brief?25:wide?40:32,split?W-30:w*.86)
-  const size=Math.min(w*.58,(Y-topY-70)*(boss?1:.89))
-  if(m.job){
-    if(boss)corona(p,x,Y-size*.49,size*.65,t,islandLight[m.area],true)
-    else glow(p,x,Y-size*.46,size*.78,islandLight[m.area],.72)
-    if(!u.reduced)spray(p,x,Y-size*.48,size*.68,t/.8,islandLight[m.area])
-    p.sprite(m.work?m.player.index:m.enemy,x,Y-4+Math.sin(t*2)*4,size,false,!m.work&&(m.enemy===0||m.enemy===2))
-    if(boss)beacon(p,m.area,x,Y-4,size,t,0)
+  heading(p,m.job?.title??m.story.title,side?w/2:x,brief?84:topY+(wide?57:48),brief?25:wide?40:32,split?W-30:w*.86)
+  if(side){
+    if(m.job)p.sprite(m.work?m.player.index:m.enemy,w/2,h-14,Math.min(h-118,w*.55))
+    else tableau(p,m,w/2,99,w-12,h-104,t,'stage',{w,h})
   }else{
-    const y=split?74:brief?99:topY+(wide?80:70)
-    tableau(p,m,split?L/2:x,y,split?L-20:w,split?h-y-30:Y-y-3,t,'stage',{w,h})
+    const size=Math.min(w*.58,(Y-topY-70)*(boss?1:.89))
+    if(m.job){
+      if(boss)corona(p,x,Y-size*.49,size*.65,t,islandLight[m.area],true)
+      else glow(p,x,Y-size*.46,size*.78,islandLight[m.area],.72)
+      if(!u.reduced)spray(p,x,Y-size*.48,size*.68,t/.8,islandLight[m.area])
+      p.sprite(m.work?m.player.index:m.enemy,x,Y-4+Math.sin(t*2)*4,size,false,!m.work&&(m.enemy===0||m.enemy===2))
+      if(boss)beacon(p,m.area,x,Y-4,size,t,0)
+    }else{
+      const y=split?74:brief?99:topY+(wide?80:70)
+      tableau(p,m,split?L/2:x,y,split?L-20:w,split?h-y-30:Y-y-3,t,'stage',{w,h})
+    }
   }
   card(p,L,Y,W,H)
   p.sprite(m.guideArt,L+(wide?65:47),Y+42,wide?103:h<610?54:76)
@@ -595,7 +637,7 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
     seaRoutes(p,x,Y,W,H,t,m)
     if(routeMark(u))finger(p,x+(routeMark(u)==='land'?-.23:.23)*W,Y+150,t)
     p.pill('harbor','返回',103,13,76,48)
-    top(p,u,w);return
+    top(p,u,w,!side||w>=300);return
   }
   lines.forEach((str,i)=>p.text(str,x,Y+70+i*31,wide?21:17,paper,'center',W-26))
   if(m.reef?.pattern&&!m.all&&!m.reef.target){
@@ -660,7 +702,7 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
   const B=W-36
   if(m.reef?.pattern&&m.all&&!m.reef.target){
     p.pill('harbor','返回',103,13,76,48)
-    top(p,u,w);return
+    top(p,u,w,!side||w>=300);return
   }
   p.pill('harbor','回海图',L+18,Y+H-69,B*.315,51,false,16)
   p.pill('land',m.reef?.target?(m.reef.night===undefined?m.reef.pattern:'夜航')+'  '+(m.reef.target==='fast'?'抢渡':'护送'):m.job?'开始救援':objective(m),L+28+B*.315,Y+H-69,B*.685-10,51,true,19)

@@ -51,6 +51,7 @@ export interface Host {
   account?:{name:string;cloud?:unknown;leave:()=>void}
   honor?:import('./platform/honors.js').Honors
   pref:(key:string,value?:string)=>string
+  fit?:(u:Frame)=>{w:number;h:number}
   buttons?:(p:Paint,u:Frame)=>void
   read?:(text:string)=>boolean
   canRead?:()=>boolean
@@ -1455,6 +1456,8 @@ export function createApp(host:Host) {
     const gated=now<gate
     if(ui.gated!==gated){ui.gated=gated;dirty=true}
     if(!dirty&&!force&&(ui.reduced||ui.panel!=='play'&&!interactive&&!ui.fx)&&ui.panel!=='rest')return
+    const area=host.fit?.(ui)
+    if(area&&(area.w!==w||area.h!==h)){w=area.w;h=area.h;cancel()}
     render(view,ui,w,h,now)
     if(ui.gated||ui.busy)for(const b of view.buttons)b.disabled=true
     host.buttons?.(view,ui)

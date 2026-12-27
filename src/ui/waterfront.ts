@@ -63,7 +63,7 @@ function planks(p:Paint,x:number,y:number,w:number,angle:number,side=1){
   // Cut boards to length, instead of squeezing an entire pier into every span.
   const n=Math.max(1,Math.round(w/179)),len=w/n,h=clamp(w*.15,10,16)
   const pixels=Math.min(1235,len/h*104)
-  for(let k=0;k<n;k++)c.drawImage(p.images.dockyard,627-pixels*.5,81,pixels,110,k*len-1,-3,len+2,h)
+  for(let k=0;k<n;k++)p.crop(p.images.dockyard,627-pixels*.5,81,pixels,110,k*len-1,-3,len+2,h)
   c.restore()
 }
 function prop(p:Paint,key:string,x:number,y:number,t:number,wind=1){
@@ -79,10 +79,10 @@ function prop(p:Paint,key:string,x:number,y:number,t:number,wind=1){
     const swing=hit?Math.sin(wind*13)*.79*fall:Math.sin(t*3.4)*.077
     c.save();c.translate(x-3,y-15)
     // Fixed bracket, brass shell and pendulum are separate atlas regions.
-    c.drawImage(p.images.dockyard,997,415,202,111,-5,-15,34,18)
-    c.drawImage(p.images.dockyard,1152,522,48,80,21,2,8,13.4)
+    p.crop(p.images.dockyard,997,415,202,111,-5,-15,34,18)
+    p.crop(p.images.dockyard,1152,522,48,80,21,2,8,13.4)
     c.rotate(swing)
-    c.drawImage(p.images.dockyard,905,524,244,202,-20.6,0,41,34)
+    p.crop(p.images.dockyard,905,524,244,202,-20.6,0,41,34)
     c.translate(0,25);c.rotate(hit?Math.sin(18*wind-1.2)*fall:.06*Math.sin(t*3))
     p.line([0,5,0,15],'#63340f',3)
     p.circle(0,14,4,p.grad(10,8,paper,'#ecab31','#894515'),'#794416')
@@ -173,7 +173,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       p.box(side<0?0:xx,deckY+3,reach,h*.26,0,p.grad(deckY,h*.26,'#091232bf','#06264100'))
       for(let i=1;i*61<reach-7;i++){
         const px=xx+side*i*61
-        c.drawImage(p.images.foundry,212,467,71,146,px-7,deckY+4,14,h*.23)
+        p.crop(p.images.foundry,212,467,71,146,px-7,deckY+4,14,h*.23)
         crestWave(p,px,deckY+4+h*.22,17,t+i)
       }
       c.save();c.translate(xx,foot);c.scale(1,-.52);c.globalAlpha*=.24
@@ -436,7 +436,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     for(const a of [xx,w-xx]){
       braid(p,a<X?0:w,yy-10,a,yy+6,4,false,t)
       braid(p,a,yy+6,X,Y+(r.done?-10:9),4,false,t)
-      c.drawImage(p.images.foundry,212,463,71,147,a-7,yy-2,14,26)
+      p.crop(p.images.foundry,212,463,71,147,a-7,yy-2,14,26)
       artPart(p,'wheel',a,yy,15)
       crestWave(p,a,yy+23,20,t)
     }

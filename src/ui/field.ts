@@ -75,7 +75,7 @@ export function field(p:Paint,u:Frame,w:number,h:number){
   p.box(l,Y,b,232,15,ink,col,1.5)
   const c=p.c
   c.save();c.clip()
-  c.drawImage(p.images.scenes,2+768*(v.island%2),2+512*Math.floor(v.island/2),764,508,l,Y,b,232)
+  p.crop(p.images.scenes,2+768*(v.island%2),2+512*Math.floor(v.island/2),764,508,l,Y,b,232)
   p.box(l,Y,b,232,0,p.grad(Y,232,'#001b38fc','#061c3544','#17345a27','#041b38f5'))
   const bob=3*Math.sin(t*3)
   p.text(hero.name,l+13,Y+20,18,paper,'left',b*.46)

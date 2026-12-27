@@ -160,7 +160,10 @@ try{
     const entries=await Promise.all((await caches.keys()).filter(k=>k.startsWith('mist-shell-')).map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))
     return {scope:registration.scope,entries:entries.flat()}
   })
-  assert(cache?.scope===url&&cache.entries.length===26&&cache.entries.every(v=>v.startsWith(url)&&!v.includes('/api/')))
+  assert(cache?.scope===url&&cache.entries.length===27&&cache.entries.every(v=>v.startsWith(url)&&!v.includes('/api/')))
+  assert.equal(cache.entries.filter(v=>v.endsWith('.webp')).length,21)
+  assert.equal(cache.entries.filter(v=>v.endsWith('.json')).length,1)
+  assert(!cache.entries.some(v=>/\.(png|jpg)$/.test(v)))
   await b.context().setOffline(true)
   await b.waitForSelector('#tideflash[data-state=local]')
   await tap(b,'option-A')
