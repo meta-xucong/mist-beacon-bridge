@@ -36,3 +36,13 @@ sudo systemctl enable --now mist-beacon-edge.service
 替换了已运行版本的文件时，用 `sudo systemctl restart mist-beacon-edge.service` 重新加载监听进程。用 `sudo systemctl is-enabled mist-beacon-edge.service` 和 `sudo systemctl is-active mist-beacon-edge.service` 核对启动状态。用 `sudo python3 -IB /opt/mist-beacon/edge-delivery.py check` 验证实际算法及首页与游戏接口。故障查看 `sudo journalctl -u mist-beacon-edge.service -n 30`。在仓库根目录使用 Python 3.11 或更高版本执行 `python -B tests/edge_delivery_test.py` 可离线测试，测试不修改真实系统。
 
 需要撤销时，先执行 `sudo systemctl disable --now mist-beacon-edge.service`，再执行 `sudo python3 -IB /opt/mist-beacon/edge-delivery.py restore`。这会将网关恢复为 CUBIC，保留内核中已经加载的模块。重新启用服务即可再次应用 BBR。
+
+## 从展厅到游戏的冷启动
+
+展厅在独立的案例仓库发布。使用 case-publish 导出已核对指纹的站点副本，运行 `node deploy/public/gallery.mjs <导出的public目录> <新的HTML路径>`。只在该副本内用生成物替换首页，保留原有 gallery.css、gallery.js、mark.svg、两张原图和 mist-beacon 的两张响应式预览。运行 `node tests/gallery.mjs <导出的public目录>`，再执行展厅原有的二维码、图解、分享与布局检查。通过展厅的发布锁和提交指纹切换版本。更新样式、交互或封面后要重新打包，模板变化时先审核生成器的匹配条件。不要把生成器、测试、备份或日志放入 public。
+
+首页和游戏入口各有 14 KiB 压缩预算。展厅不提前访问游戏或账号接口。需要清晰封面时仅获取可见卡片，省略凭据，点击进入即取消。公网游戏用 `npm run build:v050` 一起构建引擎和服务端。登船程序、引擎、题库按当次页面中的长度和摘要验收，连续 2450 毫秒没有收到新字节时仅补取未完成的公开文件，每项最多一次。浏览器是否选择新连接取决于实现。不得把这一重试逻辑扩展到登录、成绩或存档写入。
+
+1. 本地运行 `node tests/v050-startup.mjs`、`npm run test:v050`、`node --test tests/v050-performance.test.mjs` 与 `npm run check`。检查断流、迟到响应、同长度错误文件、离线重开、答题与切档。
+2. 上线后运行 `node tests/gallery-cold.mjs --live --direct --phone --runs=24`。去掉 `--direct --phone` 后用默认网络轮换竖屏、横屏和桌面。用 `--mbps=4` 或 `--mbps=1` 同时模拟网络限速和 CPU 降速。各次都开新浏览器，从展厅点到出发，并等待能选伙伴。记录首屏、跳转、总时间、补取次数、最长时间和所有失败，切勿只取最快值。
+3. 用 `node tests/v050-mobile.mjs --live --gallery` 验证手机布局和答题。出现连接重置时，用浏览器连接事件对齐第一个请求和重试时间，不能只根据最终导航条目推断首发时间。调试记录只留本机，不采集已登录用户的浏览数据。

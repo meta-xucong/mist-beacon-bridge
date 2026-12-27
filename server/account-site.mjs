@@ -5,6 +5,7 @@ import {isIP} from 'node:net'
 import {readFile,mkdir} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {accounts,AccountError} from './accounts.mjs'
+import {splitLanding} from './launch.mjs'
 
 // The web bundle is a closed list. Request paths are never passed to the filesystem.
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -50,10 +51,14 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
   if(publicSite&&(!origin.startsWith('https://')||new URL(origin).origin!==origin))throw Error('MIST_ORIGIN 必须为 HTTPS 站点源，不带路径或尾斜线')
   if(!/^\/(?:[a-z][a-z0-9-]{0,39}\/)?$/.test(base))throw Error('Invalid MIST_BASE_PATH')
   const boot=`<meta name="mist-identity" content="1"><link rel="stylesheet" href="${base}identity.css"><script ${assets.size?'defer ':''}src="${base}identity.js"></script>`
+  const landing=assets.size?splitLanding(html,js,assets):null
+  if(landing){html=landing.html;js=landing.js}
   const script=html.split('<script>')[1]?.split('</script>')[0]
   if(!html.includes('V0.50.2')||(!script&&!assets.size))throw Error('请使用 V0.50 完整版')
-  const digest=script?" 'sha256-"+createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')+"'":''
-  const page=Buffer.from(assets.size?html.replace('<meta charset="utf-8">',s=>s+boot.replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>').replace('defer ','defer fetchpriority="high" ')):html.replace('</head>',boot+'</head>'))
+  const digest=landing?.csp??(script?" 'sha256-"+createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')+"'":'')
+  const header=boot.replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')
+  const startup=landing?header.replace(/<script [^>]+><\/script>/,''):header.replace('defer ','defer fetchpriority="high" ')
+  const page=Buffer.from(assets.size?html.replace('<meta charset="utf-8">',s=>s+startup):html.replace('</head>',boot+'</head>'))
   worker=worker.replace('__ASSET_LIST__',JSON.stringify([...assets.keys()])).replace('__BUILD_ID__',sha(page).slice(0,16))
   const encoded=new Map()
   if(assets.size){

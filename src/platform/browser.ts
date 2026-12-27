@@ -130,7 +130,17 @@ async function play(){
   }
   const library=async()=>{
     const integrity='sha256-'+btoa(String.fromCharCode(...COURSE_DIGEST.match(/../g)!.map(s=>parseInt(s,16))))
-    const rows=await twice(async()=>{
+    const handoff=window as Window & {mistCourse?:Promise<Uint8Array<ArrayBuffer>|null>}
+    const prepared=ONLINE_GAME&&handoff.mistCourse
+    if(prepared)delete handoff.mistCourse
+    const verified=async()=>{
+      const bytes=await prepared
+      if(!bytes)throw Error('COURSE_DATA')
+      const digest=await crypto.subtle.digest('SHA-256',bytes)
+      if('sha256-'+btoa(String.fromCharCode(...new Uint8Array(digest)))!==integrity)throw Error('COURSE_HASH')
+      return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
+    }
+    const rows=prepared?await verified():await twice(async()=>{
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),slow?120000:65000)
       try{
         const response=await fetch(COURSE_FILE,{integrity,signal:controller.signal})
