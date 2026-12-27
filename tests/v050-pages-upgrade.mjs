@@ -1,10 +1,12 @@
 // Use two real Pages bundles on the same origin. Never touch a user's actual save.
 import assert from 'node:assert/strict'
 import {resolve,basename} from 'node:path'
+import {readFile} from 'node:fs/promises'
 import {launch,tap} from './browser.mjs'
 import {boardRead} from './voyage-state.mjs'
 const [previous,next]=process.argv.slice(2)
 assert(previous&&next,'Supply the two built Pages directories')
+assert.notEqual(await readFile(resolve(previous,'index.html'),'utf8'),await readFile(resolve(next,'index.html'),'utf8'),'Use distinct builds')
 const site='https://pages.test/mist-beacon-bridge/'
 const browser=await launch()
 try{
@@ -12,7 +14,7 @@ try{
  let root=previous
  const other=[]
  await ctx.route('**/*',async r=>{
-   const req=r.request(),name=req.url().slice(site.length)||'index.html'
+   const req=r.request(),name=req.url().slice(site.length).split('?')[0]||'index.html'
    if(!req.url().startsWith(site)||name!==basename(name)||name.includes('..')||req.method()!=='GET'){
      other.push(req.method())
      return r.abort()
@@ -23,7 +25,7 @@ try{
  p.useTouch=true
  await p.goto(site)
  await p.waitForSelector('[data-action=start]')
- assert.match(await p.title(),/V0\.(49\.1|50\.[01])/)
+ assert.match(await p.title(),/V0\.(49\.1|50\.[012])/)
  for(const id of ['start','adopt-F02','keep-book','dest-1-1','land','charge'])await tap(p,id)
  const read=()=>boardRead(p,'personal-v1/island')
  const before=await read()

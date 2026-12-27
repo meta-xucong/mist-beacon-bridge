@@ -3,27 +3,39 @@ import {launch} from './browser.mjs'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdtemp} from 'node:fs/promises'
-import {resolve} from 'node:path'
+import {mkdtemp,readFile,readdir} from 'node:fs/promises'
+import {resolve,basename} from 'node:path'
+import {gzipSync} from 'node:zlib'
 import {tmpdir} from 'node:os'
-const env={...process.env,MIST_WEB:'dist/public-game',MIST_BASE_PATH:'/game/',MIST_ORIGIN:'',
+const pages=process.argv.find(v=>v.startsWith('--pages='))?.slice(8)
+const allowed=pages?new Set(await readdir(pages)):null
+const env=pages?null:{...process.env,MIST_WEB:'dist/public-game',MIST_BASE_PATH:'/game/',MIST_ORIGIN:'',
   MIST_DATA:await mkdtemp(resolve(tmpdir(),'mist-load-')),PORT:'0'}
-const local=spawn(process.execPath,['dist/accounts.mjs'],{env,windowsHide:true})
+const local=pages?null:spawn(process.execPath,['dist/accounts.mjs'],{env,windowsHide:true})
 const b=await launch()
 try{
-  const url=(await once(local.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0].toString().trim()
-  assert(url.startsWith('http://127.0.0.1:'))
-  const html=await fetch(url,{headers:{'Accept-Encoding':'br'}})
-  assert(+html.headers.get('content-length')<14*1024)
-  const policy=html.headers.get('content-security-policy').split('script-src ')[1].split(';')[0]
-  assert.equal(policy.match(/'sha256-/g)?.length,3)
+  const url=pages?'https://pages.test/mist-beacon-bridge/':(await once(local.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0].toString().trim()
+  if(!pages)assert(url.startsWith('http://127.0.0.1:'))
+  const html=pages?null:await fetch(url,{headers:{'Accept-Encoding':'br'}})
+  const text=pages?await readFile(resolve(pages,'index.html'),'utf8'):await html.text()
+  assert(gzipSync(text).length<14*1024)
+  const policy=pages?text.match(/content="(script-src [^"]+)"/)[1]:html.headers.get('content-security-policy').split('script-src ')[1].split(';')[0]
+  const expected=pages?2:3
+  assert.equal(policy.match(/'sha256-/g)?.length,expected)
   assert(!policy.includes('unsafe'))
-  const text=await html.text()
   assert(text.includes('id="sketch"')&&!text.includes('data:image/webp;base64,'))
-  for(const scenario of ['healthy','stalled','reset','tampered','offline']){
+  for(const scenario of ['healthy','stalled','reset','tampered','offline',...(pages?['badCourse']:[])]){
     const p=await b.newPage({viewport:{width:360,height:661},isMobile:true,hasTouch:true})
     p.setDefaultTimeout(10000)
     const errors=[],api=[]
+    if(pages)await p.route('**/*',r=>{
+      const req=r.request(),name=req.url().slice(url.length).split('?')[0]||'index.html'
+      if(!req.url().startsWith(url)||req.method()!=='GET'||!allowed.has(name)||name!==basename(name)){
+        errors.push(req.url())
+        return r.abort()
+      }
+      return r.fulfill({path:resolve(pages,name)})
+    })
     p.on('pageerror',e=>errors.push(e.message))
     p.on('request',r=>{if(r.url().includes('/api/'))api.push(r.url())})
     await p.addInitScript(mode=>{
@@ -43,7 +55,8 @@ try{
           return new Response(body)
         }
         const response=await original(input,init)
-        if(mode==='tampered'&&u.pathname.endsWith('/identity.js')){
+        if((mode==='tampered'&&(location.hostname==='pages.test'?u.pathname.endsWith('.js'):u.pathname.endsWith('/identity.js')))||
+           (mode==='badCourse'&&u.pathname.endsWith('.json'))){
           const body=new Uint8Array(await response.arrayBuffer())
           body[body.length-1]^=1
           return new Response(body)
@@ -53,12 +66,15 @@ try{
     },scenario)
     const start=Date.now()
     await p.goto(url,{waitUntil:'commit'})
-    if(['offline','tampered'].includes(scenario)){
+    if(scenario==='badCourse'){
+      await p.locator('#loading').filter({hasText:'重新加载'}).waitFor()
+      assert.equal(await p.locator('[data-action=start]').count(),0)
+    }else if(['offline','tampered'].includes(scenario)){
       await p.locator('#retryPort').waitFor({state:'visible'})
       assert.equal(await p.locator('[data-act=guest]').count(),0)
       assert.equal(await p.evaluate(()=>typeof window.mistIdentity),'undefined')
     }else{
-      await p.locator('[data-act=guest]').tap()
+      if(!pages)await p.locator('[data-act=guest]').tap()
       await p.locator('[data-action=start]').tap()
       await p.locator('[data-action=adopt-F01]').waitFor()
       if(scenario==='stalled'){
@@ -68,8 +84,8 @@ try{
       }
     }
     const reads=await p.evaluate(()=>window.testReads)
-    assert.equal(reads.filter(r=>!r.backup).length,3)
-    assert.equal(reads.filter(r=>r.backup).length,scenario==='healthy'?0:scenario==='tampered'?1:3)
+    assert.equal(reads.filter(r=>!r.backup).length,expected)
+    assert.equal(reads.filter(r=>r.backup).length,scenario==='healthy'?0:['tampered','badCourse'].includes(scenario)?1:expected)
     assert.equal(new Set(reads.map(r=>r.path+':'+r.backup)).size,reads.length)
     assert(reads.every(r=>r.method==='GET'&&r.redirect==='error'&&r.credentials===(r.backup?'omit':'same-origin')))
     assert.deepEqual(errors,[])
@@ -77,4 +93,4 @@ try{
     console.log('PASS',scenario,reads.length,'requests',Date.now()-start,'ms')
     await p.close()
   }
-}finally{local.kill();await b.close()}
+}finally{local?.kill();await b.close()}

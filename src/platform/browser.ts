@@ -131,7 +131,7 @@ async function play(){
   const library=async()=>{
     const integrity='sha256-'+btoa(String.fromCharCode(...COURSE_DIGEST.match(/../g)!.map(s=>parseInt(s,16))))
     const handoff=window as Window & {mistCourse?:Promise<Uint8Array<ArrayBuffer>|null>}
-    const prepared=ONLINE_GAME&&handoff.mistCourse
+    const prepared=handoff.mistCourse
     if(prepared)delete handoff.mistCourse
     const verified=async()=>{
       const bytes=await prepared

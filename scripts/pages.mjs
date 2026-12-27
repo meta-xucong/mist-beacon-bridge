@@ -5,6 +5,8 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {edition} from './edition.mjs'
 import {build} from 'esbuild'
+import {gzipSync} from 'node:zlib'
+import {releaseLoader} from '../server/launch.mjs'
 import {expand} from '../src/domain/compact.ts'
 import {allQuestions,installLibrary} from '../src/domain/content.ts'
 import {art} from '../src/ui/paint.ts'
@@ -63,7 +65,9 @@ const app=await build({entryPoints:['src/platform/browser.ts'],bundle:true,minif
   platform:'browser',charset:'utf8',format:'iife',target:'es2020',write:false,legalComments:'none',
   define:{WITH_WORKSHOP:'true',GITHUB_PAGES:'true',ONLINE_GAME:String(live),SCENE_SKETCH:JSON.stringify(sketch),EMBED:JSON.stringify(embed),SMALL_ART:JSON.stringify(small),
     COURSE_FILE:JSON.stringify(catalog),COURSE_DIGEST:JSON.stringify(hash(lessons)),PERSONAL_BANK:'undefined'}})
-const game=app.outputFiles[0].text
+// On Pages there is no portal script. Carry the small atlases in the verified
+// engine instead of making the browser wait for a large HTML response.
+const game=(live?'':'document.getElementById("sketch").textContent='+JSON.stringify(JSON.stringify(early))+';\n')+app.outputFiles[0].text
 for(const forbidden of ['/api/v1/adventure','/api/v1/race','/api/v1/account','/identity.js','/api/week','/api/cup','xgteacher-self-study-skills/data','id="source"']){
   assert.ok(!game.includes(forbidden),'Unexpected in Pages bundle: '+forbidden)
 }
@@ -71,11 +75,16 @@ assert.deepEqual(new Set(lessons.match(/Q_[a-z0-9_]+_rjb_[a-z0-9_]+/g)),new Set(
 const js='game-'+hash(game).slice(0,12)+'.js'
 files.set(js,game)
 const integrity='sha256-'+Buffer.from(hash(lessons),'hex').toString('base64')
+const entry=live?null:releaseLoader([[js,game],[catalog,lessons]])
+const head=entry?`<meta http-equiv="Content-Security-Policy" content="script-src${entry.csp}">`:
+  `<link rel="preload" as="script" href="${js}">
+<link rel="preload" href="${catalog}" as="fetch" crossorigin="anonymous" integrity="${integrity}">`
+const startup=entry?`<script id="sketch" type="application/json"></script><script>${entry.loader}</script>`:
+  `<script id="sketch" type="application/json">${JSON.stringify(early)}</script><script defer src="${js}"></script>`
 const page=readFileSync('src/index.html','utf8')
   .replace('__COVE__','data:,')
   .replace('</head>',`<link rel="license" href="NOTICE.txt">
-<link rel="preload" as="script" href="${js}">
-<link rel="preload" href="${catalog}" as="fetch" crossorigin="anonymous" integrity="${integrity}">
+${head}
 <style>
 #loading{background:#09283bed;border-radius:18px;color:#ffda79;text-align:center}
 body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,linear-gradient(#245c73,#092038));filter:none}
@@ -84,8 +93,13 @@ ${readFileSync('src/accounts/short-screen.css','utf8')}
 </style></head>`)
   .replace('小船正在靠岸…','<span id="phase">小船正在靠岸…</span><progress aria-label="靠岸进度" max="3"></progress>')
   .replace('</progress>','</progress><a id="retryPort" href="./">重新靠岸</a>')
-  .replace('<script>__APP__</script>',`<script id="sketch" type="application/json">${JSON.stringify(early)}</script><script defer src="${js}"></script>`)
-assert.ok(page.includes('src="'+js+'"')&&!page.includes('__COVE__'))
+  .replace('<script>__APP__</script>',()=>startup)
+  .replace(/\r\n?/g,'\n')
+assert.ok(page.includes(js)&&page.includes(catalog)&&!page.includes('__COVE__'))
+if(!live){
+  assert.ok(gzipSync(page).length<=14*1024)
+  assert.doesNotMatch(page,/data:image\/webp|identity\.js|\/api\//)
+}
 files.set('index.html',page)
 assert.equal(files.size,art.length*2+5)
 // A fresh content-addressed directory keeps stale assets and local artifacts out.
