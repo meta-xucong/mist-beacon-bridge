@@ -12,6 +12,10 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.50.1': {
+        page: 'd4a03e55b8050999df26b8aa21d943e52b8f3edd9079843f8b668dbdf8d1759f',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.50.0': {
         page: '9d080d959029222e016e53c03d3f0a337fc278a35863b217b0283f46c21f516c',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -177,6 +181,7 @@ files['启动账号版.cmd'] = (root / '启动账号版.cmd').read_text(encoding
 files['QR-LICENSE.txt'] = (root / 'server/QR-LICENSE.txt').read_bytes()
 files['开始试玩.txt'] = f"""雾海灯塔队 · 逆潮归航 v{version}
 
+联网版 https://case.aiself.vip/game/ 可使用云存档和全服排行榜。
 解压整个文件夹，再用 Chrome 或 Edge 打开「{page}」。
 选蓝帆号，选伙伴，点书封就能换教材。四岛和全册题库均可离线玩。
 数线上点位置，珠串上拨十位和个位，也能切换键盘。摆好以后点「提交」。

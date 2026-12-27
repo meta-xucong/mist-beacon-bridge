@@ -54,9 +54,9 @@ function tone(name:Tone){
 async function play(){
   const images={} as Images
   const meter=document.querySelector<HTMLProgressElement>('#loading progress')
-  const early=typeof ONLINE_GAME!=='undefined'&&ONLINE_GAME
-  const compact=early&&matchMedia('(pointer:coarse)').matches
-  if(meter)meter.max=art.length+(early?1:0)
+  const splitBundle=typeof COURSE_FILE!=='undefined'&&!!COURSE_FILE
+  const compact=splitBundle&&matchMedia('(pointer:coarse)').matches
+  if(meter)meter.max=art.length+(splitBundle?1:0)
   document.getElementById('retryPort')?.addEventListener('click',event=>{event.preventDefault();location.reload()})
   let useSmall=compact
   // Only immutable assets can be retried. Never replay an account or a gameplay command.
@@ -82,7 +82,7 @@ async function play(){
         useSmall=false
         images[key]=await picture(EMBED[key])
       }
-    }else if(early)images[key]=await twice(()=>picture(EMBED[key]))
+    }else if(splitBundle)images[key]=await twice(()=>picture(EMBED[key]))
     else{
       const image=new Image()
       image.src=EMBED[key]
@@ -108,8 +108,8 @@ async function play(){
     if(meter)meter.value++
   }
   // Prioritize login. No save or adventure is opened until the complete edition is installed.
-  await Promise.all((early?art.filter(key=>BOARDING_ART.includes(key)):art).map(decode))
-  if(early)document.body.style.setProperty('--sea','url("'+(images.cove as HTMLImageElement).src+'")')
+  await Promise.all((splitBundle?art.filter(key=>BOARDING_ART.includes(key)):art).map(decode))
+  if(splitBundle)document.body.style.setProperty('--sea','url("'+(images.cove as HTMLImageElement).src+'")')
   const rest=async()=>{
     // Let the portal start its status request before filling the network queue.
     await Promise.resolve()
@@ -117,7 +117,7 @@ async function play(){
     const drain=async()=>{for(let key=queue.shift();key;key=queue.shift())await decode(key)}
     await Promise.all([library(),...Array.from({length:compact?5:8},drain)])
   }
-  const ready=early?rest().then(()=>{
+  const ready=splitBundle?rest().then(()=>{
     document.documentElement.dataset.art=useSmall?'small':'full'
     return true
   },()=>false):Promise.resolve(true)
@@ -143,11 +143,11 @@ async function play(){
   let bounds=wrap.getBoundingClientRect(),shape='',lastPage='',main=-1
   function fit(u:Frame){
     const {width,height}=bounds
-    const phone=early&&height<530&&width>=500&&width>=height*1.17
+    const phone=height<530&&width>=500&&width>=height*1.17
     const m=u.model
     const side=phone&&(!!currentPage(u)||['pause','enroll','switch'].includes(u.panel)||u.panel==='play'&&(
       ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'&&!(m.task?.kit&&height<315)&&!m.task?.id.startsWith('H26_')))
-    const tall=early&&!side&&height<530
+    const tall=!side&&height<530
     const key=side?'side':tall?'long':'classic'
     const page=tall?[u.panel,m.screen,u.tab,m.stage.node].join('/'):''
     if(lastPage!==page){wrap.scrollTop=0;lastPage=page}
@@ -166,7 +166,7 @@ async function play(){
       const px=Math.min(compact?2:2.5,devicePixelRatio*unit)
       canvas.width=Math.round(vw*px);canvas.height=Math.round(vh*px)
       ctx.setTransform(canvas.width/vw,0,0,canvas.height/vh,0,0)
-      if(early)syncScroll()
+      syncScroll()
     }
     return {w:vw,h:vh}
   }
@@ -182,11 +182,9 @@ async function play(){
     more.setAttribute('aria-label',bottom?'回顶部':'向下看')
     more.textContent=bottom?'↑':'↓'
   }
-  if(early){
-    more.id='moreDeck';more.hidden=true;more.onclick=step
-    wrap.appendChild(more)
-    wrap.addEventListener('scroll',syncScroll,{passive:true})
-  }
+  more.id='moreDeck';more.hidden=true;more.onclick=step
+  wrap.appendChild(more)
+  wrap.addEventListener('scroll',syncScroll,{passive:true})
   const app=createApp({fit,images,context:ctx,tone,account:identity,honor,storage:()=>cloud?Promise.resolve(cloud.store):indexed(space,identity?.allowed,honor),portable:cloud?undefined:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
     cup:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:room?browserCup(room):undefined,
     cupMode:room?onDevice?'home':'local':undefined,

@@ -8,14 +8,19 @@ import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 
 const live=process.argv.includes('--live')
-const dir=resolve('artifacts/mob',live?'live':'probe')
+const file=process.argv.includes('--offline')
+const pages=process.argv.includes('--pages')
+const single=pages||file
+assert(!(pages&&file)&&!(live&&single),'Use only one game source')
+const standaloneURL=file?new URL('../雾海灯塔队.html',import.meta.url).href:pages?(process.env.PLAY_URL||'https://meta-xucong.github.io/mist-beacon-bridge/'):null
+const dir=resolve('artifacts/mob',file?'file':pages?'pages':live?'live':'probe')
 await mkdir(dir,{recursive:true})
-const server=live?null:spawn(process.execPath,['dist/accounts.mjs'],{windowsHide:true,
+const server=live||single?null:spawn(process.execPath,['dist/accounts.mjs'],{windowsHide:true,
   env:{...process.env,MIST_WEB:'dist/public-game',MIST_BASE_PATH:'/game/',MIST_DATA:await mkdtemp(resolve(tmpdir(),'mist-touch-')),PORT:'0',MIST_ORIGIN:''}})
 server?.stderr.pipe(process.stderr)
 let browser
 try{
-  const url=live?'https://case.aiself.vip/game/':(await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0].toString().trim()
+  const url=standaloneURL|| (live?'https://case.aiself.vip/game/':(await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0].toString().trim())
   browser=await launch()
   const mobile={viewport:{width:771,height:221},hasTouch:true,isMobile:true,deviceScaleFactor:3,reducedMotion:'reduce'}
   const page=await browser.newPage(mobile)
@@ -29,7 +34,7 @@ try{
     await devtools.send('Emulation.setCPUThrottlingRate',{rate:4})
   }
   page.on('pageerror',err=>errors.push(err.message))
-  const enter=async p=>p.locator('#crew:not(.busy) button[data-act=guest]').tap()
+  const enter=async p=>single?null:p.locator('#crew:not(.busy) button[data-act=guest]').tap()
   const dims=[[771,221],[640,280],[844,390],[320,568],[360,660],[390,844]]
   const rotate=async (width,height)=>{await page.setViewportSize({width,height});await page.waitForTimeout(165)}
   const photo=id=>page.screenshot({path:resolve(dir,id+'.png'),scale:'css'})
@@ -54,19 +59,19 @@ try{
   page.useTouch=true
   const started=Date.now()
   await page.goto(url,{waitUntil:'commit',timeout:60000})
-  await page.waitForSelector('#crew:not(.busy) button[data-act=guest]',{timeout:65000})
-  const lobby=Date.now()-started
+  if(!single)await page.waitForSelector('#crew:not(.busy) button[data-act=guest]',{timeout:65000})
+  const lobby=single?null:Date.now()-started
   await enter(page)
   await page.waitForSelector('[data-action=start]',{timeout:55000})
   const elapsed=Date.now()-started
   const bytes=await page.evaluate(()=>performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.encodedBodySize,0))
   console.log('start',JSON.stringify({lobby,elapsed,bytes,cold}))
   const inventory=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname.split('/').pop()))
-  assert.equal(inventory.filter(k=>k.endsWith('.webp')).length,21)
-  assert.equal(inventory.filter(k=>k.endsWith('.json')).length,1)
+  assert.equal(inventory.filter(k=>k.endsWith('.webp')).length,file?0:21)
+  assert.equal(inventory.filter(k=>k.endsWith('.json')).length,file?0:1)
   assert(!inventory.some(k=>k.endsWith('.jpg')||k.endsWith('.png')))
   if(cold){
-    if(live)assert(bytes>0&&bytes<5500000)
+    if(live||pages&&!process.env.PLAY_URL)assert(bytes>0&&bytes<5500000)
     assert.deepEqual(errors,[])
     await photo('cold')
   }else{
@@ -114,7 +119,7 @@ try{
     assert.equal((await read()).rev,before.rev+1)
     assert.deepEqual(errors,[])
     console.log('PASS one answer after pointer cancellation + reload',before.rev,(await read()).rev)
-    if(!live){
+    if(!live&&!single){
       const p=await browser.newPage(mobile)
       await p.route('**/lessons-*.json',r=>r.fulfill({contentType:'application/json',body:'{}'}))
       await p.goto(url)

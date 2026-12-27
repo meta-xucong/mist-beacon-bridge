@@ -44,7 +44,7 @@ async function run(name,opts){
   p.on('requestfailed',r=>errors.push([r.url(),r.failure()?.errorText]))
   p.on('response',r=>{
     if(r.status()>=400)errors.push([r.status(),r.url()])
-    const hash=r.url().match(/-([a-f0-9]{12})\.(js|jpg|png)$/)
+    const hash=r.url().match(/-([a-f0-9]{12})\.(js|jpg|png|webp|json)$/)
     if(hash&&!assets.has(hash[1]))assets.set(hash[1],r.body().then(buf=>createHash('sha256').update(buf).digest('hex').slice(0,12)).catch(()=>null))
   })
   const press=async(...ids)=>{
@@ -61,7 +61,11 @@ async function run(name,opts){
     assert.equal(res.status(),200)
     await ready()
     await shot('start')
-    assert.equal(assets.size,art.length+1)
+    assert.equal(assets.size,art.length+2)
+    const loaded=await p.evaluate(()=>performance.getEntriesByType('resource').map(row=>new URL(row.name).pathname))
+    assert.equal(loaded.filter(name=>name.endsWith('.json')).length,1)
+    assert.equal(loaded.filter(name=>name.endsWith('.webp')).length,opts.hasTouch?art.length:0)
+    assert.equal(loaded.filter(name=>/\.(jpg|png)$/.test(name)).length,opts.hasTouch?0:art.length)
     for(const [hash,bytes] of assets)assert.equal(await bytes,hash)
     await press('start','adopt-F02','keep-book','sail-1-1','land','charge')
     const before=await read()
@@ -81,7 +85,7 @@ async function run(name,opts){
     if((await read()).activity.issued)await press('option-B')
     if((await read()).activity.issued)await press('option-C')
     if(patch||process.argv.includes('--v035')||process.argv.includes('--v036')){
-      assert.match(await p.title(),public50?/0\.50\.0/:honor49?/0\.49\.1/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wildlife?/0\.40\.0/:duo?/0\.39\.0/:patch?/0\.38\.1/:process.argv.includes('--v036')?/0\.36\.0/:/0\.35\.0/)
+      assert.match(await p.title(),public50?/0\.50\.1/:honor49?/0\.49\.1/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wildlife?/0\.40\.0/:duo?/0\.39\.0/:patch?/0\.38\.1/:process.argv.includes('--v036')?/0\.36\.0/:/0\.35\.0/)
       const lit=await read()
       await press('compare','sample-guard','sample-light')
       await shot('trial')

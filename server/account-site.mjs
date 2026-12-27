@@ -33,7 +33,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
   if(!/^\/(?:[a-z][a-z0-9-]{0,39}\/)?$/.test(base))throw Error('Invalid MIST_BASE_PATH')
   const boot=`<meta name="mist-identity" content="1"><link rel="stylesheet" href="${base}identity.css"><script ${assets.size?'defer ':''}src="${base}identity.js"></script>`
   const script=html.split('<script>')[1]?.split('</script>')[0]
-  if(!html.includes('V0.50.0')||(!script&&!assets.size))throw Error('请使用 V0.50 完整版')
+  if(!html.includes('V0.50.1')||(!script&&!assets.size))throw Error('请使用 V0.50 完整版')
   const digest=script?" 'sha256-"+createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')+"'":''
   const page=Buffer.from(html.replace('</head>',boot+'</head>'))
   worker=worker.replace('__ASSET_LIST__',JSON.stringify([...assets.keys()])).replace('__BUILD_ID__',sha(page).slice(0,16))
@@ -53,7 +53,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
     if(req.method==='GET'||req.method==='HEAD'){
       const key=route.slice(1).split('?')[0]
       if(key==='healthz'){
-        try{if(app.ready())return json(200,{ok:true,version:'0.50.0'})}catch{}
+        try{if(app.ready())return json(200,{ok:true,version:'0.50.1'})}catch{}
         return json(503,{ok:false})
       }
       if(assets.has(key)){
