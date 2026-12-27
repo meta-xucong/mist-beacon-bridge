@@ -12,7 +12,7 @@ export function site({html,js,css,worker='',file,origin='',clock}){
   const app=accounts(file,clock)
   const boot='<meta name="mist-identity" content="1"><link rel="stylesheet" href="/identity.css"><script src="/identity.js"></script>'
   const script=html.split('<script>')[1]?.split('</script>')[0]
-  if(!script||!html.includes('V0.48.0'))throw Error('请使用 V0.48 完整单页')
+  if(!script||!html.includes('V0.49.0'))throw Error('请使用 V0.49 完整单页')
   const digest=createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')
   const page=Buffer.from(html.replace('</head>',boot+'</head>'))
   const server=createServer(async(req,res)=>{

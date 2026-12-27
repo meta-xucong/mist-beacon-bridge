@@ -5,8 +5,8 @@ import {rule,example,weekOf} from '../src/domain/regatta.ts'
 export const rid=()=>randomBytes(16).toString('hex')
 export const firstMonday=weekOf(Date.UTC(2026,11,27,2))
 export const pass='Silvery tides and amber 237'
-export function fixture(file=':memory:',start=firstMonday){
-  let now=start,service=accounts(file,()=>now),serial=0
+export function fixture(file=':memory:',start=firstMonday,until){
+  let now=start,service=accounts(file,()=>now,until),serial=0
   function client(){
     const peer='test-'+(++serial)
     let token='',tag=''
@@ -39,7 +39,7 @@ export function fixture(file=':memory:',start=firstMonday){
     const credentials={email,password:pass,device:0},manager=client()
     await manager.auth('register',{email,password:pass,recovery:rid()+rid(),name:'家里的船',icon:0})
     const first=(await manager.auth('login',credentials)).ships[0].id
-    return {manager,first,
+    return {manager,first,credentials,
       async reauthorize(){
         const admin=client()
         const {roster}=await admin.auth('login',credentials)
@@ -74,5 +74,5 @@ export function fixture(file=':memory:',start=firstMonday){
     return list
   }
   return {family,client,seed,now:()=>now,at:v=>now=v,tick:()=>service.closeWeeks(),
-    restart(){service.close();service=accounts(file,()=>now)},close(){service.close()}}
+    review:(...args)=>service.reviewDuel(...args),restart(){service.close();service=accounts(file,()=>now,until)},close(){service.close()}}
 }

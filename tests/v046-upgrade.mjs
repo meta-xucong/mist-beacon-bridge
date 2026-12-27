@@ -43,7 +43,7 @@ try{
   }
   await p.goto(url)
   const from=await p.title()
-  assert.match(from,/V0\.4[567]/)
+  assert.match(from,/V0\.4[5678]/)
   const migrateCloud=!from.includes('V0.45')
   await go('register')
   await fill('email',email)
@@ -80,9 +80,9 @@ try{
     const target=process.argv[3]
     assert.equal(await start(target?resolve(target):process.cwd(),target?'scripts/accounts.mjs':'dist/accounts.mjs'),url)
     await p.goto(url)
-    assert.match(await p.title(),/V0\.4[678]/)
+    assert.match(await p.title(),/V0\.4[6789]/)
     dest=await p.title()
-    if(migrateCloud)assert.match(dest,/V0\.4[78]/)
+    if(migrateCloud)assert.match(dest,/V0\.4[789]/)
   }
   if(!migrateCloud)await upgrade()
   else await p.reload()
@@ -108,12 +108,19 @@ try{
   assert.deepEqual(await read(false),opened)
   assert.deepEqual(await read(true),opened)
   console.log('PASS',from,'->',dest,'remembered device, login, same player, old local preserved, cloud reopened at same question')
-  if(/V0\.4[78]/.test(dest)){
+  if(/V0\.4[789]/.test(dest)){
     await tap(p,'pause')
     await tap(p,'account')
     await go('rcHall')
     await p.getByText('借队练习',{exact:false}).waitFor()
     assert.equal(await p.locator('[data-act=rcBoard]').count(),0)
+    if(/V0\.49/.test(dest)){
+      await go('duHall')
+      await p.locator('[data-act=duPractice]').waitFor()
+      assert.equal(await p.locator('[data-act=duJoin],[data-act=duBoard]').count(),0)
+      assert.match(await p.locator('#crew').innerText(),/家长开通比赛/)
+      console.log('PASS old family stays unranked, can only practise, no hidden publication')
+    }
     console.log('PASS upgrade does not silently opt into ranked play or publishing')
   }
 }finally{

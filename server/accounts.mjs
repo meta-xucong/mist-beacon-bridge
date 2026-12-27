@@ -19,6 +19,7 @@ const fields={
   erase:'player password confirm roster',close:'password confirm roster',
   consent:'player enabled',cloudList:'player',removeSlot:'player password slot base confirm',
   racePermit:'player enabled visible roster',
+  duelPermit:'player enabled visible roster',
   fleetPermit:'player enabled month wild roster',
   reset:'email recovery password next',password:'password replacement next',rekey:'password next',
   add:'name icon',edit:'player name icon',archive:'player off',select:'player device remember',revoke:'deviceId',
@@ -40,7 +41,7 @@ function validate(b){
   if('device'in b)check(number(b.device,devices.length))
   if('remember'in b)check(typeof b.remember==='boolean')
   if('enabled'in b)check(typeof b.enabled==='boolean')
-  if(b.op==='racePermit')check(typeof b.visible==='boolean'&&validKey(b.roster))
+  if(b.op==='racePermit'||b.op==='duelPermit')check(typeof b.visible==='boolean'&&validKey(b.roster))
   if(b.op==='fleetPermit')check(typeof b.month==='boolean'&&typeof b.wild==='boolean'&&validKey(b.roster))
   if('slot'in b)check(validId(b.slot)&&Number.isSafeInteger(b.base))
   if('confirm'in b)check(b.confirm===true&&(b.op==='removeSlot'||validKey(b.roster)))
@@ -50,7 +51,7 @@ const device=r=>({id:r.id,player:r.pid,device:r.device,until:r.remember||!r.pid?
 const pairing=r=>({device:r.device,remember:!!r.remember,until:r.deadline,mark:r.mark})
 const guest={role:'guest',tag:''}
 
-export function accounts(file,clock=Date.now){
+export function accounts(file,clock=Date.now,until){
   const db=new DatabaseSync(file)
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS family(
@@ -70,7 +71,7 @@ export function accounts(file,clock=Date.now){
   const all=(q,...args)=>db.prepare(q).all(...args)
   const exec=(q,...args)=>db.prepare(q).run(...args)
   const cloud=harborCloud({db,one,all,exec,hash,random,check})
-  const racing=referee({db,one,all,exec,hash,random,check})
+  const racing=referee({db,one,all,exec,hash,random,check,until})
   const ship=r=>({id:r.id,name:r.name,icon:r.icon,off:!!r.off,...racing.settings(r.id),...(cloud.enabled(r.id)?{cloud:true}:{})})
   const bySession=token=>validKey(token)?one('SELECT * FROM session WHERE digest=?',hash(token)):undefined
   const family=id=>one('SELECT * FROM family WHERE id=?',id)
@@ -201,12 +202,13 @@ export function accounts(file,clock=Date.now){
         return {body:{received:true}}
       }
       if(op==='login')return issue(account.id,null,b.device)
-      if(['racePermit','fleetPermit','close','archive','erase'].includes(op))racing.tick(now)
-      if(op==='racePermit'||op==='fleetPermit'){
+      if(['duelPermit','racePermit','fleetPermit','close','archive','erase'].includes(op))racing.tick(now)
+      if(op==='duelPermit'||op==='racePermit'||op==='fleetPermit'){
         check(b.roster===roster(uid),'STALE')
         const p=own(uid,b.player)
         check(!p.off,'DENIED')
-        if(op==='fleetPermit')racing.fleetPermit(p.id,b.enabled,b.month,b.wild,now)
+        if(op==='duelPermit')racing.duel.permit(p.id,b.enabled,b.visible,now)
+        else if(op==='fleetPermit')racing.fleetPermit(p.id,b.enabled,b.month,b.wild,now)
         else racing.permit(p.id,b.enabled,b.visible,now)
         return view()
       }
@@ -224,6 +226,7 @@ export function accounts(file,clock=Date.now){
           exec('DELETE FROM player WHERE uid=? AND id=?',uid,b.player)
           return view()
         }
+        for(const p of ships(uid))racing.duel.permit(p.id,false,false,now)
         removeAll(uid)
         exec('DELETE FROM player WHERE uid=?',uid)
         exec('DELETE FROM family WHERE id=?',uid)
@@ -254,6 +257,7 @@ export function accounts(file,clock=Date.now){
         exec('UPDATE player SET off=? WHERE id=?',Number(b.off),p.id)
         if(b.off)racing.permit(p.id,false,false,now)
         if(b.off)racing.fleetPermit(p.id,false,false,false,now)
+        if(b.off)racing.duel.permit(p.id,false,false,now)
         exec('DELETE FROM session WHERE pid=?',p.id)
         exec('DELETE FROM pending WHERE pid=?',p.id)
         return view()
@@ -316,5 +320,6 @@ export function accounts(file,clock=Date.now){
       return {body:racing.handle(b,s,now)}
     })
   }
-  return {request,voyage,race,closeWeeks,close:()=>db.close()}
+  const reviewDuel=(id,operator,decision)=>transact(()=>racing.duel.review(id,operator,decision,clock()))
+  return {request,reviewDuel,voyage,race,closeWeeks,close:()=>db.close()}
 }

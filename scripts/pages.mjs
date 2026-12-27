@@ -12,7 +12,7 @@ import {art} from '../src/ui/paint.ts'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const html=readFileSync('雾海灯塔队.html','utf8'),notice=readFileSync('题库来源与许可.txt')
-assert.equal(hash(html),'a714d7d657efe049e5c7d5545cb956ef7bcde4364a7c89d9a8d6aee17ec3d967')
+assert.equal(hash(html),'a90fcf226d4785e244687ff0aeaa410d2e12c8c52d16915b3a40f80250d705f2')
 assert.equal(hash(notice),'87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20')
 
 const {bank,images}=edition(html)

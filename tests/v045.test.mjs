@@ -283,7 +283,8 @@ test('V045 · revoke other manager, stale family snapshot, real password and del
   assert.notEqual((await family()).player,player)
 })
 const web=async(t,origin='')=>{
-  const s=site({html:'<head></head>V0.48.0<script>abc</script>',js:'',css:'',file:':memory:',origin})
+  const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'))
+  const s=site({html:`<head></head>V${version}<script>abc</script>`,js:'',css:'',file:':memory:',origin})
   s.listen(0,'127.0.0.1')
   await once(s,'listening')
   t.after(()=>s.close())

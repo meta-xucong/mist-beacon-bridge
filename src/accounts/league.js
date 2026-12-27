@@ -60,7 +60,7 @@ export function league({root,images,show,post,alive,session,ui}){
     const option=(s,k)=>btn('rcGear-'+k,icon('raceGear_'+k,38)+`<span>${gears[k]}</span><span class="rail">${stars(s?.stars)}${lights(s?.lights)}</span>`+
       `<small>${d.active?.weapon===k&&map.phase!=='review'?'接着打':s?s.steps+' 手 · 回看':!d.allowed||!d.canStart?'练习':k===w?'出发':'还没挑战'}</small>`,'loadout'+(k===w?' pick':''))
     render('Hall',title('双潮周赛','home')+
-      stack(link('xpSea-0','四港月赛')+link('xpSea-1','星野伙伴'))+
+      strip(link('xpSea-0','四港月赛')+link('xpSea-1','星野伙伴')+link('duHall','双人天梯'))+
       `<div class="raceHead">${icon('pet'+p.icon,32)}<b>${plain(p.name)}</b><small>${status}</small></div>`+
       ocean(map)+stack(pair.map(option).join(''))+goalRibbon()+
       (items()?btn('rcChest',icon('mark0',42)+'打开宝箱 · '+items(),'go'):'')+

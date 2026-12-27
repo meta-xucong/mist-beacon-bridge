@@ -35,7 +35,7 @@ export const paid=(f:Festival,day:string,w:number)=>f.wins.some(r=>r.day===day&&
 export const eligible=(f:Festival,day:string)=>f.wins.length<limit&&day>=(f.wins.at(-1)?.day??'')
 export const canPay=(f:Festival,day:string,w:number)=>eligible(f,day)&&!paid(f,day,w)
 const level=(c:number,n:number)=>[...charts[c][n].slice(0,3)].map(Number)
-export type Round={chart:number;weapon:number;phase:number;turn:number;left:number[];hearts:number;pearls:number;collected:boolean;steps:number;won:boolean;end:boolean}
+export type Round={second?:number;chart:number;weapon:number;phase:number;turn:number;left:number[];hearts:number;pearls:number;collected:boolean;steps:number;won:boolean;end:boolean}
 
 export function targets(b:Round){
   const layout=charts[b.chart][b.phase],t=b.turn
@@ -66,9 +66,9 @@ export function strike(b:Round,j:number):Round|undefined{
   const left=b.left.map((hp,k)=>hp-a.damage[k]),clear=!left.some(Boolean)
   const hearts=b.hearts-Number(!a.shield),won=clear&&b.phase===1&&hearts>0
   const shift=clear&&!b.phase&&hearts>0
-  return {...b,steps:b.steps+1,phase:shift?1:b.phase,turn:shift?0:b.turn+1,hearts,
+  return {...b,chart:shift?b.second??b.chart:b.chart,steps:b.steps+1,phase:shift?1:b.phase,turn:shift?0:b.turn+1,hearts,
     pearls:b.pearls+Number(a.take),collected:!shift&&(b.collected||a.take),
-    left:shift?level(b.chart,1):left,won,end:won||!hearts}
+    left:shift?level(b.second??b.chart,1):left,won,end:won||!hearts}
 }
 export function replay(c:number,w:number,line:string){
   if(!index(c,charts.length)||!index(w,2)||typeof line!=='string'||!/^[012]{0,12}$/.test(line))return

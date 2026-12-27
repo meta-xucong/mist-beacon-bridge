@@ -11,7 +11,7 @@ export function course(index:number){
   const [chart,pattern]=calendar[index%calendar.length]
   return {chart,lanterns:[Math.floor(pattern/3),pattern%3]}
 }
-export type Chart=ReturnType<typeof course>
+export type Chart=ReturnType<typeof course> & {second?:number}
 export function preview(b:Round,map:Chart,aim:number){
   const hit=targets(b).choices[aim]
   if(!hit||!Number.isInteger(aim))return
@@ -22,6 +22,7 @@ export function preview(b:Round,map:Chart,aim:number){
 export function trace(map:Chart,w:number,line:string){
   let b=replay(map.chart,w,'')
   if(!b||typeof line!=='string'||!/^[012]{0,12}$/.test(line))return
+  if(map.second!==undefined)b={...b,second:map.second}
   const lamps=[0,0],events:number[]=[]
   for(const digit of line){
     const k=Number(digit),p=preview(b,map,k),n=strike(b,k)

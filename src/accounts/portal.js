@@ -1,3 +1,4 @@
+import {ladderHall} from './ladder.js'
 import {ports} from './ports.js'
 import {expeditionIcon} from './portArt.js'
 import {league} from './league.js'
@@ -202,8 +203,11 @@ function gate(images,resolve,tools){
   }
   const races=league({root,images,show,post,session:()=>session,alive:()=>!blocked,ui:{title,plain,btn,link,small,icon}})
   const trips=ports({root,images,show,post,session:()=>session,alive:()=>!blocked,ui:{title,plain,btn,link,small,icon}})
-  const permissions=p=>btn('portSettings',icon('xpFlag_0',27)+'四港与星野 · '+(p.fleet?'已开启':'关闭'),'','type="button"')
-  const raceDoor=()=>btn('rcHall',icon('raceCup',31)+'双潮联赛')+
+  const duels=ladderHall({root,images,show,post,session:()=>session,alive:()=>!blocked&&!playing,busy:()=>busy,ui:{title,plain,btn,link,small,icon}})
+  const permissions=p=>btn('portSettings',icon('xpFlag_0',27)+'四港与星野 · '+(p.fleet?'已开启':'关闭'),'','type="button"')+
+    btn('duelSettings',icon('raceBadge_3',29)+'双人天梯 · '+(p.ladder?'已开启':'关闭'),'','type="button"')
+  const raceDoor=()=>'<div class="pair">'+btn('rcHall',icon('raceCup',29)+'双潮联赛','shortcut')+
+    btn('duHall',icon('raceBadge_3',31)+'双人天梯','shortcut')+'</div>'+
     '<div class="pair">'+btn('xpSea-0',icon('xpFlag_1',28)+'四港月赛','shortcut')+btn('xpSea-1',icon('xpPaw_1',26)+'星野伙伴','shortcut')+'</div>'
   let raceBack=''
   try{raceBack=sessionStorage.getItem('mist-race-door');sessionStorage.removeItem('mist-race-door')}catch{}
@@ -323,12 +327,19 @@ function gate(images,resolve,tools){
   let permitBack='',selections
   async function act(key){
     const [k,value]=key.split('-')
+    if(k.startsWith('du')&&k!=='duelSettings')return duels.run(k,value)
     if(k.startsWith('rc'))return races.run(k,Number(value))
     if(k.startsWith('xp'))return trips.run(k,Number(value))
-    if(k==='raceSettings'||k==='portSettings'){
+    if(k==='duelSettings'||k==='raceSettings'||k==='portSettings'){
       const boarding=screen==='board'
       permitBack=(boarding?'board-':'edit-')+player.id
       if(boarding)selections={remember:find('[name=remember]').checked,cloud:find('[name=cloud]')?.checked}
+      if(k==='duelSettings')return show('duelPermission',title('双人天梯',permitBack)+
+        row(player.name,'同服匹配 · 每天最多 6 局','raceBadge_3')+
+        form('duelPermit',`<label class="check"><input type="checkbox" name="enabled" ${player.ladder?'checked':''}>和另一位玩家比赛</label>`+
+          small('保存选图、出手和积分。开局后关停算退赛。')+
+          `<label class="check"><input name="visible" type="checkbox" ${player.ranked?'checked':''} ${player.ladder?'':'disabled'}>公开天梯名次</label>`+
+          small('只展示系统船名与积分。孩子可随时撤下。')+submit('保存设置')))
       if(k==='portSettings')return show('portPermission',title('四港与星野',permitBack)+
         row(player.name,'比赛设置','pet'+player.icon)+
         form('fleetPermit',`<label class="check"><input name="enabled" type="checkbox" ${player.fleet?'checked':''}>参加月赛和星野挑战</label>`+
@@ -472,7 +483,7 @@ function gate(images,resolve,tools){
       update(await ask(kind,{player:player.id,enabled:fields.has('enabled'),month:fields.has('month'),wild:fields.has('wild'),roster:session.roster}))
       return act(permitBack)
     }
-    if(kind==='racePermit'){
+    if(kind==='duelPermit'||kind==='racePermit'){
       update(await ask(kind,{player:player.id,enabled:fields.has('enabled'),visible:fields.has('visible'),roster:session.roster}))
       return act(permitBack)
     }
@@ -508,7 +519,7 @@ function gate(images,resolve,tools){
       if(kind==='select'){
         if(!player.cloud&&fields.has('cloud'))update(await ask('consent',{player:player.id,enabled:true}))
         update(await ask('select',{player:player.id,...params}))
-        return session.ship.cloud||session.ship.regatta||session.ship.fleet?welcome():embark()
+        return session.ship.cloud||session.ship.regatta||session.ship.fleet||session.ship.ladder?welcome():embark()
       }
       waiting=await ask('pair',params)
       return waitPage()
@@ -572,7 +583,7 @@ function gate(images,resolve,tools){
         if(opt.disabled)opt.checked=false
       }
     }
-    if(e.target.name==='enabled'&&screen==='racePermission'){
+    if(e.target.name==='enabled'&&(screen==='racePermission'||screen==='duelPermission')){
       const visible=find('[name=visible]')
       visible.disabled=!e.target.checked
       if(visible.disabled)visible.checked=false
@@ -607,6 +618,11 @@ function gate(images,resolve,tools){
         if(!playing)return restart()
       }else if(old!==r.tag){forgetPass();return r.tag?lock('另一页已换船'):restart()}
       if(r.role==='admin'&&r.roster!==session.roster)return restart()
+      if(!playing&&r.role==='player'&&screen.startsWith('duel')){
+        if(!!r.ship.ladder!==!!session.ship.ladder)return restart()
+        session=r
+        if(screen==='duelBoard')await duels.refresh()
+      }
       if(!playing&&r.role==='player'&&screen.startsWith('xp')){
         if(!!r.ship.fleet!==!!session.ship.fleet)return restart()
         session=r

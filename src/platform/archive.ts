@@ -15,7 +15,7 @@ export interface Portable {
 }
 export function archive(s:Game){
   if(!s.voyage)throw Error('MODE')
-  const body=JSON.stringify({kind:'mist-harbour',format:1,source:source(),version:'0.48.0',catalog:catalog(),mode:s.mode,save:pack(s)})
+  const body=JSON.stringify({kind:'mist-harbour',format:1,source:source(),version:'0.49.0',catalog:catalog(),mode:s.mode,save:pack(s)})
   if(new Blob([body]).size>limit)throw Error('SIZE')
   inspectArchive(body,s.mode)
   return body
@@ -23,8 +23,8 @@ export function archive(s:Game){
 export function inspectArchive(body:string,mode:Profile){
   if(body.length>limit||new Blob([body]).size>limit)throw Error('SIZE')
   const a=JSON.parse(body)
-  if(!a||a.kind!=='mist-harbour'||a.format!==1||!['0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.38.1','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0','0.45.0','0.46.0','0.47.0','0.48.0'].includes(a.version)||a.source!==source()||a.mode!==mode||
-    (a.version==='0.48.0'||a.version==='0.47.0'||a.version==='0.46.0'||'catalog' in a?a.catalog!==catalog()||Object.keys(a).sort().join()!=='catalog,format,kind,mode,save,source,version':
+  if(!a||a.kind!=='mist-harbour'||a.format!==1||!['0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.38.1','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0','0.45.0','0.46.0','0.47.0','0.48.0','0.49.0'].includes(a.version)||a.source!==source()||a.mode!==mode||
+    (a.version==='0.49.0'||a.version==='0.48.0'||a.version==='0.47.0'||a.version==='0.46.0'||'catalog' in a?a.catalog!==catalog()||Object.keys(a).sort().join()!=='catalog,format,kind,mode,save,source,version':
       Object.keys(a).sort().join()!=='format,kind,mode,save,source,version')||typeof a.save?.body!=='string'||Object.keys(a.save).sort().join()!=='body,sum'||
     /"(?:__proto__|constructor|prototype|auth|token|password|weekToken)"\s*:/.test(a.save.body))throw Error('FORMAT')
   // Inspect parsed keys too, including escaped spellings nested in the snapshot.

@@ -6,6 +6,7 @@ import {weapon,scene,foe} from '../ui/fair.ts'
 import {breaker} from '../ui/weather.ts'
 import {targets} from '../domain/festival.ts'
 import {preview,trace} from '../domain/regatta.ts'
+import {card} from '../domain/ladder.ts'
 
 const rose='#ff8994',sky='#8edfff',dim='#7894aa'
 const swatch=i=>['#fd8553','#bfa7ff','#53f1d8','#ffc64f','#82bbff'][Math.abs(i)%5]
@@ -50,6 +51,42 @@ function ship(p,x,y,size,flag,pattern){
 export function paintLeague(p,k,w,h){
   const [kind,i=0,j=-1,n=-1]=k.split('_').map((s,id)=>id?+s:s)
   const x=w/2,y=h/2
+  if(kind==='raceShield')artPart(p,'shield',x,y,w*.9,w*.9)
+  if(kind==='raceGuest'){
+    p.circle(x,y,w*.45,'#1d5068',gold,2)
+    p.circle(x,h*.38,w*.16,paper)
+    p.box(w*.21,h*.58,w*.58,h*.22,w*.10,mint)
+  }
+  if(kind==='raceBadge'){
+    const edge=['#afe2d4','#92ecec','#83c0ff','#c99eff','#ffe071','#ff9d73'][i]||gold
+    glow(p,x,y,w*.56,edge,.68)
+    const c=p.c
+    c.save();c.translate(x,y);c.scale(w/100,w/100)
+    for(const d of [-1,1])for(let n=0;n<=Math.min(i,3);n++){
+      const yy=7+n*6
+      p.line([d*17,yy,d*(44-n*4),yy-15,d*28,yy+1],edge,3)
+    }
+    c.beginPath();c.moveTo(0,-39);c.lineTo(29,-25);c.lineTo(24,16);c.lineTo(0,39);c.lineTo(-24,16);c.lineTo(-29,-25);c.closePath()
+    c.fillStyle=p.grad(-39,78,edge,'#17466b','#0b1d41');c.fill();c.strokeStyle=gold;c.lineWidth=3;c.stroke()
+    p.star(0,-5,21,edge);p.star(0,-5,12,paper)
+    for(let a=0;a<=i;a++)p.circle((a-i/2)*6,20-Math.abs(a-i/2)*2,2,gold)
+    c.restore()
+  }
+  if(kind==='raceHalf'){
+    const [,,,phase,wid]=k.split('_').map(Number)
+    const v=card({chart:i,lamp:j},phase,wid)
+    scene(p,0,0,w,h,i)
+    p.box(0,0,w,h,9,'#04162a80')
+    for(let a=0;a<3;a++){
+      const cx=w*(a+.5)/3,r=Math.min(w/10,19)
+      if(a===v.hot)breaker(p,cx,h*.44,r*1.4,0)
+      if(a===v.lamp)lantern(p,cx,h*.175,r*.86,1)
+      crystal(p,cx,h*.56,r,a)
+      if(a===v.gem)pearl(p,cx+r*.72,h*.38,r*.63,true)
+      p.circle(cx,h*.83,r*.83,'#06223fea',a===v.lamp?gold:mint,1)
+      p.text(v.left[a],cx,h*.83,Math.min(16,r*1.3),paper)
+    }
+  }
   if(kind==='raceGear')weapon(p,i,x,y,w*.85)
   if(kind==='raceArms'){
     weapon(p,0,x-w*.18,y,w*.64)
