@@ -25,7 +25,8 @@ export function offlinePass(){
 export async function cacheShell(){
   if(!navigator.serviceWorker)return false
   try{
-    await navigator.serviceWorker.register('/sail-worker.js',{scope:'/'})
+    const pier=new URL('./',location.href)
+    await navigator.serviceWorker.register(new URL('sail-worker.js',pier),{scope:pier.pathname,updateViaCache:'none'})
     return await Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(done=>setTimeout(()=>done(false),10000))])
   }catch{return false}
 }

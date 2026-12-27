@@ -37,6 +37,10 @@ export function adventureService({db,exec,one,all,check,hash,random,clock}){
       event TEXT, operator TEXT, action TEXT, at INTEGER);
     CREATE TABLE IF NOT EXISTS honor_install(since INTEGER);
   `)
+  // Cover only live, positive scores. Visibility is still checked against current permission.
+  db.exec('CREATE INDEX IF NOT EXISTS honor_visible ON honor_access(pid,alias) WHERE visible=1')
+  for(const col of columns)db.exec(`CREATE INDEX IF NOT EXISTS honor_live_${col}
+    ON honor_card(k,start,${col} DESC,pid) WHERE pub=1 AND active=1 AND ${col}>0`)
   if(!one('SELECT since FROM honor_install'))exec('INSERT INTO honor_install VALUES (?)',clock())
   const since=one('SELECT since FROM honor_install').since
   const access=pid=>one('SELECT * FROM honor_access WHERE pid=?',pid)
@@ -187,26 +191,37 @@ export function adventureService({db,exec,one,all,check,hash,random,clock}){
     const col=columns[item],a=access(pid),c=card(pid,k,p.start)
     const where=`FROM honor_card c JOIN honor_access u ON u.pid=c.pid WHERE c.k=? AND c.start=?
       AND c.active=1 AND c.pub=1 AND u.visible=1 AND c.${col}>0`
-    const n=one('SELECT count(*) n '+where,k,p.start).n
+    // With at most 1000 distinct scores, assemble a score histogram instead of
+    // ranking every single player and sorting the full table for each page.
+    const groups=all(`SELECT c.${col} AS score,count(*) AS size ${where}
+      GROUP BY c.${col} ORDER BY c.${col} DESC`,k,p.start)
+    let n=0,above=0
+    const ranks=new Map()
+    for(const g of groups){
+      ranks.set(g.score,{pos:n+1,tie:g.size>1,gap:above?above-g.score:0})
+      n+=g.size
+      above=g.score
+    }
     const self=a.visible&&c?.pub&&c?.active&&c[col]>0
     const data={k,item,n:Math.min(n,10),page,rows:[],trial:!!p.trial,score:c?.[col]??0}
     if(p.trial||n<10)return data
     data.n=n
+    const near=page<0&&self
     let start=0
     if(self){
-      const row=one(`SELECT count(*) AS higher,min(c.${col}) AS next ${where} AND c.${col}>?`,k,p.start,c[col])
-      data.pos=row.higher+1
-      data.tie=one(`SELECT count(*) AS n ${where} AND c.${col}=?`,k,p.start,c[col]).n>1
-      data.gap=row.next?row.next-c[col]:0
-      start=row.higher+one(`SELECT count(*) AS same ${where} AND c.${col}=? AND u.alias<?`,k,p.start,c[col],a.alias).same
+      Object.assign(data,ranks.get(c[col]))
+      if(near)start=data.pos-1+one(`SELECT count(*) AS same ${where} AND c.${col}=? AND u.alias<?`,k,p.start,c[col],a.alias).same
     }
-    const near=page<0&&self
     const offset=near?Math.max(0,start-2):Math.max(0,Math.min(page,Math.floor((n-1)/30)))*30
+    const limit=near?Math.min(5,start+3):30
     data.page=near?-1:offset/30
-    const rows=all(`SELECT u.alias,u.wear,c.a,c.b,c.c,c.d,c.e,c.${col} AS score,rank() OVER (ORDER BY c.${col} DESC) AS pos
-      ${where} ORDER BY score DESC,u.alias LIMIT ? OFFSET ?`,k,p.start,near?Math.min(5,start+3):30,offset)
+    const at=i=>groups.find(g=>ranks.get(g.score).pos+g.size>i+1).score
+    const high=at(offset),low=at(Math.min(n-1,offset+limit-1))
+    const rows=all(`SELECT u.alias,u.wear,c.a,c.b,c.c,c.d,c.e,c.${col} AS score
+      ${where} AND c.${col} BETWEEN ? AND ? ORDER BY score DESC,u.alias LIMIT ? OFFSET ?`,
+      k,p.start,low,high,limit,offset+1-ranks.get(high).pos)
     const uAlias=a.alias
-    data.rows=rows.map(({pos,alias,wear,score,a,b,c,d,e})=>({pos,alias,wear,score,items:[a,b,c,d,e],me:alias===uAlias}))
+    data.rows=rows.map(({alias,wear,score,a,b,c,d,e})=>({pos:ranks.get(score).pos,alias,wear,score,items:[a,b,c,d,e],me:alias===uAlias}))
     return data
   }
   function handle(b,pid,now){

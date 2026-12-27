@@ -12,6 +12,10 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.50.0': {
+        page: '9d080d959029222e016e53c03d3f0a337fc278a35863b217b0283f46c21f516c',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.49.1': {
         page: 'a9a7e3f52b08139421f8b3e24c9827951a1bfe3f15857fb646fd6788a762fabf',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',

@@ -13,11 +13,13 @@ import {pageWeek,scopedWeek} from './pages-week.ts'
 import {browserCup} from './cup.ts'
 import {art,type Images} from '../ui/paint.ts'
 declare const GITHUB_PAGES:boolean
+declare const ONLINE_GAME:boolean
+declare const BOARDING_ART:string[]
 import {voyageTools} from './sailing.ts'
 import type {Saves} from './save.ts'
 import {createHonors,type Honors} from './honors.js'
 interface CrewSession {space:string;name:string;honor:Honors;leave:()=>void;allowed:()=>boolean;cloud?:{store:Saves;mode:string;lap:number}}
-declare global {interface Window {mistIdentity?:(images:Images,tools:typeof voyageTools&{createHonors:typeof createHonors})=>Promise<CrewSession>}}
+declare global {interface Window {mistIdentity?:(images:Images,tools:typeof voyageTools&{createHonors:typeof createHonors;ready:Promise<boolean>})=>Promise<CrewSession>}}
 declare const EMBED:Record<string,string>
 const canvas=document.querySelector('canvas')!
 const root=document.getElementById('play')!
@@ -47,13 +49,17 @@ async function play(){
   const images={} as Images
   const meter=document.querySelector<HTMLProgressElement>('#loading progress')
   if(meter)meter.max=art.length
-  await Promise.all(art.map(async key=>{
+  const decode=async (key:typeof art[number])=>{
     const image=new Image()
     image.src=EMBED[key]
     await image.decode()
     images[key]=image
     if(meter)meter.value++
-  }))
+  }
+  // The account portal can paint and accept a login before the later islands load.
+  const early=typeof ONLINE_GAME!=='undefined'&&ONLINE_GAME
+  await Promise.all((early?art.filter(key=>BOARDING_ART.includes(key)):art).map(decode))
+  const ready=early?Promise.all(art.filter(key=>!BOARDING_ART.includes(key)).map(decode)).then(()=>true,()=>false):Promise.resolve(true)
   let vw=390,vh=844,signature='',interaction='',waitingFocus=''
   let previousDepth=0
   const focusIds:string[]=[]
@@ -62,9 +68,10 @@ async function play(){
   voice()
   const inputSource=activation()
   const pages=typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES
-  const gated=!pages&&location.protocol.startsWith('http')&&document.querySelector('meta[name="mist-identity"]')
+  const gated=(!pages||typeof ONLINE_GAME!=='undefined'&&ONLINE_GAME)&&location.protocol.startsWith('http')&&document.querySelector('meta[name="mist-identity"]')
   if(gated&&!window.mistIdentity)throw Error('ACCOUNT_UI')
-  const identity=gated?await window.mistIdentity!(images,{...voyageTools,createHonors}):undefined
+  const identity=gated?await window.mistIdentity!(images,{...voyageTools,createHonors,ready}):undefined
+  if(!await ready)throw Error('GAME_ART')
   const space=identity?.space??''
   const prefs=space?'harbor'+space+'/':'harbor-'
   const room=!pages&&location.protocol.startsWith('http')?document.querySelector<HTMLMetaElement>('meta[name="mist-cup"]')?.content:undefined

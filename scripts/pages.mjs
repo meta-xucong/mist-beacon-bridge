@@ -12,7 +12,8 @@ import {art} from '../src/ui/paint.ts'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const html=readFileSync('雾海灯塔队.html','utf8'),notice=readFileSync('题库来源与许可.txt')
-assert.equal(hash(html),'a9a7e3f52b08139421f8b3e24c9827951a1bfe3f15857fb646fd6788a762fabf')
+const live=process.argv.includes('--public-game')
+assert.equal(hash(html),'9d080d959029222e016e53c03d3f0a337fc278a35863b217b0283f46c21f516c')
 assert.equal(hash(notice),'87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20')
 
 const {bank,images}=edition(html)
@@ -35,9 +36,11 @@ for(const key of art){
   embed[key]=path
 }
 
+const boarding=['cove','night','enamel','foundry','friends','dockyard','charms']
+assert.ok(boarding.every(name=>name in embed))
 const app=await build({entryPoints:['src/platform/browser.ts'],bundle:true,minify:true,
   platform:'browser',charset:'utf8',format:'iife',target:'es2020',write:false,legalComments:'none',
-  define:{WITH_WORKSHOP:'true',GITHUB_PAGES:'true',EMBED:JSON.stringify(embed),PERSONAL_BANK:JSON.stringify(bank)}})
+  define:{WITH_WORKSHOP:'true',GITHUB_PAGES:'true',ONLINE_GAME:String(live),BOARDING_ART:JSON.stringify(live?boarding:[]),EMBED:JSON.stringify(embed),PERSONAL_BANK:JSON.stringify(bank)}})
 const game=app.outputFiles[0].text
 for(const forbidden of ['/api/v1/adventure','/api/v1/race','/api/v1/account','/identity.js','/api/week','/api/cup','xgteacher-self-study-skills/data','id="source"']){
   assert.ok(!game.includes(forbidden),'Unexpected in Pages bundle: '+forbidden)
@@ -45,7 +48,7 @@ for(const forbidden of ['/api/v1/adventure','/api/v1/race','/api/v1/account','/i
 assert.deepEqual(new Set(game.match(/Q_[a-z0-9_]+_rjb_[a-z0-9_]+/g)),new Set(library.items.map(q=>q.id)))
 const js='game-'+hash(game).slice(0,12)+'.js'
 files.set(js,game)
-const preload=Object.values(embed).map(path=>'<link rel="preload" as="image" href="'+path+'">').join('\n')
+const preload=(live?boarding.map(k=>embed[k]):Object.values(embed)).map(path=>'<link rel="preload" as="image" href="'+path+'">').join('\n')
 const page=readFileSync('src/index.html','utf8')
   .replace('__COVE__',embed.cove)
   .replace('</head>',`<link rel="license" href="NOTICE.txt">
@@ -56,12 +59,16 @@ ${preload}
 #loading progress{display:block;margin:12px auto 0;accent-color:#68efe1;height:10px;width:min(210px,65vw)}
 </style></head>`)
   .replace('小船正在靠岸…','小船正在靠岸…<progress aria-label="靠岸进度" value="0" max="'+art.length+'"></progress>')
-  .replace('<script>__APP__</script>',`<script defer src="${js}" onerror="const el=document.getElementById('loading');el.textContent='点这里重新加载';el.onclick=()=>location.reload()"></script>`)
+  .replace('<script>__APP__</script>',live?`<script defer src="${js}"></script>`:`<script defer src="${js}" onerror="const el=document.getElementById('loading');el.textContent='点这里重新加载';el.onclick=()=>location.reload()"></script>`)
 assert.ok(page.includes('src="'+js+'"')&&!page.includes('__COVE__'))
 files.set('index.html',page)
 assert.equal(files.size,art.length+4)
 // A fresh content-addressed directory keeps stale assets and local artifacts out.
-const dir='dist/pages-'+hash(page).slice(0,12)
+const dir=live?'dist/public-game':'dist/pages-'+hash(page).slice(0,12)
 mkdirSync(dir,{recursive:true})
 for(const [name,data] of files)writeFileSync(dir+'/'+name,data)
+if(live){
+  const manifest=Object.fromEntries([...files].filter(([name])=>name!=='.nojekyll').map(([name,body])=>[name,hash(body)]))
+  writeFileSync(dir+'/manifest.json',JSON.stringify(manifest))
+}
 console.log(dir,files.size,'files, '+art.length+' images, 48 courses, 149 topics, 12272 catalogue + 54 original cards')

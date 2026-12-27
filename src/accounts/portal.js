@@ -12,6 +12,14 @@ import {panel,artPart,tablet,keySkin} from '../ui/atelier.ts'
 import {portrait} from '../ui/wildArt.ts'
 import {address,shipName,passwordOK,portraits,devices,validKey,validId,maxShips} from '../domain/identity.mjs'
 
+const pier=new URL('./',location.href)
+const siteID=pier.pathname==='/'?pier.origin:pier.href
+// A failed game script cannot show its own retry control.
+window.addEventListener('error',e=>{
+  if(e.target?.tagName!=='SCRIPT')return
+  const el=document.getElementById('loading')
+  if(el){el.textContent='点这里重新靠岸';el.onclick=()=>location.reload()}
+},true)
 const plain=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const skin=n=>`<canvas aria-hidden="true" data-art="${n}" class="skin"></canvas>`
 const icon=(k,n=36)=>`<canvas aria-hidden="true" data-art="${k}" class="art" style="width:${n}px;height:${n}px"></canvas>`
@@ -40,7 +48,8 @@ const fail=k=>{throw Error(k)}
 async function post(op,tag,data={},cloud=false){
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000)
   try{
-    const res=await fetch(cloud==='honor'?'/api/v1/adventure':cloud?'/api/v1/cloud':'/api/v1/account',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mist-Client':'45'},body:JSON.stringify({op,tag,...data}),signal:abort.signal})
+    const res=await fetch(new URL('api/v1/'+(cloud==='honor'?'adventure':cloud?'cloud':'account'),pier),{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mist-Client':'45'},body:JSON.stringify({op,tag,...data}),signal:abort.signal})
+    if(res.status>=500)fail('OFFLINE')
     const r=await res.json()
     if(!res.ok)fail(r.error||'SERVICE')
     return r
@@ -237,8 +246,15 @@ function gate(images,resolve,tools){
     if(s&&!s.cloud&&session.remember&&!session.cold){rememberPass(session,null);void cacheShell()}
     resolve({space:s?'-ship-'+s.id:'',name:s?.name||'本机冒险',cloud,honor,leave,allowed:()=>!blocked&&playing})
   }
-  function welcome(){
+  async function welcome(){
     if(session.role==='player'){
+      root.hidden=true
+      wrap.style.display=''
+      const loaded=await tools.ready
+      root.hidden=false
+      wrap.style.display='none'
+      if(blocked)return
+      if(!loaded)return lock('画面没载完')
       const s=session.ship
       let known=false
       try{known=!!localStorage.getItem('harbor-ship-'+s.id+'/voyage-mode')}catch{}
@@ -254,9 +270,9 @@ function gate(images,resolve,tools){
         `<div class="pair">${btn('manage','管理玩家')}${btn('devices','授权设备')}</div>`+
         `<div class="row">${link('security','账号安全')}${link('leave','退出登录')}</div>`)
     }else show('welcome',title('雾海灯塔队')+hero(0,'苔桥港','欢迎登船')+
-      btn('guest','本机冒险','go')+
-      `<div class="pair">${btn('login','邮箱登录')}${btn('request',location.protocol==='https:'?'家长扫码':'家长授权')}</div>`+
-      link('register','第一次来？注册家庭'))
+      btn('guest',icon('play',25)+'本机冒险','go')+
+      `<div class="pair">${btn('login',icon('cloud',24)+'邮箱登录')}${btn('request',location.protocol==='https:'?'家长扫码':'家长授权')}</div>`+
+      link('register','第一次来？注册家庭')+(location.protocol==='https:'?small('换设备接着玩，用同一账号开启云存档。') : ''))
   }
   async function home(){
     if(!linkKey)return welcome()
@@ -276,6 +292,7 @@ function gate(images,resolve,tools){
     selected=0
     const file=`<div class="file">${btn('read','选取原找回文件')}<input type="file" id="rescue" accept=".json,application/json" aria-label="原找回文件"></div>`
     show(mode,title(name,signup?'home':reset?'login':'security')+
+      (signup&&location.protocol==='https:'?small('请家长用邮箱注册。云存档和上榜可分开选，找回文件请自己保管。'):'')+
       form(mode,(signup||reset?email:password(false,'当前密码'))+(reset?file:'')+
       (signup||reset||change?newPassword():'')+(signup?nameField('晴汐号')+faces(selected):'')+
       (!signup?small('完成后旧文件失效，所有设备重新登录。'):'')+
@@ -314,7 +331,7 @@ function gate(images,resolve,tools){
       form('paste',`<label>或粘贴新设备的登船链接<input required name="url" type="url" autocomplete="off" placeholder="登船链接"></label>`+submit('查看请求')))
   }
   function waitPage(){
-    const url=location.origin+'/#board='+waiting.link
+    const url=pier.href+'#board='+waiting.link
     const qr=QRCode(0,'M')
     qr.addData(url);qr.make()
     const local=location.protocol!=='https:'
@@ -454,7 +471,7 @@ function gate(images,resolve,tools){
       }
       if(screen==='recover')await original(em)
       if(screen==='register'&&!shipName(a.get('shipname')))fail('NAME')
-      const next=downloaded&&savedFor===em?downloaded:random(),file=new Blob([JSON.stringify({kind:'mist-recovery-1',site:location.origin,email:em,key:next})],{type:'application/json'})
+      const next=downloaded&&savedFor===em?downloaded:random(),file=new Blob([JSON.stringify({kind:'mist-recovery-1',site:siteID,email:em,key:next})],{type:'application/json'})
       const el=document.createElement('a')
       el.href=URL.createObjectURL(file)
       el.download='灯塔队-找回文件-'+Date.now()+'.json'
@@ -470,7 +487,7 @@ function gate(images,resolve,tools){
     if(!file||file.size>2048)fail('RECOVERY')
     let content
     try{content=JSON.parse(await file.text())}catch{fail('RECOVERY')}
-    if(content?.kind!=='mist-recovery-1'||content.site!==location.origin||content.email!==em||!validKey(content.key))fail('RECOVERY')
+    if(content?.kind!=='mist-recovery-1'||content.site!==siteID||content.email!==em||!validKey(content.key))fail('RECOVERY')
     return content.key
   }
   async function submitForm(f){
@@ -519,7 +536,7 @@ function gate(images,resolve,tools){
     }
     if(kind==='paste'){
       const url=new URL(fields.get('url'))
-      if(url.origin!==location.origin||!url.hash.startsWith('#board=')||!validKey(url.hash.slice(7)))fail('EXPIRED')
+      if(url.href!==pier.href+url.hash||!url.hash.startsWith('#board=')||!validKey(url.hash.slice(7)))fail('EXPIRED')
       linkKey=url.hash.slice(7)
       return home()
     }
@@ -594,6 +611,11 @@ function gate(images,resolve,tools){
   const report=()=>{activity=true}
   window.addEventListener('pointerdown',report)
   window.addEventListener('keydown',report)
+  function localPass(){
+    if(!session.remember||!session.ship||session.ship.cloud||!playing)return false
+    const pass=offlinePass()
+    return pass?.ship.id===session.ship.id&&!pass.ship.cloud
+  }
   async function verify(){
     if(checking||blocked||busy||document.hidden)return
     checking=true
@@ -621,7 +643,7 @@ function gate(images,resolve,tools){
     }catch(e){
       if(old!==session.tag||busy)return
       if(e.message==='STALE'){forgetPass();return restart()}
-      if(old&&(session.cold&&offlinePass()||playing&&session.ship&&!session.ship.cloud&&session.until>Date.now()||sea.canStay())){
+      if(old&&(session.cold&&offlinePass()?.ship.id===session.ship.id||localPass()||sea.canStay())){
         root.style.visibility='';wrap.style.visibility='';lastCheck=Date.now()
       }else if(old)lock('暂时连不上')
       else {root.style.visibility='';wrap.style.visibility=''}
@@ -629,7 +651,9 @@ function gate(images,resolve,tools){
   }
   if(channel)channel.onmessage=()=>{if(!blocked)lock('另一页已换船')}
   window.addEventListener('online',()=>void verify())
-  window.addEventListener('offline',()=>{if(playing&&sea.running&&!sea.canStay())lock('暂时连不上')})
+  window.addEventListener('offline',()=>{
+    if(session.tag&&playing&&!localPass()&&!sea.canStay())lock('暂时连不上')
+  })
   document.addEventListener('visibilitychange',()=>{
     if(!session.tag||blocked)return
     if(document.hidden){root.style.visibility='hidden';wrap.style.visibility='hidden'}
@@ -668,7 +692,9 @@ function gate(images,resolve,tools){
       if(!session.remember||!session.ship||session.ship.id!==offlinePass()?.ship.id)forgetPass()
     }catch(e){
       const pass=offlinePass()
-      if(e.message!=='OFFLINE'||!pass)throw e
+      if(e.message!=='OFFLINE')throw e
+      if(!pass)return show('offline',title('雾海灯塔队')+hero(0,'苔桥港','暂时离线')+
+        btn('guest',icon('play',25)+'本机冒险','go')+btn('reload','重新连接'))
       session=pass
     }
     lastCheck=Date.now()

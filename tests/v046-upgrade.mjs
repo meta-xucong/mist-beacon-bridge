@@ -88,9 +88,9 @@ try{
     const target=process.argv[3]
     assert.equal(await start(target?resolve(target):process.cwd(),target?'scripts/accounts.mjs':'dist/accounts.mjs'),url)
     await p.goto(url)
-    assert.match(await p.title(),/V0\.4[6789]/)
+    assert.match(await p.title(),/V0\.(4[6789]|50)/)
     dest=await p.title()
-    if(from.includes('V0.49.0')&&dest.includes('V0.49.1')){
+    if(from.includes('V0.49.0')&&/V0\.(49\.1|50\.0)/.test(dest)){
       const now=new DatabaseSync(resolve(db,'accounts.sqlite'),{readOnly:true})
       assert.equal(now.prepare('SELECT count(*) n FROM duel_queue').get().n,0)
       assert.equal(now.prepare("SELECT state FROM duel_match WHERE id='open'").get().state,'void')
@@ -99,7 +99,7 @@ try{
       now.close()
       console.log('PASS waiting removed, unfinished void, history preserved, upload off')
     }
-    if(migrateCloud)assert.match(dest,/V0\.4[789]/)
+    if(migrateCloud)assert.match(dest,/V0\.(4[789]|50)/)
   }
   if(!migrateCloud)await upgrade()
   else await p.reload()
@@ -125,7 +125,7 @@ try{
   assert.deepEqual(await read(false),opened)
   assert.deepEqual(await read(true),opened)
   console.log('PASS',from,'->',dest,'remembered device, login, same player, old local preserved, cloud reopened at same question')
-  if(/V0\.49\.1/i.test(dest)){
+  if(/V0\.(49\.1|50\.0)/i.test(dest)){
     await tap(p,'pause')
     await tap(p,'account')
     await go('awHall')

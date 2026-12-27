@@ -124,7 +124,7 @@ export function accounts(file,clock=Date.now,until){
   function transact(fn){
     db.exec('BEGIN IMMEDIATE')
     try{const result=fn();db.exec('COMMIT');return result}
-    catch(err){db.exec('ROLLBACK');throw err}
+    catch(err){if(db.isTransaction)db.exec('ROLLBACK');throw err}
   }
   const closeWeeks=()=>transact(()=>{scores.tick(clock());return racing.tick(clock())})
   closeWeeks()
@@ -333,5 +333,5 @@ export function accounts(file,clock=Date.now,until){
     })
   }
   const reviewEvent=(pid,id,who,verdict)=>transact(()=>scores.review(pid,id,who,verdict,clock()))
-  return {request,adventure,reviewEvent,voyage,race,closeWeeks,close:()=>db.close()}
+  return {request,adventure,reviewEvent,voyage,race,closeWeeks,ready:()=>!!one('SELECT since FROM honor_install'),close:()=>db.close()}
 }

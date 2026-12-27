@@ -1,0 +1,8 @@
+[Unit]
+Description=Check Mist Beacon each minute
+[Timer]
+OnBootSec=100s
+OnUnitInactiveSec=60s
+AccuracySec=3s
+[Install]
+WantedBy=timers.target
