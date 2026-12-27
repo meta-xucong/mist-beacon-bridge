@@ -8,7 +8,21 @@ const selected=names.some(n=>n.endsWith('.webp'))?names.filter(n=>compact?!/\.(p
 const assets=['','identity.js','identity.css',...selected].map(name=>root.pathname+name)
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(key)
-  await cache.addAll(assets)
+  // A fresh installation used to queue every ocean at once, ahead of the first
+  // save or score. Keep room for the player and never activate a partial shell.
+  const queue=assets.slice()
+  async function fill(){
+    for(let path=queue.shift();path;path=queue.shift()){
+      const request=new Request(new URL(path,root),{priority:'low'})
+      try{await cache.add(request)}
+      catch{await cache.add(request)}
+    }
+  }
+  const results=await Promise.allSettled([fill(),fill()])
+  if(results.some(r=>r.status==='rejected')){
+    await caches.delete(key)
+    throw Error('INCOMPLETE_SHELL')
+  }
   await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

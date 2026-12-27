@@ -13,7 +13,20 @@ export async function page(context,width,height) {
  p.on('pageerror',err=>{errors.push(String(err));console.error(err)})
  p.on('console',msg=>{if(msg.type()==='error')console.error(msg.text().slice(0,180))})
  await p.setViewportSize({width,height})
- await p.goto(url,{timeout:process.env.PLAY_URL?90000:30000})
+ if(process.argv.includes('--gallery')){
+   const since=Date.now()
+   assert.equal(url,'https://case.aiself.vip/game/')
+   await p.goto(new URL('/',url).href,{waitUntil:'commit',timeout:75000})
+   const start=p.locator('.beacon-start[href="/game/"]')
+   await start.waitFor({state:'visible'})
+   await p.waitForFunction(()=>getComputedStyle(document.querySelector('.beacon-start')).display==='flex')
+   const box=await start.boundingBox()
+   assert(box&&box.y+box.height<=height)
+   console.log('gallery play visible',Date.now()-since)
+   if(process.argv.includes('--desktop'))await start.click()
+   else await start.tap()
+   await p.waitForURL(url,{waitUntil:'commit',timeout:75000})
+ }else await p.goto(url,{timeout:process.env.PLAY_URL?90000:30000})
  if(process.env.TEST_CLOUD_CAMPAIGN==='1')await (await import('./v046-board.mjs')).boardCloud(p)
  if(process.argv.includes('--web-guest')){
    const enter=async()=>{

@@ -1,8 +1,8 @@
 # 雾海灯塔队 · 逆潮归航
 
-**[联网玩 V0.50.1](https://case.aiself.vip/game/)**　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)　·　[下载 V0.50.1 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.50.1-full/mist-beacon-bridge-v0.50.1-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.50.1-full)
+**[联网玩 V0.50.2](https://case.aiself.vip/game/)**　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)　·　[下载 V0.50.2 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.50.2-full/mist-beacon-bridge-v0.50.2-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.50.2-full)
 
-初次玩可以点「本机冒险」。横屏时左边看战况，右边出招。点灯答对一题可出两招，第一站用叶刃驱散海雾，带小蟹回家。手机访问联网版和单机网页版只加载一套适合屏幕的图片，切换横竖屏可以接着答原题。
+初次玩可以点「本机冒险」。横屏时左边看战况，右边出招。点灯答对一题可出两招，第一站用叶刃驱散海雾，带小蟹回家。联网版和单机网页版先显示轻量画面，游戏会按当前场景补上高清图。切换横竖屏可以接着答原题。
 
 <a href="https://case.aiself.vip/game/"><img src="docs/play-online.gif" width="148" height="148" alt="手机扫码打开联网版"></a>
 
@@ -12,7 +12,7 @@
 
 要离线玩，解压下载包到固定文件夹，双击 **雾海灯塔队.html**。从 Code → Download ZIP 下载主分支也能在根目录找到这份网页。
 
-**在自己电脑上运行 V0.50.1 服务**　自建服务使用独立账号和榜单。安装 Node.js 24。使用对应版本的完整试玩包时双击「启动账号版.cmd」，或在解压目录运行 `npm start`。从源码启动先运行 `npm ci`。打开 [账号版](http://127.0.0.1:4195/)，保留服务窗口。直接打开 HTML 和上方 Pages 试玩页都不会要求账号。
+**在自己电脑上运行 V0.50.2 服务**　自建服务使用独立账号和榜单。安装 Node.js 24。使用对应版本的完整试玩包时双击「启动账号版.cmd」，或在解压目录运行 `npm start`。从源码启动先运行 `npm ci`。打开 [账号版](http://127.0.0.1:4195/)，保留服务窗口。直接打开 HTML 和上方 Pages 试玩页都不会要求账号。
 
 - 家长用邮箱和自设密码注册，保存找回文件后登录。每个家庭最多五艘船，每艘最多授权五台设备。自己玩也可以只建一艘。家长选船后，浏览器只持有这一艘船的权限。
 - **只在本机玩**　选船时保持「开启云存档」未勾选。孩子点头像出发，暂停或到港口点「换船」。家长可以在「管理玩家」改名、换头像、停用、恢复或移除玩家，在「授权设备」撤回许可。

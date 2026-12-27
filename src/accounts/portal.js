@@ -1,3 +1,4 @@
+import {boarding} from '../platform/sketch.ts'
 import {ports} from './ports.js'
 import {league} from './league.js'
 import {expeditionIcon} from './portArt.js'
@@ -18,6 +19,7 @@ const siteID=pier.pathname==='/'?pier.origin:pier.href
 window.addEventListener('error',e=>{
   if(e.target?.tagName!=='SCRIPT')return
   const el=document.getElementById('loading')
+  window.dispatchEvent(new Event('mist-incomplete'))
   if(el){el.textContent='点这里重新靠岸';el.onclick=()=>location.reload()}
 },true)
 const plain=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -177,6 +179,12 @@ function gate(images,resolve,tools){
   }
   const paint=()=>paintCrew(root,images)
   window.addEventListener('resize',()=>requestAnimationFrame(paint))
+  window.addEventListener('mist-paint',()=>{
+    if(!playing&&!blocked){
+      root.style.setProperty('--port','url('+images.cove.src+')')
+      paint()
+    }
+  })
   function prepareFile(ready){
     const safe=find('[name=safe]')
     if(!safe)return
@@ -233,8 +241,19 @@ function gate(images,resolve,tools){
     btn('practiceHall',icon('raceGear_0',29)+'练习场','shortcut')+'</div>'
   const sea=fleet({show,session:()=>session,alive:()=>!blocked,tools,embark,lock,restart,post,
     paint:el=>paintCrew(el,images),ui:{title,btn,link,hero,icon,small,plain,list,time,submit,form,password,row,deviceType,raceDoor}})
-  function embark(cloud){
+  async function embark(cloud){
     if(blocked)return
+    if(!cloud){
+      root.hidden=true
+      wrap.style.display=''
+      const loaded=await tools.ready
+      if(blocked)return
+      if(!loaded){
+        root.hidden=false
+        wrap.style.display='none'
+        return lock('航程没载完')
+      }
+    }
     playing=true
     root.hidden=true
     root.replaceChildren()
@@ -254,7 +273,7 @@ function gate(images,resolve,tools){
       root.hidden=false
       wrap.style.display='none'
       if(blocked)return
-      if(!loaded)return lock('画面没载完')
+      if(!loaded)return lock('航程没载完')
     }
     if(session.role==='player'){
       const s=session.ship
@@ -690,7 +709,9 @@ function gate(images,resolve,tools){
   },1500)
   void run(async()=>{
     try{
-      session=await post('status','')
+      const fresh=!linkKey&&!navigator.serviceWorker?.controller&&!offlinePass()&&
+        performance.getEntriesByType('navigation')[0]?.serverTiming?.some(t=>t.name==='mist-guest')
+      if(!fresh)session=await post('status','')
       if(!session.remember||!session.ship||session.ship.id!==offlinePass()?.ship.id)forgetPass()
     }catch(e){
       const pass=offlinePass()
@@ -703,4 +724,30 @@ function gate(images,resolve,tools){
     await home()
   })
 }
-window.mistIdentity=(images,tools)=>new Promise(resolve=>gate(images,resolve,tools))
+// The family can sign in while the adventure and its verified lessons download.
+// Only a confirmed session can cross this one-shot handoff.
+let provide
+const engine=new Promise(resolve=>{provide=resolve})
+window.addEventListener('mist-incomplete',()=>provide(null),{once:true})
+const dock=boarding().then(early=>{
+  if(!early)return null
+  const tools={}
+  tools.ready=engine.then(async bundle=>{
+    if(!bundle||!await bundle.ready)return false
+    const {images,ready,...api}=bundle
+    Object.assign(tools,api)
+    Object.defineProperties(early,Object.getOwnPropertyDescriptors(images))
+    window.dispatchEvent(new Event('mist-paint'))
+    return true
+  })
+  return {session:new Promise(resolve=>gate(early,resolve,tools))}
+})
+window.mistIdentity=async(images,tools)=>{
+  const initial=await dock
+  if(!initial){
+    if(!await tools.ready)throw Error('GAME_ART')
+    return new Promise(resolve=>gate(images,resolve,tools))
+  }
+  provide({...tools,images})
+  return initial.session
+}

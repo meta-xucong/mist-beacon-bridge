@@ -13,7 +13,7 @@ process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const html=readFileSync('雾海灯塔队.html','utf8'),notice=readFileSync('题库来源与许可.txt')
 const live=process.argv.includes('--public-game')
-assert.equal(hash(html),'d4a03e55b8050999df26b8aa21d943e52b8f3edd9079843f8b668dbdf8d1759f')
+assert.equal(hash(html),'221d1547029803acb51cbc907f8b0dd6603a5b2364c0e74b5422aa4b9f59964a')
 assert.equal(hash(notice),'87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20')
 
 const {bank,images}=edition(html)
@@ -26,7 +26,7 @@ installLibrary(library)
 assert.equal(allQuestions.filter(q=>q.ref).length,12326)
 
 const files=new Map([['.nojekyll',''],['NOTICE.txt',notice]])
-const embed={},small={}
+const embed={},small={},sketch={}
 const {default:sharp}=await import('sharp')
 for(const key of art){
   const [,type,data]=images[key].match(/^data:image\/(png|jpeg);base64,([\w+/]+=*)$/)
@@ -45,16 +45,23 @@ for(const key of art){
   const name=key+'-'+hash(mobile).slice(0,12)+'.webp'
   small[key]=[name,factor]
   files.set(name,mobile)
+  const scale=key==='enamel'||key==='friends'?6:9
+  const edgeX=(scale-width%scale)%scale,edgeY=(scale-height%scale)%scale
+  const padded=edgeX||edgeY?await sharp(bytes).extend({right:edgeX,bottom:edgeY,top:0,left:0,background:'#00000000'}).png().toBuffer():bytes
+  const preview=await sharp(padded).resize((width+edgeX)/scale).webp({quality:46,alphaQuality:65,effort:5}).toBuffer()
+  sketch[key]=['data:image/webp;base64,'+preview.toString('base64'),scale]
 }
 
 const boarding=['cove','night','enamel','foundry','friends','dockyard','charms']
 assert.ok(boarding.every(name=>name in embed))
+const early=Object.fromEntries(boarding.map(k=>[k,sketch[k]]))
+for(const key of boarding)delete sketch[key]
 const lessons=JSON.stringify(bank)
 const catalog='lessons-'+hash(lessons).slice(0,12)+'.json'
 files.set(catalog,lessons)
 const app=await build({entryPoints:['src/platform/browser.ts'],bundle:true,minify:true,
   platform:'browser',charset:'utf8',format:'iife',target:'es2020',write:false,legalComments:'none',
-  define:{WITH_WORKSHOP:'true',GITHUB_PAGES:'true',ONLINE_GAME:String(live),BOARDING_ART:JSON.stringify(boarding),EMBED:JSON.stringify(embed),SMALL_ART:JSON.stringify(small),
+  define:{WITH_WORKSHOP:'true',GITHUB_PAGES:'true',ONLINE_GAME:String(live),SCENE_SKETCH:JSON.stringify(sketch),EMBED:JSON.stringify(embed),SMALL_ART:JSON.stringify(small),
     COURSE_FILE:JSON.stringify(catalog),COURSE_DIGEST:JSON.stringify(hash(lessons)),PERSONAL_BANK:'undefined'}})
 const game=app.outputFiles[0].text
 for(const forbidden of ['/api/v1/adventure','/api/v1/race','/api/v1/account','/identity.js','/api/week','/api/cup','xgteacher-self-study-skills/data','id="source"']){
@@ -63,21 +70,21 @@ for(const forbidden of ['/api/v1/adventure','/api/v1/race','/api/v1/account','/i
 assert.deepEqual(new Set(lessons.match(/Q_[a-z0-9_]+_rjb_[a-z0-9_]+/g)),new Set(library.items.map(q=>q.id)))
 const js='game-'+hash(game).slice(0,12)+'.js'
 files.set(js,game)
-const preload=boarding.map(k=>'<link rel="preload" as="image" href="'+small[k][0]+'" type="image/webp" media="(pointer:coarse)">\n<link rel="preload" as="image" href="'+embed[k]+'" media="(pointer:fine)">').join('\n')
+const integrity='sha256-'+Buffer.from(hash(lessons),'hex').toString('base64')
 const page=readFileSync('src/index.html','utf8')
   .replace('__COVE__','data:,')
   .replace('</head>',`<link rel="license" href="NOTICE.txt">
 <link rel="preload" as="script" href="${js}">
-${preload}
+<link rel="preload" href="${catalog}" as="fetch" crossorigin="anonymous" integrity="${integrity}">
 <style>
 #loading{background:#09283bed;border-radius:18px;color:#ffda79;text-align:center}
 body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,linear-gradient(#245c73,#092038));filter:none}
 #loading progress{display:block;margin:12px auto 0;accent-color:#68efe1;height:10px;width:min(210px,65vw)}
 ${readFileSync('src/accounts/short-screen.css','utf8')}
 </style></head>`)
-  .replace('小船正在靠岸…','小船正在靠岸…<progress aria-label="靠岸进度" value="0" max="'+art.length+'"></progress>')
+  .replace('小船正在靠岸…','<span id="phase">小船正在靠岸…</span><progress aria-label="靠岸进度" max="3"></progress>')
   .replace('</progress>','</progress><a id="retryPort" href="./">重新靠岸</a>')
-  .replace('<script>__APP__</script>',`<script defer src="${js}"></script>`)
+  .replace('<script>__APP__</script>',`<script id="sketch" type="application/json">${JSON.stringify(early)}</script><script defer src="${js}"></script>`)
 assert.ok(page.includes('src="'+js+'"')&&!page.includes('__COVE__'))
 files.set('index.html',page)
 assert.equal(files.size,art.length*2+5)

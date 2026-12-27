@@ -15,7 +15,8 @@ import {browserCup} from './cup.ts'
 import {art,type Images} from '../ui/paint.ts'
 declare const GITHUB_PAGES:boolean
 declare const ONLINE_GAME:boolean
-declare const BOARDING_ART:string[]
+import {boarding,thumbnails,type Sketch} from './sketch.ts'
+declare const SCENE_SKETCH:Sketch
 import {installLibrary,allQuestions} from '../domain/content.ts'
 import {expand} from '../domain/compact.ts'
 declare const SMALL_ART:Record<string,[string,number]>
@@ -56,9 +57,15 @@ async function play(){
   const meter=document.querySelector<HTMLProgressElement>('#loading progress')
   const splitBundle=typeof COURSE_FILE!=='undefined'&&!!COURSE_FILE
   const compact=splitBundle&&matchMedia('(pointer:coarse)').matches
-  if(meter)meter.max=art.length+(splitBundle?1:0)
+  const progress=(step:number,label:string)=>{
+    if(!meter)return
+    meter.value=step
+    const phase=document.getElementById('phase')
+    if(phase)phase.textContent=label
+  }
+  progress(1,'展开海图…')
   document.getElementById('retryPort')?.addEventListener('click',event=>{event.preventDefault();location.reload()})
-  let slow=compact&&performance.now()>8000
+  const slow=splitBundle&&performance.now()>8000
   // Only immutable assets can be retried. Never replay an account or a gameplay command.
   const twice=async <T>(read:()=>Promise<T>)=>{
     try{return await read()}catch{return read()}
@@ -74,27 +81,57 @@ async function play(){
       return image
     }finally{clearTimeout(timer)}
   }
-  // Test the codec locally. A dropped request is not evidence that the device needs all full-size atlases.
-  const useSmall=compact&&await picture('data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==',2500)
-    .then(()=>true,()=>false)
-  const decode=async (key:typeof art[number])=>{
-    if(useSmall){
-      const [file,factor]=SMALL_ART[key]
-      const image=await twice(()=>picture(file)).catch(()=>picture(file,60000))
-      images[key]=Object.assign(image,{atlasScale:1/factor})
-    }else if(splitBundle)images[key]=await twice(()=>picture(EMBED[key]))
-    else{
-      const image=new Image()
-      image.src=EMBED[key]
-      await image.decode()
-      images[key]=image
+  type Atlas=typeof art[number]
+  let refresh=()=>{}
+  // The scene is immediately drawable. Only textures actually used by the scene
+  // compete for bandwidth, after the verified course has finished downloading.
+  const stream=(base:Record<string,HTMLImageElement>)=>{
+    const queue:Atlas[]=[],requested=new Set<Atlas>(),missing=new Set<Atlas>()
+    let active=0,frame=0
+    function redraw(){
+      if(frame)return
+      frame=requestAnimationFrame(()=>{
+        frame=0
+        document.body.style.setProperty('--sea','url("'+base.cove.src+'")')
+        window.dispatchEvent(new Event('mist-paint'))
+        refresh()
+      })
     }
-    if(meter)meter.value++
+    async function pump(){
+      if(active>=2||!queue.length)return
+      const key=queue.shift()!
+      active++
+      const [path,scale]=compact?SMALL_ART[key]:[EMBED[key],1] as const
+      try{
+        const image=await twice(()=>picture(path)).catch(()=>picture(path,60000))
+        base[key]=Object.assign(image,{atlasScale:1/scale})
+        redraw()
+      }catch{missing.add(key)}
+      finally{active--;void pump()}
+    }
+    window.addEventListener('online',()=>{
+      for(const key of missing)queue.push(key)
+      missing.clear()
+      void pump()
+    })
+    for(const key of art){
+      if(!base[key])throw Error('PREVIEW')
+      Object.defineProperty(images,key,{enumerable:true,get(){
+        if(!requested.has(key)){
+          requested.add(key)
+          queue.push(key)
+          void pump()
+        }
+        return base[key]
+      }})
+    }
+    document.body.style.setProperty('--sea','url("'+base.cove.src+'")')
+    document.documentElement.dataset.art=compact?'small':'full'
   }
   const library=async()=>{
     const integrity='sha256-'+btoa(String.fromCharCode(...COURSE_DIGEST.match(/../g)!.map(s=>parseInt(s,16))))
     const rows=await twice(async()=>{
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),slow?60000:25000)
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),slow?120000:65000)
       try{
         const response=await fetch(COURSE_FILE,{integrity,signal:controller.signal})
         if(!response.ok)throw Error('COURSE_DATA')
@@ -105,23 +142,23 @@ async function play(){
     if(data.items.length!==12272||data.courses.length!==48)throw Error('COURSE_COUNT')
     installLibrary(data)
     if(allQuestions.filter(q=>q.ref).length!==12326)throw Error('COURSE_EXTRA')
-    if(meter)meter.value++
+    progress(2,'点亮灯塔…')
   }
-  // Prioritize login. No save or adventure is opened until the complete edition is installed.
-  await Promise.all((splitBundle?art.filter(key=>BOARDING_ART.includes(key)):art).map(decode))
-  slow=compact&&performance.now()>8000
-  if(splitBundle)document.body.style.setProperty('--sea','url("'+(images.cove as HTMLImageElement).src+'")')
-  const rest=async()=>{
-    // Let the portal start its status request before filling the network queue.
-    await Promise.resolve()
-    const queue=art.filter(key=>!BOARDING_ART.includes(key))
-    const drain=async()=>{for(let key=queue.shift();key;key=queue.shift())await decode(key)}
-    await Promise.all([library(),...Array.from({length:slow?3:compact?5:8},drain)])
+  const prepare=async()=>{
+    const first=splitBundle?await boarding():null
+    if(first){
+      const [,scenes]=await Promise.all([library(),thumbnails(SCENE_SKETCH)])
+      stream({...first,...scenes})
+    }else{
+      // Original embedded format and browsers without WebP support.
+      await Promise.all([...(splitBundle?[library()]:[]),...art.map(async key=>{
+        images[key]=splitBundle?await twice(()=>picture(EMBED[key],90000)):await picture(EMBED[key],90000)
+      })])
+      if(splitBundle)document.documentElement.dataset.art='full'
+    }
+    progress(3,'靠岸了')
   }
-  const ready=splitBundle?rest().then(()=>{
-    document.documentElement.dataset.art=useSmall?'small':'full'
-    return true
-  },()=>false):Promise.resolve(true)
+  const ready=prepare().then(()=>true,()=>false)
   let vw=390,vh=844,signature='',interaction='',waitingFocus=''
   let previousDepth=0
   const focusIds:string[]=[]
@@ -292,10 +329,12 @@ async function play(){
   window.addEventListener('keydown',e=>{if(document.querySelector("#honors[open]"))return;if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();if(!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey){unlock();if(e.key!=='Enter'||!(e.target instanceof HTMLButtonElement))app.key(e.key)}})
   await app.start()
   document.getElementById('loading')!.hidden=true
+  refresh=()=>app.draw(true)
   function loop(){app.draw();requestAnimationFrame(loop)}
   loop()
 }
 play().catch(e=>{
+  window.dispatchEvent(new Event('mist-incomplete'))
   console.error(e)
   const load=document.getElementById('loading')!
   load.textContent='这次没能进入苔桥港。点这里重新加载。'

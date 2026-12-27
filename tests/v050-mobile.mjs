@@ -30,7 +30,7 @@ try{
   if(cold){
     const devtools=await page.context().newCDPSession(page)
     await devtools.send('Network.enable')
-    await devtools.send('Network.emulateNetworkConditions',{offline:false,latency:120,downloadThroughput:500000,uploadThroughput:200000})
+    await devtools.send('Network.emulateNetworkConditions',{offline:false,latency:120,downloadThroughput:Number(process.env.TEST_BPS||500000),uploadThroughput:200000})
     await devtools.send('Emulation.setCPUThrottlingRate',{rate:4})
   }
   page.on('pageerror',err=>errors.push(err.message))
@@ -57,8 +57,20 @@ try{
     await rotate(...dims[0])
   }
   page.useTouch=true
-  const started=Date.now()
-  await page.goto(url,{waitUntil:'commit',timeout:60000})
+  let started=Date.now()
+  if(process.argv.includes('--gallery')){
+    assert(live&&!single)
+    await page.goto(new URL('/',url).href,{waitUntil:'commit',timeout:60000})
+    const launch=page.locator('.beacon-start[href="/game/"]')
+    await launch.waitFor({state:'visible'})
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.beacon-start')).display==='flex')
+    const box=await launch.boundingBox()
+    assert(box&&box.y>=0&&box.y+box.height<=mobile.viewport.height)
+    console.log('visible CTA',Date.now()-started,await page.locator('img[src*="mist-beacon"]').evaluate(e=>e.currentSrc.split('/').pop()))
+    started=Date.now()
+    await launch.tap()
+    await page.waitForURL(url,{waitUntil:'commit',timeout:65000})
+  }else await page.goto(url,{waitUntil:'commit',timeout:60000})
   if(!single)await page.waitForSelector('#crew:not(.busy) button[data-act=guest]',{timeout:65000})
   const lobby=single?null:Date.now()-started
   await enter(page)
@@ -66,12 +78,14 @@ try{
   const elapsed=Date.now()-started
   const bytes=await page.evaluate(()=>performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.encodedBodySize,0))
   console.log('start',JSON.stringify({lobby,elapsed,bytes,cold}))
+  if(cold)console.log('transfer',await page.evaluate(()=>performance.getEntries().filter(r=>r.entryType==='resource'||r.entryType==='navigation').filter(r=>!r.name.startsWith('data:')).map(r=>[new URL(r.name).pathname.split('/').pop(),r.encodedBodySize,Math.round(r.startTime),Math.round(r.responseEnd)])))
   const inventory=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname.split('/').pop()))
-  assert.equal(inventory.filter(k=>k.endsWith('.webp')).length,file?0:21)
+  const initialWebp=inventory.filter(k=>k.endsWith('.webp')).length
+  assert(file?initialWebp===0:initialWebp<12,'waited for later islands')
   assert.equal(inventory.filter(k=>k.endsWith('.json')).length,file?0:1)
   assert(!inventory.some(k=>k.endsWith('.jpg')||k.endsWith('.png')))
   if(cold){
-    if(live||pages&&!process.env.PLAY_URL)assert(bytes>0&&bytes<5500000)
+    if(live||pages&&!process.env.PLAY_URL)assert(bytes>0&&bytes<1900000)
     assert.deepEqual(errors,[])
     await photo('cold')
   }else{
@@ -120,31 +134,64 @@ try{
     assert.deepEqual(errors,[])
     console.log('PASS one answer after pointer cancellation + reload',before.rev,(await read()).rev)
     if(!live&&!single){
+      const first=await browser.newPage(mobile)
+      let checks=0
+      first.on('request',r=>{if(r.url().endsWith('api/v1/account'))checks++})
+      await first.goto(url)
+      await first.locator('#crew:not(.busy) [data-act=guest]').waitFor()
+      assert.equal(checks,0)
+      const origin=new URL(url)
+      await first.context().addCookies([{url,name:'mist45_'+origin.port,value:'expired'}])
+      await first.reload()
+      await first.locator('#crew:not(.busy) [data-act=guest]').waitFor()
+      assert.equal(checks,1)
+      await first.context().close()
+      console.log('PASS anonymous welcome without account request; existing cookie verified')
+      // Deliberately hold every network image until the user has reloaded in a quiz.
+      const stalled=await browser.newPage(mobile)
+      stalled.useTouch=true
+      const held=[]
+      await stalled.route('**/*.webp',route=>{held.push(route)})
+      await stalled.goto(url,{waitUntil:'commit'})
+      await enter(stalled)
+      for(const id of ['start','adopt-F01','keep-book','sail-1-1','land','charge'])await tap(stalled,id)
+      await stalled.waitForSelector('[data-action="option-B"]')
+      assert(held.length>0&&held.length<=2)
+      const issued=await boardRead(stalled,'personal-v1/island')
+      await stalled.reload({waitUntil:'commit'})
+      await enter(stalled)
+      await stalled.waitForSelector('[data-action="option-B"]')
+      assert.deepEqual((await boardRead(stalled,'personal-v1/island')).activity,issued.activity)
+      await stalled.context().close()
+      console.log('PASS held every network image, entered battle, reloaded same quiz')
       const p=await browser.newPage(mobile)
       await p.route('**/lessons-*.json',r=>r.fulfill({contentType:'application/json',body:'{}'}))
       await p.goto(url)
       await enter(p)
-      await p.getByText(/重新加载/).waitFor()
+      await p.locator('[data-act="reload"]').waitFor()
       assert.equal(await p.locator('[data-action]').count(),0)
       await p.unrouteAll()
       let tries=0
       const unexpected=[]
       p.on('request',r=>{if(/\.(png|jpg)$/.test(r.url()))unexpected.push(r.url())})
-      await p.route('**/guardian-*.webp',r=>++tries<=2?r.abort('failed'):r.continue())
-      await p.getByText(/重新加载/).tap()
+      await p.route('**/cove-*.webp',r=>++tries<=2?r.abort('failed'):r.continue())
+      await p.locator('[data-act="reload"]').tap()
       await enter(p)
       await p.waitForSelector('[data-action=start]')
+      await p.waitForFunction(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/cove-')).length>=3)
       assert.equal(tries,3)
       assert.deepEqual(unexpected,[])
       assert.equal(await p.locator('html').getAttribute('data-art'),'small')
       const missing=await browser.newPage(mobile)
       let count=0
-      await missing.route('**/guardian-*.webp',r=>{count++;return r.abort('failed')})
+      await missing.route('**/cove-*.webp',r=>{count++;return r.abort('failed')})
       await missing.goto(url)
       await enter(missing)
-      await missing.getByText(/重新加载/).waitFor()
+      await missing.waitForSelector('[data-action=start]')
+      await tap(missing,'start')
+      await missing.waitForSelector('[data-action=adopt-F01]')
       assert.equal(count,3)
-      assert.equal(await missing.locator('[data-action]').count(),0)
+      assert.equal(await missing.locator('[data-action=adopt-F01]').count(),1)
       // Simulate a decoder without WebP, independently of transport failures.
       const legacy=await browser.newPage(mobile)
       await legacy.addInitScript(()=>{
@@ -159,7 +206,7 @@ try{
       assert.equal(await legacy.locator('html').getAttribute('data-art'),'full')
       assert.equal(await legacy.evaluate(()=>performance.getEntriesByType('resource')
         .filter(r=>/\.(jpg|png)$/.test(r.name)).length),21)
-      console.log('PASS corrupt catalog blocked, two dropped WebPs recovered without large files, permanent failure bounded, unsupported codec uses full art')
+      console.log('PASS corrupt catalog blocked, two dropped WebPs recovered without large files, permanent failure keeps starter playable, unsupported codec uses full art')
     }
   }
 }finally{await browser?.close();server?.kill()}

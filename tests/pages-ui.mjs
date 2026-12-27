@@ -38,7 +38,24 @@ async function run(name,opts){
   const shot=step=>p.screenshot({path:out+'/'+name+'-'+step+'.png',scale:'css'})
   const read=()=>boardRead(p,'personal-v1/island')
   const ready=()=>p.waitForSelector('#loading',{state:'hidden',timeout:30000})
-  const reload=async()=>{await p.reload({timeout:90000});await ready();await p.waitForTimeout(300)}
+  // Digest checks must finish reading the outgoing document's image responses.
+  // A separate mobile test reloads immediately during a partially drawn scene.
+  const inflight=new Set()
+  p.on('request',r=>inflight.add(r))
+  p.on('requestfinished',r=>inflight.delete(r))
+  p.on('requestfailed',r=>inflight.delete(r))
+  const reload=async()=>{
+    const end=Date.now()+60000
+    // networkidle can already have fired before the player entered this scene.
+    do{
+      await p.waitForTimeout(350)
+      assert(Date.now()<end,'textures did not settle')
+    }while(inflight.size)
+    for(const [hash,bytes] of assets)assert.equal(await bytes,hash)
+    await p.reload({timeout:90000})
+    await ready()
+    await p.waitForTimeout(300)
+  }
   p.on('pageerror',err=>errors.push(err.message))
   p.on('request',r=>{if(!r.url().startsWith(url)||r.method()!=='GET')requests.push(r.url())})
   p.on('requestfailed',r=>errors.push([r.url(),r.failure()?.errorText]))
@@ -61,11 +78,11 @@ async function run(name,opts){
     assert.equal(res.status(),200)
     await ready()
     await shot('start')
-    assert.equal(assets.size,art.length+2)
+    assert(assets.size>=2&&assets.size<art.length+2)
     const loaded=await p.evaluate(()=>performance.getEntriesByType('resource').map(row=>new URL(row.name).pathname))
     assert.equal(loaded.filter(name=>name.endsWith('.json')).length,1)
-    assert.equal(loaded.filter(name=>name.endsWith('.webp')).length,opts.hasTouch?art.length:0)
-    assert.equal(loaded.filter(name=>/\.(jpg|png)$/.test(name)).length,opts.hasTouch?0:art.length)
+    assert(loaded.filter(name=>name.endsWith('.webp')).length<=(opts.hasTouch?10:0))
+    assert(loaded.filter(name=>/\.(jpg|png)$/.test(name)).length<=(opts.hasTouch?0:10))
     for(const [hash,bytes] of assets)assert.equal(await bytes,hash)
     await press('start','adopt-F02','keep-book','sail-1-1','land','charge')
     const before=await read()
@@ -85,7 +102,7 @@ async function run(name,opts){
     if((await read()).activity.issued)await press('option-B')
     if((await read()).activity.issued)await press('option-C')
     if(patch||process.argv.includes('--v035')||process.argv.includes('--v036')){
-      assert.match(await p.title(),public50?/0\.50\.1/:honor49?/0\.49\.1/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wildlife?/0\.40\.0/:duo?/0\.39\.0/:patch?/0\.38\.1/:process.argv.includes('--v036')?/0\.36\.0/:/0\.35\.0/)
+      assert.match(await p.title(),public50?/0\.50\.2/:honor49?/0\.49\.1/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wildlife?/0\.40\.0/:duo?/0\.39\.0/:patch?/0\.38\.1/:process.argv.includes('--v036')?/0\.36\.0/:/0\.35\.0/)
       const lit=await read()
       await press('compare','sample-guard','sample-light')
       await shot('trial')

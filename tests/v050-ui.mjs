@@ -48,7 +48,7 @@ async function open(touch){
   const start=Date.now()
   await p.goto(url,{timeout:150000})
   await ctrl(p,'register').waitFor()
-  assert.match(await p.title(),/V0\.50\.1/)
+  assert.match(await p.title(),/V0\.50\.2/)
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   console.log('PASS welcome',touch?'390 touch':'1366 desktop',Date.now()-start,'ms')
   return p
@@ -135,8 +135,11 @@ try{
   await sync(a)
   for(const id of ['start','adopt-F01','keep-book','hub','adventureBoard'])await tap(a,id)
   await a.locator('#honors main').getByText('已同步',{exact:false}).first().waitFor()
-  await a.waitForTimeout(700)
-  assert(acks.includes('ok')&&boards.some(v=>v[2]>0),'missing server score')
+  // The acknowledgement and the board reply travel independently on weak connections.
+  const since=Date.now()
+  while(Date.now()-since<24000&&(!acks.includes('ok')||!boards.some(v=>v[2]>0)))await a.waitForTimeout(100)
+  assert(acks.includes('ok')&&boards.some(v=>v[2]>0),'missing server score '+JSON.stringify([acks,boards]))
+  console.log('Board confirmed after sync label',Date.now()-since,'ms')
   await photo(a,'personal-board')
   console.log('PASS QR, signup, server acknowledgement',acks,boards.slice(-2))
   await a.locator('#honors [data-act=back]').first().click()
