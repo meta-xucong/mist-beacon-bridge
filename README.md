@@ -1,6 +1,6 @@
 # 雾海灯塔队 · 逆潮归航
 
-**[打开即玩 · V0.48.0 全册版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[下载 V0.48.0 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.48.0-full/mist-beacon-bridge-v0.48.0-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.48.0-full)
+**[打开即玩 · V0.49.1 全册版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[下载 V0.49.1 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.49.1-full/mist-beacon-bridge-v0.49.1-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.49.1-full)
 
 <a href="https://meta-xucong.github.io/mist-beacon-bridge/"><img src="docs/play.png" width="152" height="152" alt="手机扫码打开雾海灯塔队"></a>
 
@@ -8,7 +8,7 @@
 
 要离线玩，解压下载包到固定文件夹，双击 **雾海灯塔队.html**。从 Code → Download ZIP 下载主分支也能在根目录找到这份网页。
 
-**当前开发版 V0.49.1 · 全服冒险榜**　安装 Node.js 24。使用对应版本的完整试玩包时双击「启动账号版.cmd」，或在解压目录运行 `npm start`。从源码启动先运行 `npm ci`。打开 [账号版](http://127.0.0.1:4195/)，保留服务窗口。直接打开 HTML 和上方 Pages 试玩页都不会要求账号。
+**完整包 V0.49.1 · 全服冒险榜**　安装 Node.js 24。使用对应版本的完整试玩包时双击「启动账号版.cmd」，或在解压目录运行 `npm start`。从源码启动先运行 `npm ci`。打开 [账号版](http://127.0.0.1:4195/)，保留服务窗口。直接打开 HTML 和上方 Pages 试玩页都不会要求账号。
 
 - 家长用邮箱和自设密码注册，保存找回文件后登录。每个家庭最多五艘船，每艘最多授权五台设备。自己玩也可以只建一艘。家长选船后，浏览器只持有这一艘船的权限。
 - **只在本机玩**　选船时保持「开启云存档」未勾选。孩子点头像出发，暂停或到港口点「换船」。家长可以在「管理玩家」改名、换头像、停用、恢复或移除玩家，在「授权设备」撤回许可。
@@ -19,7 +19,7 @@
 - **找回旧进度**　港口或暂停页点「云档 → 我的航程」。每位玩家有五个位置，可下载备份或「回到以前」。遇到两边都改过，推荐「两份都留」后挑一份继续。满位先导出。关闭同步会保留云档，彻底删除需由家长另行确认。
 - 升级时请保留账号服务目录下的 `.runtime`，保持网址、端口和浏览器不变。请勿分享这个目录。详见[账号与设备](docs/下一阶段/V0.45-账号与设备三轮审计.md)和[云档方案与实测](docs/下一阶段/V0.46-云存档与接续审计.md)。
 
-**V0.49.1 · 全服冒险榜**　上方公开页面和下载仍为 V0.48。当前开发版可用同一账号服务横向比较，公网部署另在 V0.50 验收。
+**V0.49.1 · 全服冒险榜**　上方试玩页是静态单机版。完整包可在同一账号服务内横向比较，公网部署另在 V0.50 验收。
 
 - **选船**　打开「冒险榜」勾选自动上传。想参与排名再勾选公开，用系统生成的船名展示。两个开关默认关闭，和云档互相独立。选错可以在「管理玩家」改。旧版授权不会自动转入。
 - **自己玩**　选伙伴、通关、救船、进化、破机关和收集都会留下成绩。每岛过第一站，在港口点「星图」再走三张双航线。救援、四港和双潮等单人内容保留，账号入口的「练习场」只供练习。实时对战已退役。
