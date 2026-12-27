@@ -56,7 +56,7 @@ const page=readFileSync('src/index.html','utf8')
 ${preload}
 <style>
 #loading{background:#09283bed;border-radius:18px;color:#ffda79;text-align:center}
-#loading progress{display:block;margin:12px auto 0;accent-color:#68efe1;height:10px;width:min(210px,65vw)}
+#loading progress{display:block;margin:12px auto 0;accent-color:#68efe1;height:10px;width:min(210px,65vw)}${live?'\n'+readFileSync('src/accounts/short-screen.css','utf8'):''}
 </style></head>`)
   .replace('小船正在靠岸…','小船正在靠岸…<progress aria-label="靠岸进度" value="0" max="'+art.length+'"></progress>')
   .replace('<script>__APP__</script>',live?`<script defer src="${js}"></script>`:`<script defer src="${js}" onerror="const el=document.getElementById('loading');el.textContent='点这里重新加载';el.onclick=()=>location.reload()"></script>`)

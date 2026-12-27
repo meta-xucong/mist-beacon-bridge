@@ -11,14 +11,15 @@ import {launch,tap} from './browser.mjs'
 
 const origin='https://harbor.test'
 const cloud=process.argv.includes('--cloud')
-const dir=resolve(cloud?'artifacts/v046/run':'artifacts/v045/run')
+const short=process.argv.includes('--short')
+const dir=resolve(short?'artifacts/v050/rotate':cloud?'artifacts/v046/run':'artifacts/v045/run')
 await mkdir(dir,{recursive:true})
 const socket=createServer().listen(0,'127.0.0.1')
 await once(socket,'listening')
 const port=socket.address().port
 await new Promise(done=>socket.close(done))
 const service=spawn(process.execPath,[resolve(process.env.TEST_IDENTITY_SCRIPT||'dist/accounts.mjs')],{
-  env:{...process.env,PORT:String(port),MIST_DATA:await mkdtemp(resolve(tmpdir(),'mist-web-')),MIST_ORIGIN:origin},
+  env:{...process.env,...(short?{MIST_WEB:resolve('dist/public-game'),MIST_BASE_PATH:'/'}:{}),PORT:String(port),MIST_DATA:await mkdtemp(resolve(tmpdir(),'mist-web-')),MIST_ORIGIN:origin},
   cwd:resolve(process.env.TEST_ROOT||'.'),windowsHide:true
 })
 let browser
@@ -64,6 +65,24 @@ const submit=p=>p.locator('button[type=submit]').tap()
 const fill=(p,k,text)=>p.locator('[name="'+k+'"]').fill(text)
 const stamp=p=>p.locator('.hint canvas').evaluateAll(els=>els.map(el=>el.dataset.art))
 const email='voyage@example.org',password='Evening at our harbor 012'
+async function fit(p,key,selectors){
+  if(!short)return
+  for(const [width,height] of [[360,660],[844,390],[640,280],[771,221]]){
+    await p.setViewportSize({width,height})
+    await p.waitForTimeout(200)
+    await p.locator('#crew').evaluate(el=>el.scrollTop=0)
+    await p.waitForTimeout(120)
+    if(height===221&&key!=='waiting')await p.screenshot({path:resolve(dir,key+'.png')})
+    for(const selector of selectors){
+      const el=p.locator(selector.startsWith('.')||selector.startsWith('[')?selector:'[data-act="'+selector+'"]').first()
+      const b=await el.boundingBox()
+      assert(b&&b.x>=0&&b.y>=0&&b.x+b.width<=width+1&&b.y+b.height<=height+1&&b.height>=(selector==='.hint'?42:selector==='.qr'?150:43.9),
+        JSON.stringify({key,width,height,selector,b}))
+    }
+    assert(await p.locator('#crew').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  }
+  console.log('PASS rotate',key)
+}
 try{
   await once(service.stdout,'data',{signal:AbortSignal.timeout(15000)})
   browser=await launch()
@@ -84,9 +103,12 @@ try{
   await hit(parent,'leave')
   await hit(parent,'logout')
   await button(parent,'register').waitFor()
+  await fit(mobile,'welcome',['guest','login','request','register'])
   await hit(mobile,'request')
+  await fit(mobile,'request',['[type=submit]','.check'])
   await submit(mobile)
   await mobile.waitForSelector('.qr')
+  await fit(mobile,'waiting',['.qr','.hint','copy'])
   const img=await mobile.locator('.qr').evaluate(el=>[el.complete,el.naturalWidth,el.naturalHeight])
   assert(img[0]&&img[1]>150&&img[1]===img[2])
   const link=await mobile.locator('input[readonly]').inputValue()
@@ -103,6 +125,7 @@ try{
   await parent.locator('[data-act^=approve-]').tap()
   await hit(parent,'allow')
   await button(mobile,'enter').waitFor()
+  await fit(mobile,'ready',['enter','awHall'])
   const cookies=await kid.ctx.cookies()
   assert.equal(cookies.length,1)
   assert(cookies[0].secure&&cookies[0].httpOnly&&cookies[0].name==='__Host-mist'&&cookies[0].sameSite==='Strict')
@@ -155,7 +178,10 @@ try{
     await tap(parent,'start')
     await parent.waitForSelector('#tideflash[data-state=synced]',{state:'attached'})
     await mobile.reload()
+    await button(mobile,'seaPlay-0').waitFor()
+    await fit(mobile,'lobby',['seaPlay-0','awHall'])
     await hit(mobile,'seaPlay-0')
+    await fit(mobile,'take',['seaTake','[data-act=seaHome]:not([aria-label])'])
     await hit(mobile,'seaTake')
     await mobile.waitForSelector('[data-action=adopt-F02]')
     await tap(mobile,'adopt-F02')
