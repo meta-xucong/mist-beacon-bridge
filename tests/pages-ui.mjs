@@ -126,6 +126,7 @@ async function run(name,opts){
       await press('hub','adventureBoard')
       assert.match(await p.locator('#honors .score').innerText(),/^10/)
       await choose('tab-4');await choose('go-4')
+      await press('earlyCharts')
       await shot('chart-book')
       assert.equal(await p.locator('[data-action="pair-3"]:enabled').count(),0)
       await press('pair-0')
@@ -150,7 +151,7 @@ async function run(name,opts){
       await shot('first-emblem')
       console.log('PASS offline, chart unlock after 1-1, 10 -> 19, badge, no server calls',name)
     }
-    await press('hub','go-weekInfo','net-open','net-start','move-light')
+    await press('arcade','games-2','go-weekInfo','net-open','net-start','move-light')
     const current=()=>p.evaluate(async board=>{
       const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
       const db=await req(indexedDB.open('mist-beacon-bridge-week-v1'))
@@ -160,7 +161,7 @@ async function run(name,opts){
     },scoreboard)
     const pending=await current()
     await reload()
-    await press('hub','go-weekInfo','net-open','net-start')
+    await press('arcade','games-2','go-weekInfo','net-open','net-start')
     assert.deepEqual(await current(),pending)
     for(let i=0;i<35;i++){
       const {run:r}=await current()
@@ -182,11 +183,11 @@ async function run(name,opts){
     if(!storm){
       await reload()
       const route=printRoute('F04')
-      await press('crew','empty-2','print-F04-0-'+route[0])
+      await press('arcade','games-1','findMoreCrew','print-F04-0-'+route[0])
       await shot('footprint')
       await reload()
       assert.equal((await read()).voyage.fieldbook.tracks.F04,route[0])
-      await press('findMore','print-F04-1-'+route[1])
+      await press('arcade','findMoreCrew','print-F04-1-'+route[1])
       await shot('found')
       await press('findSail')
       assert.equal((await read()).activity.node,'1-2')

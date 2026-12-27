@@ -11,7 +11,7 @@ export async function completeJobs({p,read,pic,hit,reload}){
   F01:'GL',F02:'LL',F03:'LLB',F04:'LG',F05:'LG',F06:'LLGB',F07:'LLB',F08:'LGLG',F09:'LGLB',F10:'LGL',
   R1:'LG',R2:'LL',R3:'LGLLGB',R4:'LGLB',T1:'LGLBG',T2:'LLB',T3:'LGLBLGLB',T4:'LGLBLGLB'
  }
-  await hit('hub');await hit('go-dispatch');await pic('dispatch')
+  await hit('arcade');await hit('games-2');await hit('go-dispatch');await pic('dispatch')
   const before=await read()
   for(const m of missions){
     await hit('jobs-'+m.id[0])
@@ -25,7 +25,7 @@ export async function completeJobs({p,read,pic,hit,reload}){
       await hit('go-abandon');await pic('abandon');await hit('back')
       await hit('go-abandon');await hit('giveUp')
       assert.equal((await read()).voyage.screen,'map')
-      await hit('hub');await hit('go-dispatch');await hit('jobs-F');await hit('inspect-F01')
+      await hit('arcade');await hit('games-2');await hit('go-dispatch');await hit('jobs-F');await hit('inspect-F01')
       await hit('embark-F01');await hit('land')
     }
     const d=campaign.find(v=>v.node===m.node)

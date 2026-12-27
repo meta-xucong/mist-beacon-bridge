@@ -122,12 +122,6 @@ export function crest(p:Paint,x:number,y:number,r:number,key:string){
   else p.icon('heart',0,0,37,'#ff7488')
   c.restore()
 }
-export function keepsakeButton(p:Paint,id:'flowers'|'roots',x:number,y:number,r=26){
-  const bloom=id==='flowers'
-  y+=p.button(id,bloom?'花冠苔帽蟹':'试试榕根',x-r,y-r,2*r,2*r)
-  p.circle(x,y+2,r,'#092339');p.circle(x,y,r-1,bloom?'#47305a':'#10514a',gold,2)
-  crest(p,x,y,r*.79,bloom?'flower':'root')
-}
 export function showTalent(p:Paint,id:string,x:number,y:number,t:number){
   const pair=id==='F01',fire=id==='F03',tide=id==='F02'
   const lift=Math.sin(t*4)*4

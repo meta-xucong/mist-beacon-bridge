@@ -25,29 +25,6 @@ function lamp(p:Paint,x:number,y:number,on:boolean,star:boolean){
   p.c.save();if(!on)p.c.globalAlpha*=.4
   artPart(p,'beacon',x,y,16);p.c.restore()
 }
-export function bridgeBadge(p:Paint,m:Model,x:number,y:number,t:number){
-  const dy=p.button('go-regatta','吊桥重战与救援',x-40,y-24,80,48)
-  y+=dy
-  p.box(x-40,y-24,80,48,13,'#082e4c',gold,2)
-  for(let j=0;j<2;j++){
-    const yy=y-6+j*20
-    waves(p,x-21,yy+4,!!j,4.2)
-    const lit=(route:string)=>slots(m,j?'B':'A',route).best?.stable
-    for(let i=0;i<3;i++)p.icon('ship',x+2+i*14,yy-2+Math.sin(t*2+i),13,lit(i?'escort':'fast')?gold:'#94bace')
-  }
-  if(m.lights===4){
-    p.circle(x+27,y-14,13,ink,gold,1.5)
-    mark(p,'月',x+27,y-14,10)
-  }else p.icon('reset',x+35,y-19,16,white)
-  for(const [j,id] of ['R1','T1'].entries())if(m.earned.includes(id))lamp(p,x-34+18*j,y+21,true,!!j)
-}
-export function raceAgain(p:Paint,x:number,y:number,w:number,h:number){
-  const Y=y+p.button('raceAgain','再战吊桥',x,y,w,h)
-  p.box(x,Y,w,h,13,p.grad(Y,h,'#207772','#0b495b'),mint,2)
-  p.icon('ship',x+w*.26-8,Y+h/2+2,17,gold)
-  p.icon('ship',x+w*.26+9,Y+h/2-3,21,paper)
-  p.text('再战',x+w*.68,Y+h/2,17,white)
-}
 function race(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,W=Math.min(440,w-20),x=w/2,l=x-W/2,y=(h-488)/2,B=(W-36)/2
   const full=m.lights===4,n=m.night?.count??0,C=full?100:130
@@ -104,7 +81,7 @@ function race(p:Paint,u:Frame,w:number,h:number){
     p.text(j?'星章':'救援',left+B/2,yy+29,17,paper)
     p.icon(q.lock?'lock':'go',left+B-19,yy+29,18,mint)
   }
-  p.pill('back','回海图',l+13,y+421,B,50)
+  p.pill('back','返回',l+13,y+421,B,50)
   p.pill(m.eligible?'records':'go-permit',m.eligible?'战绩':'练习范围',x+5,y+421,B,50)
 }
 function lineup(p:Paint,u:Frame,w:number,h:number){

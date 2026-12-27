@@ -18,12 +18,13 @@ export async function wildJourney({p,read,hit,reload,folder,snap}){
       for(const [other,b] of list)if(key!==other)assert.ok(Math.min(b.bottom,a.bottom)-Math.max(a.y,b.y)<1||Math.min(b.right,a.right)-Math.max(a.x,b.x)<1,id+' '+key+' overlaps '+other)
     }
   }
-  const home=async()=>{await hit('go-homeward');await hit('wildDoor')}
+  const wild=async()=>{await hit('arcade');await hit('games-1');await hit('wildDoor')}
+  const home=async()=>{await hit('go-homeward');await wild()}
   const before=await read(),results=[]
   assert.ok(knownSkills(before).includes(20))
   await hit('go-homeward');await pic('wild-map')
   for(const id of species){
-    await hit('wildDoor')
+    await wild()
     await hit('wildTab-'+id)
     await pic('wild-'+id)
     for(let k=0;k<=9;k++){
@@ -54,7 +55,7 @@ export async function wildJourney({p,read,hit,reload,folder,snap}){
     await hit('wildBoard')
     assert.equal((await read()).voyage.homeward.wild.active,id)
     await pic('aboard-'+id)
-    await hit('close')
+    await hit('close');await hit('back')
     const i=[1,5,2][id-1]
     if(!await has('port-'+i))await hit(i>=5?'tideMap':'rescueMap')
     await hit('port-'+i)
@@ -96,11 +97,11 @@ export async function wildJourney({p,read,hit,reload,folder,snap}){
     assert.deepEqual(v.wild.sites[id].photo.run,v.ports[i].run)
     Object.assign(results.at(-1),{turns:last.step,stars:stars(last),hearts:last.hearts})
     await pic('wild-won-'+id)
-    await hit('wildMemory')
+    await hit('close');await wild();await hit('wildTab-'+id);await hit('wildPhoto')
     await pic('wild-photo-'+id)
     await hit('wildPhoto');await hit('wildPhoto');await hit('close')
     assert.equal((await read()).rev,state.rev)
-    await hit('close')
+    await hit('back')
     console.log('WILD',JSON.stringify(results.at(-1)))
   }
   await reload();await home();await pic('wild-album')

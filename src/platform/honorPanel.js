@@ -119,8 +119,8 @@ export function honorPanel(images,api){
     const list=[
       [chips('四岛',n('R',24)+'/24')+chips('港口',n('R',35)-n('R',24)+'/11'),'去冒险'],
       [chips('伙伴',n('P',10)+'/10')+chips('终形',n('V',10)+'/10'),'看伙伴'],
-      [chips('外观',n('C',4)+'/4')+chips('结伴',n('B',3)+'/3')+chips('立功',[0,1,2].reduce((s,i)=>s+Math.min(2,n('H'+i+'.',11)),0)+'/6'),'去寻访'],
-      [chips('守塔',n('K',4)+'/4')+chips('打捞',n('D',2)+'/2')+chips('星图',n('G',12)+'/12')+chips('航印',n('X',36)+'/36'),'去星图'],
+      [chips('外观',n('C',4)+'/4')+chips('结伴',n('B',3)+'/3')+chips('立功',[0,1,2].reduce((s,i)=>s+Math.min(2,n('H'+i+'.',11)),0)+'/6'),'小游戏 · 找伙伴'],
+      [chips('守塔',n('K',4)+'/4')+chips('打捞',n('D',2)+'/2')+chips('星图',n('G',12)+'/12')+chips('航印',n('X',36)+'/36'),'小游戏 · 解谜'],
       [chips('星星',w.items[4]/4-n('F',12)+'/33')+chips('旗帜',n('F',12)+'/12'),'去归航']
     ][aim-1]
     const locked=aim===3&&count<19||aim===4&&!count||aim===5&&count<6

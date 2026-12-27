@@ -1,4 +1,5 @@
-import {chartFor,charts,replay as raceBoard,freshFestival,festivalOpen} from './domain/festival.ts'
+import {games,shelves} from './ui/arcade.ts'
+import {chartFor,charts,replay as raceBoard,freshFestival} from './domain/festival.ts'
 import {editPair,openLab,available} from './ui/bond.ts'
 import {equipped,atSeaPath} from './domain/tandem.ts'
 import {habitat,isVisitor,nextSite} from './domain/wild.ts'
@@ -10,7 +11,7 @@ import {shoreTasks} from './domain/companions.ts'
 import {frames} from './ui/tale.ts'
 import {cue,currentPage,sequenceFor} from './ui/plot.ts'
 import {chosenPath,trainingSea} from './ui/paths.ts'
-import {power,rebounds,board,trialBest,codeOf,emptyRun,familyId,openPort,gearFor,pennantCount} from './domain/homeward.ts'
+import {power,rebounds,board,trialBest,codeOf,emptyRun,familyId,openPort,gearFor} from './domain/homeward.ts'
 import {netView} from './domain/shoals.ts'
 import {newTwins,twinRun,pairs} from './domain/twins.ts'
 import {freshSky,voyage} from './domain/starlight.ts'
@@ -219,7 +220,7 @@ export function createApp(host:Host) {
       show('unavailable')
     }finally{ready=true;dirty=true}
   }
-  async function commit(next:Game,type:Operation|'reset',panel=ui.panel,race=false,move?:import('./platform/sailing.ts').Move){
+  async function commit(next:Game,type:Operation|'reset',panel=ui.panel,afterSave?:(()=>void),move?:import('./platform/sailing.ts').Move){
     // A touch pointer may leave the canvas while the save is in flight.
     const pulled=type==='secure'?ui.tension:undefined
     ui.busy=true;dirty=true
@@ -227,7 +228,7 @@ export function createApp(host:Host) {
       await store!.write(next,move??{kind:'reset',day:next.day})
     }catch(e){
       if(e instanceof Error && e.message==='STALE_WRITER')show('blocked')
-      else {retry=()=>commit(next,type,panel,race,move);show('error')}
+      else {retry=()=>commit(next,type,panel,afterSave,move);show('error')}
       return
     }
     host.honor?.committed(next)
@@ -251,6 +252,12 @@ export function createApp(host:Host) {
       else if(panel==='shelves'&&old.scheduled)notice('已取消换书')
     }else if(m.enroll){
       home()
+    }else if(panel==='arcade'&&(type==='crew'||type==='harbor')&&afterSave){
+      // Crew activities and voyages require different persisted screens.
+      // Keep the menu stack intact until the requested screen is durable.
+      show('arcade')
+    }else if(type==='garland'&&panel==='flowers'){
+      show(panel)
     }else if(type==='festival'){
       const r=m.homeward.festival?.run,b=r&&raceBoard(r.chart,r.weapon,r.line)
       ui.festivalAsk=false;ui.festivalAim=undefined;ui.demoAt=now
@@ -309,13 +316,14 @@ export function createApp(host:Host) {
     }else if(type==='trace'){
       show('discovery')
       ui.demoAt=now
-      tone(m.habitat?.found===m.habitat?.path?'join':'chime')
+      tone(m.rare.includes(ui.focus)?'join':'chime')
     }else if(type==='train'){
       show('casefile');tone('join');notice('已保存培养路线')
     }else if(type==='rehearse'&&panel==='shore'){
       ui.tab=1;ui.demoAt=now;show(panel)
     }else if(type==='claim'&&old.job){
       home()
+      go('arcade','map',2)
       go('dispatch')
       go('jobs',old.job.id[0],old.job.pet?Math.floor((Number(old.job.id.slice(1))-1)/5):0)
       go('casefile',old.job.id)
@@ -351,7 +359,7 @@ export function createApp(host:Host) {
       if(old.area===0&&m.total===6)startChapter('harbor-lights')
       if(old.area===3&&m.total===24)startChapter('homecoming')
     }
-    if(race&&ui.panel==='play'&&m.screen==='map'&&!m.area&&m.all)go('regatta')
+    if(!m.enroll)afterSave?.()
     gate=now+115
     if(!ui.reduced&&type==='expedition'&&panel==='breakers'){
       const port=Number(ui.focus),log=m.homeward.ports[port]?.run
@@ -381,7 +389,7 @@ export function createApp(host:Host) {
       ui.week=undefined;host.pref('week-'+weekProfile(old.profile),'');ui.moved=0;notice('已回到本档起点')
     }
     if(type==='garland'){
-      ui.demo=true;ui.lastMiss=now;tone('join');go('flowers',ui.focus,ui.tab)
+      ui.demo=true;ui.lastMiss=now;tone('join')
     }
     if(type==='rehearse'&&panel==='shore')tone('join')
     if(type==='rehearse'&&panel!=='shore'){
@@ -414,14 +422,14 @@ export function createApp(host:Host) {
     if(type==='secure'){tone(m.phase==='won'?'win':old.reef?.ready==='bell'?'chime':m.lastMoves.at(-1)?.secured==='steady'?'steady':'haul');ui.demoAt=now;gate=now+146}
     if((type==='charge'||type==='attack')&&ui.model.task?.purpose==='mail')notice('这是一封伙伴来信')
   }
-  async function send(type:Operation,args:Args={},race=false){
+  async function send(type:Operation,args:Args={},afterSave?:()=>void){
     if(type==='expedition'&&args.key==='cast'&&args.action===0&&ui.challenge)
       args={...args,key:'trialCast'}
     const cmd=command(state,type,args),day=today()
     const result=apply(state,cmd,day)
     if(!result.ok&&type==='knot'){ui.missed=args.key;ui.lastMiss=Date.now();tone('wrong');refresh();return}
     if(!result.ok){notice(result.reason==='NO_ELIGIBLE_CONTENT'?'请先在港口家庭区开放练习范围。':'当前不能这样操作');return}
-    await commit(result.state,type,ui.panel,race,{kind:'turn',command:cmd,day})
+    await commit(result.state,type,ui.panel,afterSave,{kind:'turn',command:cmd,day})
   }
   async function cupAction(id:string){
     const match=ui.cup!,board=match.board,r=board?.run,link=host.cup
@@ -498,6 +506,57 @@ export function createApp(host:Host) {
     gate=Date.now()+160
   }
   const boardKit=()=>ui.panel==='lesson'?ui.model.lesson?.kit:ui.panel==='play'?ui.model.task?.kit:undefined
+  function chapterTwo(){
+    const m=ui.model,next=nextPort(m.homeward,m.total,m.goldFleet)
+    home()
+    go('homeward','',Number(next===undefined?m.tideCrown:next>=5))
+  }
+  function openGames(tab:number){
+    const m=ui.model
+    if(m.locked||!['crew','map'].includes(m.screen))return
+    go('arcade',m.screen,tab)
+    gate=Date.now()+175
+  }
+  function onScreen(crew:boolean,action:()=>void){
+    if(ui.model.screen===(crew?'crew':'map'))return action()
+    return send(crew?'crew':'harbor',{},action)
+  }
+  function playGame(id:string){
+    const m=ui.model
+    ui.missed=undefined;ui.demoAt=undefined;ui.lastMiss=undefined
+    gate=Date.now()+155
+    switch(id){
+      case 'earlyCharts':return go('twinBook')
+      case 'go-cove':return go('cove')
+      case 'flowers':case 'roots':
+        ui.demo=false;ui.demoAt=Date.now();return go(id)
+      case 'shore-F05':case 'shore-F08':return go('shore',id.slice(6))
+      case 'sky':return go('sky')
+      case 'findMoreCrew':{
+        const target=m.field.find(a=>a.found.length===2&&a.owned&&a.ready)??
+          m.field.find(a=>!a.owned&&a.open)??m.field.find(a=>!a.owned)??m.field.find(a=>a.found.length<3)??m.field[0]
+        return go('field',target.id)
+      }
+      case 'visitTrail':{
+        const a=m.habitats.find(a=>a.found!==a.path)??m.habitats[0]
+        if(a)go('discovery',a.family)
+        return
+      }
+      case 'wildDoor':return go('wild','',nextSite(m.homeward,m.total))
+      case 'net-1':case 'net-3':
+        ui.aimLamp=2;ui.lightFrom=0;return go('salvage',id.slice(4))
+      case 'go-dispatch':return go('dispatch')
+      case 'go-regatta':return go('regatta')
+      case 'pennants':return go('pennants')
+      case 'go-weekInfo':return go('weekInfo')
+      case 'cupDoor':
+        ui.cup={page:host.cup?.entry()??'setup',pageNo:0}
+        ui.festivalAim=undefined;return go('cup')
+      case 'raceDoor':
+        ui.festivalAsk=false;ui.festivalAim=undefined;ui.festivalPrize=0
+        return go('fair','',chartFor(m.day))
+    }
+  }
   async function input(id:string,pull=0,drag?:{from?:number;slot?:number;tool?:number;ratio?:number;issue?:number}){
     if(!ready||!visible||ui.busy||ui.rest||ui.gated||Date.now()<gate)return
     if(!view.buttons.some(b=>b.id===id&&!b.disabled))return
@@ -509,9 +568,9 @@ export function createApp(host:Host) {
       host.honor.open(target=>{
         const m=ui.model
         if(m.suspended||m.screen!=='map'||ui.busy)return home()
-        if(target===4&&m.total)return go('twinBook')
-        if(target===5&&m.total>=6)return go('homeward','',Number(m.tideCrown))
-        if(target===3&&m.total>=19)return go('wild','',nextSite(m.homeward,m.total))
+        if(target===4&&m.total){home();return openGames(0)}
+        if(target===5&&m.total>=6)return chapterTwo()
+        if(target===3&&m.total>=19){home();return openGames(1)}
         if(target===2)return go('book')
         home()
       })
@@ -593,16 +652,21 @@ export function createApp(host:Host) {
       go(id as Panel);return
     }
     const m=ui.model
-    if(id==='cupDoor'&&ui.cupMode){
-      ui.cup={page:host.cup?.entry()??'setup',pageNo:0}
-      ui.festivalAim=undefined;ui.demoAt=undefined
-      return go('cup')
+    if(id==='arcade')return openGames(ui.panel==='detail'?2:m.screen==='crew'||!m.total?1:0)
+    if(id==='sky'&&ui.panel==='pennants')return playGame(id)
+    if(id==='cupDoor'&&ui.panel==='fair'&&ui.cupMode)return playGame(id)
+    if(ui.panel==='arcade'){
+      if(id.startsWith('games-')){
+        const next=Number(id.slice(6))
+        if(shelves[next]){ui.tab=next;gate=Date.now()+125}
+        return
+      }
+      if(id==='close'||id==='back')return onScreen(ui.focus==='crew',close)
+      const entry=games(ui,ui.tab).find(a=>a.id===id)
+      if(!entry||entry.lock||m.locked)return
+      return onScreen(id==='findMoreCrew'||!!entry.pet,()=>playGame(id))
     }
     if(ui.panel==='cup')return cupAction(id)
-    if(id==='raceDoor'&&festivalOpen(m.homeward)){
-      ui.festivalAsk=false;ui.festivalAim=undefined;ui.festivalPrize=0
-      return go('fair','',chartFor(m.day))
-    }
     if(ui.panel==='fair'||ui.panel==='arena'||ui.panel==='paints'){
       const f=m.homeward.festival??freshFestival(),r=f.run
       if(id==='back'||id==='close'){
@@ -677,14 +741,6 @@ export function createApp(host:Host) {
       editPair(ui,id);ui.demoAt=Date.now();refresh();tone(id.startsWith('tryPair-')?'relay':'chime')
       return
     }
-    if(id==='wildDoor'||id==='wildMemory'){
-      ui.missed=undefined;ui.demoAt=undefined
-      const v=m.homeward,guest=v.ports[ui.focus]?.run?.friend
-      if(id==='wildMemory'&&guest){
-        go('wild',ui.focus,guest);ui.wildPhoto=true
-      }else go('wild',ui.focus,nextSite(v,m.total))
-      return
-    }
     if(ui.panel==='wild'&&isVisitor(ui.tab)){
       const area=ui.tab,w=m.homeward.wild,path=w?.sites[area]?.path??''
       if(id.startsWith('wildTab-')){
@@ -708,13 +764,6 @@ export function createApp(host:Host) {
       const match=m.options.find(o=>id==='sample-'+o.skill)
       if(match){ui.focus=match.skill;ui.demoAt=Date.now();dirty=true}
       return
-    }
-    if(id.startsWith('empty-')||id==='findMore'||id==='findMoreCrew'){
-      const found=m.field.find(a=>a.found.length===2&&a.owned&&a.ready)
-      const missing=m.field.find(a=>!a.owned&&a.open)??m.field.find(a=>!a.owned)
-      const target=(id==='findMoreCrew'&&found)||missing||m.field.find(a=>a.found.length<3)||m.field[0]
-      ui.missed=undefined;ui.demoAt=undefined
-      return go('field',target.id)
     }
     if(ui.panel==='field'){
       const family=ui.focus,v=m.field.find(a=>a.id===family)!
@@ -761,7 +810,6 @@ export function createApp(host:Host) {
         return
       }
     }
-    if(id==='tryTool')return go('toolTest',String(m.area))
     if(id==='logPort'&&ui.panel==='breakers')return go('toolTest',ui.focus)
     if(ui.panel==='toolTest'){
       if(id==='closeDemo')return close()
@@ -769,10 +817,6 @@ export function createApp(host:Host) {
       if(id.startsWith('castDemo-')){
         ui.tab=1+Number(id.split('-')[1]);ui.demoAt=Date.now();tone('burst');return
       }
-    }
-    if(id.startsWith('shore-F')){
-      ui.missed=undefined
-      return go('shore',id.slice(6))
     }
     if(ui.panel==='shore'){
       if(id==='shoreDone')return close()
@@ -803,18 +847,14 @@ export function createApp(host:Host) {
     }
     if(id==='goldTides'&&m.goldFleet)return go('homeward','',1)
     if(id==='go-homeward'&&!m.suspended&&m.total>=6){
-      const next=nextPort(m.homeward,m.total,m.goldFleet)
-      go('homeward','',Number(m.tideCrown&&next===undefined||m.total===24&&next!==undefined&&next>=5))
-      if(pennantCount(m.homeward)===12&&next===undefined)go('sky')
-      return
+      if(m.screen==='finish')return send('harbor',{},chapterTwo)
+      return chapterTwo()
     }
     if(id==='mainCourse'&&['homeward','breakers'].includes(ui.panel)&&!m.suspended&&m.total>=6&&m.total<24){
       return send('travel',{area:Math.floor(m.total/6)})
     }
     if(id==='ledger'&&ui.panel==='homeward')return go('ledger','',ui.tab)
     if(id==='otherScores'&&ui.panel==='ledger'){ui.tab=1-ui.tab;return}
-    if(id==='earlyCharts'&&m.total&&!m.suspended)return go('twinBook')
-    if(id==='sky'&&pennantCount(m.homeward)===12)return go('sky')
     if(ui.panel==='sky'||ui.panel==='wings'||ui.panel==='twins'||ui.panel==='twinBook'){
       const sky=m.homeward.sky??freshSky(),alt=ui.panel==='twins'||ui.panel==='twinBook'
       const s=alt?sky.twins??newTwins():sky,area=s.at,action=s.line.length
@@ -853,11 +893,6 @@ export function createApp(host:Host) {
       if(id==='undoStar')return step('undo',s.line)
       if(id==='retryStar')return step('retry',s.line)
       if(id==='nextStar')return step('map',String(area+1))
-    }
-    if(id==='pennants'&&m.tideCrown){
-      if(ui.stack.at(-1)?.panel==='pennants')return close()
-      if(ui.panel==='breakers')close()
-      return go('pennants')
     }
     if(ui.panel==='pennants'&&id.startsWith('flag-')&&m.tideCrown){
       const [,num,kind]=id.split('-'),i=Number(num),run=m.homeward.ports[i]?.run
@@ -906,10 +941,6 @@ export function createApp(host:Host) {
         if(!r?.log.length&&!m.homeward.ports[area]?.best)startChapter('sea-'+area)
         return
       }
-    }
-    if(id.startsWith('net-')&&['breakers','homeward'].includes(ui.panel)){
-      ui.aimLamp=2;ui.lightFrom=0;ui.missed=undefined
-      return go('salvage',id.slice(4))
     }
     if(ui.panel==='salvage'){
       const area=Number(ui.focus),k=area===1?0:1,net=netView(m.homeward,k,m.lap),action=net.n
@@ -1077,7 +1108,7 @@ export function createApp(host:Host) {
       }
       return send('cove',{area,key:'find',option})
     }
-    if(id==='findR1'){home();go('dispatch');return go('casefile','R1')}
+    if(id==='findR1'){go('dispatch');return go('casefile','R1')}
     if(id==='go-races'&&ui.panel==='postcard'&&ui.stack.at(-1)?.panel==='cove'){
       ui.tab=0
       return show('races')
@@ -1108,19 +1139,18 @@ export function createApp(host:Host) {
       ui.missed=undefined
       return go('rehearsal',id.slice(9),ui.tab)
     }
-    if(id==='rescueNow'){
-      if(m.screen==='finish')await send('harbor')
-      if(ui.panel!=='play'||ui.model.screen!=='map')return
-      go('dispatch')
-      const next=ui.model.quests.find(q=>!q.done&&!q.lock)
-      if(next)go('casefile',next.id)
-      return
-    }
-    if(id==='visitTrail')return go('discovery')
-    if(id.startsWith('trace-')&&m.habitat&&ui.panel==='discovery'){
-      const site=m.habitat,key=id.slice(6)
-      if(key===site.path[site.found.length])return send('trace',{family:site.family,key})
-      ui.missed=key;ui.lastMiss=Date.now();tone('wrong');return
+    if(ui.panel==='discovery'){
+      const sites=m.habitats,site=sites.find(a=>a.family===ui.focus)
+      if(!site)return close()
+      if(id==='nextTrail'){
+        ui.focus=sites[(sites.indexOf(site)+1)%sites.length].family
+        ui.fx=undefined;ui.missed=undefined;ui.demoAt=undefined;return
+      }
+      if(id.startsWith('trace-')){
+        const key=id.slice(6)
+        if(key===site.path[site.found.length])return send('trace',{family:site.family,key})
+        ui.missed=key;ui.lastMiss=Date.now();tone('wrong');return
+      }
     }
     if(id==='firstMate'&&m.joined)return send('claim',{family:m.stage.family,node:m.stage.node})
     if(id==='crew'&&ui.grown&&m.screen==='crew'){ui.grown=undefined;ui.fx=undefined;return}
@@ -1161,10 +1191,6 @@ export function createApp(host:Host) {
       const expected=m.meeting?greetings[family][m.meeting.step]:drills[family][Number(m.pets.drill===family)]
       if(key!==expected){ui.missed=key;tone('wrong');return}
       return send(m.meeting?'befriend':'rehearse',{family,key})
-    }
-    if(id==='flowers'||id==='roots'){
-      ui.demo=false;ui.missed=undefined;ui.lastMiss=undefined;ui.demoAt=Date.now()
-      return go(id,ui.focus,ui.tab)
     }
     if(id.startsWith('peek-')){
       if(id!=='peek-'+m.pets.at%3){ui.missed=id;tone('bubble');return}
@@ -1244,7 +1270,7 @@ export function createApp(host:Host) {
     }
     if(ui.panel==='shelves'&&id.startsWith('books-')){ui.subject=id.slice(6);return}
     if(id.startsWith('jobs-'))return go('jobs',id.slice(5))
-    if(id.startsWith('inspect-'))return go('casefile',id.slice(8))
+    if(id.startsWith('inspect-')&&['jobs','regatta'].includes(ui.panel))return go('casefile',id.slice(8))
     if(id.startsWith('train-'))return send('train',{family:ui.focus,key:id.slice(6)})
     if(id.startsWith('embark-'))return send('mission',{key:id.slice(7)})
     if(id.startsWith('readcourse-')){
@@ -1254,7 +1280,6 @@ export function createApp(host:Host) {
       return go('contents',book)
     }
     if(ui.panel==='contents'&&id==='select-'+ui.focus)return send('settings',{key:'chooseBook',point:id.slice(7),option:ui.option,restore:!!ui.resetRange})
-    if(id==='go-weekInfo'&&!ui.online)return
     if(id==='go-mistakes')return go('mistakes',m.mistakes[0]?.first??'wrong')
     if(ui.panel==='mistakes'&&(id==='review-help'||id==='review-wrong')){
       ui.focus=id.slice(7);ui.tab=0;return
@@ -1347,7 +1372,6 @@ export function createApp(host:Host) {
     if(id==='land-coast')return send('land',{key:'coast'})
     if(id==='carry-letter')return send('signal',{key:'carry'})
     if(id==='signal')return send('signal')
-    if(id==='raceAgain')return send(m.screen==='finish'?'harbor':'claim',{},true)
     if(id.startsWith('race-')){
       const [,key,option]=id.split('-')
       return send('sail',{node:'1-6',key,option})

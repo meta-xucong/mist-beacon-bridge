@@ -1,0 +1,139 @@
+import {twinRun} from '../domain/twins.ts'
+import type {Frame} from './model.ts'
+import {person} from './model.ts'
+import {Paint,gold,paper,white} from './paint.ts'
+import {artPart,medallion,panel,tablet} from './atelier.ts'
+import {crown,root,tideCrown} from './keepsakes.ts'
+import {weasel} from './leafFriend.ts'
+import {paw} from './field.ts'
+import {portrait} from './wildArt.ts'
+import {starRay} from './wakePrize.ts'
+import {bonded,nextSite,species} from '../domain/wild.ts'
+import {pennantCount,havens} from '../domain/homeward.ts'
+import {netView} from '../domain/shoals.ts'
+import {festivalOpen} from '../domain/festival.ts'
+import {groves} from '../domain/companions.ts'
+
+export const shelves=['解谜','找伙伴','比本领'] as const
+type GameCard={id:string;name:string;note:string;lock?:string;pet?:string}
+export function games(u:Frame,tab:number):GameCard[]{
+  const m=u.model,v=m.homeward,n=m.total,flags=pennantCount(v)
+  const crew=(id:string)=>m.roster.find(a=>a.id===id)
+  const shore=(pet:string,name:string):GameCard=>({
+    id:'shore-'+pet,name,pet,note:m.pets.memories[pet]?'再玩一次':'留下回忆',
+    lock:crew(pet)?'':'结伴'+person(pet).name
+  })
+  const twins=v.sky?.twins
+  if(tab===0)return [
+    {id:'earlyCharts',name:'双航线星图',note:twins?.line&&!twinRun(twins.at,twins.line)?.end?'继续航行':'走格集航印',lock:n?'':'通过 1-1'},
+    {id:'go-cove',name:'叶船奇遇',note:m.cove.stories[0]==='123'?'赛船赢挂饰':'寻找折叶鼬',lock:n>=6?'':'通过 1-6'},
+    {id:'roots',name:'榕根托船',note:'拉回小船',lock:n>=6?'':'通过 1-6'},
+    shore('F05','水下捞信'),shore('F08','点亮岸灯'),
+    {id:'sky',name:'星鳐远航',note:'集星换翼色',lock:flags===12?'':'夺旗 '+flags+'/12'}
+  ]
+  if(tab===1){
+    const net=(k:number):GameCard=>{
+      const i=1+2*k,step=netView(v,k,m.lap).n
+      return {id:'net-'+i,name:k?'打捞背灯兽':'打捞折叶鼬',note:step===3?k?'护盾 · 再玩':'首击 · 再玩':'接应 '+step+'/3',lock:v.ports[i]?.best?'':havens[i]+'后'}
+    }
+    return [
+      {id:'findMoreCrew',name:'寻找足迹',note:'伙伴 '+m.roster.length+'/10'},
+      {id:'flowers',name:'花丛小蟹',note:m.pets.crown?'花冠已收集':'找花冠',lock:m.blossom?'':'通过 '+groves[m.pets.at-1]},
+      {id:'visitTrail',name:'稀有花纹',note:'收集 '+m.rare.length+'/3',lock:m.habitats.length?'':'结伴＋双船'},
+      {id:'wildDoor',name:'星野寻访',note:'结伴 '+species.filter(i=>bonded(v,i)).length+'/3',lock:n>=19?'':'通过 4-1'},
+      net(0),net(1)
+    ]
+  }
+  const list:GameCard[]=[
+    {id:'go-dispatch',name:'救援委托',note:'完成 '+m.quests.filter(a=>a.done).length+'/'+m.quests.length,lock:m.quests.some(q=>!q.lock)?'':'先闯关结伴'},
+    {id:'go-regatta',name:'吊桥再战',note:m.lights===4?'夜航':'点亮 '+m.lights+'/4',lock:n>=6?'':'通过 1-6'},
+    {id:'raceDoor',name:'双潮赛',note:'赢灯贝换船迹',lock:festivalOpen(v)?'':!v.ports[4]?.best?'击退吞潮鳐':'通过风眼之巅'},
+    {id:'pennants',name:'王冠夺旗',note:'旗帜 '+flags+'/12',lock:m.tideCrown?'':'潮汐满星'}
+  ]
+  if(u.online)list.push({id:'go-weekInfo',name:'每周守塔',note:u.localWeek?'本机周榜':'周排行榜'})
+  if(u.cupMode&&!u.shipAccount)list.push({id:'cupDoor',name:'双潮联赛',note:'比一比成绩'})
+  return list
+}
+
+export function gameIcon(p:Paint,x:number,y:number,size:number){
+  artPart(p,'leaf',x,y+size*.23,size*1.24)
+  p.star(x,y-size*.17,size*.39,gold)
+}
+
+function picture(p:Paint,u:Frame,a:GameCard,x:number,y:number,s:number){
+  const m=u.model
+  const pet=(k:number)=>p.sprite(k,x,y+s*.48,s)
+  switch(a.id){
+    case 'earlyCharts':artPart(p,'boat',x,y+3,s*.92);p.star(x+s*.29,y-s*.23,s*.22,gold);break
+    case 'go-cove':weasel(p,x,y-s*.11,s*.91,0,true);artPart(p,'leaf',x,y+s*.24,s);break
+    case 'roots':root(p,x,y,s*.41);break
+    case 'sky':starRay(p,x,y,s*1.16,m.homeward.sky?.skin);break
+    case 'findMoreCrew':pet(m.squad[0].index);paw(p,x+s*.35,y+s*.2,s*.16);break
+    case 'flowers':pet(4);crown(p,x,y+s*.48,s);break
+    case 'visitTrail':pet(person(m.habitats[0]?.family??'F05').index);artPart(p,'moon',x+s*.31,y-s*.2,s*.36);break
+    case 'wildDoor':portrait(p,nextSite(m.homeward,m.total),x,y,s);break
+    case 'net-1':weasel(p,x,y,s,0,true);break
+    case 'net-3':pet(31);artPart(p,'lamp',x+s*.3,y-s*.14,s*.36);break
+    case 'go-dispatch':artPart(p,'beacon',x,y,s*.62);break
+    case 'go-regatta':pet(12);break
+    case 'pennants':tideCrown(p,x,y,s*.9);break
+    case 'raceDoor':artPart(p,'boat',x,y,s);break
+    case 'go-weekInfo':case 'cupDoor':p.icon('cup',x,y,s*.73,gold);break
+    default:if(a.pet)pet(person(a.pet).index)
+  }
+}
+
+export function arcade(p:Paint,u:Frame,w:number,h:number){
+  const tab=u.tab,list=games(u,tab),wide=h<530,cols=wide?3:2
+  const W=Math.min(w-16,wide?810:474),H=Math.min(h-12,wide?412:568)
+  const x=(w-W)/2,top=(h-H)/2,l=x+13,b=W-26,c=w/2
+  const compact=H<315,head=compact?47:58,row=compact?44:51
+  const foot=compact?0:wide?59:70
+  const y=top+head+row+(compact?4:7)
+  const dy=(top+H-foot-y-(compact?2:5))/Math.ceil(list.length/cols)
+  const colors=['#9deaff','#8ef3c9','#ffda8d'],col=colors[tab]
+  const source=u.stack.at(-1)?.panel
+  const exit=source==='homeward'?'回第二章':source==='detail'?'回到图鉴':u.focus==='crew'?'回到伙伴':'回海图 · '+u.model.land.name
+  p.heading='小游戏 · '+shelves[tab]
+  panel(p,x,top,W,H)
+  p.text('小游戏',c,top+head*.51,compact?19:23,paper)
+  gameIcon(p,c-58,top+head*.51,25)
+  const X=x+W-32,Y=top+head*.5+p.button('close',exit,X-23,top+2,46,head-3)
+  medallion(p,X,Y,17,p.hover==='close');p.icon('exit',X,Y,18)
+  const span=(b+6)/3
+  shelves.forEach((name,i)=>{
+    const xx=l+i*span,key='games-'+i,active=i===tab
+    const yy=top+head+p.button(key,(active?'当前 · ':'')+name,xx,top+head,span-6,row)
+    const tint=colors[i],mid=xx+(span-6)*.5
+    tablet(p,xx,yy+1,span-6,row-2,active?'#287782':'#173c55','#0b263f',active?tint:'#3b6579',active)
+    const ax=mid-(name.length===2?22:27),ay=yy+row/2
+    if(!i)p.star(ax,ay,10,gold)
+    else if(i===1)paw(p,ax,ay,8,tint)
+    else p.icon('cup',ax,ay,19,tint)
+    p.text(name,mid+11,ay,16,active?white:'#c7dfe9','center',span-35)
+    if(active)p.box(mid-19,yy+row-5,38,3,2,tint)
+  })
+  list.forEach((a,i)=>{
+    const start=Math.floor(i/cols)*cols,span=(b+8)/Math.min(cols,list.length-start)
+    const left=l+(i%cols)*span,by=y+Math.floor(i/cols)*dy,B=span-8,D=dy-(compact?5:7),off=!!a.lock
+    const py=by+p.button(a.id,a.name+' · '+(off?'未解锁，'+a.lock:a.note),left,by,B,D,off)
+    const center=left+B/2,small=wide||D<93
+    const bg=['#226485','#166f70','#675175'][tab]
+    p.box(left,py,B,D,14,p.grad(py,D,off?'#1b384e':bg,off?'#112d43':'#0b3048'),off?'#39586c':p.hover===a.id?gold:col,off?1:1.6)
+    const r=Math.min(77,small?Math.min(D*.83,B*.31):D-53)
+    const xx=small?left+Math.max(r*.56+6,B*.2):center,yy=small?py+D*.5:py+(D-46)/2
+    p.c.save()
+    if(off)p.c.globalAlpha=.56
+    picture(p,u,a,xx,yy,r)
+    p.c.restore()
+    const tx=small?left+B*.65:center,tw=small?Math.min(B*.56,B-r-17):B-14
+    if(!small){
+      p.icon(off?'lock':'go',left+B-17,py+17,16,off?'#a1bbc9':col)
+    }
+    const ty=small?py+D*.5-10:py+D-36
+    p.text(a.name,tx,ty,small?15:17,off?'#d0dfe7':white,'center',tw)
+    if(small&&off)p.icon('lock',tx-Math.min(tw*.43,44),ty+20,13,'#b6c9d5')
+    p.text(a.lock||a.note,tx+(small&&off?7:0),ty+20,13,off?'#aec8d7':col,'center',tw-(small&&off?15:0))
+  })
+  if(foot)p.pill('back',exit,l,top+H-foot,b,foot-15,true,17)
+}

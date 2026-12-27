@@ -78,7 +78,7 @@ export async function sailActive({p,read,pic,hit:tap,final,log}){
     console.log('STAR',i,b.step,swaps,assists,tools)
     if([4,10].includes(i))await pic('complete-'+i)
     if([1,3].includes(i)){
-      await hit('net-'+i);await pic('haul-'+i)
+      await hit('back');await hit('arcade');await hit('games-1');await hit('net-'+i);await pic('haul-'+i)
       await finishNet(i,hit,view,0,name=>pic('rescue-'+name));await pic('net-done-'+i)
       await hit('back')
     }
@@ -91,7 +91,7 @@ export async function sailActive({p,read,pic,hit:tap,final,log}){
   const after=await read()
   assert.deepEqual(after.study,final.study)
   assert.deepEqual(after.growth,final.growth)
-  if(await btn("pennants").count()){await hit("pennants");await pic('flags')}
+  await hit('arcade');await hit('games-2');await hit('pennants');await pic('flags');await hit('back');await hit('back')
   assert.equal(scores.length,11)
   assert.ok(cuts>0)
 }

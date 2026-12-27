@@ -193,7 +193,7 @@ async function play(){
     const {width,height}=bounds
     const phone=height<530&&width>=500&&width>=height*1.17
     const m=u.model
-    const side=phone&&(!!currentPage(u)||['pause','enroll','switch'].includes(u.panel)||u.panel==='play'&&(
+    const side=phone&&(!!currentPage(u)||['pause','enroll','switch','arcade'].includes(u.panel)||u.panel==='play'&&(
       ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'&&!(m.task?.kit&&height<315)&&!m.task?.id.startsWith('H26_')))
     const tall=!side&&height<530
     const key=side?'side':tall?'long':'classic'

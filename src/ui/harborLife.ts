@@ -80,8 +80,8 @@ export function shoreScene(p:Paint,u:Frame,w:number,h:number){
   if(found){harborBadge(p,id,x-48,y+411);p.text('归港合影',x+17,y+411,15,mint)}
   if(done){
     p.pill('shoreAgain','再来',l,y+437,b*.37,50)
-    p.pill('shoreDone','回到伙伴',l+b*.37+8,y+437,b*.63-8,50,true)
-  }else p.pill('shoreDone','回到伙伴',l,y+437,b,50)
+    p.pill('shoreDone','返回小游戏',l+b*.37+8,y+437,b*.63-8,50,true)
+  }else p.pill('shoreDone','返回小游戏',l,y+437,b,50)
 }
 
 // The same two/three strokes as the playable route. The board shows both

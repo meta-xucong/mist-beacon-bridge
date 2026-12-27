@@ -165,7 +165,7 @@ export class Paint {
     primary=primary&&!disabled
     keySkin(this,x,y,w,h,primary,!disabled&&this.hover===id,disabled)
     const symbol=disabled?'lock':id==='crew'&&label.startsWith(' ')?'':({
-      start:'play',land:'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship',claim:label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',photo:'camera',rescueNow:'aid',shop:'ship',crew:'family',again:'reset',summary:'book',invite:'heart',
+      start:'play',land:'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship',claim:label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',photo:'camera',journal:'book',shop:'ship',crew:'family',again:'reset',summary:'book',invite:'heart',
       books:'family','go-permit':'family','keep-book':'play','go-weekInfo':'cup','go-study':'book','go-mailbox':'post','go-atlas':'ship',
       'lessonPause':'pause',submitDraft:'check',wipe:'reset',erase:'back',take:'family',retry:'reset',leaveLesson:'check',records:'cup'
     } as Record<string,string>)[id]??(/^(area-|sail-|mode-island|nextPractice|learn-|startAt-)/.test(id)?'play':'')

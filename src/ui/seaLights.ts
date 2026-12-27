@@ -1,9 +1,5 @@
 import {type Paint,gold,mint,paper,ink} from './paint.ts'
-import {glow,flare} from './shine.ts'
-import {tablet} from './atelier.ts'
-import {canPay,freshFestival} from '../domain/festival.ts'
-import type {Frame} from './model.ts'
-
+import {glow} from './shine.ts'
 export function shell(p:Paint,x:number,y:number,r:number){
   const c=p.c
   c.save();c.translate(x,y);c.scale(r/12,r/12)
@@ -16,20 +12,6 @@ export function shell(p:Paint,x:number,y:number,r:number){
   }
   p.circle(0,1.4,5,'#3da0a7',gold,1.5)
   p.star(0,1.4,3.4,paper);c.restore()
-}
-export function raceDoor(p:Paint,u:Frame,x:number,y:number,w:number,h:number,compact=false){
-  const m=u.model,f=m.homeward.festival??freshFestival()
-  const lit=!m.dateHold&&[0,1].some(n=>canPay(f,m.day,n))
-  const top=y+p.button('raceDoor','双潮赛，'+(lit?'首胜得灯贝，':'')+'余额 '+m.shells,x,y,w,h)
-  tablet(p,x,top,w,h,'#454071','#102944',lit?gold:'#83b7eb',lit)
-  if(compact){
-    p.text('双潮赛',x+w/2,top+13,13,gold)
-    shell(p,x+18,top+33,9);p.text(String(m.shells),x+w*.62,top+31,13,paper)
-  }else{
-    shell(p,x+w*.5-29,top+h*.5+2,14)
-    p.text('双潮赛',x+w*.5+14,top+h*.5,15,paper)
-  }
-  if(lit)flare(p,x+w-5,top+6,6+Math.sin(p.time*3),gold)
 }
 export const colors=['#8cfdda','#ffb265','#bca9ff']
 export function train(p:Paint,style:number|undefined,x:number,y:number,size:number,t:number,cups=0){

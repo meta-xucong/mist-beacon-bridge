@@ -8,22 +8,10 @@ import {crestWave} from './rigging.ts'
 import {crystal,pearl} from './tideFeedback.ts'
 import {affinity,aim,board,fire,havens,stars,surge,type Crossing} from '../domain/homeward.ts'
 import {readTool} from '../domain/sigils.ts'
-import {species,visitors,places,deeds,bonded,unlocked,nextSite,habitat,isVisitor,sockets,type Visitor} from '../domain/wild.ts'
+import {species,visitors,places,deeds,bonded,unlocked,habitat,isVisitor,sockets,type Visitor} from '../domain/wild.ts'
 
 const sky='#0a2949',deep='#00192f',dyes=['#a5ff94','#ff96c4','#ffdc74']
 type Scene={p:Paint;u:Frame;x:number;y:number;l:number;b:number;t:number;q:number;h:ReturnType<typeof habitat>}
-
-export function wildDoor(p:Paint,u:Frame,l:number,y:number,w:number,height:number){
-  const m=u.model,v=m.homeward,id=nextSite(v,m.total),active=v.wild?.active,n=species.filter(k=>bonded(v,k)).length
-  const fresh=unlocked(v,m.total,id)&&!bonded(v,id)
-  const Y=y+p.button('wildDoor','星野寻访 '+n+'/3'+(active?'，'+visitors[active-1]+'同行':''),l,y,w,height)
-  tablet(p,l,Y,w,height,'#554583','#143457',fresh?gold:'#b5baff',fresh)
-  const x=l+25,cy=Y+height/2
-  portrait(p,fresh?id:active??id,x,cy,41,p.time)
-  if(fresh)flare(p,x+16,cy-11,6,gold)
-  p.text('星野寻访',l+w/2+17,cy-7,15,paper,'center',w-49)
-  species.forEach(k=>p.star(l+w/2+17+(k-2)*18,cy+10,6,bonded(v,k)?gold:'#8292bb'))
-}
 
 function token(p:Paint,k:number,x:number,y:number,r:number){
   const col=dyes[k]

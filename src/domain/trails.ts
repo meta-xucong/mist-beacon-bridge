@@ -14,7 +14,9 @@ export function habitat(s:Game,area:number){
   return {...trail,found:v.trails?.[trail.family]??''}
 }
 export function followTrail(s:Game,{family,key}:Args){
-  const v=s.voyage!,site=habitat(s,v.area??0)
+  // A visit from the games menu must not move the story ship. Still require
+  // both the companion and a two-boat crossing on that companion's own island.
+  const v=s.voyage!,site=habitat(s,trails.findIndex(t=>t.family===family)+1)
   if(v.screen!=='map'||v.suspended||!site||family!==site.family||!key||
      site.path[site.found.length]!==key)return false
   ;(v.trails??={})[family]=site.found+key

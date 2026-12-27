@@ -1,3 +1,4 @@
+import {arcade} from './arcade.ts'
 import {fairScreen} from './fair.ts'
 import {cupScreen} from './cup.ts'
 import {partnersView} from './bond.ts'
@@ -30,6 +31,7 @@ import {controls,deckHeight} from './deck.ts'
 import {sideQuiz} from './quiz.ts'
 
 function panel(p:Paint,u:Frame,w:number,h:number) {
+  if(u.panel==='arcade')return arcade(p,u,w,h)
   if(u.panel==='cup')return cupScreen(p,u,w,h)
   if(u.panel==='fair'||u.panel==='arena'||u.panel==='paints')return fairScreen(p,u,w,h)
   if(u.panel==='compare')return compareMoves(p,u,w,h)

@@ -166,7 +166,7 @@ try{
     const prior=journey?await read():undefined
     if(passage34&&d.node==='1-2'){
       await hit('crew');await pic('plus')
-      await hit('empty-1');await pic('seek')
+      await hit('arcade');await hit('findMoreCrew');await pic('seek')
       const {printRoute}=await import('../src/domain/footprints.ts')
       const path=printRoute('F04')
       await hit('print-F04-0-'+((Number(path[0])+1)%3));await pic('wrong')
@@ -272,7 +272,7 @@ try{
     await pic('ending-'+area)
     if(passage33&&area===1)assert.equal(passage((await read()).voyage.fleet['2-6']).boats,escorted?2:1)
     if(journey&&!area){
-      await hit('go-homeward');await pic('early-tide');await hit('port-0');await pic('early-port')
+      await hit('harbor');await hit('hub');await hit('go-homeward');await pic('early-tide');await hit('port-0');await pic('early-port')
       await hit('close');await hit('close')
     }
     await reload()
@@ -294,6 +294,7 @@ try{
         await hit('pause');await hit('prevLap')
       }
     }
+    if(area===3)await hit('harbor')
     await hit('shop')
     const saveForSail=passage34&&escorted
     const buys=saveForSail?[['fern'],['whale'],['dawn','ruby'],['veil','comet']][area]:decoration.filter(o=>o.area===area).map(o=>o.id)
@@ -308,13 +309,13 @@ try{
   }
   await hit('crew')
   if(passage34){
-    await hit('findMoreCrew');await hit('seek-F04');await pic('greet')
+    await hit('arcade');await hit('findMoreCrew');await hit('seek-F04');await pic('greet')
     await hit('touch-F04');await pic('stamp')
     await hit('seek-F10')
     const {printRoute}=await import('../src/domain/footprints.ts')
     for(const [k,j] of [...printRoute('F10')].entries())await hit('print-F10-'+k+'-'+j)
     await hit('touch-F10');await pic('last-stamp')
-    await hit('back');await reload()
+    await hit('back');await hit('back');await reload()
   }
   for(let tab=0;tab<3;tab++){
     if(tab)await hit('page-'+tab)

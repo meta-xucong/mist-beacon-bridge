@@ -9,11 +9,10 @@ import {requestCount} from '../domain/crossing.ts'
 import {emblem} from './emblem.ts'
 import {cabin} from './rigging.ts'
 import {glow as shine,corona,flare,islandLight} from './shine.ts'
-import {root,crest} from './keepsakes.ts'
+import {crest} from './keepsakes.ts'
 import {helm} from './waterfront.ts'
 import {ribbon,tower} from './tower.ts'
 import {puzzle,collectible} from './locks.ts'
-import {raceAgain} from './regatta.ts'
 import {better,describe,recordKey} from '../domain/crossing.ts'
 import {demonstrating} from './courseRibbon.ts'
 import {paddle,finger,token} from './pictures.ts'
@@ -352,11 +351,6 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
         p.sprite(a.index,x,cy+16,34)
       }
     }else if(m.canInvite)p.pill('invite','结伴',L,ty,B,51,true)
-    else if(m.stage.node==='1-6'&&m.reward){
-      p.pill('roots','    试试榕根',L,ty,B,51,true)
-      root(p,L+22,ty+25,17)
-    }else if(rescue&&m.lights===4)p.pill('raceAgain',log&&lit?'下一夜':'夜航',L,ty,B,51,true)
-    else if(rescue)raceAgain(p,L,ty,B,51)
     else p.pill('summary','看手帐',L,ty,B,51)
     p.pill('claim',m.joined?'领奖':m.area?(m.boss&&m.reward?'点灯':m.reward?'领奖':'回港'):label,L+B+12,ty,B,51,!m.canInvite&&!m.joined)
     return

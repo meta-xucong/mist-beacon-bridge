@@ -1,6 +1,5 @@
 import {pathKeys,pathPreview} from './paths.ts'
 import {personalResult,type Weekly} from '../platform/week.ts'
-import {weasel} from './leafFriend.ts'
 import {harborBadge,helped} from './harborLife.ts'
 import {artPart,panel,medallion,tablet} from './atelier.ts'
 import {breaker,cloud} from './weather.ts'
@@ -96,45 +95,35 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       btn('profiles','选择其他档案',342,true)
       break
     case 'hub':{
-      title(m.land.name)
+      title('港口')
       const mail=m.details.some(a=>a.tasks.includes('mail'))
-      const paths:[string,string,number][]=[
-        m.total>=6?['go-cove','叶船',14]:['go-atlas','航线',14],['go-study','短练',m.guideArt],['go-book','伙伴',m.squad[0].index]
-      ]
+      const paths=[['go-atlas','四岛航线'],['go-study','短练'],['go-book','伙伴图鉴']]
       const span=(B+9)/3
-      paths.forEach(([id,name,index],i)=>{
+      paths.forEach(([id,name],i)=>{
         const left=L+span*i,off=locked&&i!==2
-        const y=Y+82+p.button(id,name,left,Y+82,span-9,139,off)
-        p.box(left,y,span-9,139,15,p.grad(y,139,i===1?'#307c79':'#326782','#103349'),off?'#436373':'#7ac3ca')
-        const cx=left+(span-9)/2
-        const size=Math.min(81,span-17)
-        if(id==='go-cove'){
-          artPart(p,'leaf',cx,y+79,size)
-          weasel(p,cx,y+59,size*.83,p.time,m.cove.stories[0]==='123')
-        }else if(id==='go-study'){
-          p.icon('book',cx,y+60,size*.75,mint)
-          for(let j=-1;j<=1;j++)p.star(cx+j*18,y+27+(j?4:0),j?6:9,gold)
-        }else p.sprite(index,cx,y+97,size)
-        p.text(name,cx,y+116,18,white)
+        const y=Y+78+p.button(id,name,left,Y+78,span-9,120,off)
+        p.box(left,y,span-9,120,15,p.grad(y,120,i===1?'#307c79':'#326782','#103349'),off?'#436373':'#7ac3ca')
+        const cx=left+(span-9)/2,size=Math.min(68,span-17)
+        if(!i)artPart(p,'boat',cx,y+49,size)
+        else if(i===1){
+          p.icon('book',cx,y+52,size*.75,mint)
+          for(let j=-1;j<=1;j++)p.star(cx+j*18,y+25+(j?4:0),j?6:9,gold)
+        }else p.sprite(m.squad[0].index,cx,y+82,size)
+        p.text(name,cx,y+98,16,white,'center',span-16)
         if(off)p.icon('lock',cx,y+36,24,paper)
         if(i===1&&mail)p.icon('post',left+span-30,y+21,25,gold)
       })
-      half('go-dispatch','救援站',241,false,false,locked)
-      half('collection','收藏',241,true)
-      const links:[string,string,boolean?][]=[]
-      if(u.honor)links.push(['adventureBoard',u.shipAccount?'冒险榜':'成绩'])
-      links.push(['go-weekInfo',u.localWeek?'本机榜':'周赛',!u.online])
-      if(u.shipAccount)links.push(['account',u.cloud?'云档':'换船'])
-      else if(u.cupMode)links.push(['cupDoor','双潮'])
-      links.push(['go-permit','家长'])
-      const more:[string,string,boolean?][]=[]
-      if(m.total>=6)more.push(['go-atlas','四岛航线',locked])
-      if(m.total)more.push(['earlyCharts','星图',locked])
+      if(m.total>=6)btn('go-homeward','第二章 · 逆潮归航',211,false,locked)
+      else btn('journal','航行手帐',211)
+      const links:[string,string,boolean?][]=[['collection','我的收藏']]
+      if(u.honor)links.push(['adventureBoard',u.shipAccount?'冒险榜':'我的成绩'])
+      if(m.area&&m.cleared)links.push(['manifest','护航记录',locked])
+      const more:[string,string,boolean?][]=[['go-permit','家长']]
       if(m.hasLibrary)more.push(['books','教材'])
+      if(u.shipAccount)more.push(['account',u.cloud?'云档':'换船'])
       for(const [row,list] of [links,more].entries()){
-        if(!list.length)continue
         const width=(B+6)/list.length
-        list.forEach(([key,name,off],i)=>p.pill(key,name,L+i*width,Y+303+row*62,width-6,48,key==='adventureBoard',list.length===4?14:16,off))
+        list.forEach(([key,name,off],i)=>p.pill(key,name,L+i*width,Y+272+row*60,width-6,48,false,16,off))
       }
       btn(m.suspended?'resume':'home',m.suspended?'继续战斗':'回到海图',439,true)
       break
@@ -269,7 +258,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       else if(m.total<campaign.indexOf(dest))btn('home','继续冒险',382,true)
       else btn('dest-'+dest.node,'前往栖息地   '+dest.node,382,true,locked)
       half('go-work','星级奖励',442,false,false,locked)
-      half('inspect-'+f.id,'委托与培养',442,true,false,locked)
+      half('arcade','小游戏',442,true,false,locked)
       break
     }
     case 'work':{

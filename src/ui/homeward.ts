@@ -1,8 +1,7 @@
-import {raceDoor,train as wakeLights} from './seaLights.ts'
-import {festivalOpen} from '../domain/festival.ts'
+import {train as wakeLights} from './seaLights.ts'
 import {nextPartner,pairName,atSeaPath} from '../domain/tandem.ts'
 import {duoMark} from './bond.ts'
-import {wildDoor} from './refuge.ts'
+import {gameIcon} from './arcade.ts'
 import {gem,portrait} from './wildArt.ts'
 import {visitors} from '../domain/wild.ts'
 import {duetFlash,duoButton,duoScreen,spoils} from './duo.ts'
@@ -123,12 +122,9 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     p.text('战绩',l+30,statY+34,13,mint)
     for(let j=0;j<(tide?6:5);j++){
       const id=tide?j+5:j,wide=!tide&&j===4,port=v.ports[id],locked=!open(id),boss=isBossPort(id)
-      const split=wide&&festivalOpen(v)
-      const x=l+(wide||j%2===0?0:(b+8)/2),bw=wide&&!split?b:(b-8)/2,top=Y+68+Math.floor(j/2)*97
+      const x=l+(wide||j%2===0?0:(b+8)/2),bw=wide?b:(b-8)/2,top=Y+68+Math.floor(j/2)*97
       const best=port?.best&&board(id,port.best),sailing=port?.run&&!board(id,port.run)!.end
-      if(split)raceDoor(p,u,x+bw+8,top,bw,89)
-      const reward=locked||sailing?'':id===1&&!v.nets[0].endsWith('3')?'折叶鼬':id===3&&!v.nets[1].endsWith('3')?'背灯兽':
-        id===0&&(!best||!best.pearls)?'回弹捞珠':tide&&(!best||stars(best)<3)?'追星':id===4&&!best?'潮汐':''
+      const reward=locked||sailing?'':id===0&&(!best||!best.pearls)?'回弹捞珠':tide&&(!best||stars(best)<3)?'追星':id===4&&!best?'潮汐':''
       const y=top+p.button('port-'+id,havens[id]+(sailing?' 继续':reward?' · '+reward:''),x,top,bw,89,locked)
       const rim=locked?'#44627b':id===next?gold:best?'#60baac':'#7cabc4'
       vista(p,id,x,y,bw,89)
@@ -141,7 +137,7 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
           p.circle(x+bw-18,y+18,14,ink,'#94adbd')
           p.icon('lock',x+bw-18,y+18,19,paper)
         }
-        if(wide&&!split)for(let n=0;n<4;n++){
+        if(wide)for(let n=0;n<4;n++){
           const xx=mid+(n<2?-1:1)*bw*(n%2?.394:.285),yy=y+51+Math.sin(t*2+n)*2
           if(v.ports[n]?.best)artPart(p,'boat',xx,yy,bw*.105)
           else p.icon('ship',xx,yy,bw*.091,'#afc5db')
@@ -151,7 +147,7 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       else relic(p,gearFor(id)[0],mid,y+27,38)
       if(best)medal(p,x+26,y+14,earned(best),6.7)
       if(boss&&best&&!sailing)for(const [n,key] of (['rush','rescue'] as const).entries()){
-        const xx=mid+(n?1:-1)*(wide&&!split?bw*.21:46)
+        const xx=mid+(n?1:-1)*(wide?bw*.21:46)
         p.circle(xx,y+32,10,ink,port?.[key]?gold:'#8d89be')
         if(port?.[key])p.star(xx,y+32,8,gold)
         else p.icon('lock',xx,y+32,12,paper)
@@ -170,92 +166,32 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       const hint=locked?(id<4?(id+1)+'-6':id===4?'救齐四船':''):sailing?'继续':best?(best.edition!==33?'旧 · ':'')+best.step+' 招':''
       p.text(havens[id],mid,y+57,16,locked?'#bdd3e2':white,'center',bw-6,800,ink)
       if(reward){
-        if(id===1||id===3)buddy(p,id===1?0:1,mid-29,y+72,24)
-        else if(tide)p.star(mid-25,y+75,9,gold)
+        if(tide)p.star(mid-25,y+75,9,gold)
         else pearl(p,mid-32,y+75,7)
         p.text(reward,mid+10,y+76,13,mint,'center',bw-36,800,ink)
       }else if(hint)p.text(hint,mid,y+76,13,locked?paper:gold,'center',bw-6,700,ink)
       else if(!locked)p.icon('go',mid,y+76,18,mint)
     }
-    if(!tide){
-      for(let n=0;n<2;n++){
-        const id=1+n*2,got=v.nets[n].length===3,active=!!v.ports[id]?.best
-        const x=l+n*(b+8)/2,bw=(b-8)/2,y=Y+362+p.button('net-'+id,helpers[n]+' 打捞',x,Y+362,bw,61,!active)
-        tablet(p,x,y,bw,61,active?'#1d7381':'#244059',sea,active&&!got?gold:'#638da0',active&&!got)
-        ctx.globalAlpha=active?1:.55;buddy(p,n,x+30,y+30,53);ctx.globalAlpha=1
-        const xx=x+56+(bw-59)*.5
-        p.text(active?helpers[n]:havens[id],xx,y+21,14,active?gold:paper,'center',bw-61)
-        if(!active)p.icon('lock',xx,y+43,16,paper)
-        else if(got){
-          const busy=netView(v,n,m.lap).n<3
-          p.icon(busy?'play':'reset',xx-24,y+43,15,mint)
-          p.text(busy?'继续':n?'护盾':'首击 +1',xx+8,y+43,13,mint)
-        }
-        else p.text(n?'转灯接应':'乘叶接应',xx,y+43,14,white,'center',bw-57)
-      }
-    }else{
-      const unlocked=count===18
-      glow(p,c,Y+395,59,unlocked?gold:mint,.38)
-      if(festivalOpen(v)){
-        const flags=pennantCount(v),full=flags===12,part=full?(b-14)/3:(b-7)/2
-        if(unlocked){
-          const dy=Y+362+p.button('pennants','王冠航线，挑战旗 '+flags+' / 12',l,Y+362,part,62)
-          tablet(p,l,dy,part,62,'#28626f',ink,gold,true)
-          tideCrown(p,l+part/2,dy+19,29)
-          p.text('夺旗 '+flags+'/12',l+part/2,dy+46,14,paper,'center',part-6)
-        }else{
-          p.star(l+part*.25,Y+394,13,gold)
-          p.text(count+' / 18',l+part*.61,Y+394,18,paper)
-        }
-        if(full){
-          const xx=l+part+7,dy=Y+362+p.button('sky','星鳐远航',xx,Y+362,part,62)
-          tablet(p,xx,dy,part,62,'#67408a',ink,mint)
-          starRay(p,xx+part/2,dy+18,32,v.sky?.skin)
-          p.text('远航',xx+part/2,dy+45,15,gold)
-        }
-        raceDoor(p,u,l+b-part,Y+362,part,62)
-      }else if(unlocked){
-        const flags=pennantCount(v),full=flags===12,bw=full?b*.41:b
-        const by=Y+362+p.button('pennants','王冠航线，挑战旗 '+flags+' / 12',l,Y+362,bw,62)
-        tablet(p,l,by,bw,62,'#28626f','#142d4d',gold,true)
-        tideCrown(p,l+30,by+31,36)
-        if(full){
-          p.text('12 / 12',l+bw*.68,by+32,14,paper)
-          const x=l+bw+7,w=b-bw-7
-          const yy=Y+362+p.button('sky','星鳐远航',x,Y+362,w,62)
-          tablet(p,x,yy,w,62,'#67408a','#152d61',gold,true)
-          starRay(p,x+36,yy+31,50,v.sky?.skin)
-          p.text('星鳐远航',x+w*.67,yy+31,17,gold)
-        }else{
-          p.text('王冠航线',c-21,by+31,18,gold)
-          p.text(flags+' / 12',l+b-58,by+31,16,white)
-          p.icon('go',l+b-17,by+31,17,paper)
-        }
-      }else{
-        p.star(c-86,Y+394,15,gold)
-        p.text(count+' / 18',c-28,Y+394,21,gold)
-        p.icon('go',c+27,Y+394,21,mint);tideCrown(p,c+75,Y+394,46)
-      }
-    }
-    const hasWild=m.total>=19&&!m.locked,span=hasWild?(b-8)/2:b
-    if(m.total<24&&!tide){
-      const route=![0,1,2,3].some(j=>open(j)&&!v.ports[j]?.best)
-      const width=hasWild||open(5)?(b-8)/2:b
-      mainCourse(p,m.total,l,Y+441,width,route)
-      if(open(5))p.pill('tideMap','六重潮汐   ›',l+b-width,Y+441,width,54,false,16)
-      else if(hasWild)wildDoor(p,u,l+b-span,Y+441,span,54)
-    }else{
-      if(tide||open(5)){
-        p.pill(tide?'rescueMap':'tideMap',tide?'回四岛救援':'六重潮汐   ›',l,Y+441,span,54,tide?next!==undefined&&next<5:next!==undefined&&next>=5,16)
-      }else{
-        const n=[0,1,2,3].filter(a=>v.ports[a]?.best).length
-        p.box(l,Y+440,span,55,13,sea,'#497a94')
-        if(n===4)breaker(p,l+25,Y+468,20,t)
-        else artPart(p,'boat',l+25,Y+468+Math.sin(t*2)*2,40)
-        p.text(n===4?'吞潮鳐！':'归港 '+n+'/4',l+span/2+18,Y+468,16,paper,'center',span-46)
-      }
-      if(hasWild)wildDoor(p,u,l+b-span,Y+441,span,54)
-    }
+    // Optional activities have one door. The route never changes into a race
+    // or into a collectible after the last boss or the twelfth flag.
+    const here=next!==undefined&&tide===(next>=5)
+    const done=havens.slice(0,4).filter((_,j)=>v.ports[j]?.best).length
+    const y=Y+394
+    p.box(l,Y+362,b,62,15,'#0b2f48','#3d7289')
+    if(tide)tideCrown(p,l+29,y,38)
+    else artPart(p,'beacon',l+29,y,26)
+    p.text(tide?'潮汐 '+count+'/18':'救船 '+done+'/4',l+53,y,16,tide?gold:mint,'left',b*.41-22)
+    const label=next===undefined?(tide?'已获王冠':done<4?'继续点灯':'已击退吞潮鳐'):
+      here?(v.ports[next]?.best?'摘星 · ':'下一站 · ')+havens[next]:next>=5?'去六重潮汐':'回外海'
+    p.text(label,l+b-15,y,17,paper,'right',b*.48)
+    const width=Math.min(132,b*.38),right=l+width+8,rest=b-width-8
+    const gy=Y+441+p.button('arcade','小游戏',l,Y+441,width,54)
+    tablet(p,l,gy,width,54,'#474c79','#11324a','#81b4cb',false)
+    gameIcon(p,l+width*.21,gy+27,23)
+    p.text('小游戏',l+width*.62,gy+27,16,paper,'center',width*.65)
+    if(!tide&&!open(5)&&m.total<24)mainCourse(p,m.total,right,Y+441,rest,next===undefined)
+    else if(tide||open(5))p.pill(tide?'rescueMap':'tideMap',tide?'回外海救援':'六重潮汐   ›',right,Y+441,rest,54,next!==undefined&&!here,16)
+    else p.pill('back','回到海图',right,Y+441,rest,54,false,16)
     return true
   }
   if(net){
@@ -304,8 +240,8 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       if(tip?.alternative)compareTurn(p,tip,l,Y+122,b,id=>m.roster.find(a=>a.id===familyId(id))?.index)
       else{
         if(canHaul){
-          buddy(p,k,c-b*.31,Y+185,59)
-          p.icon('go',c-b*.18,Y+191,18,mint)
+          buddy(p,k,c-b*.32,Y+185,59)
+          gameIcon(p,c-b*.32,Y+216,24)
         }
         crestWave(p,c,Y+256,136,t)
         if(boss)for(const d of [-2,-1,1,2])artPart(p,'boat',c+d*b*.19,Y+145+Math.abs(d)*12,43)
@@ -329,11 +265,9 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       const best=same&&board(i,same)
       if(state.friend&&state.helped){
         const id=state.friend,name=visitors[id-1]
-        const y=Y+96+p.button('wildMemory',name+'助战，查看首次立功',c-98,Y+73,196,46)
-        p.box(c-97,y-20,194,40,19,'#06203cef',gold,1.5)
-        portrait(p,id,c-75,y,38,t)
-        p.text(name+' · 留影',c+5,y,16,gold)
-        p.icon('go',c+77,y,16,paper)
+        p.box(c-97,Y+76,194,40,19,'#06203cef',gold,1.5)
+        portrait(p,id,c-75,Y+96,38,t)
+        p.text(name+' · 助战',c+8,Y+96,16,gold)
       }else if(best){
         p.box(c-83,Y+83,166,32,15,'#05213bdb')
         if(flagBest&&attempt)pennant(p,c-52,Y+99,attempt,true,.75)
@@ -369,20 +303,14 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       }
     }
     if(!won)p.pill('retryPort','再试一次',l,Y+441,b,54,true)
-    else if(allGold){
-      const part=(b-12)/3
-      p.pill('retryPort','再挑战',l,Y+441,part,54,false,15)
-      p.pill('back',u.stack.at(-1)?.panel==='pennants'?'返回':'航图',l+part+6,Y+441,part,54,false,15)
-      if(pennantCount(v)===12)p.pill('sky','远航   ›',l+2*part+12,Y+441,part,54,true,16)
-      else p.pill('pennants','夺旗',l+2*part+12,Y+441,part,54,true,16)
-    }
     else{
-      const early=m.total<24,span=early?(b-12)/3:b*.38
+      const flagRun=u.stack.at(-1)?.panel==='pennants',early=m.total<24&&!flagRun
+      const span=early?(b-12)/3:b*.38
       p.pill('retryPort','再挑战',l,Y+441,span,54,false,16)
       if(early){
-        p.pill(canHaul?'net-'+i:'back',canHaul?'接同伴':'航图',l+span+6,Y+441,span,54,canHaul,16)
-        mainCourse(p,m.total,l+2*span+12,Y+441,span,!canHaul)
-      }else p.pill(canHaul?'net-'+i:'back',canHaul?'接'+helpers[k]+'  ›':'回航图',l+span+8,Y+441,b-span-8,54,true)
+        p.pill('back','航图',l+span+6,Y+441,span,54,false,16)
+        mainCourse(p,m.total,l+2*span+12,Y+441,span,true)
+      }else p.pill('back',flagRun?'回夺旗':'回航图',l+span+8,Y+441,b-span-8,54,true)
       confetti()
     }
     return true

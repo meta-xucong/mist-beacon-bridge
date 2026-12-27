@@ -32,32 +32,10 @@ export function adorn(p:Paint,u:Frame,id:string,x:number,y:number,size:number){
   artPart(p,art,0,top,art==='flame'?17:23)
   c.restore()
 }
-export function trailOnMap(p:Paint,u:Frame,w:number,y:number,h:number,t:number){
-  const m=u.model,a=m.habitat
-  if(!a||m.suspended||m.screen!=='map')return
-  const done=m.rare.includes(a.family),x=w*.868,cy=y+h*.63,s=person(a.family,1)
-  const k=p.button('visitTrail',a.name+' · '+s.name,x-27,cy-27,54,54)
-  for(let i=0;i<4;i++){
-    const xx=x-35-i*12,yy=cy+14+Math.sin(t*2+i)*4+i*7
-    if(!done){
-      const art=a.family==='F05'?'bubble':a.family==='F08'?'flame':'star'
-      artPart(p,art,xx,yy,13-i*1.65)
-      flare(p,xx+3,yy-4,3-i*.45,gold)
-    }
-  }
-  corona(p,x,cy+k,27,t,islandLight[m.area],!done)
-  p.circle(x,cy+k,25,ink,done?mint:gold,2)
-  p.sprite(s.index,x,cy+21+k,46)
-  if(done)adorn(p,u,a.family,x,cy+21+k,46)
-  else{
-    p.circle(x+17,cy-19,11,ink,gold)
-    mark(p,a.path[a.found.length],x+17,cy-19,8,gold)
-  }
-}
 export function discovery(p:Paint,u:Frame,w:number,h:number){
-  const a=u.model.habitat!
+  const sites=u.model.habitats,a=sites.find(v=>v.family===u.focus)??sites[0]
   const t=p.time,c=w/2,y=h/2,W=Math.min(430,w-22),n=a.found.length,done=a.found===a.path
-  const animal=person(a.family,1),col=islandLight[u.model.area],top=y-222
+  const animal=person(a.family,1),col=islandLight[a.family==='F05'?1:a.family==='F08'?2:3],top=y-222
   const voice=u.reduced?0:Math.sin(t*3)*4
   const title=done?a.name+' · '+animal.name:''
   p.heading=title||'寻找'+animal.name
@@ -105,5 +83,11 @@ export function discovery(p:Paint,u:Frame,w:number,h:number){
       if(bad)p.icon('exit',x+20,dy-22,19,'#ff927b')
     }
   }
-  p.pill('back',done?'带回港口':'返回',c-W*.38,y+150,W*.76,51,done)
+  const choose=sites.length>1
+  const left=c-W*.42,b=W*.84
+  p.pill('back',done?'收好':'返回',left,y+150,choose?b*.43:b,51,done)
+  if(choose){
+    const next=sites[(sites.indexOf(a)+1)%sites.length]
+    p.pill('nextTrail','换成'+next.name+'  ›',left+b*.43+8,y+150,b*.57-8,51,false,16)
+  }
 }

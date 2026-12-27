@@ -26,7 +26,7 @@ export async function raceJourney({p,read,hit,reload,folder,snap}){
     }
   }
   await pic('map')
-  await hit('raceDoor');await pic('lobby')
+  await go('arcade','games-2','raceDoor');await pic('lobby')
   await hit('fairNext');await pic('practice');await hit('fairToday')
   const logs=[perfect(c,0),perfect(c,1)]
   assert.notEqual(logs[0],logs[1])
@@ -53,7 +53,7 @@ export async function raceJourney({p,read,hit,reload,folder,snap}){
       assert.equal(next.pearls,b.pearls+Number(choice.take))
       if(k===1&&!w){
         await reload()
-        await hit('raceDoor');await pic('resuming')
+        await go('arcade','games-2','raceDoor');await pic('resuming')
         await go('dropHeat','keepHeat','resumeHeat')
         assert.deepEqual((await f()).run,r)
       }
