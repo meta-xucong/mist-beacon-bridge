@@ -1,3 +1,4 @@
+import {deskValue} from './desks.ts'
 import {courses,demoPoints,start,clone,type Subject,points,question,cardsFor,rules,pointName} from './content.ts'
 import {apparatus} from './manipulatives.ts'
 import {response,validInput,helpLimit} from './response.ts'
@@ -74,7 +75,7 @@ export function prerequisiteFor(s:Game,p:string){
 export function taskFor(s:Game,p:string,kind:string){
   if(!s.selection.points.includes(p))return
   const study=s.study
-  const candidates=(id:string)=>cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&q.point===id&&allowed(s,q))
+  const candidates=(id:string)=>cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&(!q.id.startsWith('H41_')||s.study.history.some(r=>r.id===q.id&&r.done))&&q.point===id&&allowed(s,q))
   const pick=(id:string,unseen=false)=>{
     const available=candidates(id)
     const possibilities=s.voyage?.school?.library?practicePool(s,available).sort((a,b)=>a.priority-b.priority):available
@@ -280,8 +281,8 @@ export function lessonAction(s:Game,c:Command){
     const value=response(q,i,option)
     if(c.type!=='lessonPick'||c.args.attempt!==i.attempts+1||!value)return false
     i.attempts++
-    firstAnswer(s,i,value===q.answer?'right':'wrong')
-    if(value!==q.answer){i.eliminated.push(value);i.hintLevel=Math.max(i.hintLevel,Math.min(2,i.attempts));return true}
+    firstAnswer(s,i,value===deskValue(q,i,q.answer)?'right':'wrong')
+    if(value!==deskValue(q,i,q.answer)){i.eliminated.push(value);i.hintLevel=Math.max(i.hintLevel,Math.min(2,i.attempts));return true}
     complete(s,i)
     if(i.purpose==='verify'&&i.first==='right'&&i.pairStart===undefined){
       const plan=verification(s,q.point,s.day,i.issue)
@@ -405,6 +406,5 @@ export function validSchool(s:Game){
   if(!d.card)return !d.active||!!d.result
   const i=d.card,q=question(i.item)
   return !!q&&q.point===d.active&&allowed(s,q)&&!i.skill&&i.slot===null&&i.revision===q.revision&&i.evidenceId===q.evidenceId
-    &&q.choices.length===i.optionOrder.length&&q.choices.every(v=>i.optionOrder.includes(v.id))
     &&validInput(s,q,i)&&validVerification(s,i,q)&&s.study.seen.includes(q.evidenceId)
 }

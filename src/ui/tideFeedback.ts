@@ -191,7 +191,8 @@ export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:numb
   const items=['救船','满心','限步'+(caught?'和取珠':'')]
   earned(b).forEach((lit,k)=>{
     const l=left+k*(part+6),x=l+part/2,y=top+22
-    const off=lit?0:p.button(k===1?'seeHeart':'seePace','看回放，'+items[k],l,top,part,99)
+    const off=k===0&&b.paired?p.button('pairReplay','回看本场接力，第'+b.paired+'手',l,top,part,99):
+      lit?0:p.button(k===1?'seeHeart':'seePace','看回放，'+items[k],l,top,part,99)
     p.box(l,top+off,part,100,13,lit?'#103c53':'#122d49',lit?'#ddad60':'#789fc0',1.6)
     const f=unit((t-k*.095)*3.5)
     if(lit){
@@ -206,16 +207,23 @@ export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:numb
     p.line([x,y+16,x,y+21],lit?gold:paper,2)
     if(!k){
       crestWave(p,x,y+54,34,p.time);artPart(p,'boat',x-5,y+44,49)
-      p.icon('check',x+18,y+52,21,mint)
+      if(b.paired){
+        p.circle(x+17,y+50,13,'#167b78',mint,1.6)
+        p.icon('play',x+18,y+50,16,white)
+      }else p.icon('check',x+18,y+52,21,mint)
     }else if(k===1){
       for(let n=0;n<3;n++)p.icon('heart',x+(n-1)*21,y+47,20,n<b.hearts?rose:'#63839d')
     }else{
       const v=y+(caught?32:46)
-      p.icon('sword',x-26,v,17,gold)
-      p.text(b.step+' / '+goal(b.i),x+9,v,15,onTime?mint:gold,'center',part-27)
+      const goalRow=(yy:number,n:number,need:number,ok:boolean)=>{
+        p.text(n+' / '+need,x,yy,14,ok?mint:paper,'center',part-40)
+        p.icon(ok?'check':'exit',x+part/2-12,yy,14,ok?mint:rose)
+      }
+      p.icon('sword',x-part/2+12,v,16,gold)
+      goalRow(v,b.step,goal(b.i),onTime)
       if(caught){
-        pearl(p,x-22,v+25,8,b.pearls>0)
-        p.text(b.pearls+' / '+caught,x+9,v+25,15,b.pearls===caught?mint:'#edbbff')
+        pearl(p,x-part/2+12,v+25,7,b.pearls>0)
+        goalRow(v+25,b.pearls,caught,b.pearls===caught)
       }
     }
   })

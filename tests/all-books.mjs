@@ -10,6 +10,7 @@ import {sequence,knotNeeded} from '../src/domain/voyage.ts'
 import {unpack,pack} from '../src/platform/save.ts'
 installLibrary(JSON.parse(fs.readFileSync('.local-bank/bank.json','utf8')))
 const slow=process.argv.includes('--slow')
+const report41=process.argv.includes('--v041')
 const records=[]
 const invites={card:0,receipt:0,adjacent:0,sameGroup:0}
 for(const course of courses){
@@ -41,7 +42,9 @@ for(const course of courses){
       assert.equal(q.ref.book,course.id)
       if(q.kind==='base'){
         if(cards.at(-1)?.evidenceId===q.evidenceId&&process.env.CHECK_NEAR)console.log('相邻',course.title,d.node,a.roundsDone,q.ref.recipe,all.map(q=>q.ref.recipe).join('/'),s.study.history.at(-1)?.kind)
-        scores[home(d.node)].push(q.priority)
+        // Priority also controls catalogue ordering. Only ref.score is on the 1–24 scale.
+        assert.ok(q.ref.score>=1&&q.ref.score<=24)
+        scores[home(d.node)].push(q.ref.score)
         cards.push(q)
         all.push(q)
         visits.add(q.ref.rank)
@@ -118,9 +121,9 @@ if(slow){
   console.log('慢打法 48 册首通及重访',records.reduce((v,r)=>v+r.draws,0))
   process.exit(0)
 }
-fs.writeFileSync('.local-bank/route.json',JSON.stringify(records))
+fs.writeFileSync(report41?'artifacts/v041/legacy.json':'.local-bank/route.json',JSON.stringify(records))
 const lines=['# 48 册四岛首通实测','新档、同一天、全册开放、默认三档，答题首答正确，实际执行上岛、出招、操作场景、邀伴、领奖和跨岛，守塔后保存并读回。只统计常规战斗及守塔基础卡，邀伴、来信、订正、摸底、迁移不计入。独立组按掌握记录统计，相邻同组指连续两次抽中同一组的不同练习。难度为 1 到 24 的设计复杂度均值。','|教材|抽取|不同题干|重题|独立组|相邻同组|岛一|岛二|岛三|岛四|小结场数|重访遇旧 / 总题|','|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
-fs.writeFileSync('docs/全册题库-通关实测.md',lines.slice(0,2).join('\n\n')+'\n\n'+[...lines.slice(2),...records.map(r=>'|'+[r.book,r.draws,r.unique,r.repeat,r.groups,r.same,...r.diff,r.reviews,r.used+' / '+r.again].join('|')+'|')].join('\n')+'\n')
+fs.writeFileSync(report41?'artifacts/v041/legacy.md':'docs/全册题库-通关实测.md',lines.slice(0,2).join('\n\n')+'\n\n'+[...lines.slice(2),...records.map(r=>'|'+[r.book,r.draws,r.unique,r.repeat,r.groups,r.same,...r.diff,r.reviews,r.used+' / '+r.again].join('|')+'|')].join('\n')+'\n')
 assert.equal(records.length,48)
 console.log('结伴',invites)
 assert.equal(invites.card+invites.receipt,432)

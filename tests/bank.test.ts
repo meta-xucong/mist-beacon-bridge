@@ -79,7 +79,8 @@ test('题库 · 六个来源、答键、证据、题量、缺陷修订和文件�
   }
   const workshop=allQuestions.filter(q=>q.id.startsWith('H20_'))
   assert.deepEqual(['diagnostic','base'].map(kind=>workshop.filter(q=>q.kind===kind).length),[6,6])
-  assert.equal(allQuestions.length,56+lib.items.length+52)
+  assert.deepEqual(allQuestions.filter(q=>q.id.startsWith('H41_')).map(q=>q.id).sort(),['H41_distance','H41_enzyme'])
+  assert.equal(allQuestions.length,56+lib.items.length+54)
 })
 test('题库 · 逐册逐站各档上限、回访、固定主题和空池',()=>{
   let s=start()

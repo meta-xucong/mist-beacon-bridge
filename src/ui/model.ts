@@ -1,3 +1,5 @@
+import {achieved as festivalCups} from '../domain/festival.ts'
+import {knownSkills} from '../domain/sigils.ts'
 import {optionsFor} from '../domain/actionPreview.ts'
 import {apparatus,type Sketch} from '../domain/manipulatives.ts'
 import {prerequisiteFor} from '../domain/school.ts'
@@ -28,7 +30,8 @@ import type {Weekly} from '../platform/week.ts'
 import type {Game} from '../domain/model.ts'
 
 export const spriteIndex:Record<string,number>={F01:2,F02:0,F03:3,F04:1,F05:16,F06:19,F07:22,F08:25,F09:28,F10:31}
-export type Panel='compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
+import type {CupState} from '../platform/cup.ts'
+export type Panel='cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
 export type Motion={start:number;kind:Skill|'join'|'wrong'|'change';damage:number;taken:number;heal:number}
 export interface Frame {
   copies?:import('../platform/archive.ts').Copy[]
@@ -37,11 +40,17 @@ export interface Frame {
   copyPreview?:import('../platform/archive.ts').Copy
   portable?:boolean
   branch?:Path
+  pairLab?:import('./bond.ts').PairLab
+  festivalAim?:number;festivalAsk?:boolean;festivalPrize?:number
   bouncing?:number
   refund?:boolean
   practiceShot?:{j:number;tool:number}
   gated?:boolean
   localWeek?:boolean
+  shipAccount?:string
+  cloud?:boolean
+  regatta?:boolean
+  cupMode?:'home'|'local'|'file';cup?:CupState
   model:ReturnType<typeof present>
   panel:Panel
   muted:boolean
@@ -56,6 +65,9 @@ export interface Frame {
   tails?:{at:number;element:string;guard:boolean}[]
   toast:string
   draft?:string
+  keyDesk?:number
+  retryDraft?:boolean
+  bead?:{issue:number;value:string}
   marks?:number[]
   sketch?:Sketch
   blockDrag?:{x:number;y:number;from?:number}
@@ -73,14 +85,17 @@ export interface Frame {
   lightFrom?:number
   scout?:string
   challenge?:import('../domain/homeward.ts').Pennant
-  lab?:{turn:number;f:number;tool:number;j?:number;current?:boolean}
+  lab?:{turn:number;f:number;tool:number;j?:number;current?:boolean;seal?:import('../domain/sigils.ts').Seal}
   tideTeam?:boolean
+  duo?:{tool:number;f:number;j:number}
+  gained?:number
   tideReview?:ReturnType<typeof import('./portGuide.ts').example>
   tideTip?:ReturnType<typeof import('./portGuide.ts').example>
   fx?:{type:string;start:number;target?:string;pulled?:number;safe?:boolean;energy?:boolean;miss?:boolean;win?:boolean;amount?:number}
   demoAt?:number;replay?:boolean
   compass?:boolean
   missed?:string
+  wildPhoto?:boolean
   demo?:boolean
   dress?:string
   group?:string
@@ -139,7 +154,7 @@ export function present(s:Game) {
   const library=courseFor(s),visible=availablePoints(s)
   const basics=cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&allowed(s,q))
   const remaining=Object.entries(s.study.mail).filter(([k,m])=>visible.some(p=>p.id===k)&&m.step<3)
-  const details=visible.map(p=>({...reportFor(s,p.id),remedy:prerequisiteFor(s,p.id),guide:p.guide,visual:p.visual,tip:p.tip,example:p.example,worked:p.worked,capacity:p.capacity&&{...p.capacity,base:p.capacity.base+cardsFor(school.library).filter(q=>q.point===p.id&&q.kind==='base'&&/^H(?:2[06]|33)_/.test(q.id)).length,diagnostic:cardsFor(school.library).filter(q=>q.kind==='diagnostic'&&q.point===p.id).length},usable:basics.filter(q=>q.point===p.id).length,allowed:s.selection.points.includes(p.id),known:s.selection.learned.includes(p.id),
+  const details=visible.map(p=>({...reportFor(s,p.id),remedy:prerequisiteFor(s,p.id),guide:p.guide,visual:p.visual,tip:p.tip,example:p.example,worked:p.worked,capacity:p.capacity&&{...p.capacity,base:p.capacity.base+cardsFor(school.library).filter(q=>q.point===p.id&&q.kind==='base'&&/^H(?:2[06]|33|41)_/.test(q.id)).length,diagnostic:cardsFor(school.library).filter(q=>q.kind==='diagnostic'&&q.point===p.id).length},usable:basics.filter(q=>q.point===p.id).length,allowed:s.selection.points.includes(p.id),known:s.selection.learned.includes(p.id),
     target:s.selection.mode==='fixed'&&s.selection.target===p.id,
     hands:(()=>{const q=taskFor(s,p.id,'hands');return q&&apparatus(q)?.type})(),
     tasks:['practice','hands','remedy','transfer','tower','mail','retry'].filter(k=>!!taskFor(s,p.id,k))}))
@@ -149,6 +164,9 @@ export function present(s:Game) {
   const card=school.card,lesson=card?question(card.item):null,summary=school.result?question(school.result):null
   return {
     options:screen==='fight'&&a.phase==='choose'?optionsFor(a,reef):[],
+    swaps:screen==='fight'&&a.phase==='choose'&&a.party.length>1?
+      a.party.map(active=>optionsFor(active===a.active?a:{...a,active,swapped:true})):[],
+    skills:knownSkills(s),
     cove:t?.cove??emptyCove(),homeward:t?.homeward??emptyRoute(),tideCrown:!!t?.homeward&&crowned(t.homeward),goldFleet:goldFleet(t?.cove),
     links:a.party.map(id=>linkAtSea(a,id)),link:linkAtSea(a,a.active),
     blocks:turns.filter((z,i)=>z.skill==='guard'&&z.incoming>=8&&turns[i-1]?.skill!=='guard').length,
@@ -172,10 +190,10 @@ export function present(s:Game) {
     canCheck:!!school.check?.length||cardsFor(s.voyage?.school?.library).some(q=>q.kind==='diagnostic'&&(!!library||s.selection.learned.includes(q.point))&&allowed(s,q)&&!s.study.seen.includes(q.evidenceId)),
     supply:library?library.title+'    ·    可练基础题 '+basics.length+' 道':['M','Y'].map((subject,i)=>(i?'语文 ':'数学 ')+supply(cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&q.subject===subject&&allowed(s,q)).length)).join('    ·    '),
     pickToday:suggestion,reviewed:!!s.withdrawn,profile:s.profile,details,allCleared:total===24,total,area,land,island,forms:maxForm(g.xp),equipment:dressed(s),field:t?.starter?bookOf(s):[],
-    guideArt:area===0?13:36+area,medalArt:area===0?15:39+area,day:s.day,
+    guideArt:area===0?13:36+area,medalArt:area===0?15:39+area,cups:t?.homeward?.festival?festivalCups(t.homeward.festival):0,dateHold:s.dateHold,day:s.day,
     difficulty:s.selection.difficultyCap,eligible:!!basics.length,
     permits:!!school.permits,minutes:school.rest??15,diagnostics:school.check?.length??0,pins:school.pins??{},
-    lesson:lesson&&card?{id:lesson.id,kit:apparatus(lesson),issue:card.issue,part:card.pairStart?2:1,expired:card.purpose==='verify'&&card.first==='none'&&(s.dateHold||s.day!==card.verifyDay),format:lesson.format,reasons:lesson.reasons,ref:lesson.ref,title:lesson.prompt,point:lesson.point,choices:lesson.choices,removed:card.eliminated,
+    lesson:lesson&&card?{id:lesson.id,work:card.work,kit:apparatus(lesson),issue:card.issue,part:card.pairStart?2:1,expired:card.purpose==='verify'&&card.first==='none'&&(s.dateHold||s.day!==card.verifyDay),format:card.work?'number':lesson.format,reasons:lesson.reasons,ref:lesson.ref,title:lesson.prompt,point:lesson.point,choices:card.work?[]:lesson.choices,removed:card.eliminated,
       hint:coach(lesson,card.hintLevel),level:card.hintLevel,kind:card.purpose}:null,
     summary:summary?{verified:s.study.history.at(-1)?.passed,verification:s.study.history.at(-1)?.kind==='verify',transfer:summary.kind==='transfer',repeat:s.study.history.at(-1)?.repeat,ref:summary.ref,point:summary.point,title:summary.prompt,text:summary.explanation,hint:coach(summary,2)}:null,
     follow:school.follow,studying:!!school.active,shine:Object.entries(school.pins??{}).some(([k,v])=>k.startsWith('shine-')&&v===a.active),
@@ -192,7 +210,7 @@ export function present(s:Game) {
     reward:a.reward,joined:a.joined,atPort:a.joined&&!s.growth.squad.includes(d.family),owned:!!g.families[d.family],win:a.outcome,
     light:forecast('light'),guard:forecast('guard'),burst:forecast('burst'),
     subject:a.subject,pending:!!a.issued, 
-    task:!i||!q?null:{issue:i.issue,kit:apparatus(q),format:q.format,reasons:q.reasons,rejected:i.eliminated,ref:q.ref,prompt:q.prompt,id:q.id,choices:i.optionOrder.map(key=>({key,label:q.choices.find(c=>c.id===key)!.label,
+    task:!i||!q?null:{issue:i.issue,work:i.work,again:i.purpose==='tower'&&q.revision===1&&s.study.history.some(h=>h.id===q.id&&h.issue!==i.issue),kit:apparatus(q),format:i.work?'number':q.format,reasons:q.reasons,rejected:i.eliminated,ref:q.ref,prompt:q.prompt,id:q.id,choices:i.work?[]:i.optionOrder.map(key=>({key,label:q.choices.find(c=>c.id===key)!.label,
       removed:i.eliminated.includes(key)})),skill:i.skill,purpose:i.purpose,hintLevel:i.hintLevel,first:i.first,
       hint:coach(q,i.hintLevel),explanation:!q.ref&&i.hintLevel>1?q.explanation:''},
     stats, xp:s.growth.xp,shells:s.growth.shells,aid:bonus(g.failures[d.node]||0),

@@ -1,3 +1,4 @@
+import {method} from '../domain/sigils.ts'
 import {losesFireBoat,costName,describeMove,eventName,shift} from './actionGuide.ts'
 import {verbs} from './errands.ts'
 import {routeMark} from './harborLife.ts'
@@ -318,7 +319,10 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
         '♥ '+was.hp+(was.limit===rescue.limit?'':'/'+was.limit)+' → '+rescue.hp+(was.limit===rescue.limit?'':'/'+rescue.limit):''
       const ship=rescue?.edition===13&&!rescue.aid&&rescue.stable&&!was?.stable
       const score=log?(lit?log.count===6?'✦  夜航灯挂上船了！':log.count===12?'✦  星光绕灯！':'✦  '+(gain||'平稳到港'):'再试第 '+(log.count+1)+' 夜'):m.reward?'首通   +'+m.stage.xp+' 经验     +'+m.stage.shells+' 灯贝':rescue?ship?m.lights===4?'四星到齐   ✦   夜航开放':'★  点亮船影    '+m.lights+' / 4':gain?'同路新高   '+gain:!was?rescue.aid?'援助到港':'小船救回来啦！':'同路最佳   '+m.results[recordKey(rescue)].moves+'招   ♥ '+m.results[recordKey(rescue)].hp+'/'+m.results[recordKey(rescue)].limit:'重访完成   ·   本机最佳 '+m.best[m.stage.node]+' 回合'
-      p.text(score,w/2,y+109,mob?17:19,mint,'center',w-25)
+      const improved=m.skills.includes(14+m.area)
+      const trial=m.boss&&!m.reward&&night===undefined?
+        improved?'合击「'+method(14+m.area)+'」已强化':m.area?'强化合击  ·  双船接力':'强化合击  ·  抢渡和护送都平稳到港':''
+      p.text(trial||score,w/2,y+109,mob?17:19,mint,'center',w-25)
       const extra=m.leveled?'升级到 Lv.'+m.rank+'    ·    ':m.reward?'队伍 Lv.'+m.rank+'    ·    ':''
       const item=m.reward?(m.boss?'获得'+m.land.medal:['灯镜碎片 ','信件 ','火种 ','星光 '][m.area]+m.cleared+' / 5'):m.joined?'伙伴已登记':'首通奖励已领过'
       if(m.sea){

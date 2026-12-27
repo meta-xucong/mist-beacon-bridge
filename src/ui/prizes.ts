@@ -1,3 +1,5 @@
+import {method} from '../domain/sigils.ts'
+import {relic} from './tideArt.ts'
 import {artPart} from './atelier.ts'
 import {type Paint,gold,mint,white,paper,tau} from './paint.ts'
 import {type Frame,person} from './model.ts'
@@ -81,7 +83,9 @@ export function treasure(p:Paint,u:Frame,w:number,y:number,title:string,record:s
   p.text(title,x,y+35,w<420?20:25,gold,'center',room,900)
   p.text(record,x,y+65,w<420?14:17,paper,'center',room)
   p.text('+'+m.stage.xp+' 经验   +'+m.stage.shells+' 灯贝',x,y+95,w<420?16:19,mint,'center',room)
-  p.text((m.leveled?'Lv.'+m.rank+'  ·  ':'')+m.land.medal,x,y+126,17,gold,'center',room)
+  const skill=m.skills.includes(14+m.area)?14+m.area:10+m.area
+  relic(p,skill,x-room*.39,y+126,36)
+  p.text(m.land.medal+' · 合击「'+method(skill)+'」',x+16,y+126,16,gold,'center',room*.76)
 }
 
 // Reveal the new silhouette from feet to crest. Hands, tails and feathers

@@ -180,7 +180,7 @@ export function toolScene(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,i=Number(u.focus),practice=u.stack.at(-1)?.panel!=='breakers'
   const a=practice?i:([0,1,2,3,0,0,1,2,3,1,3][i])
   const {l,b,t,x,y}=windowAt(p,w,h,practice?'试一试  '+tools[a]:havens[i],a)
-  const s=practice?source(a,0,33):board(i,m.homeward.ports[i]?.run??emptyRun(m.homeward))!
+  const s=practice?source(a,0,33):board(i,m.homeward.ports[i]?.run??emptyRun(m.homeward,!!u.challenge))!
   const hot=surge(s),picked=u.tab-1,opening=practice&&!a?pearlAt(s):hot,focus=picked<0?opening:picked
   const result=practice?fire(s,codeOf(m.squad[0].id),focus,a+1):s
   const q=picked<0?0:u.reduced?1:unit((Date.now()-(u.demoAt??0))/530)

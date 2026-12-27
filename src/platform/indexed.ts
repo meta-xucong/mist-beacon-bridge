@@ -4,9 +4,11 @@ import {lapSuffix} from '../domain/model.ts'
 import {courses} from '../domain/content.ts'
 
 type Pair={current:Snapshot;previous?:Snapshot;owner:string;epoch:number}
-export async function indexed():Promise<Saves>{
+export async function indexed(space='',allowed=()=>true):Promise<Saves>{
+  const guard=()=>{if(!allowed())throw Error('STALE_WRITER')}
+  guard()
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
-    const req=indexedDB.open('mist-harbor-demo-v1',1)
+    const req=indexedDB.open('mist-harbor-demo-v1'+space,1)
     let blocked=false
     req.onupgradeneeded=()=>req.result.createObjectStore('bridge')
     req.onsuccess=()=>{
@@ -19,7 +21,7 @@ export async function indexed():Promise<Saves>{
     req.onblocked=()=>{blocked=true;reject(new Error('BLOCKED'))}
   })
   const owner=Date.now()+'-'+Math.random().toString(36).slice(2)
-  const ch=typeof BroadcastChannel==='function'?new BroadcastChannel('mist-bridge-owner-v1'):null
+  const ch=typeof BroadcastChannel==='function'?new BroadcastChannel('mist-bridge-owner-v1'+space):null
   const namespace=courses.length?'personal-v1/':''
   let prefix='',active:string|undefined
   if(ch)ch.onmessage=({data})=>{
@@ -38,10 +40,11 @@ export async function indexed():Promise<Saves>{
   function transact<T>(mode:string,fn:(data:Pair|undefined,put:(p:Pair)=>void)=>T):Promise<T>{
     return new Promise((resolve,reject)=>{
       const tx=db.transaction('bridge','readwrite')
+        guard()
       const store=tx.objectStore('bridge'),key=courses.length?'personal-v1/'+mode:mode,req=store.get(key)
       let result:T
       req.onsuccess=()=>{
-        try{result=fn(req.result,(p)=>store.put(p,key))}
+        try{guard();result=fn(req.result,(p)=>store.put(p,key))}
         catch(e){tx.abort();reject(e)}
       }
       tx.oncomplete=()=>resolve(result)
@@ -64,6 +67,7 @@ export async function indexed():Promise<Saves>{
         let row:Copy
         req.onsuccess=()=>{
           try{
+            guard()
             const rows:Copy[]=req.result??[],id=rows.length+1
             row={id,day:game.day,lap:game.lap??1,clears:game.growth.clears.length}
             // add, never put. Both writes share the transaction.

@@ -13,6 +13,7 @@ artifacts/
 .env.*
 *.sqlite
 *.sqlite-*
+灯塔队-找回文件-*.json
 
 # Only the internal demo, schemas and regression fixtures are needed from reference.
 /reference/**

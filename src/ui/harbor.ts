@@ -1,3 +1,6 @@
+import {raceDoor,train as wakeLights} from './seaLights.ts'
+import {festivalOpen} from '../domain/festival.ts'
+import {available,door} from './bond.ts'
 import {paw,starPrint} from './field.ts'
 import {sigil} from './paths.ts'
 import {harborBadge,helped,landed,mail,routeMark} from './harborLife.ts'
@@ -89,6 +92,7 @@ function banner(p:Paint,text:string,x:number,y:number,max:number) {
 
 function boat(p:Paint,u:Frame,x:number,y:number,size:number,t=0,parade=false){
   const act=parade&&fitting(u).lead
+  wakeLights(p,u.model.homeward.festival?.wear,x-size*.24,y-size*.025,size,t,u.model.cups)
   if(parade&&u.model.lights===4){
     const wake:number[]=[]
     for(let i=0;i<=28;i++){
@@ -470,7 +474,9 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   const x=L+17,B=W-34,cx=L+W/2
   const pos=Y+(wide?39:29)
   p.text((B<312?'Lv.':'队伍 Lv.')+m.rank,x+(wide?11:8),pos,wide?22:16,gold,'left')
-  p.text((B<312?'贝 ':'灯贝  ')+m.shells,x+B-(wide?11:8),pos,wide?20:16,paper,'right')
+  const fair=festivalOpen(m.homeward)&&!m.locked
+  if(fair)raceDoor(p,u,x+B-73,pos-23,73,44,true)
+  else p.text((B<312?'贝 ':'灯贝  ')+m.shells,x+B-(wide?11:8),pos,wide?20:16,paper,'right')
   if(m.area&&m.cleared&&!m.suspended){
     const dx=Math.min(129,B-151),dd=p.button('manifest',mail[m.area]+'，已送到 '+landed(m)+' / 6，查看护航',cx-dx/2,pos-23,dx,46)
     p.box(cx-dx/2,pos-18+dd,dx,36,14,'#104059',mint,1.5)
@@ -487,9 +493,9 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     else p.star(xx,yy,16-6*frac,white)
   }
   const exp=m.rank===10?1:Math.min(1,(m.xp%rules.xpPerRank)/rules.xpPerRank)
-  p.box(x,pos+17,B,6,3,'#031b2c')
-  if(exp)p.box(x,pos+17,B*exp,6,3,mint)
-  let y=Y+61
+  p.box(x,pos+(fair?22:17),B,6,3,'#031b2c')
+  if(exp)p.box(x,pos+(fair?22:17),B*exp,6,3,mint)
+  let y=Y+(fair?70:61)
   if(wide){
     p.text('航行经验   '+m.xp+' / '+Math.min(m.rank*30,280),x,pos+44,14,'#bddeef','left')
     p.text('随行伙伴   '+m.squad.length+' / 3',x,pos+92,17,paper,'left')
@@ -505,7 +511,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   const label=m.suspended?'待继续   ·   '+m.story.title:complete?land.number+'通关  ·  '+land.medal:island[route].node+'    '+story[offset+route].title
   p.text(label,cx,y,wide?24:19,gold,'center',B)
   const caption=m.scheduled?'本场 '+(m.library?.book??'演练')+'  →  下场 '+m.scheduled.title:m.suspended?m.library?.title??'已保存':complete?!m.area&&m.docking?describe(m.docking):ending(m):m.cleared?story[offset+m.cleared-1].event:story[offset].lines[0]
-  p.text(caption,cx,y+(wide?38:25),wide?16:14,white,'center',B)
+  p.text(caption,cx,y+(wide?38:fair?22:25),wide?16:14,white,'center',B)
   if(wide)p.text(!m.area&&m.docking?'两船护送  ·  单船抢渡':m.all?'守塔最佳   '+m.best[island[5].node]+' 回合':'首次完成   +'+island[route].xp+' 经验     +'+island[route].shells+' 灯贝',cx,y+74,16,mint)
   const bottom=Y+H-64
   if(!m.suspended&&!m.eligible)p.pill('go-permit','家长恢复练习范围',x,bottom-(wide?75:56),B,wide?59:48,true,17)
@@ -690,10 +696,12 @@ function crew(p:Paint,u:Frame,w:number,h:number){
   }
   if(m.blossom)keepsakeButton(p,'flowers',L+35,Y+52,24)
   if(m.total>=6)keepsakeButton(p,'roots',L+W-35,Y+52,24)
-  const rh=(cardH-158)/4
+  const extra=available(u)?51:0
+  if(extra)door(p,u,L+13,Y+84,W-26)
+  const rh=(cardH-158-extra)/4
   const data=[...m.squad,...m.roster.filter(a=>!m.squad.some(b=>a.id===b.id))]
   for(let i=0;i<4;i++){
-    const a=data[i+4*u.tab],y=Y+83+i*rh,l=L+13,b=W-26
+    const a=data[i+4*u.tab],y=Y+83+extra+i*rh,l=L+13,b=W-26
     tablet(p,l,y,b,rh-7,i===0?'#216476':'#134263','#0b2a40',i===0?'#6fbeb0':'#335e74')
     const mid=y+(rh-7)/2
     if(!a){
@@ -773,6 +781,7 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     const cy=by+p.button('findMoreCrew','寻访伙伴',bx,by,size,48)
     tablet(p,bx,cy,size,48,'#246372','#11324a',gold,true)
     paw(p,bx+size*.25,cy+24,10)
+    if(m.total>=19)flare(p,bx+size*.25+9,cy+14,6,gold)
     p.text('寻访',bx+size*.64,cy+24,16,paper)
     if(pages>1)p.pill('page-'+((u.tab+1)%pages),'翻页 '+(u.tab+1)+'/'+pages,bx+size+5,by,size,48,false,14)
     const left=(size+5)*(pages>1?2:1)
@@ -805,6 +814,7 @@ function shop(p:Paint,u:Frame,w:number,h:number,t:number){
     p.text('船尾饰',bx+59,dy+24,14,paper)
   }
   heading(p,sample?'试装 · '+sample.name:'港口船坞',pendants?(w-8)/2:(w-86)/2,36,21,w-(pendants?224:138))
+  if(!sample&&festivalOpen(m.homeward))raceDoor(p,u,w-115,70,103,48)
   if(!sample&&m.equipment.includes('star')&&m.equipment.includes('flag')){
     const other=act==='star'?'flag':'star',dy=70+p.button('conduct-'+other,'换领航',12,70,76,48)
     tablet(p,12,dy,76,48,'#145779',ink,mint,false)
@@ -957,7 +967,11 @@ export function harbor(p:Paint,u:Frame,w:number,h:number,now:number){
     case 'map':return map(p,u,w,h,t)
     case 'story':return storyCard(p,u,w,h,t)
     case 'crew':return crew(p,u,w,h)
-    case 'shop':return shop(p,u,w,h,t)
+    case 'shop':{
+      // The modal's tab belongs to the race or wardrobe, not the island behind it.
+      const island=u.panel==='play'?u.tab:u.stack?.find(v=>v.panel==='play')?.tab??u.model.area
+      return shop(p,island===u.tab?u:{...u,tab:island},w,h,t)
+    }
     case 'finish':
     case 'evolved':return triumph(p,u,w,h,t,elapsed)
   }

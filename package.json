@@ -1,6 +1,6 @@
 {
   "name": "mist-beacon-bridge",
-  "version": "0.38.1",
+  "version": "0.48.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,6 +11,11 @@
     "report:clarity": "node scripts/clarity-report.mjs --v0381 && node tests/clarity-report.mjs --v0381",
     "test:v0381": "node --test tests/v0381.test.mjs && node tests/v038-ui.mjs final 320 handoff --personal --v0381 && node tests/v038-ui.mjs final 390 handoff --personal --v0381 && node tests/v038-ui.mjs final 1366 handoff --personal --v0381",
     "evidence:v0381": "node tests/v0381-evidence.mjs",
+    "campaign:v040": "node tests/full.mjs --personal --homeward --island-routes --v040",
+    "evidence:v040": "node tests/v040-evidence.mjs",
+    "test:v040": "node --test tests/v040.test.mjs && node tests/v040-balance.mjs && node tests/v040-ui.mjs --personal --v040",
+    "campaign:v039": "node tests/full.mjs --personal --homeward --island-routes --v039",
+    "test:v039": "node --test tests/v039.test.mjs && node tests/v039-ui.mjs --personal --v039 --confirm 320 && node tests/v039-mastery.mjs --personal --v039",
     "campaign:v0381": "node tests/full.mjs --personal --homeward --island-routes --v0381",
     "campaign:v038": "node tests/full.mjs --personal --homeward --island-routes --v038",
     "test:v038": "node --test tests/v038.test.mjs && node tests/v038-ui.mjs r5 320 all --personal --v038 && node tests/v037-ui.mjs --personal --v038",
@@ -19,7 +24,20 @@
     "build": "npm run check && node scripts/build.mjs",
     "build:pages": "npm run check && node scripts/pages.mjs",
     "test:pages": "node tests/pages-ui.mjs",
-    "start": "node scripts/serve.mjs --full",
+    "start": "node scripts/accounts.mjs",
+    "start:accounts": "node scripts/accounts.mjs",
+    "start:legacy": "node scripts/serve.mjs --full",
+    "test:v048": "node --test tests/v048.test.mjs && node scripts/accounts.mjs --build && node tests/v048-ui.mjs",
+    "campaign:v048": "node tests/full.mjs --personal --homeward --island-routes --v048",
+    "test:v047": "node --test tests/v047.test.mjs && node scripts/accounts.mjs --build && node tests/v047-ui.mjs",
+    "test:v046": "node --test tests/v046.test.mjs && node scripts/accounts.mjs --build && node tests/v046-ui.mjs",
+    "test:v046:proxy": "node tests/v045-proxy.mjs --cloud",
+    "campaign:v047": "node tests/full.mjs --personal --homeward --island-routes --v047",
+    "campaign:v047:cloud": "node tests/v046-campaign.mjs",
+    "campaign:v046": "node tests/full.mjs --personal --homeward --island-routes --v046",
+    "campaign:v046:cloud": "node tests/v046-campaign.mjs --v046",
+    "test:v045": "node --test tests/v045.test.mjs && node scripts/accounts.mjs --build && node tests/v045-ui.mjs && node tests/v045-proxy.mjs",
+    "test:v044": "node --test tests/v044.test.mjs && node tests/v044-ui.mjs --personal",
     "start:demo": "node scripts/serve.mjs",
     "bank": "node scripts/compile-bank.mjs",
     "build:personal": "npm run bank && npm run check && node scripts/build.mjs --personal && node scripts/verify-bank.mjs",
@@ -88,8 +106,9 @@
     "@types/node": "24.10.1",
     "ajv": "8.17.1",
     "esbuild": "0.27.2",
-    "typescript": "5.9.3",
     "playwright": "1.58.2",
-    "sharp": "0.34.5"
+    "qrcode-generator": "1.4.4",
+    "sharp": "0.34.5",
+    "typescript": "5.9.3"
   }
 }

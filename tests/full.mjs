@@ -1,6 +1,6 @@
 import {friendly,exercises} from './hello.ts'
 import {lamp,pathHint,exposed} from '../src/domain/reef.ts'
-import {solve} from './answer-ui.mjs'
+import {solveIssued} from './answer-ui.mjs'
 import {readFileSync,appendFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {personal,launch,page,tap,status,errors,shot,readScenes} from './browser.mjs'
 import {boardRead} from './voyage-state.mjs'
@@ -12,7 +12,17 @@ import assert from 'node:assert/strict'
 if(personal)installLibrary(JSON.parse(readFileSync('.local-bank/bank.json','utf8')))
 const journey=process.argv.includes('--homeward')?await import('./v023-route.mjs'):undefined
 const routes=process.argv.includes('--island-routes')
-const transfer381=process.argv.includes('--v0381')
+const fleet48=process.argv.includes('--v048')
+const league47=fleet48||process.argv.includes('--v047')
+const cloud46=league47||process.argv.includes('--v046')
+const account45=cloud46||process.argv.includes('--v045')
+const cup44=account45||process.argv.includes('--v044')
+const fair43=cup44||process.argv.includes('--v043')
+const bond42=fair43||process.argv.includes('--v042')
+const study41=bond42||process.argv.includes('--v041')
+const wild40=study41||process.argv.includes('--v040')
+const combo39=wild40||process.argv.includes('--v039')
+const transfer381=combo39||process.argv.includes('--v0381')
 const clarity38=transfer381||process.argv.includes('--v038')
 const learning37=clarity38||process.argv.includes('--v037')
 const passage36=learning37||process.argv.includes('--v036')
@@ -33,14 +43,14 @@ const nextVersion=newest||process.argv.includes('--v025')
 const manipulativeRun=familyRoutes&&process.argv.includes('--repeat')
 const escorted=passage33&&process.argv.includes('--escort')
 const confirm34=passage34&&process.argv.includes('--confirm')
-const folder=learning37?(transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
+const folder=learning37?(fleet48?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v048/cloud/':'artifacts/v048/'):league47?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v047/cloud/':'artifacts/v047/'):cloud46?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v046/cloud/':'artifacts/v046/'):account45?'artifacts/v045/':cup44?'artifacts/v044/':fair43?'artifacts/v043/':bond42?'artifacts/v042/':study41?'artifacts/v041/':wild40?'artifacts/v040/':combo39?'artifacts/v039/':transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
 const log=journey?.tripLog(routes?folder:undefined)
 const browser=await launch()
 try{
   const p=await page(await browser.newContext({reducedMotion:escorted?'no-preference':'reduce',hasTouch:!desktop,isMobile:!desktop}),desktop?1366:390,desktop?768:844)
   p.useTouch=!desktop
   if(published||learning37){
-    assert.match(await p.title(),transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
+    assert.match(await p.title(),fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wild40?/0\.40\.0/:combo39?/0\.39\.0/:transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
     assert.equal(await p.locator('[data-action="start"]').count(),1)
     console.log('Fresh',p.url(),await p.title(),p.viewportSize(),browser.version())
   }
@@ -142,7 +152,7 @@ try{
       for(const key of entries(q))await hit(key,125)
       await p.waitForTimeout(190);await pic('draft-'+items.length)
       await hit('submitDraft',350)
-    }else await solve(hit,q)
+    }else await solveIssued(hit,q,a.issued)
   }
   for(const [i,d] of campaign.entries()){
     const area=Math.floor(i/6)
@@ -271,12 +281,15 @@ try{
       assert.deepEqual([fresh.voyage.screen,fresh.growth.xp,fresh.growth.clears.length,fresh.study.history.length],['map',0,0,0])
       assert.equal(fresh.voyage.school?.library,old.voyage.school?.library)
       await pic('lap2');await p.reload();await p.waitForSelector('#loading',{state:'hidden'})
-      await hit('pause');await pic('laps');await hit('prevLap')
+      if(p.cloudBack)await p.cloudBack()
+      else {await hit('pause');await pic('laps');await hit('prevLap')}
       assert.deepEqual((await read()).growth,old.growth)
       assert.deepEqual((await read()).study,old.study)
-      await hit('newLap')
-      assert.equal((await next()).voyage.starter,'F01')
-      await hit('pause');await hit('prevLap')
+      if(!p.cloudBack){
+        await hit('newLap')
+        assert.equal((await next()).voyage.starter,'F01')
+        await hit('pause');await hit('prevLap')
+      }
     }
     await hit('shop')
     const saveForSail=passage34&&escorted
@@ -365,6 +378,11 @@ try{
   }
   if(escorted)await (await import('./v033-active.mjs')).sailActive({p,read,pic,hit,final,log})
   else if(journey)await journey.followSurge({p,read,pic,hit,final:await read(),log})
+  if(combo39)await (await import('./v039-duel.mjs')).rematch({p,read,pic,hit,reload,folder})
+  if(wild40)await (await import('./v040-route.mjs')).wildJourney({p,read,pic,hit,reload,folder})
+  if(bond42)await (await import('./v042-route.mjs')).pairJourney({p,read,hit,reload,folder})
+  if(fair43)await (await import('./v043-route.mjs')).raceJourney({p,read,hit,reload,folder})
+  if(p.cloudCheck)await p.cloudCheck()
   assert.deepEqual(errors,[])
   console.log(desktop?'PASS 桌面鼠标、四岛、全收集、重访':personal?'PASS 个人题库手机触控、四岛、全收集、重访':'PASS 手机触控全流程、家庭设置、短练恢复与退出、全收集、重访',final.rev)
 }finally{await browser.close()}

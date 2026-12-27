@@ -1,3 +1,9 @@
+import {playCard} from '../src/domain/desks.ts'
+
+export async function solveIssued(hit,q,i,lesson=false){
+  if(i.work&&i.work!=='write')await hit('keyDesk',175)
+  await solve(hit,playCard(q,i),lesson)
+}
 export function entries(q,value=q.answer){
   if(q.format==='number')return Array.from(value,c=>c==='-'?'negate':'digit-'+c)
   if(q.format==='sequence')return Array.from(value,c=>'place-'+c)

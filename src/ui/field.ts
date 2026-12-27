@@ -1,3 +1,4 @@
+import {wildDoor} from './refuge.ts'
 import {lands} from '../domain/content.ts'
 import {codeOf} from '../domain/homeward.ts'
 import {person,type Frame} from './model.ts'
@@ -149,5 +150,8 @@ export function field(p:Paint,u:Frame,w:number,h:number){
     p.text('找相同的',x+25,yy,16,mint)
     flare(p,x+76,yy,6,gold)
   }
-  p.pill('back','返回队伍',l,y+465,b,46)
+  if(m.total>=19&&!m.locked){
+    p.pill('back','返回队伍',l,y+465,b*.41,46,false,16)
+    wildDoor(p,u,l+b*.41+6,y+465,b*.59-6,46)
+  }else p.pill('back','返回队伍',l,y+465,b,46)
 }

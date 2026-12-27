@@ -12,6 +12,46 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.48.0': {
+        page: 'a714d7d657efe049e5c7d5545cb956ef7bcde4364a7c89d9a8d6aee17ec3d967',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.47.0': {
+        page: 'd86488f7fed721bae647f81f10f63ad63d4fb8f5bd3bb2b52aecdd3f7c53dbed',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.46.0': {
+        page: '0c18804c0af6b825e48e85db87943ab301b0e98a37f860086fd7a4e0ca259a3c',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.45.0': {
+        page: 'd8c0bca088530089bb1e3aaec320773fc5e86ab696955310e0507f1bab884781',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.44.0': {
+        page: '6abb0537489524ca7ad4edf04ee878633793fa1843530fb1103b2ee48467a00a',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.43.0': {
+        page: 'ddef950d9eebe1040e238af95b847f45635e174bfc9f8cdf44155ad8fcfe2933',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.42.0': {
+        page: '6a51f1d8378b77b6512ab6aaacb9a7dc66e21e83dd633ebff7ef7be65b809e47',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.41.0': {
+        page: '065b5579e985e1656169ef95654f934f6d7aa850edbdebaca42216093163fe5a',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.40.0': {
+        page: 'b97fff6605afb3de90da30b5230a51d052c8872f20de1f14aa7d7801b69b9d1e',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.39.0': {
+        page: '1ee850ea9ff5e69fdd9d51411c31df55ccafb3952148332435d27a867c6122bb',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.38.1': {
         page: 'df2da912a001290542186ebda9264b7f86a901642b13543f1fe127741d9b5829',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -114,29 +154,24 @@ for name, digest in expected[version].items():
 if len(set(re.findall(rb'Q_[a-z0-9_]+_rjb_[a-z0-9_]+', files[page]))) != 12272:
     raise ValueError('全册题卡数不符')
 
-# The optional server uses Node built-ins only. Its database is created on first launch.
-build = """
-import {build} from 'esbuild'
-const app = await build({entryPoints:['scripts/serve.mjs'], platform:'node',
-  target:'node24', format:'esm', bundle:true, charset:'utf8', write:false})
-process.stdout.write(app.outputFiles[0].contents)
-"""
-files['scripts/serve.mjs'] = subprocess.check_output(
-    ['node', '--input-type=module', '-e', build], cwd=root)
+# Bundle the optional account service. No node_modules or database in the archive.
+subprocess.run(['node', 'scripts/accounts.mjs', '--build'], cwd=root, check=True)
+files['scripts/accounts.mjs'] = (root / 'dist/accounts.mjs').read_bytes()
 files['package.json'] = (json.dumps({
     'name': 'mist-beacon-bridge-play', 'version': version, 'private': True,
-    'scripts': {'start': 'node scripts/serve.mjs --full'},
+    'engines': {'node': '>=24'}, 'scripts': {'start': 'node scripts/accounts.mjs'},
 }, indent=2) + '\n').encode()
-files['启动周榜.cmd'] = (
-    '@echo off\r\ncd /d "%~dp0" || exit /b 1\r\nset "PORT=4173"\r\n'
-    'set "WEEK_DB="\r\nnode scripts/serve.mjs --full\r\npause\r\n'
-).encode('ascii')
+files['启动账号版.cmd'] = (root / '启动账号版.cmd').read_text(encoding='ascii').replace('\n', '\r\n').encode('ascii')
+files['QR-LICENSE.txt'] = (root / 'server/QR-LICENSE.txt').read_bytes()
 files['开始试玩.txt'] = f"""雾海灯塔队 · 逆潮归航 v{version}
 
 解压整个文件夹，再用 Chrome 或 Edge 打开「{page}」。
 选蓝帆号，选伙伴，点书封就能换教材。四岛和全册题库均可离线玩。
+数线上点位置，珠串上拨十位和个位，也能切换键盘。摆好以后点「提交」。
 二下数学可以排船、点灯、拼星图。港口的「短练」可以分开回看求助和错题。
-在伙伴页点加号找足迹，点亮故乡的塔后再碰爪。进化能先试招。海战可让带星印、招式不同的伙伴接力。
+在伙伴页点「寻访」找足迹，点亮故乡的塔后再碰爪。进化能先试招。海战可让带星印、招式不同的伙伴接力。
+首岛过关，有两只伙伴且一只已进化，就可以从「伙伴 → 搭档试招」选伙伴。点两颗晶石，换个性或路线比较。点「一起上船」，下一趟外海先让左边的伙伴出手，再换右边的伙伴普通攻击。
+通过 4-1 后，从救船航图或伙伴寻访打开「星野寻访」。带一只新伙伴出航，胜利后能回看它首次立功的一招。
 星鲸帆要攒 75 灯贝。船坞点船饰可以试装，退回已买的船饰会返还原价。
 新档从第一站跟着小星登船。重玩时可在战前点「故事」再点「回看主线」。
 在战斗中点体力条上的「试招」，可以看出手前后有什么变化，不花回合。第一座灯塔要和巨蟹一起修桥。
@@ -144,10 +179,25 @@ files['开始试玩.txt'] = f"""雾海灯塔队 · 逆潮归航 v{version}
 家长换书可先选学段，再选学科和册次。备份请到家庭区的「档案管理」。
 战前点船看船队，点桥绳回看风暴。点亮第一座灯塔后可试用奖品，点「救船」去外海，试试用榕根锤敲珍珠。
 集齐十二面旗后，进入「远航」的星图册，点「双航线」，可以尝试同一海湾的早飞、晚飞和留翼。
+救回吞潮鳐和风眼后，在海图、外海或船坞点「双潮赛」。点晶石看落点，再点一次出手。今天的海图用金锤、双雷各赢一次，各有 15 灯贝。十二张图都能随时练习，双武器都拿满星会点亮船迹。
 
-想玩本机周榜，请先安装 Node.js 24。Windows 双击「启动周榜.cmd」，
-其他系统在解压目录运行 npm start。打开 http://127.0.0.1:4173/ 进入港口。
-保留服务窗口。按 Ctrl+C 可停止。周榜仅在本机运行。
+希望分开保存每位玩家的冒险，可用账号版。需要 Node.js 24，无需安装其他依赖。
+Windows 双击「启动账号版.cmd」，其他系统在解压目录运行 npm start。
+保留窗口，打开 http://127.0.0.1:4195/ 。默认只在本机运行，按 Ctrl+C 可停止。
+家长用邮箱和密码注册。下载并妥善保管最新的找回文件，任何拿到文件的人都能修改密码。
+不发邮件或验证码。忘记密码要用该文件。两者都丢失无法找回，登录时可在「账号安全」重制文件。
+每个家庭可以添加五位玩家。点船徽开始，港口或战斗暂停页点「换船」。共用设备请退出。
+新浏览器选择「家长授权」，本机版将链接复制到另一个浏览器的「授权设备」。核对图案，选船并确认。
+家长选船时可开启云存档，含学习记录。跨设备需连接同一套服务。纯离线版与其他网址通过备份文件导入。
+在个人设备上选「记住」，联网打开云档后可离线继续，离线入口最多 24 小时。共用设备请勿勾选。
+云档在暂停或港口点「云档」管理。导入只添加副本。两端进度不同可选「两份都留」。删除请由家长在管理玩家页操作。
+在选船页的「周赛」开启参赛，展示成绩另选。在「我的船」或港口点「联赛」。
+四港月赛与星野伙伴请在选船页点「四港与星野」开启。两种公开排名可分开勾选。
+先点伙伴，再点晶石看效果。集齐四面旗，去船饰页穿上。找伙伴要先抵达、修好家园、碰爪，再带它立功留影。
+月赛每月换图，星野每季换任务，永久图鉴和过往奖品留在账号中。
+先点带灯的晶石看效果，再点一次打出去。金锤和双雷都通关得周旗，六星四灯得双灯纹。
+开赛首个不完整周为试航。完整周满十位同意展示且通关的玩家才开榜，旧本机榜独立保留。
+家庭账号数据保存在本目录的 .runtime。升级时保留它，并保持浏览器、端口和网址不变。
 
 继续游戏时请使用同一浏览器、同一文件位置或同一网址。
 直接打开文件和使用网址分别存档。不要将新生成的 .runtime 目录发给他人。

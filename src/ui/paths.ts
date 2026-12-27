@@ -1,3 +1,4 @@
+import {available} from './bond.ts'
 import {affinity,aim,codeOf,power,rebounds,source,surge} from '../domain/homeward.ts'
 import {type Path} from '../domain/footprints.ts'
 import {type Frame,person} from './model.ts'
@@ -110,5 +111,7 @@ export function schoolAtSea(p:Paint,u:Frame,w:number,h:number,now:number){
       p.text('已学'+name,x+half*.6,y+405,16,mint)
     }else p.pill('choosePath','学'+name,x+4,y+380,half,50,false,16)
   }
-  p.pill('back','返回',l,y+442,b,51)
+  const pair=can&&available(u)
+  p.pill('back','返回',l,y+442,pair?half:b,51)
+  if(pair)p.pill('pairTry','搭档试招',x+4,y+442,half,51)
 }

@@ -51,7 +51,7 @@ export function play(from){
   }
   return {act,pick,fight,no,reload,get state(){return s}}
 }
-export function voyage14(family,coast,keep=()=>{},join=coast,book='math_1a_rjb'){
+export function voyage14(family,coast,keep=()=>{},join=coast,book='math_1a_rjb',inspect){
   const game=play(initial('island',today()))
   const {act,no,fight,reload}=game
   act('start');act('adopt',{family})
@@ -65,6 +65,7 @@ export function voyage14(family,coast,keep=()=>{},join=coast,book='math_1a_rjb')
     act('land',i>=18&&coast?{key:'coast'}:{})
     let lock=false
     const end=fight((s,m)=>{
+      if(s.activity.issued)inspect?.(s)
       if(m.lighting&&!lock){lock=true;keep('lock-'+d.node,s)}
       if(!s.activity.issued&&!m.lighting&&m.phase==='choose')keep(d.node+'-'+s.activity.roundsDone,s)
     },join)

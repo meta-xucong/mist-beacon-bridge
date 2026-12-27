@@ -1,8 +1,12 @@
+import {fairScreen} from './fair.ts'
+import {cupScreen} from './cup.ts'
+import {partnersView} from './bond.ts'
+import {refuge} from './refuge.ts'
 import {compareMoves} from './actionGuide.ts'
 import {shoreScene,manifest,toolScene} from './harborLife.ts'
 import {field} from './field.ts'
 import {recap} from './tale.ts'
-import {panel as framePanel,medallion} from './atelier.ts'
+import {panel as framePanel,medallion,artPart} from './atelier.ts'
 import {homeward} from './homeward.ts'
 import {cove} from './cove.ts'
 import {crossingChart} from './crossingView.ts'
@@ -25,9 +29,13 @@ import {currentPage} from './plot.ts'
 import {controls,deckHeight} from './deck.ts'
 
 function panel(p:Paint,u:Frame,w:number,h:number) {
+  if(u.panel==='cup')return cupScreen(p,u,w,h)
+  if(u.panel==='fair'||u.panel==='arena'||u.panel==='paints')return fairScreen(p,u,w,h)
   if(u.panel==='compare')return compareMoves(p,u,w,h)
+  if(u.panel==='wild')return refuge(p,u,w,h)
   if(u.panel==='field')return field(p,u,w,h)
   if(u.panel==='discovery')return discovery(p,u,w,h)
+  if(u.panel==='partners')return partnersView(p,u,w,h)
   if(u.panel==='trial')return trial(p,u,w,h,Date.now())
   if(u.panel==='shore')return shoreScene(p,u,w,h)
   if(u.panel==='toolTest')return toolScene(p,u,w,h)
@@ -58,10 +66,11 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
     case 'pause':{
       const fighting=m.screen==='fight'
       const y=header(m.lap>1?'第 '+m.lap+' 轮':'航行暂停',m.isVoyage?487:450)
+      if(u.shipAccount)p.pill('account',u.cloud?'云档':'换船',L-7,y-73,66,48,false,15)
       words((m.hasLibrary?m.library?.title??(m.isVoyage?'内部样题':'桥洞演练'):modes.find(o=>o.mode===m.mode)!.title)+'  ·  '+(u.temporary?'临时试玩，不保存':'进度已在本机保存'),y+6,mint,15)
       all('back','继续游戏',y+31,true)
       p.sprite(m.player.index,L+67,y+75,43)
-      pair('profiles','切换试玩档','help','怎么玩',y+94,false)
+      pair('profiles',u.cloud?'我的航程':'切换试玩档','help','怎么玩',y+94,false)
       pair('sound',u.muted?'声音  关':'声音  开','motion',u.reduced?'动效  弱':'动效  开',y+157,false)
       if(m.isVoyage){
         if(fighting&&!m.afterWin){
@@ -161,22 +170,40 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
       break
     }
     case 'switch':{
-      const y=header('换个伙伴出场',365)
-      m.party.forEach((a,j)=>{
-        const top=y+j*68,active=a.id===m.player.id
-        const ty=top+p.button('swap-'+a.id,'换成'+a.name,L,top,B,58,active)
-        p.box(L,ty,B,58,12,active?'#173748':'#23546b',active?'#386177':'#83bdc8')
-        p.sprite(a.index,L+30,ty+51,46)
-        p.text(a.name,L+60,ty+20,18,white,'left')
-        const link=m.links[j]
-        if(link&&!active){
-          const ready=link.skill!=='burst'||m.energy>=2
-          const sym=link.skill==='light'?'轻击':link.skill==='burst'?'大招':'守击'
-          p.text(sym+'  →  '+link.name+' +'+link.value,L+60,ty+41,14,ready?gold:mint,'left',B-108)
-        }else p.text(a.burst+' · '+a.role,L+60,ty+41,14,mint,'left',B-108)
-        p.text(active?'出场中':'换上',R-16,ty+29,16,gold,'right')
+      const y=header('换宠试招',412)
+      const picked=m.options[u.tab]??m.options[0]
+      const width=(B-12)/Math.max(1,m.options.length)
+      m.options.forEach((o,k)=>{
+        const x=L+(width+6)*k,selected=o===picked,label=o.skill==='light'?'轻击':o.skill==='guard'?'守击':'大招'
+        const yy=y+p.button('swapTry-'+k,'比较'+label,x,y,width,46)
+        p.box(x,yy,width,46,12,selected?'#237d77':'#123650',selected?gold:'#4a7596',1.6)
+        if(o.skill==='guard')artPart(p,'shield',x+width*.25,yy+23,20)
+        else if(o.skill==='burst')p.star(x+width*.25,yy+23,11,gold)
+        else p.icon('sword',x+width*.25,yy+23,20,paper)
+        p.text(label,x+width*.64,yy+23,16,selected?gold:paper)
       })
-      words('每回合限换一次，体力和能量共享。',y+225,mint,15)
+      m.party.forEach((a,j)=>{
+        const top=y+57+j*81,active=a.id===m.player.id
+        const q=m.swaps[j]?.find(o=>o.skill===picked?.skill)
+        const ty=top+p.button('swap-'+a.id,(active?'当前':'换成')+a.name+(q?'，雾剩'+q.fog+'，体力剩'+q.health:''),L,top,B,74,active)
+        p.box(L,ty,B,74,14,active?'#143548':'#20516b',active?'#486980':'#82c9ca',1.5)
+        p.sprite(a.index,L+31,ty+64,56)
+        p.text(a.name,L+62,ty+19,17,white,'left',B-148)
+        p.text(active?'出场中':'换上  ›',R-12,ty+19,15,active?mint:gold,'right')
+        if(!q){p.text(a.burst+' · '+a.role,L+62,ty+49,15,mint,'left',B-85);return}
+        const gain=picked.fog-q.fog,life=q.health-picked.health
+        const slot=(B-66)/2
+        for(let k=0;k<2;k++){
+          const left=L+59+slot*k,delta=k?life:gain
+          const hue=delta>0?mint:delta<0?'#ffad91':paper
+          p.box(left,ty+34,slot-3,32,9,delta>0?'#115756':'#102f49')
+          p.icon(k?'heart':'sword',left+14,ty+50,17,k?'#ff999e':gold)
+          p.text(String(k?q.health:Math.max(0,m.fog-q.fog)),left+28,ty+50,17,hue,'left',slot-57)
+          if(delta)p.text((delta>0?'+':'')+delta,left+slot-9,ty+50,13,hue,'right',25)
+        }
+        if(q.partner||q.rescue?.relay)p.icon('ship',R-80,ty+19,22,gold)
+      })
+      if(!m.options.length)words('这一步先换伙伴',y+21,mint,15)
       break
     }
     case 'blocked':{
@@ -249,7 +276,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
-  p.time=ui.reduced||!['compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
+  p.time=ui.reduced||!['cup','fair','arena','paints','partners','compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   const page=currentPage(ui)
   if(page)chronicle(p,ui,page,w,h,now)
@@ -292,7 +319,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
     }
   }
   if(ui.toast || ui.busy){
-    const s=ui.busy?(ui.panel.startsWith('week')?'正在连接…':'正在保存…'):ui.toast
+    const s=ui.busy?(ui.panel==='cup'||ui.panel.startsWith('week')?'正在连接…':'正在保存…'):ui.toast
     const width=Math.min(w-30,Math.max(150,s.length*18+52))
     const line=ui.panel==='play'&&ui.model.screen==='fight'?field:h-20
     p.box((w-width)/2,line-53,width,42,20,'#091f35f5','#ebbd74')

@@ -9,9 +9,14 @@ import {labels} from '../domain/reef.ts'
 import {createApp,viewport,type Tone} from '../app.ts'
 import {files} from './archive.ts'
 import {indexed} from './indexed.ts'
-import {pageWeek} from './pages-week.ts'
+import {pageWeek,scopedWeek} from './pages-week.ts'
+import {browserCup} from './cup.ts'
 import {art,type Images} from '../ui/paint.ts'
 declare const GITHUB_PAGES:boolean
+import {voyageTools} from './sailing.ts'
+import type {Saves} from './save.ts'
+interface CrewSession {space:string;name:string;regatta?:()=>void;leave:()=>void;allowed:()=>boolean;cloud?:{store:Saves;mode:string;lap:number}}
+declare global {interface Window {mistIdentity?:(images:Images,tools:typeof voyageTools)=>Promise<CrewSession>}}
 declare const EMBED:Record<string,string>
 const canvas=document.querySelector('canvas')!
 const root=document.getElementById('play')!
@@ -55,7 +60,18 @@ async function play(){
   const voice=()=>speech?.getVoices().find(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang))
   voice()
   const inputSource=activation()
-  const app=createApp({images,context:ctx,tone,storage:indexed,portable:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const pages=typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES
+  const gated=!pages&&location.protocol.startsWith('http')&&document.querySelector('meta[name="mist-identity"]')
+  if(gated&&!window.mistIdentity)throw Error('ACCOUNT_UI')
+  const identity=gated?await window.mistIdentity!(images,voyageTools):undefined
+  const space=identity?.space??''
+  const prefs=space?'harbor'+space+'/':'harbor-'
+  const room=!pages&&location.protocol.startsWith('http')?document.querySelector<HTMLMetaElement>('meta[name="mist-cup"]')?.content:undefined
+  const onDevice=!!room&&!document.querySelector('meta[name="mist-week"]')
+  const cloud=identity?.cloud
+  const app=createApp({images,context:ctx,tone,account:identity,storage:()=>cloud?Promise.resolve(cloud.store):indexed(space,identity?.allowed),portable:cloud?undefined:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+    cup:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:room?browserCup(room):undefined,
+    cupMode:room?onDevice?'home':'local':undefined,
     canRead:()=>!!voice(),
     read:speech?text=>{
       speech.cancel()
@@ -66,7 +82,7 @@ async function play(){
       utterance.lang=local.lang;utterance.voice=local;utterance.rate=.86;speech.speak(utterance)
       return true
     }:undefined,
-    localWeek:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?pageWeek:undefined,
+    localWeek:identity?scopedWeek(space,identity.allowed):pages||onDevice||location.protocol==='file:'?pageWeek:undefined,
     week:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:location.protocol.startsWith('http')&&document.querySelector('meta[name="mist-week"][content="1"]')?async body=>{
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500)
       try{
@@ -77,7 +93,12 @@ async function play(){
         return data
       }finally{clearTimeout(timer)}
     }:undefined,
-    pref(key,value){try{if(value!==undefined)localStorage.setItem('harbor-'+key,value);return localStorage.getItem('harbor-'+key)||''}catch{return ''}},
+    pref(key,value){
+      if(cloud){
+        if(key==='voyage-mode')return cloud.mode
+        if(key.startsWith('course-')||key.startsWith('demo-'))return String(cloud.lap)
+      }
+      try{if(value!==undefined&&(!identity||identity.allowed()))localStorage.setItem(prefs+key,value);return localStorage.getItem(prefs+key)||''}catch{return ''}},
     buttons(p,u){
       const sig=u.panel+p.heading+(u.draft??'')+p.buttons.map(b=>[b.id,b.label,b.x,b.y,b.w,b.h,+b.disabled].join('/')).join(',')+vw+','+vh+u.model.screen+u.model.stage.node+u.model.round+u.model.hp+u.model.energy+u.model.player.id
       if(signature===sig)return
@@ -91,7 +112,7 @@ async function play(){
       const goal=m.work?instruction(m.job!.id):m.reef?.current?'修桥 '+bridgeDone(m)+' / '+fullMist+(m.phase==='choose'?'，'+stepName(m):''):'剩雾 '+m.fog
       const description=m.lesson?m.lesson.title+' '+m.lesson.hint:u.panel==='weekly'&&u.week?.match?.prompt?u.week.match.prompt:m.screen!=='fight'?m.caption:m.stage.name+'。体力 '+m.hp+'，'+goal+'，蓄力 '+m.energy+(m.reef||m.work?'，风浪 ':'，预告反击 ')+m.revenge+'。'+
         (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?(m.job?m.stage.onClear:arrival(m)):m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯后答对一道题，可以用两招':costName(m)+'，请选择招式')
-      const value=currentPage(u)||m.lighting&&m.area===1&&m.sea?.available?p.heading:(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
+      const value=u.panel==='cup'||currentPage(u)||m.lighting&&m.area===1&&m.sea?.available?p.heading:(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
       if(prompt.textContent!==value)prompt.textContent=value
       alt.setAttribute('aria-label',p.heading||'雾海灯塔队')
       // A moving target (e.g. invitation) must not detach every other control.

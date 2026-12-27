@@ -1,7 +1,10 @@
+import {chartFor,achieved} from '../src/domain/festival.ts'
+import {perfect} from './v043-route.mjs'
+import {habitat,species} from '../src/domain/wild.ts'
 import {cue,sequenceFor} from '../src/ui/plot.ts'
 import {letterPending} from '../src/domain/seas.ts'
 import {board,emptyRun,surge} from '../src/domain/homeward.ts'
-import {solve} from './answer-ui.mjs'
+import {solveIssued} from './answer-ui.mjs'
 import {editDraft} from '../src/ui/draft.ts'
 import {readFileSync} from 'node:fs'
 import {Paint} from '../src/ui/paint.ts'
@@ -74,6 +77,7 @@ try{
     await p.evaluate(([x,y])=>window.tap(x,y),[x,y])
     await p.waitForTimeout(ms)
     const s=await read()
+    if(s.rev!==expected)await shot(p,'mini-failed-'+expected)
     assert.equal(s.rev,expected,'wx command '+expected)
     return s
   }
@@ -116,10 +120,16 @@ try{
     }
     viewed.add(stamp)
   }
+  let keyDesk
   const action=async key=>{
-    render(layout,{draft,panel:'play',tab:0,grown:state===evolved?'F02':undefined,model:present(state),motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+    render(layout,{keyDesk,draft,panel:'play',tab:0,grown:state===evolved?'F02':undefined,model:present(state),motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
     const item=layout.buttons.find(b=>b.id===key&&!b.disabled)
     assert.ok(item,key+' '+state.activity.node)
+    if(key==='keyDesk'){
+      keyDesk=state.activity.issued.issue
+      await touch(item.x+item.w/2,item.y+item.h/2+58,rev,210)
+      return
+    }
     const edited=editDraft(draft,key)
     draft=edited??''
     state=await touch(item.x+item.w/2,item.y+item.h/2+58,edited===undefined?++rev:rev,edited!==undefined?145:state.activity.node.startsWith('1-')?385:key.startsWith('option-')||key==='submitDraft'?350:240)
@@ -135,7 +145,7 @@ try{
       assert.ok(r)
       assert.notEqual(m.phase,'lost')
       if(i===6&&r.ready==='ferry'){await p.reload();await p.waitForTimeout(710)}
-      if(m.task)await solve(action,question(m.task.id))
+      if(m.task)await solveIssued(action,question(m.task.id),state.activity.issued)
       else await action(r.ready?'secure-'+r.ready:r.left?r.hint:'charge')
     }
     assert.equal(state.activity.phase,'won')
@@ -148,7 +158,7 @@ try{
   const preview=new Paint(new Proxy({}, {get:()=>()=>({addColorStop(){}})}),{})
   const pressOn=async(key,panel='play',area=0,writes=false)=>{
     const model=present(await read())
-    render(preview,{panel,tab:panel==='homeward'?Number(area>=5):10,focus:String(area),model,motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+    render(preview,{panel,tab:['wild','fair','paints'].includes(panel)?area:panel==='homeward'?Number(area>=5):10,focus:String(area),model,motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
     const button=preview.buttons.find(b=>b.id===key&&!b.disabled)
     assert.ok(button,key)
     const s=await touch(button.x+button.w/2,button.y+button.h/2+58,writes?++rev:rev,275)
@@ -187,7 +197,7 @@ try{
         continue
       }
       await action(d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light')
-      if(state.activity.issued)await solve(action,question(state.activity.issued.item))
+      if(state.activity.issued)await solveIssued(action,question(state.activity.issued.item),state.activity.issued)
       else assert.equal(state.activity.turns.at(-1).echo,true)
     }
     assert.equal(state.activity.phase,'won')
@@ -213,6 +223,50 @@ try{
     if(i===4)await shot(p,'wx-tide-boss')
     await pressOn(i===1||i===3?'close':'back','breakers',i)
   }
+  if(process.argv.includes('--v040')){
+    await pressOn('wildDoor','homeward',10)
+    for(const id of species){
+      await pressOn('wildTab-'+id,'wild',id===1?1:id-1)
+      for(let n=0;n<10;n++){
+        const current=await read(),site=current.voyage.homeward.wild?.sites[id]
+        const puzzle=habitat(id,current.lap??1,site?.path??'')
+        if(puzzle.ready)break
+        await pressOn('wildStep-'+puzzle.options[0],'wild',id,true)
+      }
+      await shot(p,'wx-star-'+id)
+      await pressOn('wildTouch','wild',id,true)
+      await pressOn('wildBoard','wild',id,true)
+      assert.equal((await read()).voyage.homeward.wild.active,id)
+    }
+    await pressOn('close','wild',3)
+    console.log('PASS 微信适配层模拟三处栖息地、碰爪与换伴')
+  }
+  if(process.argv.includes('--v043')){
+    const start=await read(),chart=chartFor(start.day)
+    await pressOn('raceDoor','homeward',10)
+    for(const w of [0,1]){
+      await pressOn(w?'otherHeat':'race-0',w?'arena':'fair',chart,true)
+      const line=perfect(chart,w)
+      for(const [n,j] of [...line].entries()){
+        const aim='aimHeat-'+n+'-'+j
+        const forecast=await pressOn(aim,'arena',chart)
+        assert.equal(forecast.voyage.homeward.festival.run.line,line.slice(0,n))
+        await pressOn(aim,'arena',chart,true)
+      }
+      assert.equal((await read()).growth.shells,start.growth.shells+15*(w+1))
+    }
+    await shot(p,'wx-double-gold')
+    await pressOn('raceShop','arena',chart)
+    await pressOn('paintBuy','paints',0,true)
+    await pressOn('back','paints',0)
+    await pressOn('back','arena',chart)
+    await pressOn('back','fair',chart)
+    const finish=await read()
+    assert.equal(achieved(finish.voyage.homeward.festival),1)
+    assert.equal(finish.voyage.homeward.festival.wear,0)
+    assert.equal(finish.growth.shells,start.growth.shells+15)
+    console.log('PASS 微信适配层模拟单宠双潮赛、出手前预览、两种武器三星和流萤尾迹')
+  }
   await pressOn('close','homeward')
   console.log('PASS 微信适配层模拟逆潮十一场、单宠、无工具、跨页续战')
   const final=rev
@@ -227,6 +281,8 @@ try{
   await p.reload();await p.waitForTimeout(850)
   assert.equal((await read()).growth.xp,280)
   assert.ok((await read()).voyage.homeward.ports[10].best)
+  if(process.argv.includes('--v040'))assert.equal((await read()).voyage.homeward.wild.active,3)
+  if(process.argv.includes('--v043'))assert.equal((await read()).voyage.homeward.festival.wear,0)
   console.log('PASS 微信模拟新轮选伴、重新加载、首轮留存')
   rev=final
   assert.deepEqual(errors,[])

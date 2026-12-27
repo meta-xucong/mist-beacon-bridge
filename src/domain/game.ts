@@ -1,3 +1,4 @@
+import {deskValue,canWrite} from './desks.ts'
 import {logFleet} from './seas.ts'
 import {exposed,lamp,objects,strike,tide,touch} from './reef.ts'
 import {lapSuffix,validRotation} from './model.ts'
@@ -303,7 +304,7 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       if(v.attempt!==i.attempts+1||!option)
         return reject('INVALID_OPTION')
       i.attempts++
-      const right=option===q.answer
+      const right=option===deskValue(q,i,q.answer)
       firstAnswer(s,i,right?'right':'wrong')
       if(!right){
         i.eliminated.push(option)
@@ -347,6 +348,11 @@ export function valid(s:Game):boolean {
     const a=s.activity,g=s.growth,i=a.issued,node=stage(a.node)
     const cleared=g.clears.includes(node.node)
     if(!validRotation(s))return false
+    for(const row of s.study.history){
+      if(row.work===undefined)continue
+      const item=question(row.id)
+      if(!item||!row.work||row.work!==canWrite(item,row.kind))return false
+    }
     if(!validDate(s.day)||s.dateAnchor!==undefined&&(!s.dateHold||!validDate(s.dateAnchor)))return false
     if(!Object.prototype.hasOwnProperty.call(profiles,s.mode)||adventure(s.mode)!==!!s.voyage||s.schema!==start.schema || s.deck!==start.deck || s.design!==rules.version || s.buildMode!=='internal-test' ||
       (s.generation!==undefined&&(!Number.isSafeInteger(s.generation)||s.generation<=0||s.generation>s.rev))||
@@ -390,7 +396,6 @@ export function valid(s:Game):boolean {
     const q=question(i.item)
     if((i.skill===null)!==(a.phase==='invite')||i.skill&&!['light','guard','burst'].includes(i.skill)
       || (i.skill==='burst'&&a.energy<2)||!['choose','answer','correct','invite'].includes(a.phase))return false
-    return !!q && validInput(s,q,i) && q.evidenceId===i.evidenceId && q.revision===i.revision && inScope(s,q) &&
-      i.optionOrder.length===q.choices.length && q.choices.every(c=>i.optionOrder.includes(c.id)) && !i.eliminated.includes(q.answer)
+    return !!q && validInput(s,q,i) && q.evidenceId===i.evidenceId && q.revision===i.revision && inScope(s,q)
   } catch {return false}
 }

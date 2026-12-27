@@ -1,4 +1,4 @@
-import {solve} from './answer-ui.mjs'
+import {solveIssued} from './answer-ui.mjs'
 import assert from 'node:assert/strict'
 import {missions} from '../src/domain/rescue.ts'
 import {campaign,question} from '../src/domain/content.ts'
@@ -49,7 +49,7 @@ export async function completeJobs({p,read,pic,hit,reload}){
       if(m.id==='F01'&&n===0)await reload()
       const after=(await read()).activity
       if(n%2)assert.equal(after.turns.at(-1).echo,true)
-      else await solve(hit,question(after.issued.item))
+      else await solveIssued(hit,question(after.issued.item),after.issued)
     }
     assert.ok((await read()).activity.keepsake,m.id)
     if(m.id==='T4')await pic('star-win')

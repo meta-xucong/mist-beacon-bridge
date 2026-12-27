@@ -12,6 +12,30 @@ import {nextPort} from './portGuide.ts'
 import {pennantCount,board,havens,tools,gearFor} from '../domain/homeward.ts'
 
 export function relic(p:Paint,n:number,x:number,y:number,r:number){
+  if(n>=10){
+    const hot=n>=18,color=hot?'#d9b4ff':n>=14?gold:mint,c=p.c
+    c.save();c.translate(x,y);c.scale(r/40,r/40)
+    p.circle(0,0,18,'#09294a',color,1.6)
+    p.circle(0,0,15,'#16496a','#31808e',1)
+    if(!hot)relic(p,(n-10)%4+1,0,0,25)
+    else if(n===18)breaker(p,0,4,12,p.time)
+    else if(n===19)for(const d of [-1,1]){
+      c.save();c.scale(d,1)
+      p.line([1,10,10,3,9,-9,5,-3,1,-7,2,2,1,10],'#ffad77',1,true)
+      p.line([2,6,6,2,6,-1],paper,1.6)
+      c.restore()
+    }else if(n===20){
+      p.circle(0,0,10,'#9adcec',paper,1.6)
+      p.circle(-3,-4,4,paper)
+      p.line([-11,7,-7,10,4,11,11,4],gold,2.4)
+    }else{
+      for(let j=0;j<3;j++){c.rotate(2*Math.PI/3);p.line([-1,2,-5,0,-6,-6,0,-12,8,-11],mint,2.8)}
+      p.star(0,0,5,gold)
+    }
+    if(n>=14)for(const d of [-1,1])flare(p,d*13,-12,5,color)
+    c.restore()
+    return
+  }
   if(n>=5)return sigil(p,branchKind(n),x,y,r,branchForm(n))
   if(n===2)souvenir(p,'mirror',x,y,r*1.17)
   else if(n===1){

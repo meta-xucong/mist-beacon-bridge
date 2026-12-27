@@ -51,7 +51,7 @@ export function extras(courses:Course[]):Question[]{
       choices:labels.map((label,j)=>({id:'ABC'[j],label})),prompt,answer,hint,explanation,format,
       ...(reasons?{reasons}:{}),requires:[],mustHave:[],source:'harbour-20/'+key,diagram:'text',voice:'instructions-only',status:'personal',
       ref:{book:c.id,chapter:c.id+'_harbour',raw:'harbour_'+key,tag:c.title,score:rank,rank,adapted:true,recipe:'harbour'+key,variant:1}} as Question]
-  }).concat(workshop(courses),harborCards(courses))
+  }).concat(workshop(courses),harborCards(courses),towerCards(courses))
 }
 
 // Each puzzle is an original, independently scored base card, never a reskin
@@ -101,5 +101,26 @@ function harborCards(courses:Course[]):Question[]{
       ...(reasons?{reasons}:{}),requires:[],mustHave:[],source:'harbour-33/'+key,
       diagram:'text',voice:'instructions-only',status:'personal',
       ref:{book:c.id,chapter:c.id+'_harbour',raw:'harbour33_'+key,tag:c.title,score:rank,rank,adapted:true,recipe:'harbour33'+key,variant:1}} as Question]
+  })
+}
+
+// A different question at review time, never a second mastery credit.
+function towerCards(courses:Course[]):Question[]{
+  return (['physics_8b_rjb','biology_bx1_rjb'] as const).flatMap(book=>{
+    const c=courses.find(v=>v.id===book),lever=book==='physics_8b_rjb',p=c?.points[lever?2:1]
+    if(!c||!p)return []
+    const rank=lever?12:6,key=lever?'distance':'enzyme'
+    return [{id:'H41_'+key,point:p.id,unit:p.unit,subject:p.subject,revision:1,
+      evidenceId:lever?'H26-beam':'E-biology_bx1_rjb_exe27',kind:'base',changedContext:false,family:p.id,
+      priority:rank,mailOrder:0,difficulty:2,requires:[],mustHave:[],status:'personal',
+      source:'harbour-41/'+key,diagram:'text',voice:'instructions-only',
+      ref:{book:c.id,chapter:c.id+'_harbour',raw:'harbour41_'+key,tag:c.title,score:rank,rank,adapted:true,recipe:'harbour41'+key,variant:1},
+      ...lever?{prompt:'轻杆水平平衡。左边离支点 2 格挂 6 牛，右边挂 3 牛，离支点几格？',
+        format:'number',choices:[],answer:'4',hint:'先算左边的力乘格数，再除以右边的力。',explanation:'两侧力矩相等，6 × 2 = 3 × 4，右边挂在第 4 格。'}:
+        {prompt:'同一反应有两条路径。加入合适的酶，反应更容易沿哪条路径进行？',
+        format:'match',choices:['能垒较低','能垒较高','两条一样'].map((label,i)=>({id:'ABC'[i],label})),
+        reasons:['酶使反应放热更多','酶给反应提供能量','酶降低反应活化能'],answer:'AC',
+        hint:'起点相同，山峰离起点越近，越容易跨过。',explanation:'酶降低活化能，提供能垒较低的反应路径，不改变反应热。'}}
+    ] as Question[]
   })
 }

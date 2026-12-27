@@ -1,3 +1,6 @@
+import {equipped,keyOf,pairName,validPair,validTraining,atSeaPath,type Pair,type Training} from './tandem.ts'
+import {type Wild,type Visitor,isVisitor,validWild,bonded,wildKey} from './wild.ts'
+import {readTool,method,linkEffect,seals,prize,islandSkills,knownSkills,type Link,type Seal} from './sigils.ts'
 import type {Path,Fieldbook} from './footprints.ts'
 import {fish,validDives,type Dive} from './shoals.ts'
 import {freshSky,glide,validSky,type Sky} from './starlight.ts'
@@ -7,12 +10,12 @@ import {goldGoal,trail,type Cove} from './cove.ts'
 
 // Each stroke stores the family, line and relic. Everything on the results screen
 // is derived by replay, including the tide on the second half of the boss fight.
-export type Crossing={aid:number;log:string;edition?:24|33}
+export type Crossing={pair?:Pair;aid:number;friend?:Visitor;log:string;edition?:24|33}
 // best carries the highest star count for unlocks. Never compare move counts across editions.
-type Slot={run?:Crossing;best?:Crossing;other?:Crossing;third?:Crossing;solo?:Crossing;bare?:Crossing}
+type Slot={rush?:Crossing;rescue?:Crossing;run?:Crossing;best?:Crossing;other?:Crossing;third?:Crossing;solo?:Crossing;bare?:Crossing}
 export const personalBest=(slot:Slot|undefined,edition:22|24|33)=>
   [slot?.best,slot?.other,slot?.third].find(r=>r&&(r.edition??22)===edition)
-export type Homeward={nets:[string,string];ports:Record<string,Slot>;dives?:Record<string,Dive>;sky?:Sky}
+export type Homeward={festival?:import('./festival.ts').Festival;training?:Training;wild?:Wild;nets:[string,string];ports:Record<string,Slot>;dives?:Record<string,Dive>;sky?:Sky}
 export const emptyRoute=():Homeward=>({nets:['',''],ports:{}})
 export const havens=['榕桥救艇','月镜渡船','炉心破冰','引星回港','吞潮鳐','回旋浪','双月潮','碎冰雨','星环流','倒影湾','风眼之巅']
 export const tools=['榕根锤','映月镜','引火灯','织星网']
@@ -34,14 +37,16 @@ export const familyId=(n:number)=>'F'+String(n+1).padStart(2,'0')
 export const codeOf=(id:string)=>Number(id.slice(1))-1
 export const isBossPort=(i:number)=>i===4||i===10
 export const gearFor=(i:number)=>isBossPort(i)?[1,2,3,4]:[i<4?i+1:(i-5)%4+1]
-export const emptyRun=(v:Homeward):Crossing=>({aid:allies(v),log:'',edition:33})
+export const emptyRun=(v:Homeward,trial=false):Crossing=>({aid:allies(v),log:'',edition:33,
+  ...!trial&&equipped(v)?{pair:{...equipped(v)!}}:{},
+  ...!trial&&v.wild?.active?{friend:v.wild.active}:{}})
 export type SeaBoard={
-  edition:22|24|33;freed:boolean;i:number;aid:number;hearts:number;left:number[];wave:number;step:number;turn:number
+  pair?:Pair;paired?:number;edition:22|24|33;friend?:Visitor;helped?:number;link?:Link;freed:boolean;i:number;aid:number;hearts:number;left:number[];wave:number;step:number;turn:number
   pearls:number;trained?:{f:number;tool:number};duet?:true;spent:boolean;ward:boolean;previous:number;last:number;end:boolean;won:boolean
 }
 const line=(i:number,wave:number)=>wave?[...hp[i]].reverse().map(n=>n+1):hp[i].slice()
-export function source(i:number,aid:number,edition:22|24|33=24):SeaBoard{
-  return {i,aid,edition,freed:false,pearls:0,hearts:3,left:line(i,0),wave:0,step:0,turn:0,spent:false,ward:!!(aid&2),previous:-1,last:-1,end:false,won:false}
+export function source(i:number,aid:number,edition:22|24|33=24,friend?:Visitor,pair?:Pair):SeaBoard{
+  return {...pair?{pair}:{},i,aid,edition,...friend?{friend}:{},freed:false,pearls:0,hearts:3,left:line(i,0),wave:0,step:0,turn:0,spent:false,ward:!!(aid&2),previous:-1,last:-1,end:false,won:false}
 }
 export function surge(b:SeaBoard){
   const row=tides[b.i],start=+row[b.turn%row.length]
@@ -98,17 +103,25 @@ export function canTrain(b:SeaBoard,f:number,tool:number,stamped:boolean){
   return b.edition===33&&!b.end&&tool>=5&&!b.duet&&(!b.trained||
     stamped&&b.trained.f!==f&&branchKind(b.trained.tool)!==branchKind(tool))
 }
+export function drop(b:SeaBoard):Seal|undefined{
+  if(!isBossPort(b.i)||!b.link||!b.won)return
+  return b.link.wave===0?b.hearts===3?'rush':undefined:b.link.precise?'rescue':undefined
+}
+export function canLink(b:SeaBoard,f:number){
+  return b.edition===33&&!b.end&&!b.link&&b.previous>=0&&b.previous!==f
+}
 export function aim(b:SeaBoard,f:number,j:number,tool:number){
   const hit=[0,0,0],danger=surge(b),hp=b.left[j],match=family(familyId(f)).element===essence[affinity(b,j)]
   const relay=b.previous>=0&&b.previous!==f,other=[(j+1)%3,(j+2)%3].find(n=>b.left[n])
   const gift=[j===danger,b.hearts<3&&match,!b.turn,hp>=4,relay,b.hearts<3&&j===danger,
     b.turn%2===1,j!==danger&&hp>=3,j===danger&&match,b.last===j][f]
-  const heal=gift&&(f===1||f===5)||tool===6&&b.hearts<3
+  let heal=gift&&(f===1||f===5)||tool===6&&b.hearts<3||(tool===13||tool===17)&&b.hearts<3
   hit[j]=1+Number(match)+Number(!!(b.aid&1)&&!b.step)
-  if(gift&&!heal&&f!==7){
+  if(gift&&!(f===1||f===5||tool===6&&b.hearts<3)&&f!==7){
     if(f===8&&other!==undefined)hit[other]++
     else hit[j]++
   }
+  const combo=tool>=10?linkEffect(tool,hit,j,danger,other,j===pearlAt(b),match):undefined
   if(tool===1)hit[j]+=2
   if(tool===2&&other!==undefined)hit[other]+=hit[j]
   if(tool===3)hit.forEach((_,n)=>hit[n]++)
@@ -116,7 +129,7 @@ export function aim(b:SeaBoard,f:number,j:number,tool:number){
     hit[j]++
     if(other!==undefined)hit[other]++
   }
-  if(tool>=7){
+  if(tool>=7&&tool<=9){
     const to=rebounds(b,j,tool)[Number(tool===9)]
     if(to!==undefined)hit[to]+=tool===7?1:2
   }
@@ -132,7 +145,12 @@ export function aim(b:SeaBoard,f:number,j:number,tool:number){
   if(gust)hit[danger]++
   const cover=relief&&diving&&(b.i===5||b.i===10)&&match
   if(ice)hit[j]++
-  const trick=tool>=7?'追浪':tool>=5?'护航':echo?'回弹':mirror?'折光':ice?'破冰':gust?'借风':cover?'护珠':''
+  let trick=combo?method(tool):tool>=7?'追浪':tool>=5?'护航':echo?'回弹':mirror?'折光':ice?'破冰':gust?'借风':cover?'护珠':''
+  // A direct dive sends the rabbit to the wave. The whale only answers a
+  // finishing blow with another live lane, never a spent or empty target.
+  const companion=b.helped?undefined:b.friend
+  const splash=companion===2&&diving&&hit[danger]<b.left[danger]
+  if(splash)hit[danger]+=tool===20?3:1
   const rope=tow(b),release=rope>=0&&hit[rope]>0
   if(release)hit[danger]+=2
   const sheltered=lee(b,tool)===j
@@ -143,9 +161,37 @@ export function aim(b:SeaBoard,f:number,j:number,tool:number){
     other===undefined?2:isBossPort(b.i)&&b.turn>=2&&!tool&&hit[j]===1?1:0)||0
   const wind=Math.min(boost,Math.max(0,hp-hit[j]))
   hit[j]+=wind
-  const missed=!mirror&&!cover&&!hit[danger]&&!sheltered&&tool!==4&&tool!==5&&tool!==6&&!(gift&&f===7)
+  // A whale that would already sweep a lane has priority. A direct
+  // finish by the relay may still unlock the sweep afterwards.
+  const sweep=()=>{
+    if(companion!==3||hit[j]<hp||!hit.some((n,k)=>k!==j&&n<b.left[k]))return false
+    hit.forEach((_,k)=>{if(k!==j)hit[k]++})
+    return true
+  }
+  const nativeCrest=sweep()
+  // Apply once, after intrinsic bonuses have been capped. Preserve an unused
+  // relay when the chosen lane would already break without it.
+  const duo=!tool&&!b.paired&&b.pair&&b.previous===b.pair.lead&&f===b.pair.mate?b.pair:undefined
+  let tandem=false
+  if(duo){
+    const add=(lane:number,n:number)=>{
+      if(hit[lane]<b.left[lane]){hit[lane]+=n;tandem=true}
+    }
+    if(duo.mood==='brave')duo.path==='guard'?add(danger,2):add(j,3)
+    else if(duo.path==='chase')hit.forEach((_,k)=>{if(k!==j)add(k,1)})
+  }
+  const crest=nativeCrest||tandem&&sweep()
+  let missed=!combo?.block&&!mirror&&!cover&&!hit[danger]&&!sheltered&&tool!==4&&tool!==5&&tool!==6&&!(gift&&f===7)
+  if(duo?.mood==='kind'&&duo.path==='guard'&&(missed||!heal&&b.hearts<3)){
+    tandem=true
+    missed=false
+    heal=b.hearts<3
+  }
+  if(duo&&tandem)trick=pairName(duo)
   const damage=hit.map((n,k)=>Math.min(n,b.left[k]))
-  return {damage,gift,match,trick,release,sheltered,wind,ward:b.ward&&missed,heal,hurt:missed&&!b.ward}
+  const rescue=companion===1&&missed&&!b.ward
+  const help=rescue||splash||crest?companion:undefined
+  return {...tandem?{tandem:true}:{},damage,gift,match,trick,release,sheltered,wind,ward:b.ward&&missed,heal,hurt:missed&&!b.ward&&!rescue,...help?{help}:{}}
 }
 export function fire(b:SeaBoard,f:number,j:number,tool:number):SeaBoard{
   const a=aim(b,f,j,tool)
@@ -153,19 +199,24 @@ export function fire(b:SeaBoard,f:number,j:number,tool:number):SeaBoard{
   const left=b.left.map((n,k)=>n-a.damage[k]),clear=!left.some(Boolean)
   const shift=clear&&isBossPort(b.i)&&!b.wave
   const won=clear&&!shift
-  return {...b,hearts,freed:b.freed||a.release,pearls:b.pearls+Number(j===pearlAt(b)),step:b.step+1,previous:f,last:shift?-1:j,turn:shift?0:b.turn+1,
+  return {...b,...a.tandem?{paired:b.step+1}:{},hearts,...a.help?{helped:b.step+1}:{},freed:b.freed||a.release,pearls:b.pearls+Number(j===pearlAt(b)),step:b.step+1,previous:f,last:shift?-1:j,turn:shift?0:b.turn+1,
     left:shift?line(b.i,1):left,wave:shift?1:b.wave,ward:b.ward&&!a.ward,
-    ...(tool>=5?b.trained?{duet:true as const}:{trained:{f,tool}}:{}),
+    ...(tool>=10?{link:{tool,wave:b.wave,precise:b.i===4?a.release:b.i===10&&a.sheltered}}:{}),
+    ...(tool>=5&&tool<=9?b.trained?{duet:true as const}:{trained:{f,tool}}:{}),
     spent:!shift&&(b.spent||tool>0&&tool<=4),won,end:won||!hearts}
 }
-export function board(i:number,run:Crossing,owned?:Record<string,number>,total=24,book?:Fieldbook):SeaBoard|undefined{
-  if(!run||typeof run.log!=='string'||run.log.length>99||run.log.length%3||!/^(?:[0-9][0-2][0-9])*$/.test(run.log))return
+export function board(i:number,run:Crossing,owned?:Record<string,number>,total=24,book?:Fieldbook,allowed?:number[]):SeaBoard|undefined{
+  if(!run||typeof run.log!=='string'||run.log.length>99||run.log.length%3||!/^(?:[0-9][0-2][0-9A-L])*$/.test(run.log))return
   if(run.edition!==undefined&&run.edition!==24&&run.edition!==33||!Number.isInteger(run.aid)||run.aid<0||run.aid>3)return
-  let b=source(i,run.aid,run.edition??22)
+  if(run.friend!==undefined&&(!isVisitor(run.friend)||run.edition!==33))return
+  if(run.pair!==undefined&&(run.edition!==33||!validPair(run.pair,owned)))return
+  let b=source(i,run.aid,run.edition??22,run.friend,run.pair)
   for(let k=0;k<run.log.length;k+=3){
-    const f=+run.log[k],j=+run.log[k+1],tool=+run.log[k+2]
+    const f=+run.log[k],j=+run.log[k+1],tool=readTool(run.log[k+2])
     if(b.end||!b.left[j]||owned&&!Object.hasOwn(owned,familyId(f))||
-      (tool>=5?!canTrain(b,f,tool,!owned||book?.tracks[familyId(f)]?.length===3)||
+      (tool>=10?!canLink(b,f)||!!allowed&&!allowed.includes(tool):
+      tool>=5?!canTrain(b,f,tool,!owned||book?.tracks[familyId(f)]?.length===3)||
+        run.pair?.mate===f&&run.pair.path!==branchKind(tool)||
         owned&&(!(owned[familyId(f)]>=branchForm(tool))||!book?.paths[familyId(f)])||
         tool===9&&rebounds(b,j,tool).length<2:
         tool&&(b.spent||!gearFor(i).includes(tool)||total<6*tool)))return
@@ -182,7 +233,7 @@ export function trialBest(slot:Slot|undefined,kind?:Pennant){
   return (kind&&slot?.[kind])??personalBest(slot,slot?.run?.edition??(slot?.run?22:33))??slot?.best
 }
 export function qualifies(kind:Pennant,run:Crossing,b:SeaBoard){
-  if(!b.won||b.i<5||b.edition===22||b.hearts!==3||b.pearls!==pearlGoal(b))return false
+  if(b.pair||b.friend||b.link||!b.won||b.i<5||b.edition===22||b.hearts!==3||b.pearls!==pearlGoal(b))return false
   if(kind==='solo'&&!fast(b))return false
   for(let n=0;n<run.log.length;n+=3){
     if(kind==='solo'?run.log[n]!==run.log[0]:run.log[n+2]!=='0')return false
@@ -199,7 +250,9 @@ export function expedition(s:Game,a:Args){
     !openPort(v,total,goldFleet(t.cove),i)||!shape(a,['area','key','option','action','family']))return false
   if(a.key==='haul'||a.key==='dive')return (i===1||i===3)&&fish(v,i===1?0:1,s.lap??1,a)
   const row=v.ports[i]??={}
-  const before=row.run??emptyRun(v)
+  const trial=a.key==='trialCast'
+  if(trial&&(!!row.run||i<5||!crowned(v)))return false
+  const before=row.run??emptyRun(v,trial)
   if(a.action!==before.log.length/3)return false
   if(a.key==='retry'){
     if(!row.run||a.family!==undefined||a.option!==undefined)return false
@@ -207,15 +260,22 @@ export function expedition(s:Game,a:Args){
     if(!row.best)delete v.ports[i]
     return true
   }
-  if(a.key!=='cast'||typeof a.family!=='string'||!/^F(0[1-9]|10)$/.test(a.family)||
-     typeof a.option!=='string'||!/^([0-2])([0-9])$/.test(a.option))return false
-  const skill=Number(a.option[1])
-  if(skill>=5&&(t.fieldbook?.paths[a.family]!==branchKind(skill)||s.growth.families[a.family]!==branchForm(skill)))return false
+  if(!trial&&a.key!=='cast'||typeof a.family!=='string'||!/^F(0[1-9]|10)$/.test(a.family)||
+     typeof a.option!=='string'||!/^([0-2])([0-9A-L])$/.test(a.option))return false
+  const skill=readTool(a.option[1])
+  if(skill>=5&&skill<10&&(atSeaPath(before.pair,codeOf(a.family),t.fieldbook?.paths[a.family])!==branchKind(skill)||s.growth.families[a.family]!==branchForm(skill)))return false
   const run={...before,log:before.log+codeOf(a.family)+a.option}
-  const next=board(i,run,s.growth.families,total,t.fieldbook)
+  const next=board(i,run,s.growth.families,total,t.fieldbook,knownSkills(s))
   if(!next)return false
   row.run=run
   if(next.won){
+    if(next.pair&&next.paired)v.training!.pages[keyOf(next.pair)].memory??={i,run:{...run}}
+    if(next.friend&&next.helped){
+      const site=v.wild!.sites[next.friend]!
+      site.photo??={i,run:{...run}}
+    }
+    const award=drop(next)
+    if(award&&!row[award])row[award]={...run}
     if(i>=5&&crowned(v))for(const kind of pennants){
       const prior=row[kind]
       if(qualifies(kind,run,next)&&(!prior||prior.edition!==run.edition||prior.log.length>run.log.length))row[kind]={...run}
@@ -242,18 +302,42 @@ export function soar(s:Game,a:Args){
 export function validHomeward(s:Game){
   const t=s.voyage!,v=t.homeward,total=s.growth.clears.length
   if(v===undefined)return true
-  if(!shape(v,['nets','ports','dives','sky'])||total<6||!Array.isArray(v.nets)||v.nets.length!==2||
+  if(!shape(v,['nets','ports','dives','sky','wild','training','festival'])||total<6||!Array.isArray(v.nets)||v.nets.length!==2||
     !shape(v.ports,havens.map((_,i)=>String(i))))return false
   for(const k of [0,1]){
     const net=v.nets[k]
     if(!['','1','12','123'].includes(net)||net&&!v.ports[1+2*k]?.best)return false
   }
+  // Each award has a replayable witness. A witness can use an earlier reward,
+  // but must never bootstrap its own skill or a circular pair of rewards.
+  const available=knownSkills(s),unlocked=islandSkills(s),dependencies=new Map<number,number[]>()
+  const depends=(id:number,b:SeaBoard)=>{
+    dependencies.set(id,[...b.link?[b.link.tool]:[],...b.friend?[wildKey(b.friend)]:[]])
+  }
+  const readAt=(i:number,r:Crossing)=>{
+    if(!r||!shape(r,['aid','log','edition','friend','pair'])||![0,1,2,3].includes(r.aid)||r.aid&~allies(v)||!r.log||
+      r.friend!==undefined&&(!isVisitor(r.friend)||!bonded(v,r.friend)))return
+    const b=board(i,r,s.growth.families,total,t.fieldbook,available)
+    if(b?.pair){
+      const page=v.training?.pages?.[keyOf(b.pair)]
+      if(!page||b.won&&b.paired&&!page.memory)return
+    }
+    if(b?.won&&b.friend&&b.helped&&!v.wild?.sites[b.friend]?.photo)return
+    return b
+  }
+  const proof=(i:number,r:Crossing)=>{
+    const b=readAt(i,r),top=b&&personalBest(v.ports[i],b.edition)
+    if(!b?.won||!top)return
+    const best=readAt(i,top)
+    return best?.won&&score(best)>=score(b)?b:undefined
+  }
+  if(!validTraining(s,proof)||!validWild(v,total,s.lap??1,proof,depends))return false
+  if(bonded(v,1))unlocked.push(wildKey(1))
   const gold=goldFleet(t.cove)
   for(const [id,slot] of Object.entries(v.ports)){
     const i=Number(id)
-    if(!openPort(v,total,gold,i)||!shape(slot,['run','best','other','third',...pennants])||!slot.run&&!slot.best)return false
-    const read=(r:Crossing)=>r&&shape(r,['aid','log','edition'])&&[0,1,2,3].includes(r.aid)&&
-      !(r.aid&~allies(v))&&r.log?board(i,r,s.growth.families,total,t.fieldbook):undefined
+    if(!openPort(v,total,gold,i)||!shape(slot,['run','best','other','third',...pennants,...seals])||!slot.run&&!slot.best)return false
+    const read=(r:Crossing)=>readAt(i,r)
     const run=read(slot.run!)
     const editions=new Set<number>()
     let prior:SeaBoard|undefined
@@ -273,8 +357,27 @@ export function validHomeward(s:Game){
       const same=personalBest(slot,record?.edition??22)
       if(!trial||!qualifies(key,record,trial)||!same||score(board(i,same)!)<score(trial))return false
     }
+    for(const k of seals){
+      const proof=slot[k]
+      if(proof===undefined)continue
+      const result=read(proof)
+      if(!isBossPort(i)||!result||drop(result)!==k||!result.link)return false
+      const top=personalBest(slot,result.edition)
+      if(!top||score(board(i,top)!)<score(result))return false
+      depends(prize(i,k),result)
+    }
+    const award=run&&drop(run)
+    if(award&&!slot[award])return false
     const own=run&&personalBest(slot,run.edition)
     if(slot.run!==undefined&&!run||run?.won&&(!own||score(board(i,own)!)<score(run)))return false
+  }
+  while(dependencies.size){
+    const before=dependencies.size
+    for(const [id,required] of dependencies)if(required.every(k=>unlocked.includes(k))){
+      unlocked.push(id)
+      dependencies.delete(id)
+    }
+    if(before===dependencies.size)return false
   }
   const count=pennantCount(v)
   return (!count||crowned(v))&&validDives(v,s.rev)&&(v.sky===undefined||count===12&&validSky(v.sky,s.rev))

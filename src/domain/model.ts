@@ -1,3 +1,4 @@
+import {deskValue,type Desk} from './desks.ts'
 import type {Voyage} from './voyage.ts'
 import type {Turn} from './records.ts'
 import {question,start, adventure, stage, clone, profileID, type Skill, type Subject, type Profile} from './content.ts'
@@ -6,13 +7,14 @@ export type First='right'|'wrong'|'help'|'none'
 export type Phase='choose'|'answer'|'correct'|'invite'|'won'|'lost'
 export type Purpose='diagnostic'|'verify'|'transfer'|'remedy'|'retry'|'tower'|'practice'|'reinforce'|'mail'|'invite'
 export type Issued={
+  work?:Desk
   verifyDay?:string;pairStart?:number
   issue:number;action:number;item:string;revision:number;evidenceId:string;optionOrder:string[]
   purpose:Purpose;slot:number|null;wasNew:boolean;first:First;attempts:number;eliminated:string[]
   hintLevel:number;skill:Skill|null;mailCycle:number|null;returnPhase:'choose'|'won'
 }
 export type Mail={cycle:number;step:number;due:string|null;errors:string[];used:string[]}
-export type RecordItem={battleRun?:string;lampRun?:string;pairStart?:number;passed?:boolean;held?:boolean;revision?:number;evidenceId?:string;purposeSlot?:number|null;mailCycle?:number|null;repeat?:boolean;support?:number;id:string;first:First;kind:Purpose|'diagnostic';day?:string;issue?:number;done?:string}
+export type RecordItem={work?:Desk;battleRun?:string;lampRun?:string;pairStart?:number;passed?:boolean;held?:boolean;revision?:number;evidenceId?:string;purposeSlot?:number|null;mailCycle?:number|null;repeat?:boolean;support?:number;id:string;first:First;kind:Purpose|'diagnostic';day?:string;issue?:number;done?:string}
 export interface Game {
   lap?:number
   recentBase?:string[]
@@ -121,12 +123,16 @@ export function normalizeHistory(history:{first:string;id:string;kind:string}[])
   return history.map(h=>({...h,first:h.first==='correct'?'right':h.first})) as RecordItem[]
 }
 
-export type Operation='followPrint'|'choosePath'|'refund'|'soar'|'expedition'|'cove'|'trace'|'signal'|'exchange'|'conduct'|'befriend'|'rehearse'|'garland'|'moor'|'giveUp'|'mission'|'train'|'travel'|'equip'|'settings'|'lesson'|'leaveLesson'|'lessonPick'|'lessonHint'|'pin'|'tag'|'stopCheck'|'start'|'adopt'|'sail'|'land'|'harbor'|'resume'|'knot'|'claim'|'ending'|'shop'|'buy'|'crew'|'lead'|'evolve'|
+export type Operation='festival'|'explore'|'followPrint'|'choosePath'|'pairUp'|'refund'|'soar'|'expedition'|'cove'|'trace'|'signal'|'exchange'|'conduct'|'befriend'|'rehearse'|'garland'|'moor'|'giveUp'|'mission'|'train'|'travel'|'equip'|'settings'|'lesson'|'leaveLesson'|'lessonPick'|'lessonHint'|'pin'|'tag'|'stopCheck'|'start'|'adopt'|'sail'|'land'|'harbor'|'resume'|'knot'|'claim'|'ending'|'shop'|'buy'|'crew'|'lead'|'evolve'|
   'charge'|'secure'|'attack'|'pick'|'hint'|'invite'|'cancelInvite'|'switch'|'begin'|'restart'
 export type Args={preferences?:import('./school.ts').Preferences;restore?:boolean;area?:number;point?:string;key?:string;skill?:Skill;family?:string;issue?:number;action?:number;attempt?:number;option?:string;node?:string}
 export type Command={type:Operation;profile:string;writerEpoch:number;expectedRev:number;activity:string;commandId:string;args:Args}
 export function command(s:Game,type:Operation,args:Args={}):Command {
   const i=type.startsWith('lesson')?s.voyage?.school?.card:s.activity.issued
+  // Preserve callers that replay the original catalogue selection. Translate
+  // each label equally, without consulting the correct option.
+  if(i?.work&&(type==='pick'||type==='lessonPick')&&typeof args.option==='string')
+    args={...args,option:deskValue(question(i.item),i,args.option)}
   const extra=i&&(type==='hint'||type==='pick'||type==='lessonHint'||type==='lessonPick')?{issue:i.issue,action:i.action,...(type==='pick'||type==='lessonPick'?{attempt:i.attempts+1}:{})}:{}
   return {type,profile:s.profile,expectedRev:s.rev,activity:s.activity.id,writerEpoch:s.writerEpoch,
     commandId:[s.writerEpoch,s.rev,type].join('-'),args:{...extra,...args}}

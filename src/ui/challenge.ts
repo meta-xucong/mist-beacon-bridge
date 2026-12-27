@@ -1,9 +1,10 @@
+import {readTool,method} from '../domain/sigils.ts'
 import type {Frame} from './model.ts'
 import {type Paint,gold,ink,mint,paper,white} from './paint.ts'
 import {panel,tablet,artPart} from './atelier.ts'
 import {flare,glow} from './shine.ts'
 import {tideCrown} from './keepsakes.ts'
-import {board,trialBest,fire,surge,affinity,codeOf,gearFor,goal,havens,pearlAt,pennants,pennantCount,tools,type Crossing,type Pennant} from '../domain/homeward.ts'
+import {canLink,board,trialBest,fire,surge,affinity,codeOf,gearFor,goal,havens,pearlAt,pennants,pennantCount,tools,type Crossing,type Pennant} from '../domain/homeward.ts'
 import {earned,forecast} from './portGuide.ts'
 import {cells,crystal,pearl} from './tideFeedback.ts'
 import {relic} from './tideArt.ts'
@@ -79,23 +80,23 @@ export function rehearsal(i:number,run:Crossing,turn?:number){
     }
   }
   const index=(turn+len)%len
-  return {turn:index,f:+run.log[3*index],tool:+run.log[3*index+2]}
+  return {turn:index,f:+run.log[3*index],tool:readTool(run.log[3*index+2])}
 }
 export function labView(i:number,run:Crossing,lab:NonNullable<Frame['lab']>){
   const step=lab.turn*3
   const prev=board(i,{...run,log:run.log.slice(0,step)})!
   const shot=(f:number,j:number,tool:number)=>({f,j,tool,...forecast(prev,f,j,tool),after:fire(prev,f,j,tool)})
-  const original=shot(+run.log[step],+run.log[step+1],+run.log[step+2])
+  const original=shot(+run.log[step],+run.log[step+1],readTool(run.log[step+2]))
   const trial=lab.j===undefined?undefined:shot(lab.f,lab.j,lab.tool)
   return {prev,original,trial,shot}
 }
 export function laboratory(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,i=Number(u.focus),slot=m.homeward.ports[i],lab=u.lab!
-  const run=lab.current?slot.run!:trialBest(slot,u.challenge)!
+  const run=lab.seal?slot[lab.seal]!:lab.current?slot.run!:trialBest(slot,u.challenge)!
   const kind=u.challenge&&(lab.current||slot[u.challenge]===run)?u.challenge:undefined
   const {prev:b,original,trial,shot}=labView(i,run,lab)
   const W=Math.min(w-12,476),c=w/2,l=c-W/2+15,width=W-30,Y=(h-516)/2
-  p.heading=havens[i]+(kind==='solo'?' 单宠':kind?' 禁工具':'')+(lab.current?' 本局试招，第 ':' 最佳战报，试第 ')+(lab.turn+1)+' 招，共 '+run.log.length/3+' 招'
+  p.heading=havens[i]+(kind==='solo'?' 单宠':kind?' 禁工具':'')+(lab.seal?' 战利品，试第 ':lab.current?' 本局试招，第 ':' 最佳战报，试第 ')+(lab.turn+1)+' 招，共 '+run.log.length/3+' 招'
   panel(p,l-15,Y,W,516)
   function arrow(id:string,left:boolean,label:string,y:number){
     const x=left?l:l+width-47
@@ -139,9 +140,18 @@ export function laboratory(p:Paint,u:Frame,w:number,h:number){
   const hero=avatar(lab.f)
   p.sprite(hero.index,c-48,Y+324,47)
   p.text(hero.name,c+21,Y+301,16,paper,'center',width-160)
-  const gear=gearFor(i),span=Math.min(96,(width-5*(gear.length-1))/gear.length)
+  const possible=canLink(b,lab.f)&&!kind
+  const gear=gearFor(i),len=gear.length+Number(possible),span=Math.min(96,(width-5*(len-1))/len)
+  if(possible){
+    const x=c+(gear.length-len/2)*(span+5)+2.5,on=lab.tool>=10
+    const y=Y+337+p.button('cycleLink',on?method(lab.tool)+'，换一种合击':'试合击',x,Y+337,span,58)
+    tablet(p,x,y,span,58,on?'#623c72':'#263459',ink,on?gold:'#c8b2ff',on)
+    if(on)relic(p,lab.tool,x+span/2,y+19,30)
+    else p.icon('swap',x+span/2,y+18,23,mint)
+    p.text(on?method(lab.tool):'合击',x+span/2,y+44,13,on?gold:mint,'center',span-3)
+  }
   for(const [index,k] of gear.entries()){
-    const x=c+(index-gear.length/2)*(span+5)+2.5,on=k===lab.tool
+    const x=c+(index-len/2)*(span+5)+2.5,on=k===lab.tool
     const locked=b.spent||m.total<6*k||!!lab.current&&kind==='bare'
     const y=Y+337+p.button('probeTool-'+k,tools[k-1],x,Y+337,span,58,locked)
     tablet(p,x,y,span,58,on?'#358788':'#13395d',ink,on?gold:'#5595b1',on,locked)

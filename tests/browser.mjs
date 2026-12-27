@@ -14,6 +14,7 @@ export async function page(context,width,height) {
  p.on('console',msg=>{if(msg.type()==='error')console.error(msg.text().slice(0,180))})
  await p.setViewportSize({width,height})
  await p.goto(url,{timeout:process.env.PLAY_URL?90000:30000})
+ if(process.env.TEST_CLOUD_CAMPAIGN==='1')await (await import('./v046-board.mjs')).boardCloud(p)
  await p.waitForSelector('#loading',{state:'hidden',timeout:process.env.PLAY_URL?60000:10000})
  return p
 }

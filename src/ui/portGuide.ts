@@ -1,3 +1,5 @@
+import {visitors} from '../domain/wild.ts'
+import {readTool} from '../domain/sigils.ts'
 import {aim,board,pearlGoal,fast,fire,gearFor,goal,havens,openPort,pearlAt,source,stars,surge,tow,type Homeward,type SeaBoard,type Crossing} from '../domain/homeward.ts'
 
 // Navigation suggests only a legal destination. Existing saves have no last-port timestamp.
@@ -18,7 +20,7 @@ export function forecast(b:SeaBoard,f:number,j:number,tool:number){
   const pearl=j===pearlAt(b),hearts=Number(a.heal&&b.hearts<3)-Number(a.hurt)
   const parts=a.damage.map((n,k)=>n?['左','中','右'][k]+n:'').filter(Boolean)
   const label=(j===surge(b)?'拦浪 ':pearl?'捞珠 ':'')+parts.join('，')+
-    (a.trick?'，'+a.trick:'')+(parts.length>1?'，共'+total:'')+(a.release?'，断缆拦浪':'')+(a.sheltered?'，避风':'')+(a.wind?'，顺风':'')+(a.ward?'，用盾':'')+(hearts>0?'，回一心':hearts<0?'，受击一心':a.heal?'，回春抵消受击':'')
+    (a.trick?'，'+a.trick:'')+(parts.length>1?'，共'+total:'')+(a.release?'，断缆拦浪':'')+(a.sheltered?'，避风':'')+(a.wind?'，顺风':'')+(a.ward?'，用盾':'')+(hearts>0?'，回一心':hearts<0?'，受击一心':a.heal?'，回春抵消受击':'')+(a.help?'，'+visitors[a.help-1]+'助战':'')
   return {...a,hearts,pearl,total,label}
 }
 
@@ -27,7 +29,7 @@ export function lastCast(i:number,run:Crossing){
   const {log}=run
   if(!log)return
   const before=board(i,{...run,log:log.slice(0,-3)})!
-  const f=Number(log.at(-3)),j=Number(log.at(-2)),tool=Number(log.at(-1))
+  const f=Number(log.at(-3)),j=Number(log.at(-2)),tool=readTool(log.at(-1)!)
   return {before,f,j,tool,...forecast(before,f,j,tool)}
 }
 export function spentTool(b:SeaBoard,log:string){
@@ -40,7 +42,7 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
   const final=board(i,run)
   if(!final?.won||earned(final)[star])return
   const needPearl=star===2&&final.pearls<pearlGoal(final)
-  let before=source(i,run.aid,run.edition??22),bestScore=0
+  let before=source(i,run.aid,run.edition??22,run.friend,run.pair),bestScore=0
   type Pick={f:number;target:number;tool:number;hit:ReturnType<typeof forecast>;after:SeaBoard}
   type Moment={before:SeaBoard;f:number;actual:Pick}
   type Review=Moment&{steps:number;alternative?:Pick;extra?:Moment}
@@ -48,7 +50,7 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
   for(let n=0;n<run.log.length;n+=3){
     const f=+run.log[n]
     const take=(target:number,tool:number,actor=f)=>({f:actor,target,tool,hit:forecast(before,actor,target,tool),after:fire(before,actor,target,tool)})
-    const actual=take(+run.log[n+1],+run.log[n+2])
+    const actual=take(+run.log[n+1],readTool(run.log[n+2]))
     if(star===2&&final.step>goal(i)){
       if(before.step+1===goal(i))deadline={before,f,actual,steps:final.step}
       else if(before.step===goal(i)&&deadline)deadline.extra={before,f,actual}

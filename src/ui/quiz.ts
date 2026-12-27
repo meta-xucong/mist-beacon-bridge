@@ -1,3 +1,7 @@
+import {mapProblem,ruler,barriers} from './mapProblem.ts'
+import {relation} from '../domain/relations.ts'
+import {keyLimits} from '../domain/desks.ts'
+import {countDesk} from './counting.ts'
 import {dockSketch,hasDockSketch} from './dockPuzzle.ts'
 import {learningBoard} from './learningBoard.ts'
 import {methods} from './methods.ts'
@@ -98,15 +102,22 @@ export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x
     return
   }
   const help=hint?Math.min(h*.46,88):0
+  const diagram=relation(s),bio=card==='Q_biology_bx1_rjb_exe27'&&u.model.task?.again
+  const title=Math.max(27,lines(s,w/18).length*22),room=h-help-title-5
+  if(diagram&&room>=43||bio&&room>=64){
+    paragraph(p,s,cx,y+title/2,w,title,white,18)
+    if(diagram)mapProblem(p,diagram,x,y+title+2,w,room)
+    else barriers(p,cx,y+title+room/2+4,w)
+    if(help)paragraph(p,hint,cx,y+h-help/2,w-12,help-5,paper,16)
+    return
+  }
   paragraph(p,s,cx,y+(h-help)/2,w,h-help,white,s.length<15?25:20)
   if(help){
     p.box(x,y+h-help,w,help,9,'#08273b')
     paragraph(p,hint,cx,y+h-help/2,w-12,help-4,paper,16)
   }
 }
-export function numberTools(book=''){
-  return {signed:!/^math_(?:[1-5][ab]|6a)_/.test(book),decimal:!/^math_(?:[12][ab]|3a)_/.test(book)}
-}
+export const numberTools=keyLimits
 export const helpLabel=(level:number)=>['帮帮我','看方法','看答案','已讲解'][level]
 export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:number,short=false){
   const draft=u.draft??'',cx=x+w/2,end=y+h
@@ -116,30 +127,46 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
   const block=numeric?188:pair?(short?174:228):172
   const top=end-block,space=top-y-5
   const help=q.hint?Math.min(68,space*.48):0
-  const card=(u.model.lesson??u.model.task)?.id
+  const act=u.model.lesson??u.model.task,card=act?.id
   if(card?.startsWith('H26_'))return methods(paragraph,p,u,card,q.title,q.hint,x,y,w,h,!!off,repeat)
-  const dock=!!card&&hasDockSketch(card)
-  const fig=(card?.startsWith('H20_')||dock)&&!help?Math.min(54,space*.46):0
-  paragraph(p,q.title,cx,y+(space-help-fig)/2,w,space-help-fig,white,20)
-  if(fig){
-    const center=y+space-fig*.5
-    if(dock)dockSketch(p,card!,cx,center,w,fig,draft,q.choices)
-    else workbench(p,card!,cx,center,w,fig,draft)
-  }
-  if(help){
-    p.box(x,top-help-5,w,help,9,'#08273b')
-    paragraph(p,q.hint,cx,top-5-help/2,w-10,help-3,paper,16)
+  const movable=act?.work==='axis'||act?.work==='rods',last=q.removed.at(-1)
+  if(act?.work){
+    originalTask(p,u,q.title,q.hint,u.model.lesson?.level??u.model.task?.hintLevel??0,x,y,w,space)
+    if(movable&&u.keyDesk!==act.issue){
+      const signed=keyLimits(act.ref?.book).signed
+      const preview=u.bead?.issue===act.issue?u.bead.value:draft
+      return countDesk(p,act.work==='axis',signed,preview,last,q.removed.includes(preview),x,top+5,w)
+    }
+  }else{
+    const dock=!!card&&hasDockSketch(card)
+    const tower=card?.startsWith('H41_')
+    const fig=tower&&!help?Math.min(68,space*.52):(card?.startsWith('H20_')||dock)&&!help?Math.min(54,space*.46):0
+    paragraph(p,q.title,cx,y+(space-help-fig)/2,w,space-help-fig,white,20)
+    if(fig){
+      const center=y+space-fig*.5
+      if(card==='H41_enzyme')barriers(p,cx,center+4,w,true)
+      else if(tower)ruler(p,cx,center,w)
+      else if(dock)dockSketch(p,card!,cx,center,w,fig,draft,q.choices)
+      else workbench(p,card!,cx,center,w,fig,draft)
+    }
+    if(help){
+      p.box(x,top-help-5,w,help,9,'#08273b')
+      paragraph(p,q.hint,cx,top-5-help/2,w-10,help-3,paper,16)
+    }
   }
   if(numeric){
     p.box(x,top,w,29,8,'#052335',repeat?'#ffac80':'#388294')
     p.text((repeat?'×  ':'')+(draft||'□'),cx,top+14,21,draft?gold:mint,'center',w-12)
-    const limits=numberTools(u.model.library?.id)
-    const keys=['1','2','3',limits.signed?'negate':'','erase','4','5','6',limits.decimal?'.':'','wipe','7','8','9','0','submitDraft']
-    const labels:Record<string,string>={negate:'±',erase:'退格',wipe:'清空',submitDraft:repeat?'改一改':'提交'}
+    if(last&&!repeat)p.text('× '+last,x+9,top+14,14,'#ff937a','left',w*.28)
+    const limits=numberTools(act?.ref?.book??u.model.library?.id)
+    const back=movable&&(!draft||!!code&&code===draft&&Number.isInteger(+code)&&
+      (act.work==='axis'?+code>=-12&&+code<=12:+code>=0&&+code<=99))
+    const keys=['1','2','3',limits.signed?'negate':'','erase','4','5','6',limits.decimal?'.':'',back?'backDesk':'wipe','7','8','9','0','submitDraft']
+    const labels:Record<string,string>={backDesk:act?.work==='axis'?'数线':'串珠',negate:'±',erase:'退格',wipe:'清空',submitDraft:repeat?'改一改':'提交'}
     const cell=(w-16)/5
     keys.forEach((k,i)=>{
       if(!k)return
-      const extend=k==='erase'&&!limits.signed||k==='wipe'&&!limits.decimal
+      const extend=k==='erase'&&!limits.signed||(k==='wipe'||k==='backDesk')&&!limits.decimal
       p.pill(labels[k]?k:'digit-'+k,labels[k]??k,x+(i%5-Number(extend))*(cell+4),top+34+Math.floor(i/5)*53,extend?2*cell+4:cell,48,i===14&&!off,labels[k]&&k!=='negate'?15:21,i===14?off:(k==='erase'||k==='wipe')&&!draft)
     })
     return
@@ -201,6 +228,7 @@ export function quizHeight(ui:Frame,w:number,h:number){
   if(paperTool(t.prompt))return Math.min(h-174,t.hintLevel?422:374)
   if(t.ref?.aid)return Math.min(h-174,t.hintLevel||!compact(t.choices)?424:345)
   if(picture(t.prompt))return Math.min(h-174,t.hintLevel>=3?402:344)
+  if(relation(t.prompt)||t.again)return Math.min(h-174,t.hintLevel?436:367)
   const n=lines(t.prompt,width/20).length
   return Math.min(h-174,Math.max(255,96+Math.max(60,n*25)+(compact(t.choices)?74:146)+(t.hintLevel?Math.min(82,lines(t.explanation||t.hint,(width-12)/16).length*22+10):0)))
 }

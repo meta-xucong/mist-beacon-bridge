@@ -1,3 +1,4 @@
+import {canWrite,deskFor} from './desks.ts'
 import {campaign,stage,rules, question, cardsFor, type Question, type Skill} from './content.ts'
 import type {Game, Issued, Mail, Purpose, First} from './model.ts'
 const opt=rules.study
@@ -142,16 +143,20 @@ export function procedure(q:Question){
 function rotateCards(s:Game,ordered:Question[],target:number,ease:boolean,seen:Map<string,number>){
   if(ease||ordered.length<2||!s.voyage?.school?.library||seen.has(ordered[0].id))return ordered
   const recent:Question[]=[]
+  let singles=0
   for(let i=s.study.history.length-1;i>=0&&recent.length<12;i--){
     const row=s.study.history[i],card=question(row.id)
-    if(row.kind!=='invite'&&card?.ref?.book===s.voyage.school.library)recent.push(card)
+    if(row.kind!=='invite'&&card?.ref?.book===s.voyage.school.library){
+      if(singles===recent.length&&!row.work&&card.format==='single')singles++
+      recent.push(card)
+    }
   }
   if(!recent.length)return ordered
   const shapes=recent.map(structure),methods=recent.slice(0,3).map(procedure),opening=!s.activity.roundsDone
   const first=ordered[0],rank=first.ref?.rank??1
   const span=!opening&&target>=18&&target%6===0?8:4
-  const adjacent=procedure(first)===methods[0]
-  const near=opening&&rank===target?Math.max(1,target-(adjacent?2:0)):Math.max(1,Math.min(rank,target-span))
+  // Keep a fresh opener at the current step ahead of method rotation.
+  const near=opening&&rank===target?target:Math.max(1,Math.min(rank,target-span))
   let pick=0,best=Infinity
   for(const [index,q] of ordered.entries()){
     if(seen.has(q.id)||(q.ref?.rank??1)<near)continue
@@ -168,6 +173,19 @@ function rotateCards(s:Game,ordered:Question[],target:number,ease:boolean,seen:M
     const score=clash+sameMethod+topic+action+repeat+Math.min(75,index*3)+Math.abs(target-(q.ref?.rank??1))*17
     if(score<best){best=score;pick=index}
   }
+  // Only break long runs with a fresh item at the very same rank. Do not
+  // prefer a repeated question or consecutive evidence for its controls.
+  if(!opening&&target%6===0&&s.activity.review&&!s.recentBase?.length&&
+    !s.study.history.some(h=>(h.battleRun===s.activity.id||h.lampRun===s.activity.id)&&question(h.id)?.ref?.rank===target)){
+    const exact=ordered.findIndex(q=>!seen.has(q.id)&&q.ref?.rank===target&&q.evidenceId!==recent[0].evidenceId)
+    if(exact>=0)pick=exact
+  }
+  const lead=ordered[pick]
+  if(singles>=3&&lead.format==='single'&&!deskFor(lead)&&!s.recentBase?.length){
+    const alternate=ordered.findIndex(q=>q.ref?.rank===lead.ref?.rank&&!seen.has(q.id)&&
+      q.evidenceId!==recent[0].evidenceId&&!methods.includes(procedure(q))&&!!deskFor(q))
+    if(alternate>=0)pick=alternate
+  }
   if(pick)ordered.unshift(...ordered.splice(pick,1))
   return ordered
 }
@@ -179,7 +197,8 @@ export function stagePool(s:Game,base:Question[],tower=false){
   const rank=(q:Question)=>q.ref?.rank??1
   if(!pool.length)return []
   const floor=Math.min(...pool.map(rank))
-  const open=pool.filter(q=>rank(q)<=Math.max(floor,target))
+  const open=pool.filter(q=>rank(q)<=Math.max(floor,target)&&(!q.id.startsWith('H41_')||tower&&s.study.seen.includes(q.evidenceId)))
+  if(!open.length)return []
   const {history,seen}=s.study
   const last=new Map(history.map((h,i)=>[h.id,i]))
   const known=new Set(seen)
@@ -382,6 +401,14 @@ export function issue(s:Game, q:Question, purpose:Purpose, skill:Skill|null) {
     optionOrder:q.choices.map(c=>c.id),purpose,slot:skill&&purpose!=='tower'&&purpose!=='diagnostic'?s.selection.slots[a.subject]:null,wasNew:purpose==='transfer'?untried(s,q):!s.study.seen.includes(q.evidenceId),
     first:'none',attempts:0,eliminated:[],hintLevel:0,skill,mailCycle:purpose==='mail'?s.study.mail[q.point].cycle:null,
     returnPhase:a.phase==='won'?'won':'choose'}
+  const mode=canWrite(q,purpose)
+  if(mode){
+    const tail=s.study.history.filter(h=>h.kind!=='invite'&&h.done&&question(h.id)?.ref?.book===q.ref?.book).slice(-10)
+    const recent=tail.at(-1)
+    const varied=tail.length===10&&tail.filter(h=>!h.work&&question(h.id).format==='single').length>=6&&
+      !recent?.work&&tail.at(-2)?.work!==mode
+    if(!skill||varied||recent&&!recent.work&&question(recent.id).format==='single'){i.work=mode;i.optionOrder=[]}
+  }
   if(purpose==='verify'){i.verifyDay=s.day;i.wasNew=false}
   unique(s.study.seen,i.evidenceId)
   a.issued=i
@@ -404,6 +431,7 @@ export function firstAnswer(s:Game,i:Issued,result:First) {
   i.first=result
   const t=s.study
   t.history.push({id:i.item,revision:i.revision,evidenceId:i.evidenceId,purposeSlot:i.slot,mailCycle:i.mailCycle,kind:i.purpose,issue:i.issue,day:s.day,first:result,repeat:!i.wasNew})
+  if(i.work)t.history.at(-1)!.work=i.work
   if(i.pairStart!==undefined)t.history.at(-1)!.pairStart=i.pairStart
   if(s.dateHold&&(i.purpose==='verify'||i.purpose==='transfer'))t.history.at(-1)!.held=true
   if(i.purpose==='invite'||i.purpose==='diagnostic')return

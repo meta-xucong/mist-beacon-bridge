@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import ts from 'typescript'
+import {edition} from './edition.mjs'
 import {build} from 'esbuild'
 import {expand} from '../src/domain/compact.ts'
 import {allQuestions,installLibrary} from '../src/domain/content.ts'
@@ -12,42 +12,17 @@ import {art} from '../src/ui/paint.ts'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const html=readFileSync('雾海灯塔队.html','utf8'),notice=readFileSync('题库来源与许可.txt')
-assert.equal(hash(html),'df2da912a001290542186ebda9264b7f86a901642b13543f1fe127741d9b5829')
+assert.equal(hash(html),'a714d7d657efe049e5c7d5545cb956ef7bcde4364a7c89d9a8d6aee17ec3d967')
 assert.equal(hash(notice),'87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20')
 
-// Read only data literals. Neither run the old game nor depend on minified variable names.
-function literal(n){
-  if(ts.isStringLiteral(n))return n.text
-  if(ts.isNumericLiteral(n))return Number(n.text)
-  if(n.kind===ts.SyntaxKind.NullKeyword)return null
-  if(ts.isArrayLiteralExpression(n))return n.elements.map(literal)
-  if(!ts.isObjectLiteralExpression(n))throw Error('Expected release data')
-  return Object.fromEntries(n.properties.map(p=>{
-    assert.ok(ts.isPropertyAssignment(p)&&ts.isIdentifier(p.name))
-    return [p.name.text,literal(p.initializer)]
-  }))
-}
-const script=html.match(/<script>([\s\S]+)<\/script>/)[1]
-const tree=ts.createSourceFile('edition.js',script,ts.ScriptTarget.Latest,false,ts.ScriptKind.JS)
-assert.equal(tree.parseDiagnostics.length,0)
-let bank,images
-function visit(node){
-  const value=ts.isVariableDeclaration(node)&&node.initializer
-  if(value&&ts.isObjectLiteralExpression(value)){
-    const keys=value.properties.map(p=>p.name?.text)
-    if(keys.includes('courses')&&keys.includes('rows')){bank=literal(value);return}
-    if(art.every(k=>keys.includes(k))){images=literal(value);return}
-  }
-  ts.forEachChild(node,visit)
-}
-visit(tree)
+const {bank,images}=edition(html)
 assert.deepEqual(new Set(Object.keys(images)),new Set(art))
 const library=expand(bank)
 assert.equal(library.courses.length,48)
 assert.equal(library.courses.flatMap(c=>c.points).length,149)
 assert.equal(library.items.length,12272)
 installLibrary(library)
-assert.equal(allQuestions.filter(q=>q.ref).length,12324)
+assert.equal(allQuestions.filter(q=>q.ref).length,12326)
 
 const files=new Map([['.nojekyll',''],['NOTICE.txt',notice]])
 const embed={}
@@ -64,7 +39,7 @@ const app=await build({entryPoints:['src/platform/browser.ts'],bundle:true,minif
   platform:'browser',charset:'utf8',format:'iife',target:'es2020',write:false,legalComments:'none',
   define:{WITH_WORKSHOP:'true',GITHUB_PAGES:'true',EMBED:JSON.stringify(embed),PERSONAL_BANK:JSON.stringify(bank)}})
 const game=app.outputFiles[0].text
-for(const forbidden of ['/api/week','xgteacher-self-study-skills/data','id="source"']){
+for(const forbidden of ['/api/v1/account','/identity.js','/api/week','/api/cup','xgteacher-self-study-skills/data','id="source"']){
   assert.ok(!game.includes(forbidden),'Unexpected in Pages bundle: '+forbidden)
 }
 assert.deepEqual(new Set(game.match(/Q_[a-z0-9_]+_rjb_[a-z0-9_]+/g)),new Set(library.items.map(q=>q.id)))
@@ -89,4 +64,4 @@ assert.equal(files.size,art.length+4)
 const dir='dist/pages-'+hash(page).slice(0,12)
 mkdirSync(dir,{recursive:true})
 for(const [name,data] of files)writeFileSync(dir+'/'+name,data)
-console.log(dir,files.size,'files, '+art.length+' images, 48 courses, 149 topics, 12272 catalogue + 52 original cards')
+console.log(dir,files.size,'files, '+art.length+' images, 48 courses, 149 topics, 12272 catalogue + 54 original cards')

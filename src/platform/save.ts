@@ -6,7 +6,7 @@ export interface Saves {
   copies?:(mode:Profile)=>Promise<import('./archive.ts').Copy[]>
   addCopy?:(s:Game)=>Promise<import('./archive.ts').Copy>
   open(mode:Profile,day:string,force?:boolean,lap?:number,seed?:Game,copy?:number):Promise<{game:Game;readonly:boolean;recovered?:boolean}>
-  write(state:Game):Promise<void>
+  write(state:Game,move?:import('./sailing.ts').Move):Promise<void>
 }
 export function firstSave(mode:Profile,day:string,lap:number,seed?:Game){
   if(lap===1)return initial(mode,day)
@@ -22,7 +22,7 @@ export function memory():Saves {
   },async write(s){states.set(s.mode+lapSuffix(s.lap),clone(s))}}
 }
 // 校验仅用来识别意外损坏。
-function stamp(text:string){
+export function stamp(text:string){
   let h=5381
   for(let i=0;i<text.length;i++) h=(Math.imul(h,33)^text.charCodeAt(i))>>>0
   return h

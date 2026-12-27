@@ -68,7 +68,7 @@ test('V0.32 全部可发题卡都有独立求助层，换上无关章节不能�
     if(source!=='单题')assert.equal(coach(q,2),coach({...q,hint:'另一章的提示'},2))
     assert.ok(coach(q,1)&&coach(q,2)&&coach(q,3).includes(q.explanation))
   }
-  assert.deepEqual([bank.length,volumes.size,primary],[12324,48,1063])
+  assert.deepEqual([bank.length,volumes.size,primary],[12326,48,1063])
   const alien={...question(cases[0][0]),prompt:'图案中的两个色块有什么不同？',hint:'除法'}
   assert.equal(guidance(alien).source,'读题')
   assert.doesNotMatch(coach(alien,2),/除法|仓库/)

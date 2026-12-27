@@ -1,3 +1,5 @@
+import {compete,shellDelta,validFestival} from './festival.ts'
+import {explore} from './wild.ts'
 import {expedition,soar,validHomeward,type Homeward} from './homeward.ts'
 import {voyageCove,validCove,type Cove} from './cove.ts'
 import {followTrail,validTrails,type Trails} from './trails.ts'
@@ -5,7 +7,8 @@ import {letterPending,canSignal,orderFor,validFleet,type Fleet} from './seas.ts'
 import {validPets,needsPractice,visit,type Companions} from './companions.ts'
 import {course,filled,validNight,type NightLog,better,recordKey,score,type Sailing} from './crossing.ts'
 import {validReef} from './reef.ts'
-import {fieldbook,isPath,followPrint,validBook,sighting,type Fieldbook} from './footprints.ts'
+import {configure,trainPath} from './tandem.ts'
+import {isPath,followPrint,validBook,sighting,type Fieldbook} from './footprints.ts'
 import {tailor,wardrobe,outfit} from './outfits.ts'
 import {family,campaign,island,rankOf,rules,stage,lands,home,maxForm} from './content.ts'
 import {paired,mission,replay,team,unlocked,validRescue,type Rescue} from './rescue.ts'
@@ -55,6 +58,8 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
   if(t.pets&&p==='crew'&&(v.type==='harbor'||v.type==='evolve'))delete t.pets.drill
   switch(v.type){
     case 'soar':return soar(s,v.args)
+    case 'explore':return explore(s,v.args)
+    case 'festival':return compete(s,v.args)
     case 'expedition':return expedition(s,v.args)
     case 'cove':return voyageCove(s,v.args)
     case 'trace':
@@ -95,11 +100,12 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       break
     }
     case 'followPrint':return free&&p==='crew'&&followPrint(s,v.args)
+    case 'pairUp':return free&&p==='crew'&&configure(s,v.args)
     case 'choosePath':
       if(!free||p!=='crew'||typeof id!=='string'||!Object.hasOwn(g.families,id)||!isPath(key)||
         !(g.families[id]>=2)||g.families[id]!==v.args.action||
         Object.keys(v.args).length!==3||t.fieldbook?.paths[id]===key)return false
-      fieldbook(s).paths[id]=key
+      trainPath(s,id,key)
       break
     case 'sail':{
       const dest=stage(node!)
@@ -209,7 +215,7 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       if(key!==undefined&&(key!=='aboard'||v.args.action!==g.families[id]))return false
       if(v.args.option!==undefined){
         if(key!=='aboard'||!isPath(v.args.option))return false
-        fieldbook(s).paths[id]=v.args.option
+        trainPath(s,id,v.args.option)
       }
       g.families[id]++
       // Older clients and saves may still use the full screen celebration.
@@ -256,7 +262,7 @@ function matchesRun(s:Game){
 export function validVoyage(s:Game){
   const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
   const done=campaign.slice(0,n),area=t.area??0
-  if(!validBook(s)||!validPets(s)||!validFleet(s)||!validTrails(s)||!validCove(s)||!validHomeward(s))return false
+  if(!validBook(s)||!validPets(s)||!validFleet(s)||!validTrails(s)||!validCove(s)||!validHomeward(s)||!validFestival(s))return false
   if(t.oldBridgeBest!==undefined&&(!Number.isSafeInteger(t.oldBridgeBest)||t.oldBridgeBest<1||!t.crossings))return false
   if(t.guide!==undefined&&(t.guide!=='flag'&&t.guide!=='star'||!g.purchased.includes(t.guide)))return false
   if(t.crossings||t.docking||t.beforeDock){
@@ -285,7 +291,7 @@ export function validVoyage(s:Game){
     typeof t.suspended!=='boolean'||(t.suspended&&p!=='map')||n>campaign.length ||
     done.some((d,i)=>g.clears[i]!==d.node||g.awards[i]!==trophy(d.node))||g.awards.length!==n||
     g.xp!==done.reduce((v,d)=>v+d.xp,0)||new Set(g.purchased).size!==g.purchased.length||
-    g.shells!==done.reduce((v,d)=>v+d.shells,0)-g.purchased.reduce((v,k)=>v+outfit(k)!.price,0)||
+    g.shells!==shellDelta(t.homeward?.festival)+done.reduce((v,d)=>v+d.shells,0)-g.purchased.reduce((v,k)=>v+outfit(k)!.price,0)||
     g.shells<0||n<6&&(g.purchased.length||['shop','finish'].includes(p)))return false
   if(!t.starter)return ['title','starter'].includes(p)&&!t.suspended&&!n&&!Object.keys(g.families).length&&!g.squad.length&&
     a.node==='1-1'&&a.phase==='choose'&&!a.issued

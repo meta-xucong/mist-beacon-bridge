@@ -10,8 +10,10 @@ export function methods(paragraph:typeof import('./quiz.ts').paragraph,p:Paint,u
   const help=hint?Math.min(42,(h-148)*.21):0
   const height=Math.min(84,Math.max(49,h-148-42-help))
   const z=bottom-5-height-help
-  paragraph(p,title,c,y+(z-y)/2,w,z-y,white,18)
-  if(hint)paragraph(p,hint,c,bottom-5-help/2,w,help,paper,15)
+  const mirror=card==='H26_beam1'&&u.model.task?.again
+  const flip=(s:string)=>mirror?s.replace(/[左右]/g,v=>v==='左'?'右':'左'):s
+  paragraph(p,flip(title),c,y+(z-y)/2,w,z-y,white,18)
+  if(hint)paragraph(p,flip(hint),c,bottom-5-help/2,w,help,paper,15)
   const second=card.endsWith('2'),scale=card.includes('scale'),angle=card.includes('angle'),beam=card.includes('beam')
   const key=unfolded?'还原':angle?'拼角':scale?'抵消':beam?'合并':'拆项'
   const dy=p.button('unfold',key,x,z,w,height)
@@ -58,8 +60,9 @@ export function methods(paragraph:typeof import('./quiz.ts').paragraph,p:Paint,u
       for(let j=-4;j<=4;j++)p.line([j*24,2,j*24,10],gold,2)
       p.line([-9,22,0,8,9,22],mint,1,true)
       for(const [i,name] of [[-4,second?'4 N':'3 N'],[-2,'2 N'],[second?4:2,'? N']] as const){
-        p.line([i*24,-3,i*24,4,i*24-4,0,i*24,4,i*24+4,0],gold,2)
-        p.text(name,i*24,-14,14,white)
+        const pos=mirror?-i:i
+        p.line([pos*24,-3,pos*24,4,pos*24-4,0,pos*24,4,pos*24+4,0],gold,2)
+        p.text(name,pos*24,-14,14,white)
       }
     }else{
       p.text((second?'4':'3')+'×4  +  2×2',-45,-1,17,gold)

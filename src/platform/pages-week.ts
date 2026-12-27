@@ -34,8 +34,8 @@ export function updateBoard(previous:Board|undefined,profile:string,body:Order,n
 }
 
 // One read/write transaction covers both players and the full round, even across tabs.
-export const pageWeek:WeeklyClient=(profile,body)=>new Promise((resolve,reject)=>{
-  const open=indexedDB.open('mist-beacon-bridge-week-v1',1)
+export const scopedWeek=(space='',allowed=()=>true):WeeklyClient=>(profile,body)=>new Promise((resolve,reject)=>{
+  const open=indexedDB.open('mist-beacon-bridge-week-v1'+space,1)
   let blocked=false
   open.onupgradeneeded=()=>open.result.createObjectStore('board')
   open.onerror=()=>reject(open.error)
@@ -51,6 +51,7 @@ export const pageWeek:WeeklyClient=(profile,body)=>new Promise((resolve,reject)=
       tx.oncomplete=()=>resolve(result)
       read.onsuccess=()=>{
         try{
+          if(!allowed())throw Error('STALE_WRITER')
           const {board,view}=updateBoard(read.result,profile,body,Date.now(),
             ()=>crypto.getRandomValues(new Uint32Array(4)).join('-'),n=>Math.floor(Math.random()*n))
           store.put(board,scoreboard)
@@ -61,3 +62,4 @@ export const pageWeek:WeeklyClient=(profile,body)=>new Promise((resolve,reject)=
     finally{db.close()}
   }
 })
+export const pageWeek=scopedWeek()

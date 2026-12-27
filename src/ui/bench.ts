@@ -1,3 +1,4 @@
+import {nextPartner,pairName} from '../domain/tandem.ts'
 import {type Paint,ink,mint,paper,gold} from './paint.ts'
 import {artPart,tablet} from './atelier.ts'
 import {affinity,codeOf,familyId,talents,type SeaBoard} from '../domain/homeward.ts'
@@ -8,7 +9,9 @@ import type {Frame} from './model.ts'
 export function bench(p:Paint,u:Frame,b:SeaBoard,log:string,f:number,tool:number,l:number,Y:number,w:number,rail=false,solo=false){
   const roster=u.model.roster,owned=roster.map(v=>codeOf(v.id))
   const pet=(k:number)=>roster.find(v=>v.id===familyId(k))!
-  const mate=recentMate(log,f,owned)
+  const next=nextPartner(b)
+  const mate=b.pair&&next!==undefined&&!solo?
+    (f!==next?next:f===b.pair.lead?b.pair.mate:b.pair.lead):recentMate(log,f,owned)
   const opts=solo?[]:relayOptions(b,f,tool,owned)
   const count=opts.length
   const top=Y+(rail?431:u.tideTeam?397:386),base=Y+445,side=Math.max(56,w*.2),width=(w-side-12)/2
@@ -57,12 +60,13 @@ export function bench(p:Paint,u:Frame,b:SeaBoard,log:string,f:number,tool:number
     if(id===undefined)continue
     const hero=pet(id),on=!i,x=l+i*(width+6)
     const y=topY+(on?0:p.button('bring-'+id,'换上'+hero.name,x,topY,width,h))
-    tablet(p,x,y,width,h,on?'#297c81':'#234760','#0c2747',on?gold:'#73bad9',on)
+    tablet(p,x,y,width,h,on?'#297c81':'#234760','#0c2747',on||id===next?gold:'#73bad9',on||id===next)
     p.sprite(hero.index,x+width*.36,y+(count?46:69),count?42:Math.min(width*.78,64))
     const q=x+width*.78
     if(on)p.icon('check',q,y+(count?25:32),20,gold)
+    else if(next===id)p.icon('go',q+Math.sin(p.time*6)*2,y+(count?25:32),24,gold)
     else p.icon('swap',q,y+(count?25:32),21,mint)
-    if(!count)p.text(talents[id],x+width*.5,y+89,15,paper)
+    if(!count)p.text(id===next?(id===b.pair!.mate?pairName(b.pair!):'先手'):talents[id],x+width*.5,y+89,15,id===next?gold:paper)
   }
   const x=l+w-side,y=topY+p.button('teamTide','所有伙伴，选择出战',x,topY,side,h)
   tablet(p,x,y,side,h,'#254e70',ink,'#82bde0')
