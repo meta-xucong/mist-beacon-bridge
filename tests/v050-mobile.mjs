@@ -128,12 +128,38 @@ try{
       assert.equal(await p.locator('[data-action]').count(),0)
       await p.unrouteAll()
       let tries=0
-      await p.route('**/guardian-*.webp',r=>++tries===1?r.abort('failed'):r.continue())
+      const unexpected=[]
+      p.on('request',r=>{if(/\.(png|jpg)$/.test(r.url()))unexpected.push(r.url())})
+      await p.route('**/guardian-*.webp',r=>++tries<=2?r.abort('failed'):r.continue())
       await p.getByText(/重新加载/).tap()
       await enter(p)
       await p.waitForSelector('[data-action=start]')
-      assert.equal(tries,2)
-      console.log('PASS corrupt catalog blocked, missing sprite retried once and reload recovered')
+      assert.equal(tries,3)
+      assert.deepEqual(unexpected,[])
+      assert.equal(await p.locator('html').getAttribute('data-art'),'small')
+      const missing=await browser.newPage(mobile)
+      let count=0
+      await missing.route('**/guardian-*.webp',r=>{count++;return r.abort('failed')})
+      await missing.goto(url)
+      await enter(missing)
+      await missing.getByText(/重新加载/).waitFor()
+      assert.equal(count,3)
+      assert.equal(await missing.locator('[data-action]').count(),0)
+      // Simulate a decoder without WebP, independently of transport failures.
+      const legacy=await browser.newPage(mobile)
+      await legacy.addInitScript(()=>{
+        const decode=HTMLImageElement.prototype.decode
+        HTMLImageElement.prototype.decode=function(){
+          return this.src.startsWith('data:image/webp')?Promise.reject(new Error('unsupported')):decode.call(this)
+        }
+      })
+      await legacy.goto(url)
+      await enter(legacy)
+      await legacy.waitForSelector('[data-action=start]')
+      assert.equal(await legacy.locator('html').getAttribute('data-art'),'full')
+      assert.equal(await legacy.evaluate(()=>performance.getEntriesByType('resource')
+        .filter(r=>/\.(jpg|png)$/.test(r.name)).length),21)
+      console.log('PASS corrupt catalog blocked, two dropped WebPs recovered without large files, permanent failure bounded, unsupported codec uses full art')
     }
   }
 }finally{await browser?.close();server?.kill()}

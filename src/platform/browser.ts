@@ -58,30 +58,30 @@ async function play(){
   const compact=splitBundle&&matchMedia('(pointer:coarse)').matches
   if(meter)meter.max=art.length+(splitBundle?1:0)
   document.getElementById('retryPort')?.addEventListener('click',event=>{event.preventDefault();location.reload()})
-  let useSmall=compact
+  let slow=compact&&performance.now()>8000
   // Only immutable assets can be retried. Never replay an account or a gameplay command.
   const twice=async <T>(read:()=>Promise<T>)=>{
     try{return await read()}catch{return read()}
   }
-  const picture=async(path:string)=>{
+  const picture=async(path:string,timeout=slow?45000:18000)=>{
     const image=new Image()
     image.src=path
     let timer=0
     try{
       await Promise.race([image.decode(),new Promise<never>((_,reject)=>{
-        timer=window.setTimeout(()=>{image.removeAttribute('src');reject(Error('PICTURE_TIMEOUT'))},18000)
+        timer=window.setTimeout(()=>{image.removeAttribute('src');reject(Error('PICTURE_TIMEOUT'))},timeout)
       })])
       return image
     }finally{clearTimeout(timer)}
   }
+  // Test the codec locally. A dropped request is not evidence that the device needs all full-size atlases.
+  const useSmall=compact&&await picture('data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==',2500)
+    .then(()=>true,()=>false)
   const decode=async (key:typeof art[number])=>{
     if(useSmall){
       const [file,factor]=SMALL_ART[key]
-      try{images[key]=Object.assign(await twice(()=>picture(file)),{atlasScale:1/factor})}
-      catch{
-        useSmall=false
-        images[key]=await picture(EMBED[key])
-      }
+      const image=await twice(()=>picture(file)).catch(()=>picture(file,60000))
+      images[key]=Object.assign(image,{atlasScale:1/factor})
     }else if(splitBundle)images[key]=await twice(()=>picture(EMBED[key]))
     else{
       const image=new Image()
@@ -94,7 +94,7 @@ async function play(){
   const library=async()=>{
     const integrity='sha256-'+btoa(String.fromCharCode(...COURSE_DIGEST.match(/../g)!.map(s=>parseInt(s,16))))
     const rows=await twice(async()=>{
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000)
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),slow?60000:25000)
       try{
         const response=await fetch(COURSE_FILE,{integrity,signal:controller.signal})
         if(!response.ok)throw Error('COURSE_DATA')
@@ -109,13 +109,14 @@ async function play(){
   }
   // Prioritize login. No save or adventure is opened until the complete edition is installed.
   await Promise.all((splitBundle?art.filter(key=>BOARDING_ART.includes(key)):art).map(decode))
+  slow=compact&&performance.now()>8000
   if(splitBundle)document.body.style.setProperty('--sea','url("'+(images.cove as HTMLImageElement).src+'")')
   const rest=async()=>{
     // Let the portal start its status request before filling the network queue.
     await Promise.resolve()
     const queue=art.filter(key=>!BOARDING_ART.includes(key))
     const drain=async()=>{for(let key=queue.shift();key;key=queue.shift())await decode(key)}
-    await Promise.all([library(),...Array.from({length:compact?5:8},drain)])
+    await Promise.all([library(),...Array.from({length:slow?3:compact?5:8},drain)])
   }
   const ready=splitBundle?rest().then(()=>{
     document.documentElement.dataset.art=useSmall?'small':'full'
