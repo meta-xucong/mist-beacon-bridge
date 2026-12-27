@@ -78,14 +78,14 @@ export function ports({root,images,show,post,session,alive,ui}){
       (d.allowed?next(i):'试招')+icon('arrow',16),'ship xpRow')).join(''):
       pair(p.best.map((r,i)=>btn('xpFlag-'+i,rail(badge(i,26)+flags[i])+rail(task(0,i,p.v,26))+
         rail(star(r?.stars)),'xpSlot'+(r?' stamped':''))).join(''))
-    const tabs=pair(btn('xpSea-0',badge(0,27)+'四港月赛','shortcut'+selected(group,0))+
+    const tabs=pair(btn('xpSea-0',badge(0,27)+'四港试招','shortcut'+selected(group,0))+
       btn('xpSea-1',paw(1,27)+'星野伙伴','shortcut'+selected(group,1)))
     const collection=group?photo(24)+'留影 '+n+'/3':icon('raceStar_1',21)+merit(0,p.best,0)[0]+'/12'
     const nav=d.allowed?`<div class="raceNav">${btn('xpBoard-'+group,icon('raceCup',23)+(group?'总榜':'月榜'),'shortcut')}${btn('xpAlbum-0','纪念册','shortcut')}${btn('xpRewards',group?'合影':'船饰','shortcut')}</div>`:
-      link('login','家长开通挑战')
-    page('Home',title('远洋联赛','home')+tabs+entrance()+
+      link('home','回到我的船')
+    page('Home',title('远洋练习','home')+tabs+entrance()+
       '<div class="row"><small>'+top+'</small>'+rail(collection)+'</div>'+
-      (!d.active&&d.allowed&&(!group||n)?panel:'')+pick+nav+link('rcHall','双潮周赛'),
+      (!d.active&&d.allowed&&(!group||n)?panel:'')+pick+nav+link('rcHall','双潮练习'),
       group?{photos:p.award?.mask||0,v:p.v}:decoration())
   }
   async function sea(g){

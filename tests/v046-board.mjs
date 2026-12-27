@@ -20,6 +20,20 @@ export async function boardCloud(p){
   const card=p.locator('button.ship').first()
   const ship=(await card.getAttribute('data-act')).split('-')[1]
   await card.click()
+  const ranking=process.argv.includes('--v049')
+  const reports=[]
+  if(ranking){
+    await go('adventureSettings')
+    await p.locator('[name=enabled]').check()
+    await submit()
+    p.on('response',async r=>{
+      if(r.url().endsWith('/adventure')&&r.request().postDataJSON()?.op==='sync'){
+        const data=await r.json().catch(()=>null)
+        if(data?.ack){reports.push(data);console.log('Adventure',data.windows[0].items,...data.ack.map(a=>a[1]))}
+        else console.error('bad sync',r.status(),data?.error)
+      }
+    })
+  }
   await p.locator('[name=cloud]').check()
   await submit()
   await go('seaStart')
@@ -66,5 +80,12 @@ export async function boardCloud(p){
     await p.reload()
     assert.deepEqual(await p.cloudRead(),state)
     console.log('PASS cloud reloaded final server revision',state.rev)
+    if(ranking){
+      assert(reports.length>=10)
+      const q=reports.at(-1).windows[0]
+      assert(q.items[0]>=96&&q.items[3]>=80)
+      assert(!reports.some(r=>r.ack.some(a=>a[1]==='invalid')))
+      console.log('PASS automatic uploads alongside cloud saves',q.points,q.items)
+    }
   }
 }

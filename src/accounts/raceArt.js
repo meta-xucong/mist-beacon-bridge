@@ -6,7 +6,6 @@ import {weapon,scene,foe} from '../ui/fair.ts'
 import {breaker} from '../ui/weather.ts'
 import {targets} from '../domain/festival.ts'
 import {preview,trace} from '../domain/regatta.ts'
-import {card} from '../domain/ladder.ts'
 
 const rose='#ff8994',sky='#8edfff',dim='#7894aa'
 const swatch=i=>['#fd8553','#bfa7ff','#53f1d8','#ffc64f','#82bbff'][Math.abs(i)%5]
@@ -71,21 +70,6 @@ export function paintLeague(p,k,w,h){
     p.star(0,-5,21,edge);p.star(0,-5,12,paper)
     for(let a=0;a<=i;a++)p.circle((a-i/2)*6,20-Math.abs(a-i/2)*2,2,gold)
     c.restore()
-  }
-  if(kind==='raceHalf'){
-    const [,,,phase,wid]=k.split('_').map(Number)
-    const v=card({chart:i,lamp:j},phase,wid)
-    scene(p,0,0,w,h,i)
-    p.box(0,0,w,h,9,'#04162a80')
-    for(let a=0;a<3;a++){
-      const cx=w*(a+.5)/3,r=Math.min(w/10,19)
-      if(a===v.hot)breaker(p,cx,h*.44,r*1.4,0)
-      if(a===v.lamp)lantern(p,cx,h*.175,r*.86,1)
-      crystal(p,cx,h*.56,r,a)
-      if(a===v.gem)pearl(p,cx+r*.72,h*.38,r*.63,true)
-      p.circle(cx,h*.83,r*.83,'#06223fea',a===v.lamp?gold:mint,1)
-      p.text(v.left[a],cx,h*.83,Math.min(16,r*1.3),paper)
-    }
   }
   if(kind==='raceGear')weapon(p,i,x,y,w*.85)
   if(kind==='raceArms'){

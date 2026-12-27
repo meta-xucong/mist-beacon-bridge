@@ -12,7 +12,7 @@ export function site({html,js,css,worker='',file,origin='',clock}){
   const app=accounts(file,clock)
   const boot='<meta name="mist-identity" content="1"><link rel="stylesheet" href="/identity.css"><script src="/identity.js"></script>'
   const script=html.split('<script>')[1]?.split('</script>')[0]
-  if(!script||!html.includes('V0.49.0'))throw Error('请使用 V0.49 完整单页')
+  if(!script||!html.includes('V0.49.1'))throw Error('请使用 V0.49 完整单页')
   const digest=createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')
   const page=Buffer.from(html.replace('</head>',boot+'</head>'))
   const server=createServer(async(req,res)=>{
@@ -31,8 +31,9 @@ export function site({html,js,css,worker='',file,origin='',clock}){
       res.end(req.url==='/sail-worker.js'?worker:ext==='js'?js:ext==='css'?css:page)
       return
     }
-    const sync=req.url==='/api/v1/cloud',race=req.url==='/api/v1/race'
-    if(!sync&&!race&&req.url!=='/api/v1/account')return json(404,{error:'ROUTE'})
+    const sync=req.url==='/api/v1/cloud',awards=req.url==='/api/v1/adventure'
+    if(req.url==='/api/v1/race')return json(410,{error:'UPGRADE'})
+    if(!sync&&!awards&&req.url!=='/api/v1/account')return json(404,{error:'ROUTE'})
     if(req.method!=='POST'||req.headers.origin!==expected||req.headers['x-mist-client']!=='45'||
       !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return json(403,{error:'ORIGIN'})
     try{
@@ -40,13 +41,14 @@ export function site({html,js,css,worker='',file,origin='',clock}){
       let bytes=0
       for await(const chunk of req){
         bytes+=chunk.length
-        if(bytes>(sync?26*1024*1024:4096))return json(413,{error:'INVALID'})
+        if(bytes>(sync?26*1024*1024:awards?65536:4096))return json(413,{error:'INVALID'})
         chunks.push(chunk)
       }
       let body
       try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return json(400,{error:'INVALID'})}
+      if(!sync&&!awards&&['racePermit','fleetPermit','duelPermit'].includes(body?.op))return json(410,{error:'UPGRADE'})
       const token=(req.headers.cookie||'').split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1)
-      const r=race?app.race(body,token,peer):sync?app.voyage(body,token,peer):await app.request(body,token,peer)
+      const r=awards?app.adventure(body,token,peer):sync?app.voyage(body,token,peer):await app.request(body,token,peer)
       if(r.cookie!==undefined)res.setHeader('Set-Cookie',cookie+'='+r.cookie+'; Path=/; HttpOnly; SameSite=Strict'+
         (publicSite?'; Secure':'')+(r.age==null?'':'; Max-Age='+r.age))
       json(200,r.body)
@@ -57,7 +59,7 @@ export function site({html,js,css,worker='',file,origin='',clock}){
     }
   })
   const timer=setInterval(()=>{
-    try{app.closeWeeks()}catch{console.error('周赛复核暂缓，稍后重试')}
+    try{app.closeWeeks()}catch{console.error('成绩复核暂缓，稍后重试')}
   },60000)
   timer.unref()
   server.on('close',()=>{clearInterval(timer);app.close()})

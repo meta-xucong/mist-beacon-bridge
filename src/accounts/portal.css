@@ -198,39 +198,3 @@
  #crew .xpTri button{padding:4px}
  #crew .xpField{max-width:min(100%,max(242px,49vh))}
 }
-
-/* Independent lanes for the two halves of one course. */
-#crew[data-screen^=duel] .box{gap:10px;width:min(464px,100%)}
-#crew .duClock{font-variant-numeric:tabular-nums;color:var(--aqua)}
-#crew .duClock.due{color:var(--peach)}
-#crew .duTrack,#crew .duFace,#crew .duFork,#crew .duEntry,#crew .duStats{border-radius:14px;background:linear-gradient(125deg,#164160,#0b2c40);padding:9px;border:1px solid #458397}
-#crew .duTrack,#crew .duFace{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-evenly;gap:6px}
-#crew .duFace{font-size:19px;color:var(--peach)}
-#crew .duMissing{opacity:.44;filter:grayscale(1)}
-#crew .duGold{outline:2px solid var(--peach);border-radius:14px;background:#784214;color:#fff4ba}
-#crew .duStats,#crew .duEntry{display:grid;grid-template-columns:1fr .6fr .9fr .9fr 1fr;align-items:center;gap:2px;font-weight:700;text-align:center}
-#crew .duEntry{grid-template-columns:30px 34px auto 54px}
-#crew .duEntry small,#crew .duTrack small{display:block}
-#crew .duStats span{display:flex;align-items:center;justify-content:center;border-radius:9px;min-height:34px}
-#crew .duKey{background:#ffc96825;color:var(--peach);outline:1px solid #ffd890}
-#crew .duScout{position:relative}
-#crew .duScout>.art{position:absolute;left:calc(50% - 31px);top:calc(50% - 31px)}
-#crew button.duPick,#crew button.duMedal{display:flex;flex-direction:column;padding:10px 6px 14px;gap:4px}
-#crew .duMedal:disabled{filter:grayscale(1);opacity:.58}
-#crew .duChart{width:100%;aspect-ratio:1.24;overflow:hidden;border-radius:12px;outline:1px solid #9cefe3a0}
-#crew .duChart canvas{display:block;width:100%;height:100%}
-#crew .duJoin>div{display:grid;gap:4px;min-width:0}
-@media(max-width:380px),(max-height:660px){
- #crew[data-screen^=duel] .box{gap:6px;padding:14px 16px 21px}
- #crew[data-screen^=duel] .raceSea{height:98px}
- #crew .duStats,#crew .duEntry,#crew .duTrack{padding:5px;font-size:14px;gap:2px}
- #crew .duJoin .rail{font-size:14px}
-}
-@media(prefers-reduced-motion:no-preference){
- #crew .duScout>.art{animation:duSearch 1.7s ease-in-out infinite}
- #crew .duJoin>div:first-child{animation:duSlide .48s ease-out}
- #crew .duJoin>div:last-child{animation:duSlide .48s ease-out;--dx:22px}
- #crew .duFace .art{animation:land .52s ease-out}
-}
-@keyframes duSearch{50%{transform:translateY(-7px) rotate(12deg);filter:brightness(1.42)}}
-@keyframes duSlide{from{transform:translateX(var(--dx,-22px));opacity:.25}}

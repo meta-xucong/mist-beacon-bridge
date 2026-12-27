@@ -1,3 +1,4 @@
+import {adventureService} from './adventure.mjs'
 import {referee} from './referee.mjs'
 import {harborCloud} from './cloud.mjs'
 import {DatabaseSync} from 'node:sqlite'
@@ -19,7 +20,7 @@ const fields={
   erase:'player password confirm roster',close:'password confirm roster',
   consent:'player enabled',cloudList:'player',removeSlot:'player password slot base confirm',
   racePermit:'player enabled visible roster',
-  duelPermit:'player enabled visible roster',
+  adventurePermit:'player enabled visible roster',
   fleetPermit:'player enabled month wild roster',
   reset:'email recovery password next',password:'password replacement next',rekey:'password next',
   add:'name icon',edit:'player name icon',archive:'player off',select:'player device remember',revoke:'deviceId',
@@ -41,7 +42,7 @@ function validate(b){
   if('device'in b)check(number(b.device,devices.length))
   if('remember'in b)check(typeof b.remember==='boolean')
   if('enabled'in b)check(typeof b.enabled==='boolean')
-  if(b.op==='racePermit'||b.op==='duelPermit')check(typeof b.visible==='boolean'&&validKey(b.roster))
+  if(b.op==='racePermit'||b.op==='adventurePermit')check(typeof b.visible==='boolean'&&validKey(b.roster))
   if(b.op==='fleetPermit')check(typeof b.month==='boolean'&&typeof b.wild==='boolean'&&validKey(b.roster))
   if('slot'in b)check(validId(b.slot)&&Number.isSafeInteger(b.base))
   if('confirm'in b)check(b.confirm===true&&(b.op==='removeSlot'||validKey(b.roster)))
@@ -72,7 +73,8 @@ export function accounts(file,clock=Date.now,until){
   const exec=(q,...args)=>db.prepare(q).run(...args)
   const cloud=harborCloud({db,one,all,exec,hash,random,check})
   const racing=referee({db,one,all,exec,hash,random,check,until})
-  const ship=r=>({id:r.id,name:r.name,icon:r.icon,off:!!r.off,...racing.settings(r.id),...(cloud.enabled(r.id)?{cloud:true}:{})})
+  const scores=adventureService({db,one,all,exec,hash,random,check,clock})
+  const ship=r=>({id:r.id,name:r.name,icon:r.icon,off:!!r.off,...scores.settings(r.id),...racing.settings(r.id),...(cloud.enabled(r.id)?{cloud:true}:{})})
   const bySession=token=>validKey(token)?one('SELECT * FROM session WHERE digest=?',hash(token)):undefined
   const family=id=>one('SELECT * FROM family WHERE id=?',id)
   const own=(uid,id)=>{
@@ -124,7 +126,7 @@ export function accounts(file,clock=Date.now,until){
     try{const result=fn();db.exec('COMMIT');return result}
     catch(err){db.exec('ROLLBACK');throw err}
   }
-  const closeWeeks=()=>transact(()=>racing.tick(clock()))
+  const closeWeeks=()=>transact(()=>{scores.tick(clock());return racing.tick(clock())})
   closeWeeks()
   const buckets=new Map()
   function limit(key,max,ms,now){
@@ -202,12 +204,12 @@ export function accounts(file,clock=Date.now,until){
         return {body:{received:true}}
       }
       if(op==='login')return issue(account.id,null,b.device)
-      if(['duelPermit','racePermit','fleetPermit','close','archive','erase'].includes(op))racing.tick(now)
-      if(op==='duelPermit'||op==='racePermit'||op==='fleetPermit'){
+      if(['adventurePermit','racePermit','fleetPermit','close','archive','erase'].includes(op))racing.tick(now)
+      if(op==='adventurePermit'||op==='racePermit'||op==='fleetPermit'){
         check(b.roster===roster(uid),'STALE')
         const p=own(uid,b.player)
         check(!p.off,'DENIED')
-        if(op==='duelPermit')racing.duel.permit(p.id,b.enabled,b.visible,now)
+        if(op==='adventurePermit')scores.permit(p.id,b.enabled,b.visible,now)
         else if(op==='fleetPermit')racing.fleetPermit(p.id,b.enabled,b.month,b.wild,now)
         else racing.permit(p.id,b.enabled,b.visible,now)
         return view()
@@ -226,7 +228,7 @@ export function accounts(file,clock=Date.now,until){
           exec('DELETE FROM player WHERE uid=? AND id=?',uid,b.player)
           return view()
         }
-        for(const p of ships(uid))racing.duel.permit(p.id,false,false,now)
+        for(const p of ships(uid))scores.permit(p.id,false,false,now)
         removeAll(uid)
         exec('DELETE FROM player WHERE uid=?',uid)
         exec('DELETE FROM family WHERE id=?',uid)
@@ -257,7 +259,7 @@ export function accounts(file,clock=Date.now,until){
         exec('UPDATE player SET off=? WHERE id=?',Number(b.off),p.id)
         if(b.off)racing.permit(p.id,false,false,now)
         if(b.off)racing.fleetPermit(p.id,false,false,false,now)
-        if(b.off)racing.duel.permit(p.id,false,false,now)
+        if(b.off)scores.permit(p.id,false,false,now)
         exec('DELETE FROM session WHERE pid=?',p.id)
         exec('DELETE FROM pending WHERE pid=?',p.id)
         return view()
@@ -320,6 +322,16 @@ export function accounts(file,clock=Date.now,until){
       return {body:racing.handle(b,s,now)}
     })
   }
-  const reviewDuel=(id,operator,decision)=>transact(()=>racing.duel.review(id,operator,decision,clock()))
-  return {request,reviewDuel,voyage,race,closeWeeks,close:()=>db.close()}
+  function adventure(b,token='',remote='local'){
+    check(b&&typeof b==='object'&&!Array.isArray(b))
+    limit('honor/'+remote,480,60000,clock())
+    return transact(()=>{
+      const now=clock(),s=bySession(token)
+      check(active(s,now)&&s.id===b.tag,'STALE')
+      check(s.pid&&!own(s.uid,s.pid).off,'DENIED')
+      return {body:scores.handle(b,s.pid,now)}
+    })
+  }
+  const reviewEvent=(pid,id,who,verdict)=>transact(()=>scores.review(pid,id,who,verdict,clock()))
+  return {request,adventure,reviewEvent,voyage,race,closeWeeks,close:()=>db.close()}
 }

@@ -1,10 +1,11 @@
-import {ladderHall} from './ladder.js'
 import {ports} from './ports.js'
-import {expeditionIcon} from './portArt.js'
 import {league} from './league.js'
+import {expeditionIcon} from './portArt.js'
+import {periodAt,fleetRule} from '../domain/starfleet.ts'
+import {weekOf,course,weekMs} from '../domain/regatta.ts'
 import {paintLeague} from './raceArt.js'
 import {fleet,messages} from './fleet.js'
-import {offlinePass,forgetPass} from './depot.js'
+import {cacheShell,rememberPass,offlinePass,forgetPass} from './depot.js'
 import QRCode from 'qrcode-generator'
 import {Paint,gold,mint} from '../ui/paint.ts'
 import {panel,artPart,tablet,keySkin} from '../ui/atelier.ts'
@@ -39,7 +40,7 @@ const fail=k=>{throw Error(k)}
 async function post(op,tag,data={},cloud=false){
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000)
   try{
-    const res=await fetch(cloud==='race'?'/api/v1/race':cloud?'/api/v1/cloud':'/api/v1/account',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mist-Client':'45'},body:JSON.stringify({op,tag,...data}),signal:abort.signal})
+    const res=await fetch(cloud==='honor'?'/api/v1/adventure':cloud?'/api/v1/cloud':'/api/v1/account',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mist-Client':'45'},body:JSON.stringify({op,tag,...data}),signal:abort.signal})
     const r=await res.json()
     if(!res.ok)fail(r.error||'SERVICE')
     return r
@@ -191,7 +192,7 @@ function gate(images,resolve,tools){
   function update(r){
     if(blocked)return
     const old=session.tag
-    if(old!==r.tag)forgetPass()
+    if(old!==r.tag){forgetPass();honors?.stop();honors=undefined}
     session=r
     if(old!==r.tag)channel?.postMessage({changed:true})
   }
@@ -201,16 +202,26 @@ function gate(images,resolve,tools){
     window.speechSynthesis?.cancel()
     location.replace(location.pathname)
   }
-  const races=league({root,images,show,post,session:()=>session,alive:()=>!blocked,ui:{title,plain,btn,link,small,icon}})
-  const trips=ports({root,images,show,post,session:()=>session,alive:()=>!blocked,ui:{title,plain,btn,link,small,icon}})
-  const duels=ladderHall({root,images,show,post,session:()=>session,alive:()=>!blocked&&!playing,busy:()=>busy,ui:{title,plain,btn,link,small,icon}})
-  const permissions=p=>btn('portSettings',icon('xpFlag_0',27)+'四港与星野 · '+(p.fleet?'已开启':'关闭'),'','type="button"')+
-    btn('duelSettings',icon('raceBadge_3',29)+'双人天梯 · '+(p.ladder?'已开启':'关闭'),'','type="button"')
-  const raceDoor=()=>'<div class="pair">'+btn('rcHall',icon('raceCup',29)+'双潮联赛','shortcut')+
-    btn('duHall',icon('raceBadge_3',31)+'双人天梯','shortcut')+'</div>'+
-    '<div class="pair">'+btn('xpSea-0',icon('xpFlag_1',28)+'四港月赛','shortcut')+btn('xpSea-1',icon('xpPaw_1',26)+'星野伙伴','shortcut')+'</div>'
-  let raceBack=''
-  try{raceBack=sessionStorage.getItem('mist-race-door');sessionStorage.removeItem('mist-race-door')}catch{}
+  let honors
+  function service(){
+    const pid=session.ship?.id
+    return honors??=tools.createHonors(images,pid?'-ship-'+pid:'',()=>session,post,()=>!blocked&&session.ship?.id===pid)
+  }
+  const permissions=p=>btn('adventureSettings',icon('raceCup',29)+'冒险榜 · '+(p.honors?p.exhibit?'公开成绩':'仅自己':'本机'),'','type="button"')
+  // The optional practice rooms use local puzzles only. No account or score request per move.
+  const practice={root,images,show,session:()=>session,alive:()=>!blocked&&!playing,ui:{title,plain,btn,link,small,icon},
+    post:async(op,tag,data)=>{
+      if(op!=='desk')throw Error('INVALID')
+      const now=Date.now(),week=weekOf(now)
+      if(data.rule===fleetRule)return {now,allowed:false,periods:[0,1].map(group=>{
+        const p=periodAt(group,now)
+        return {...p,group,v:p.index%4,best:Array(group?3:4).fill(null),cert:0}
+      })}
+      return {now,allowed:false,map:{...course(Math.floor(week/weekMs)),week}}
+    }}
+  const drills=league(practice),trips=ports(practice)
+  const raceDoor=()=>'<div class="pair">'+btn('awHall',icon('raceCup',30)+(session.ship.honors?'全服冒险榜':'我的冒险榜'),'shortcut')+
+    btn('practiceHall',icon('raceGear_0',29)+'练习场','shortcut')+'</div>'
   const sea=fleet({show,session:()=>session,alive:()=>!blocked,tools,embark,lock,restart,post,
     paint:el=>paintCrew(el,images),ui:{title,btn,link,hero,icon,small,plain,list,time,submit,form,password,row,deviceType,raceDoor}})
   function embark(cloud){
@@ -221,18 +232,17 @@ function gate(images,resolve,tools){
     wrap.style.display=''
     const s=session.ship
     const leave=cloud?sea.leave:restart
-    const regatta=s&&!session.cold?()=>{
-      try{sessionStorage.setItem('mist-race-door',session.tag)}catch{}
-      return leave()
-    }:undefined
-    resolve({space:s?'-ship-'+s.id:'',name:s?.name||'本机冒险',cloud,regatta,leave,allowed:()=>!blocked&&playing})
+    const honor=service()
+    if(cloud)cloud.honor=honor
+    if(s&&!s.cloud&&session.remember&&!session.cold){rememberPass(session,null);void cacheShell()}
+    resolve({space:s?'-ship-'+s.id:'',name:s?.name||'本机冒险',cloud,honor,leave,allowed:()=>!blocked&&playing})
   }
   function welcome(){
     if(session.role==='player'){
       const s=session.ship
       let known=false
       try{known=!!localStorage.getItem('harbor-ship-'+s.id+'/voyage-mode')}catch{}
-      if(!session.cold&&session.tag===raceBack){raceBack='';return races.run('rcHall')}
+      service().connect()
       if(s.cloud)return sea.lobby()
       show('ready',title('我的船')+hero(s.icon,known?'本机进度':'本机新冒险',s.name)+
         btn('enter',icon('play',25)+(known?'继续冒险':'上船出发'),'go')+raceDoor()+
@@ -281,7 +291,6 @@ function gate(images,resolve,tools){
     show('edit',title(p?'编辑这艘船':'添加玩家',p?'manage':'home')+
       form('save',faces(selected)+nameField(p?.name||'')+submit('保存'))+
       (p?btn('cloudManage',icon('cloud',24)+'云存档 · '+(p.cloud?'已开启':'关闭')):'')+
-      (p&&!p.off?btn('raceSettings',icon('raceCup',27)+'周赛 · '+(p.regatta?p.published?'展示成绩':'仅自己可见':'关闭')):'')+
       (p&&!p.off?permissions(p):'')+
       (p?link(p.off?'restore':'archive',p.off?'恢复这艘船':'停用这艘船'):'')+
       (p?.off?btn('erase','永久删除这艘船','link warn'):''))
@@ -327,32 +336,20 @@ function gate(images,resolve,tools){
   let permitBack='',selections
   async function act(key){
     const [k,value]=key.split('-')
-    if(k.startsWith('du')&&k!=='duelSettings')return duels.run(k,value)
-    if(k.startsWith('rc'))return races.run(k,Number(value))
+    if(k==='awHall')return service().open()
+    if(k==='practiceHall')return drills.run('rcHall')
+    if(k.startsWith('rc'))return drills.run(k,Number(value))
     if(k.startsWith('xp'))return trips.run(k,Number(value))
-    if(k==='duelSettings'||k==='raceSettings'||k==='portSettings'){
+    if(k==='adventureSettings'){
       const boarding=screen==='board'
       permitBack=(boarding?'board-':'edit-')+player.id
       if(boarding)selections={remember:find('[name=remember]').checked,cloud:find('[name=cloud]')?.checked}
-      if(k==='duelSettings')return show('duelPermission',title('双人天梯',permitBack)+
-        row(player.name,'同服匹配 · 每天最多 6 局','raceBadge_3')+
-        form('duelPermit',`<label class="check"><input type="checkbox" name="enabled" ${player.ladder?'checked':''}>和另一位玩家比赛</label>`+
-          small('保存选图、出手和积分。开局后关停算退赛。')+
-          `<label class="check"><input name="visible" type="checkbox" ${player.ranked?'checked':''} ${player.ladder?'':'disabled'}>公开天梯名次</label>`+
-          small('只展示系统船名与积分。孩子可随时撤下。')+submit('保存设置')))
-      if(k==='portSettings')return show('portPermission',title('四港与星野',permitBack)+
-        row(player.name,'比赛设置','pet'+player.icon)+
-        form('fleetPermit',`<label class="check"><input name="enabled" type="checkbox" ${player.fleet?'checked':''}>参加月赛和星野挑战</label>`+
-        small('保存操作、战绩、图鉴和装饰。关闭后停止参赛。')+
-        [['month','公开四港月榜成绩'],['wild','公开伙伴总榜和单宠榜成绩']].map(([name,label])=>
-          `<label class="check"><input type="checkbox" name="${name}" ${player[name]?'checked':''} ${player.fleet?'':'disabled'}>${label}</label>`).join('')+
-        small('只展示系统船名和成绩。孩子可随时隐藏。')+submit('保存设置')))
-      return show('racePermission',title('周赛设置',permitBack)+
-        row(player.name,'双潮联赛','pet'+player.icon)+
-        form('racePermit',`<label class="check"><input type="checkbox" name="enabled" ${player.regatta?'checked':''}>参加周赛</label>`+
-          small('保存出手、战绩和外观，关闭后停止参赛。')+
-          `<label class="check"><input type="checkbox" name="visible" ${player.published?'checked':''} ${player.regatta?'':'disabled'}>公开周榜成绩</label>`+
-          small('只展示系统船名与战绩。可随时隐藏。')+submit('保存设置')))
+      return show('honorPermission',title('冒险榜',permitBack)+
+        row(player.name,'每艘船独立设置','pet'+player.icon)+
+        form('adventurePermit',`<label class="check"><input type="checkbox" name="enabled" ${player.honors?'checked':''}>自动上传冒险成绩</label>`+
+          small('记录通关、伙伴和解谜操作。不含题目、答案或姓名。')+
+          `<label class="check"><input type="checkbox" name="visible" ${player.exhibit?'checked':''} ${player.honors?'':'disabled'}>用系统船名参加全服排名</label>`+
+          small('关闭排名即可隐藏，个人船徽照常获得。')+submit('保存设置')))
     }
     if(k.startsWith('sea'))return sea.act(k,Number(value))
     if(k==='cloudManage'||k==='toggleCloud'){
@@ -365,7 +362,7 @@ function gate(images,resolve,tools){
     if(k==='wipeSlot')return sea.deletion(+value)
     if(k==='home')return welcome()
     if(k==='enter'||k==='guest'){
-      if(k==='enter')await ask('touch')
+      if(k==='enter'&&!session.cold)await ask('touch')
       return embark()
     }
     if(k==='login')return login()
@@ -390,8 +387,8 @@ function gate(images,resolve,tools){
       show(k,title(own?'在这里玩':'允许这台设备？',own?'home':'checkLink')+
         hero(player.icon,own?(player.cloud?'云存档':'我的冒险'):devices[invitation.device],player.name)+
         (own?form('select',(player.cloud?'':`<label class="check"><input type="checkbox" name="cloud">开启云存档，含冒险和学习记录</label>`)+
-          remember+btn('raceSettings',icon('raceCup',27)+'周赛 · '+(player.regatta?player.published?'展示成绩':'仅自己可见':'关闭'),'','type="button"')+permissions(player)+submit('上船出发')):stamp(invitation)+small(invitation.remember?'记住 30 天':'只授权这次会话')+btn('allow','确认授权','go'))+
-        (own||player.cloud?small('个人设备记住云档后，断网可玩 24 小时。'):'')+
+          remember+permissions(player)+submit('上船出发')):stamp(invitation)+small(invitation.remember?'记住 30 天':'只授权这次会话')+btn('allow','确认授权','go'))+
+        (own||player.cloud?small('个人设备记住这艘船后，断网可玩 24 小时。'):'')+
         (own?'':small(player.cloud?'已开启云存档':'只存这台设备。')))
       if(own&&selections){
         find('[name=remember]').checked=selections.remember
@@ -479,11 +476,7 @@ function gate(images,resolve,tools){
   async function submitForm(f){
     const fields=new FormData(f),kind=f.dataset.form
     const em=address(fields.get('email')),pass=fields.get('password'),fresh=fields.get('newPass')
-    if(kind==='fleetPermit'){
-      update(await ask(kind,{player:player.id,enabled:fields.has('enabled'),month:fields.has('month'),wild:fields.has('wild'),roster:session.roster}))
-      return act(permitBack)
-    }
-    if(kind==='duelPermit'||kind==='racePermit'){
+    if(kind==='adventurePermit'){
       update(await ask(kind,{player:player.id,enabled:fields.has('enabled'),visible:fields.has('visible'),roster:session.roster}))
       return act(permitBack)
     }
@@ -519,7 +512,7 @@ function gate(images,resolve,tools){
       if(kind==='select'){
         if(!player.cloud&&fields.has('cloud'))update(await ask('consent',{player:player.id,enabled:true}))
         update(await ask('select',{player:player.id,...params}))
-        return session.ship.cloud||session.ship.regatta||session.ship.fleet||session.ship.ladder?welcome():embark()
+        return session.ship.cloud||session.ship.honors?welcome():embark()
       }
       waiting=await ask('pair',params)
       return waitPage()
@@ -577,13 +570,7 @@ function gate(images,resolve,tools){
     }
   })
   root.addEventListener('change',e=>{
-    if(e.target.name==='enabled'&&screen==='portPermission'){
-      for(const opt of root.querySelectorAll('[name=month],[name=wild]')){
-        opt.disabled=!e.target.checked
-        if(opt.disabled)opt.checked=false
-      }
-    }
-    if(e.target.name==='enabled'&&(screen==='racePermission'||screen==='duelPermission')){
+    if(e.target.name==='enabled'&&screen==='honorPermission'){
       const visible=find('[name=visible]')
       visible.disabled=!e.target.checked
       if(visible.disabled)visible.checked=false
@@ -597,6 +584,7 @@ function gate(images,resolve,tools){
     root.style.visibility=''
     blocked=true
     document.getElementById('tideflash')?.remove()
+    honors?.stop()
     wrap.style.display='none'
     window.speechSynthesis?.cancel()
     root.hidden=false
@@ -613,25 +601,18 @@ function gate(images,resolve,tools){
     try{
       const r=activity&&session.role==='player'&&!session.cold?await ask('touch'):await post('status','')
       if(blocked||busy||old!==session.tag)return
-      if(session.cold&&r.ship?.id===session.ship.id&&r.ship.cloud&&r.remember){
+      if(session.cold&&r.ship?.id===session.ship.id&&!!r.ship.cloud===!!session.ship.cloud&&r.remember){
         session=r
         if(!playing)return restart()
       }else if(old!==r.tag){forgetPass();return r.tag?lock('另一页已换船'):restart()}
       if(r.role==='admin'&&r.roster!==session.roster)return restart()
-      if(!playing&&r.role==='player'&&screen.startsWith('duel')){
-        if(!!r.ship.ladder!==!!session.ship.ladder)return restart()
+      if(r.role==='player'){
+        if(!honors&&playing)return restart()
+        const changed=r.ship.honors!==session.ship.honors||r.ship.exhibit!==session.ship.exhibit
         session=r
-        if(screen==='duelBoard')await duels.refresh()
-      }
-      if(!playing&&r.role==='player'&&screen.startsWith('xp')){
-        if(!!r.ship.fleet!==!!session.ship.fleet)return restart()
-        session=r
-        if(screen==='xpBoard')await trips.validate(()=>!busy&&!blocked&&screen==='xpBoard')
-      }
-      if(!playing&&r.role==='player'&&screen.startsWith('race')){
-        if(!!r.ship.regatta!==!!session.ship.regatta)return restart()
-        session=r
-        if(screen==='raceBoard')await races.validate(()=>!busy&&!blocked&&screen==='raceBoard')
+        if(!r.ship.cloud)rememberPass(r,null)
+        if(changed||honors?.away)honors?.connect()
+        else honors?.refresh()
       }
       if(playing&&sea.running)sea.verify(r)
       activity=false
@@ -640,7 +621,7 @@ function gate(images,resolve,tools){
     }catch(e){
       if(old!==session.tag||busy)return
       if(e.message==='STALE'){forgetPass();return restart()}
-      if(old&&(session.cold&&offlinePass()||sea.canStay())){
+      if(old&&(session.cold&&offlinePass()||playing&&session.ship&&!session.ship.cloud&&session.until>Date.now()||sea.canStay())){
         root.style.visibility='';wrap.style.visibility='';lastCheck=Date.now()
       }else if(old)lock('暂时连不上')
       else {root.style.visibility='';wrap.style.visibility=''}
@@ -684,7 +665,7 @@ function gate(images,resolve,tools){
   void run(async()=>{
     try{
       session=await post('status','')
-      if(!session.remember||!session.ship?.cloud||session.ship.id!==offlinePass()?.ship.id)forgetPass()
+      if(!session.remember||!session.ship||session.ship.id!==offlinePass()?.ship.id)forgetPass()
     }catch(e){
       const pass=offlinePass()
       if(e.message!=='OFFLINE'||!pass)throw e

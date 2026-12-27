@@ -81,7 +81,9 @@ test('按正式存档走完 36 枚印记，旧航程共存，备份可读，不�
 })
 test('拒绝未解锁、跨图、伪造航印和旧点击。零星和改末步可恢复',()=>{
   const g=play(seed)
-  play(champ).no('soar',input(g,'land','1'))
+  // V0.49.1 opens twin charts island by island. The main sky route still requires 12 flags.
+  play(champ).act('soar',input(g,'land','1'))
+  play(champ).no('soar',{key:'land',option:'1',area:0,action:0})
   for(const id of ['-1','12','1.0','00',null,1])g.no('soar',input(g,'open',id))
   const old=command(g.state,'soar',input(g,'land','1'))
   follow(g,'B')

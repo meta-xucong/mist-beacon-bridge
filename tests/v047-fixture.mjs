@@ -16,6 +16,7 @@ export function fixture(file=':memory:',start=firstMonday,until){
         if(res.cookie!==undefined){token=res.cookie;tag=res.body.tag}
         return res.body
       },
+      adventure(op,args={}){return service.adventure({op,rule:'voyage-1',tag,...args},token,peer).body},
       call(op,args={}){
         return service.race({op,rule,tag,...args},token,peer).body
       },
@@ -74,5 +75,5 @@ export function fixture(file=':memory:',start=firstMonday,until){
     return list
   }
   return {family,client,seed,now:()=>now,at:v=>now=v,tick:()=>service.closeWeeks(),
-    review:(...args)=>service.reviewDuel(...args),restart(){service.close();service=accounts(file,()=>now,until)},close(){service.close()}}
+    review:(...args)=>service.reviewEvent(...args),restart(){service.close();service=accounts(file,()=>now,until)},close(){service.close()}}
 }

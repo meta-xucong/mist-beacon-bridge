@@ -59,15 +59,15 @@ export function league({root,images,show,post,alive,session,ui}){
     const status=(!d.allowed?'借队练习':map.phase==='review'?'周赛复核中':!d.canStart?'周赛即将换图':map.trial?'试航周':'本周')+' · '+(map.chart%2?'风眼':'吞潮鳐')
     const option=(s,k)=>btn('rcGear-'+k,icon('raceGear_'+k,38)+`<span>${gears[k]}</span><span class="rail">${stars(s?.stars)}${lights(s?.lights)}</span>`+
       `<small>${d.active?.weapon===k&&map.phase!=='review'?'接着打':s?s.steps+' 手 · 回看':!d.allowed||!d.canStart?'练习':k===w?'出发':'还没挑战'}</small>`,'loadout'+(k===w?' pick':''))
-    render('Hall',title('双潮周赛','home')+
-      strip(link('xpSea-0','四港月赛')+link('xpSea-1','星野伙伴')+link('duHall','双人天梯'))+
+    render('Hall',title('双潮练习','home')+
+      strip(link('xpSea-0','四港试招')+link('xpSea-1','星野伙伴'))+
       `<div class="raceHead">${icon('pet'+p.icon,32)}<b>${plain(p.name)}</b><small>${status}</small></div>`+
       ocean(map)+stack(pair.map(option).join(''))+goalRibbon()+
       (items()?btn('rcChest',icon('mark0',42)+'打开宝箱 · '+items(),'go'):'')+
       btn(cmd+'-'+w,icon(cmd==='rcLesson'?'raceLamp_1':'raceGear_'+w,32)+top+(cmd==='rcLesson'?'':' · '+gears[w]),items()?'':'go')+
       (d.allowed?`<div class="raceNav">${sign('rcBoard','周榜','raceCup')}${sign('rcAlbum','战绩','mark1')}${sign('rcCloset','衣柜','raceFlag_0')}</div>`+
         `<div class="row">${cmd==='rcLesson'||cmd==='rcFree'?link('rcRulesHall','看图例'):link('rcLesson','试灯')}${d.latest?link('rcLast','上一局'):''}${cmd==='rcFree'?link('rcLesson','试灯'):link('rcFree-'+w,'练习')}</div>`:
-        stack(link('rcLesson','试灯')+link('login','家长开通周赛'))))
+        stack(link('rcLesson','试灯')+link('home','回到我的船'))))
   }
   async function hall(){
     await load()
@@ -109,7 +109,7 @@ export function league({root,images,show,post,alive,session,ui}){
       btn('rcFork','从这里重练','go'):
       watch?stack(btn('rcPrev','上一手','',turn?'':'disabled')+btn('rcNext',turn+1<video.line.length?'下一手':'看结果'))+
         btn('rcFork',reason+' · 换招试试','go'):
-      active+`<div class="row">${live?link('rcQuit','放弃本局'):link('rcHall','回联赛')}${live?'<small id="raceClock"></small>':''}${demo?link('rcSkip','已学会'):link('rcRules','看图例')}</div>`
+      active+`<div class="row">${live?link('rcQuit','放弃本局'):link('rcHall','回练习场')}${live?'<small id="raceClock"></small>':''}${demo?link('rcSkip','已学会'):link('rcRules','看图例')}</div>`
     render('Fight',title(head,watch?back:'rcHall')+`<div class="raceArena"><canvas id="raceWater" aria-hidden="true"></canvas>${cells}</div>`+info+footer)
     drawArena(root.querySelector('#raceWater'),images,r,aim,fx,demo)
     updateClock()
@@ -119,7 +119,7 @@ export function league({root,images,show,post,alive,session,ui}){
     if(!clock||!battle?.deadline)return
     const left=Math.ceil((battle.deadline-d.now-(performance.now()-stamp))/1000)
     clock.textContent=left<=0?'已到时':Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
-    if(left<=0&&alive())render('Time',title('这局时间到了')+btn('rcHall','回联赛','go'))
+    if(left<=0&&alive())render('Time',title('这局时间到了')+btn('rcHall','回练习场','go'))
   }
   setInterval(updateClock,1000)
   function remember(){
@@ -148,7 +148,7 @@ export function league({root,images,show,post,alive,session,ui}){
       return render('Lesson',title(hit.lamp>0?'灯亮了！':'碰碎了','rcHall')+
         strip(icon('raceGear_0',50)+icon('arrow',26)+icon('raceLamp_'+hit.lamp,76))+
         small(hit.lamp>0?'直接打碎，灯就亮。':'试试直接打右边。')+
-        (hit.lamp>0?btn(d.allowed&&d.canStart?'rcPlay-0':'rcFree-0',d.allowed&&d.canStart?'挑战金锤':'金锤练习','go'):btn('rcLesson','换一手','go'))+link('rcHall','回联赛'))
+        (hit.lamp>0?btn(d.allowed&&d.canStart?'rcPlay-0':'rcFree-0',d.allowed&&d.canStart?'挑战金锤':'金锤练习','go'):btn('rcLesson','换一手','go'))+link('rcHall','回练习场'))
     }
     fx={...hit,phase:t.b.phase}
     aim=undefined
@@ -292,7 +292,7 @@ export function league({root,images,show,post,alive,session,ui}){
       strip(icon(prizeIcon(p),60)+month(p.week)+' · '+itemName(p))+
       btn('rcEquip',p.worn?'取下':'装上船','go')+
       (items()?btn('rcChest',icon('mark0',35)+'下一个宝箱'):'')+
-      stack(link('rcCloset','回衣柜')+link('rcHall','回联赛')))
+      stack(link('rcCloset','回衣柜')+link('rcHall','回练习场')))
   }
   function checkResult(){
     const r=video
@@ -385,7 +385,7 @@ export function league({root,images,show,post,alive,session,ui}){
     const initial=standing
     const updated=await call('board',{week:place,page:initial.page??-1,version:initial.version||''})
     if(stillHere()&&initial===standing&&(updated.version!==initial.version||updated.hidden!==initial.hidden))
-      render('Stale',title('榜单有变化')+btn('rcBoard','刷新周榜','go')+link('rcHall','回联赛'))
+      render('Stale',title('榜单有变化')+btn('rcBoard','刷新周榜','go')+link('rcHall','回练习场'))
   }
   return {open,run,validate}
 }

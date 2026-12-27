@@ -12,7 +12,7 @@ import {art} from '../src/ui/paint.ts'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const html=readFileSync('雾海灯塔队.html','utf8'),notice=readFileSync('题库来源与许可.txt')
-assert.equal(hash(html),'a90fcf226d4785e244687ff0aeaa410d2e12c8c52d16915b3a40f80250d705f2')
+assert.equal(hash(html),'a9a7e3f52b08139421f8b3e24c9827951a1bfe3f15857fb646fd6788a762fabf')
 assert.equal(hash(notice),'87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20')
 
 const {bank,images}=edition(html)
@@ -39,7 +39,7 @@ const app=await build({entryPoints:['src/platform/browser.ts'],bundle:true,minif
   platform:'browser',charset:'utf8',format:'iife',target:'es2020',write:false,legalComments:'none',
   define:{WITH_WORKSHOP:'true',GITHUB_PAGES:'true',EMBED:JSON.stringify(embed),PERSONAL_BANK:JSON.stringify(bank)}})
 const game=app.outputFiles[0].text
-for(const forbidden of ['/api/v1/account','/identity.js','/api/week','/api/cup','xgteacher-self-study-skills/data','id="source"']){
+for(const forbidden of ['/api/v1/adventure','/api/v1/race','/api/v1/account','/identity.js','/api/week','/api/cup','xgteacher-self-study-skills/data','id="source"']){
   assert.ok(!game.includes(forbidden),'Unexpected in Pages bundle: '+forbidden)
 }
 assert.deepEqual(new Set(game.match(/Q_[a-z0-9_]+_rjb_[a-z0-9_]+/g)),new Set(library.items.map(q=>q.id)))

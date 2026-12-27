@@ -15,8 +15,9 @@ import {art,type Images} from '../ui/paint.ts'
 declare const GITHUB_PAGES:boolean
 import {voyageTools} from './sailing.ts'
 import type {Saves} from './save.ts'
-interface CrewSession {space:string;name:string;regatta?:()=>void;leave:()=>void;allowed:()=>boolean;cloud?:{store:Saves;mode:string;lap:number}}
-declare global {interface Window {mistIdentity?:(images:Images,tools:typeof voyageTools)=>Promise<CrewSession>}}
+import {createHonors,type Honors} from './honors.js'
+interface CrewSession {space:string;name:string;honor:Honors;leave:()=>void;allowed:()=>boolean;cloud?:{store:Saves;mode:string;lap:number}}
+declare global {interface Window {mistIdentity?:(images:Images,tools:typeof voyageTools&{createHonors:typeof createHonors})=>Promise<CrewSession>}}
 declare const EMBED:Record<string,string>
 const canvas=document.querySelector('canvas')!
 const root=document.getElementById('play')!
@@ -63,13 +64,14 @@ async function play(){
   const pages=typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES
   const gated=!pages&&location.protocol.startsWith('http')&&document.querySelector('meta[name="mist-identity"]')
   if(gated&&!window.mistIdentity)throw Error('ACCOUNT_UI')
-  const identity=gated?await window.mistIdentity!(images,voyageTools):undefined
+  const identity=gated?await window.mistIdentity!(images,{...voyageTools,createHonors}):undefined
   const space=identity?.space??''
   const prefs=space?'harbor'+space+'/':'harbor-'
   const room=!pages&&location.protocol.startsWith('http')?document.querySelector<HTMLMetaElement>('meta[name="mist-cup"]')?.content:undefined
   const onDevice=!!room&&!document.querySelector('meta[name="mist-week"]')
   const cloud=identity?.cloud
-  const app=createApp({images,context:ctx,tone,account:identity,storage:()=>cloud?Promise.resolve(cloud.store):indexed(space,identity?.allowed),portable:cloud?undefined:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const honor=identity?.honor??createHonors(images,space)
+  const app=createApp({images,context:ctx,tone,account:identity,honor,storage:()=>cloud?Promise.resolve(cloud.store):indexed(space,identity?.allowed,honor),portable:cloud?undefined:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
     cup:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:room?browserCup(room):undefined,
     cupMode:room?onDevice?'home':'local':undefined,
     canRead:()=>!!voice(),
@@ -176,7 +178,7 @@ async function play(){
     if(document.hidden){app.hide();main=-1;void sound?.suspend()}
     else app.resume()
   }
-  window.addEventListener('keydown',e=>{if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();if(!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey){unlock();if(e.key!=='Enter'||!(e.target instanceof HTMLButtonElement))app.key(e.key)}})
+  window.addEventListener('keydown',e=>{if(document.querySelector("#honors[open]"))return;if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();if(!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey){unlock();if(e.key!=='Enter'||!(e.target instanceof HTMLButtonElement))app.key(e.key)}})
   await app.start()
   document.getElementById('loading')!.hidden=true
   function loop(){app.draw();requestAnimationFrame(loop)}

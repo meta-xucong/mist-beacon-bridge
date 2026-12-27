@@ -1,6 +1,6 @@
 {
   "name": "mist-beacon-bridge",
-  "version": "0.49.0",
+  "version": "0.49.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -27,9 +27,11 @@
     "start": "node scripts/accounts.mjs",
     "start:accounts": "node scripts/accounts.mjs",
     "start:legacy": "node scripts/serve.mjs --full",
-    "test:v049": "node --test tests/v049.test.mjs && node scripts/accounts.mjs --build && node tests/v049-ui.mjs",
+    "test:v049": "node --test tests/v0491.test.mjs && node scripts/accounts.mjs --build && node tests/v0491-ui.mjs",
+    "test:v0491": "npm run test:v049",
     "campaign:v049": "node tests/full.mjs --personal --homeward --island-routes --v049",
     "campaign:v049:cloud": "node tests/v046-campaign.mjs --v049",
+    "campaign:v0491": "npm run campaign:v049 && npm run campaign:v049:cloud",
     "test:v048": "node --test tests/v048.test.mjs && node scripts/accounts.mjs --build && node tests/v048-ui.mjs",
     "campaign:v048": "node tests/full.mjs --personal --homeward --island-routes --v048",
     "test:v047": "node --test tests/v047.test.mjs && node scripts/accounts.mjs --build && node tests/v047-ui.mjs",

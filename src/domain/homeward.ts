@@ -294,15 +294,21 @@ export function expedition(s:Game,a:Args){
   }
   return true
 }
+export const chartCount=(total:number)=>Math.min(12,Math.ceil(total/6)*3)
 export function soar(s:Game,a:Args){
-  const t=s.voyage!,v=t.homeward
-  if(!v||!['finish','map'].includes(t.screen)||t.suspended||s.activity.issued||pennantCount(v)!==12||!crowned(v))return false
+  const t=s.voyage!,total=s.growth.clears.length
+  if(!total||!['finish','map'].includes(t.screen)||t.suspended||s.activity.issued)return false
+  const v=t.homeward??=emptyRoute()
+  if(a.key?.startsWith('twin-')){
+    const i=a.key==='twin-open'?Number(a.option):a.area
+    if(!Number.isInteger(i)||i!>=chartCount(total))return false
+  }else if(pennantCount(v)!==12||!crowned(v))return false
   return glide(v.sky??=freshSky(),a)
 }
 export function validHomeward(s:Game){
   const t=s.voyage!,v=t.homeward,total=s.growth.clears.length
   if(v===undefined)return true
-  if(!shape(v,['nets','ports','dives','sky','wild','training','festival'])||total<6||!Array.isArray(v.nets)||v.nets.length!==2||
+  if(!shape(v,['nets','ports','dives','sky','wild','training','festival'])||!total||!Array.isArray(v.nets)||v.nets.length!==2||
     !shape(v.ports,havens.map((_,i)=>String(i))))return false
   for(const k of [0,1]){
     const net=v.nets[k]
@@ -379,6 +385,15 @@ export function validHomeward(s:Game){
     }
     if(before===dependencies.size)return false
   }
-  const count=pennantCount(v)
-  return (!count||crowned(v))&&validDives(v,s.rev)&&(v.sky===undefined||count===12&&validSky(v.sky,s.rev))
+  const count=pennantCount(v),sky=v.sky
+  if(total<6&&(!sky||Object.keys(v).some(k=>!['nets','ports','sky'].includes(k))||Object.keys(v.ports).length))return false
+  if(sky!==undefined){
+    if(!validSky(sky,s.rev))return false
+    if(count!==12){
+      if(!sky.twins||sky.at||sky.line||sky.log.length||sky.skin||sky.last||sky.from!==undefined)return false
+      const opened=chartCount(total)
+      if(sky.twins.at>=opened||Object.keys(sky.twins.log).some(k=>Number(k)>=opened))return false
+    }
+  }
+  return (!count||crowned(v))&&validDives(v,s.rev)
 }

@@ -4,7 +4,7 @@ import {lapSuffix} from '../domain/model.ts'
 import {courses} from '../domain/content.ts'
 
 type Pair={current:Snapshot;previous?:Snapshot;owner:string;epoch:number}
-export async function indexed(space='',allowed=()=>true):Promise<Saves>{
+export async function indexed(space='',allowed=()=>true,honor?:import('./honors.js').Honors):Promise<Saves>{
   const guard=()=>{if(!allowed())throw Error('STALE_WRITER')}
   guard()
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
@@ -37,14 +37,14 @@ export async function indexed(space='',allowed=()=>true):Promise<Saves>{
       ch.postMessage({probe:id,mode})
     })
   }
-  function transact<T>(mode:string,fn:(data:Pair|undefined,put:(p:Pair)=>void)=>T):Promise<T>{
+  function transact<T>(mode:string,fn:(data:Pair|undefined,put:(p:Pair)=>void,table:IDBObjectStore)=>T):Promise<T>{
     return new Promise((resolve,reject)=>{
       const tx=db.transaction('bridge','readwrite')
         guard()
       const store=tx.objectStore('bridge'),key=courses.length?'personal-v1/'+mode:mode,req=store.get(key)
       let result:T
       req.onsuccess=()=>{
-        try{guard();result=fn(req.result,(p)=>store.put(p,key))}
+        try{guard();result=fn(req.result,(p)=>store.put(p,key),store)}
         catch(e){tx.abort();reject(e)}
       }
       tx.oncomplete=()=>resolve(result)
@@ -118,9 +118,10 @@ export async function indexed(space='',allowed=()=>true):Promise<Saves>{
       return result
     },
     async write(s){
-      await transact(prefix+s.mode+lapSuffix(s.lap),(r,put)=>{
+      await transact(prefix+s.mode+lapSuffix(s.lap),(r,put,table)=>{
         if(!r||r.owner!==owner||r.epoch!==s.writerEpoch||active!==prefix+s.mode+lapSuffix(s.lap))throw new Error('STALE_WRITER')
-        const action=checked(unpack(r.current,s.mode),s)
+        const prev=unpack(r.current,s.mode),action=checked(prev,s)
+        if(prev)honor?.stage(table,prev,s)
         put({owner,current:pack(s),previous:action==='reset'?undefined:r.current,epoch:r.epoch})
       })
     }

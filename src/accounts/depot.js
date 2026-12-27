@@ -11,14 +11,14 @@ export function forgetPass(){
   try{localStorage.removeItem(badge)}catch{}
 }
 export function rememberPass(session,slot){
-  if(!session.remember||!session.ship.cloud||session.cold)return
+  if(!session.remember||session.cold)return
   const now=Date.now()
   try{localStorage.setItem(badge,JSON.stringify({ship:session.ship,slot,at:now,until:Math.min(session.until,now+hours)}))}catch{}
 }
 export function offlinePass(){
   try{
     const p=JSON.parse(localStorage.getItem(badge))
-    if(p?.ship?.cloud&&validId(p.ship.id)&&validId(p.slot)&&p.at<=Date.now()&&p.until>Date.now()&&p.until-p.at<=hours)
+    if(validId(p?.ship?.id)&&(p.ship.cloud?validId(p.slot):p.slot===null)&&p.at<=Date.now()&&p.until>Date.now()&&p.until-p.at<=hours)
       return {...p,cold:true,role:'player',tag:'offline',remember:true}
   }catch{}
 }
@@ -61,7 +61,7 @@ const key=id=>{ensure(validId(id));return prefix+id}
 export const readSlot=(pid,id)=>records(pid,(t,run)=>run(t.get(key(id)),x=>x))
 export const allSlots=pid=>records(pid,(t,run)=>run(t.getAll(IDBKeyRange.bound(prefix,prefix+'\uffff')),r=>r))
 export const editSlot=(pid,id,fn)=>records(pid,(t,run)=>run(t.get(key(id)),(old,table)=>{
-  const r=fn(old)
+  const r=fn(old,table)
   if(r===null)table.delete(key(id))
   else table.put(r,key(id))
   return r
@@ -203,11 +203,12 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
       const save=tools.pack(game),rid=nonce()
       ensure(move&&game.mode===cloud.mode)
       if(save.body.length>5000000)tools.archive(game)
-      await editSlot(pid,id,r=>{
+      await editSlot(pid,id,(r,table)=>{
         check(r)
         const before=decode(tools,r)
         ensure(move.kind==='lap'?(game.lap===(before.lap||1)+1&&game.rev===0):
           (game.lap===before.lap&&game.rev===before.rev+1&&game.writerEpoch===before.writerEpoch),'STALE_WRITER')
+        cloud.honor?.stage(table,before,game)
         // A fork retries the same payload until this branch actually moves again.
         r.fork=nonce()
         r.pending.push({move,rid,sum:save.sum})

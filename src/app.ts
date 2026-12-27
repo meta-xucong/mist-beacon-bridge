@@ -48,7 +48,8 @@ export interface Host {
   images:Images
   tone:(name:Tone)=>void
   storage:()=>Promise<Saves>
-  account?:{name:string;cloud?:unknown;regatta?:()=>void;leave:()=>void}
+  account?:{name:string;cloud?:unknown;leave:()=>void}
+  honor?:import('./platform/honors.js').Honors
   pref:(key:string,value?:string)=>string
   buttons?:(p:Paint,u:Frame)=>void
   read?:(text:string)=>boolean
@@ -87,7 +88,8 @@ export function createApp(host:Host) {
   ui.cupMode=host.cupMode
   ui.shipAccount=host.account?.name
   ui.cloud=!!host.account?.cloud
-  ui.regatta=!!host.account?.regatta
+  ui.honor=!!host.honor
+  host.honor?.listen(wear=>{ui.honorWear=wear;dirty=true})
   let scopeBefore:typeof ui.plan,dirtyBefore=false
   function startPlan(){
     ui.plan=preferences(state)
@@ -202,6 +204,7 @@ export function createApp(host:Host) {
       }
       if(result.readonly)show('blocked')
       else {
+        host.honor?.opened(current)
         host.pref('voyage-mode',mode)
         home()
         if(ui.model.hasLibrary&&!ui.model.isVoyage&&!host.pref('training-v07'))show('trainingChoice')
@@ -226,6 +229,7 @@ export function createApp(host:Host) {
       else {retry=()=>commit(next,type,panel,race,move);show('error')}
       return
     }
+    host.honor?.committed(next)
     const old=ui.model,was=old.task
     if(old.task?.issue!==next.activity.issued?.issue||old.lesson?.issue!==next.voyage?.school?.card?.issue||type==='reset'||type==='restart'){ui.sketch=undefined;ui.slide=undefined;ui.draft='';ui.bead=undefined;ui.keyDesk=undefined;ui.retryDraft=false;ui.dissect=undefined}
     if(['buy','equip','conduct','refund','harbor','shop'].includes(type)){ui.dress=undefined;ui.refund=false}
@@ -499,7 +503,19 @@ export function createApp(host:Host) {
     ui.toast='';refresh()
     if(today()!==state.day){recordDay(state,today());ui.model=present(state)}
     if(!id.startsWith('option-')&&id!=='sound')tone('tap')
-    if(id==='openRegatta'&&host.account?.regatta){host.read?.('');host.account.regatta();return}
+    if(id==='adventureBoard'&&host.honor){
+      host.read?.('')
+      host.honor.open(target=>{
+        const m=ui.model
+        if(m.suspended||m.screen!=='map'||ui.busy)return home()
+        if(target===4&&m.total)return go('twinBook')
+        if(target===5&&m.total>=6)return go('homeward','',Number(m.tideCrown))
+        if(target===3&&m.total>=19)return go('wild','',nextSite(m.homeward,m.total))
+        if(target===2)return go('book')
+        home()
+      })
+      return
+    }
     if((id==='account'||(ui.cloud&&id==='profiles'))&&host.account){host.read?.('');host.account.leave();return}
     const reel=currentPage(ui)
     if(reel){
@@ -796,6 +812,7 @@ export function createApp(host:Host) {
     }
     if(id==='ledger'&&ui.panel==='homeward')return go('ledger','',ui.tab)
     if(id==='otherScores'&&ui.panel==='ledger'){ui.tab=1-ui.tab;return}
+    if(id==='earlyCharts'&&m.total&&!m.suspended)return go('twinBook')
     if(id==='sky'&&pennantCount(m.homeward)===12)return go('sky')
     if(ui.panel==='sky'||ui.panel==='wings'||ui.panel==='twins'||ui.panel==='twinBook'){
       const sky=m.homeward.sky??freshSky(),alt=ui.panel==='twins'||ui.panel==='twinBook'

@@ -1,5 +1,3 @@
-import {ladder} from './ladder.mjs'
-import {ladderRule} from '../src/domain/ladder.ts'
 import {seasons} from './seasons.mjs'
 import {fleetRule} from '../src/domain/starfleet.ts'
 import {validId} from '../src/domain/identity.mjs'
@@ -48,7 +46,6 @@ export function referee({db,one,all,exec,hash,random,check,until}){
       run TEXT,at INTEGER NOT NULL,PRIMARY KEY(pid,rid));
   `)
   const fleet=seasons({db,one,all,exec,random,hash,check})
-  const duel=ladder({db,one,all,exec,hash,random,check,until})
   const grant=pid=>one('SELECT * FROM race_permit WHERE pid=?',pid)
   const weekRow=w=>one('SELECT * FROM race_week WHERE week=?',w)
   const record=(pid,w)=>one('SELECT * FROM race_record WHERE pid=? AND week=?',pid,w)
@@ -58,7 +55,7 @@ export function referee({db,one,all,exec,hash,random,check,until}){
   const live=pid=>one("SELECT * FROM race_run WHERE pid=? AND status='live'",pid)
   function settings(pid){
     const p=grant(pid)
-    return {...duel.settings(pid),...fleet.settings(pid),...(p?.enabled?{regatta:true,...(p.visible?{published:true}:{})}:{})}
+    return {...fleet.settings(pid),...(p?.enabled?{regatta:true,...(p.visible?{published:true}:{})}:{})}
   }
   function permit(pid,enabled,visible,now){
     check(typeof enabled==='boolean'&&typeof visible==='boolean'&&(!visible||enabled))
@@ -186,7 +183,6 @@ export function referee({db,one,all,exec,hash,random,check,until}){
     exec('UPDATE race_clock SET last=? WHERE id=1',now)
     exec("UPDATE race_run SET status='timeout',ended=deadline WHERE status='live' AND deadline<=?",now)
     fleet.tick(now)
-    duel.tick(now,last)
     for(const w of all("SELECT * FROM race_week WHERE week<? AND phase IN ('open','review') ORDER BY week",start))settle(w)
     const held=weekRow(start)
     if(held?.phase==='review'&&all('SELECT * FROM race_record WHERE week=?',start).every(row=>verify(row,held))){
@@ -246,7 +242,7 @@ export function referee({db,one,all,exec,hash,random,check,until}){
     if(op==='start'){
       check(w.phase==='open'&&integer(weapon,1),'PERIOD')
       check(week===w.week&&now<week+weekMs-roundMs,'PERIOD')
-      check(!duel.active(pid)&&!live(pid)&&!fleet.active(pid),'IN_PLAY')
+      check(!live(pid)&&!fleet.active(pid),'IN_PLAY')
       entry(pid,week)
       const id=random()
       exec('INSERT INTO race_run(id,pid,week,weapon,opened,deadline) VALUES (?,?,?,?,?,?)',
@@ -295,13 +291,8 @@ export function referee({db,one,all,exec,hash,random,check,until}){
   }
   function handle(b,s,now){
     const {op,rid}=b,pid=s.pid
-    if(b.rule===ladderRule){
-      check(tick(now),'CLOCK')
-      return duel.handle(b,s,now)
-    }
     if(b.rule===fleetRule){
       check(tick(now),'CLOCK')
-      if(op==='start'&&duel.active(pid))check(validId(b.rid)&&one('SELECT 1 FROM race_receipt WHERE pid=? AND rid=?',pid,b.rid),'IN_PLAY')
       return fleet.handle(b,pid,now)
     }
     check(typeof op==='string'&&Object.hasOwn(fields,op))
@@ -334,5 +325,5 @@ export function referee({db,one,all,exec,hash,random,check,until}){
     // Review can place the period on hold inside this very transaction.
     return {...desk(pid,weekRow(w.week),now),ack}
   }
-  return {handle,settings,permit,tick,duel,fleetPermit:fleet.permit}
+  return {handle,settings,permit,tick,fleetPermit:fleet.permit}
 }

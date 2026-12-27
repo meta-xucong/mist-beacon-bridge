@@ -46,7 +46,7 @@ export function logFleet(s:Game){
   const score=(l:Log)=>passage(l).boats*2+Number(passage(l).beacon)
   if(!fleet[node]||score(log)>score(fleet[node]))fleet[node]=log
 }
-function possible(a:Log){
+export function possible(a:Log){
   const sea=a.sea,n=sea?.signal,d=stage(a.node)
   if(!d||!home(a.node)||!sea||typeof sea!=='object'||Array.isArray(sea)||
     (sea.link!==undefined&&sea.link!==22)||!!sea.link!==a.id.includes('/link22/')||

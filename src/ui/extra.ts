@@ -121,27 +121,21 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       })
       half('go-dispatch','救援站',241,false,false,locked)
       half('collection','收藏',241,true)
-      if(u.shipAccount){
-        const part=u.regatta?(B-18)/4:(B-12)/3
-        if(u.regatta)p.pill('openRegatta','联赛',L,Y+303,part,48,true,16,!u.online)
-        p.pill('go-weekInfo','本机榜',L+B-3*part-12,Y+303,part,48,false,15,!u.online)
-        p.pill('account',u.cloud?'云档':'换船',L+B-2*part-6,Y+303,part,48,!u.regatta,16)
-        p.pill('go-permit','家长',L+B-part,Y+303,part,48,false,15)
-      }else if(u.cupMode){
-        const part=(B-12)/3
-        p.pill('go-weekInfo',u.localWeek?'本机榜':'周赛',L,Y+303,part,48,false,15,!u.online)
-        p.pill('cupDoor','双潮联赛',L+part+6,Y+303,part,48,u.cupMode!=='file',15)
-        p.pill('go-permit','家长',L+2*part+12,Y+303,part,48,false,15)
-      }else{
-        half('go-weekInfo',u.localWeek?'本机周榜':u.online?'联网周赛':'周赛 · 离线',303,false,false,!u.online)
-        if(!u.online)p.icon('lock',L+14,Y+327,14,paper)
-        half('go-permit','家长',303,true)
+      const links:[string,string,boolean?][]=[]
+      if(u.honor)links.push(['adventureBoard',u.shipAccount?'冒险榜':'成绩'])
+      links.push(['go-weekInfo',u.localWeek?'本机榜':'周赛',!u.online])
+      if(u.shipAccount)links.push(['account',u.cloud?'云档':'换船'])
+      else if(u.cupMode)links.push(['cupDoor','双潮'])
+      links.push(['go-permit','家长'])
+      const more:[string,string,boolean?][]=[]
+      if(m.total>=6)more.push(['go-atlas','四岛航线',locked])
+      if(m.total)more.push(['earlyCharts','星图',locked])
+      if(m.hasLibrary)more.push(['books','教材'])
+      for(const [row,list] of [links,more].entries()){
+        if(!list.length)continue
+        const width=(B+6)/list.length
+        list.forEach(([key,name,off],i)=>p.pill(key,name,L+i*width,Y+303+row*62,width-6,48,key==='adventureBoard',list.length===4?14:16,off))
       }
-      if(m.total>=6){
-        half('go-atlas','四岛航线',365,false,false,locked)
-        if(m.hasLibrary)half('books','教材',365,true)
-      }else if(m.hasLibrary)btn('books','教材 · '+(m.library?.title??'未选择')+(m.scheduled?' → '+m.scheduled.title:''),365)
-      else msg('体验档 · 内部样题',386,mint)
       btn(m.suspended?'resume':'home',m.suspended?'继续战斗':'回到海图',439,true)
       break
     }

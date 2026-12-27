@@ -49,7 +49,8 @@ export interface Frame {
   localWeek?:boolean
   shipAccount?:string
   cloud?:boolean
-  regatta?:boolean
+  honor?:boolean
+  honorWear?:number
   cupMode?:'home'|'local'|'file';cup?:CupState
   model:ReturnType<typeof present>
   panel:Panel

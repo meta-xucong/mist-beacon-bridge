@@ -179,7 +179,7 @@ function feather(p:Paint,x:number,y:number,i:number,on:boolean,r=12){
   }
   if(on)flare(p,x+r*.7,y-r*.7,r*.37,white)
 }
-function twinBook(p:Paint,t:Twins,l:number,y:number,b:number){
+function twinBook(p:Paint,t:Twins,l:number,y:number,b:number,opened:number){
   const c=l+b/2,stamps=Object.values(t.log).reduce((n,v)=>n+badges.filter(k=>v[k]).length,0)
   const pending=!!t.line&&!twinRun(t.at,t.line)!.end
   p.heading='双航线，已收集 '+stamps+' 枚航印'
@@ -193,18 +193,18 @@ function twinBook(p:Paint,t:Twins,l:number,y:number,b:number){
   }
   const W=(b-24)/3
   for(let j=0;j<pairs.length;j++){
-    const rec=t.log[j],focus=t.at===j,locked=pending&&!focus
+    const rec=t.log[j],focus=t.at===j,locked=j>=opened||pending&&!focus
     const x=l+6+(j%3)*(W+6),z=y+107+Math.floor(j/3)*79
     const done=badges.filter(k=>rec?.[k]).length
     const v=z+p.button('pair-'+j,'双航线 '+(j+1)+'，'+done+' 枚'+(pending&&focus?'，继续':''),x,z,W,73,locked)
     const X=x+W/2
     p.box(x,v,W,73,12,focus?'#104050ee':'#081e40de',focus?gold:done===3?mint:dusk,focus?2:1)
-    p.text(pending&&focus?'继续 '+(j+1):'海湾 '+(j+1),X,v+19,15,locked?dusk:focus?gold:paper,'center',W-9)
+    p.text(j>=opened?'第 '+(1+Math.floor(j/3))+' 岛':pending&&focus?'继续 '+(j+1):'海湾 '+(j+1),X,v+19,15,locked?dusk:focus?gold:paper,'center',W-9)
     if(locked)p.icon('lock',X,v+48,19,dusk)
     else for(let k=0;k<3;k++)feather(p,X+(k-1)*Math.min(28,W*.29),v+48,k,!!rec?.[badges[k]],Math.min(11,W*.12))
     if(done===3)p.star(x+W-6,v+7,7,gold)
   }
-  p.pill('back','返回星图',l,y+443,b,50,true,16)
+  p.pill('back','返回',l,y+443,b,50,true,16)
 }
 
 // Previous taps remain visible under the playing pieces. Draw the horizontal leg
@@ -270,7 +270,7 @@ function twinGame(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number){
   const span=(b-12)/3
   p.pill(run.win?'reviseStar':'undoStar',run.win?'改一步':'退一步',l,y+443,span,52,false,15)
   p.pill('retryStar',done?'重来':'换条路',l+span+6,y+443,span,52,!done,15)
-  const final=id===pairs.length-1
+  const final=id+1>=Math.min(pairs.length,Math.ceil(u.model.total/6)*3)
   p.pill(final?'pairList':'nextPair',final?'看航印':'下一张',l+span*2+12,y+443,span,52,done,15)
 }
 
@@ -483,7 +483,7 @@ export function skyScreen(p:Paint,u:Frame,w:number,h:number){
   const s=u.model.homeward.sky??freshSky(),id=s.at,t=p.time
   const c=w/2,b=Math.min(w-38,456),l=c-b/2,y=(h-516)/2
   panel(p,l-13,y,b+26,516)
-  if(u.panel==='twinBook')return twinBook(p,s.twins??newTwins(),l,y,b)
+  if(u.panel==='twinBook')return twinBook(p,s.twins??newTwins(),l,y,b,Math.ceil(u.model.total/6)*3)
   if(u.panel==='twins')return twinGame(p,u,s,l,y,b)
   if(u.panel==='wings')return mapBook(p,u,s,l,y,b)
   if(u.panel==='ledger')return records(p,u,s,l,y,b)

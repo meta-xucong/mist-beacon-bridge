@@ -1,3 +1,4 @@
+import {twinRun,pairs} from '../src/domain/twins.ts'
 import {art} from '../src/ui/paint.ts'
 // Exercise the public URL in fresh profiles. No access to a private course library is required.
 import {chromium,webkit,devices} from 'playwright'
@@ -12,8 +13,8 @@ import {printRoute} from '../src/domain/footprints.ts'
 
 const url=process.env.PLAY_URL||'https://meta-xucong.github.io/mist-beacon-bridge/'
 const storm=process.argv.includes('--storm')
-const duel49=process.argv.includes('--v049')
-const fleet48=duel49||process.argv.includes('--v048')
+const honor49=process.argv.includes('--v049')
+const fleet48=honor49||process.argv.includes('--v048')
 const league47=fleet48||process.argv.includes('--v047')
 const cloud46=league47||process.argv.includes('--v046')
 const account45=cloud46||process.argv.includes('--v045')
@@ -24,7 +25,7 @@ const study41=bond42||process.argv.includes('--v041')
 const wildlife=study41||process.argv.includes('--v040')
 const duo=wildlife||process.argv.includes('--v039')
 const patch=duo||process.argv.includes('--v0381')
-const out=duel49?'artifacts/v049/pages':fleet48?'artifacts/v048/pages':league47?'artifacts/v047/pages':cloud46?'artifacts/v046/pages':account45?'artifacts/v045/pages':cup44?'artifacts/v044/pages':fair43?'artifacts/v043/pages':bond42?'artifacts/v042/pages':study41?'artifacts/v041/pages':wildlife?'artifacts/v040/pages':duo?'artifacts/v039/pages':patch?'artifacts/v0381/pages':process.argv.includes('--v036')?'artifacts/v036/pages':process.argv.includes('--v035')?'artifacts/v035/pages':process.argv.includes('--published')?'artifacts/v034/published':process.argv.includes('--v034')?'artifacts/v034/pages':process.argv.includes('--v033')?'artifacts/v033/pages':process.argv.includes('--v032')?'artifacts/v032/pages':process.argv.includes('--v031')?'artifacts/v031/pages':process.argv.includes('--v030')?'artifacts/v030/pages':process.argv.includes('--v029')?'artifacts/v029/pages':process.argv.includes('--v028')?'artifacts/v028/pages':storm?'artifacts/v021/storm':'artifacts/pages-online'
+const out=honor49?'artifacts/v0491/pages':fleet48?'artifacts/v048/pages':league47?'artifacts/v047/pages':cloud46?'artifacts/v046/pages':account45?'artifacts/v045/pages':cup44?'artifacts/v044/pages':fair43?'artifacts/v043/pages':bond42?'artifacts/v042/pages':study41?'artifacts/v041/pages':wildlife?'artifacts/v040/pages':duo?'artifacts/v039/pages':patch?'artifacts/v0381/pages':process.argv.includes('--v036')?'artifacts/v036/pages':process.argv.includes('--v035')?'artifacts/v035/pages':process.argv.includes('--published')?'artifacts/v034/published':process.argv.includes('--v034')?'artifacts/v034/pages':process.argv.includes('--v033')?'artifacts/v033/pages':process.argv.includes('--v032')?'artifacts/v032/pages':process.argv.includes('--v031')?'artifacts/v031/pages':process.argv.includes('--v030')?'artifacts/v030/pages':process.argv.includes('--v029')?'artifacts/v029/pages':process.argv.includes('--v028')?'artifacts/v028/pages':storm?'artifacts/v021/storm':'artifacts/pages-online'
 await mkdir(out,{recursive:true})
 const kit=process.argv.includes('--webkit')
 const browser=kit?await webkit.launch():await chromium.launch({channel:process.env.BROWSER||'chrome'})
@@ -79,7 +80,7 @@ async function run(name,opts){
     if((await read()).activity.issued)await press('option-B')
     if((await read()).activity.issued)await press('option-C')
     if(patch||process.argv.includes('--v035')||process.argv.includes('--v036')){
-      assert.match(await p.title(),duel49?/0\.49\.0/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wildlife?/0\.40\.0/:duo?/0\.39\.0/:patch?/0\.38\.1/:process.argv.includes('--v036')?/0\.36\.0/:/0\.35\.0/)
+      assert.match(await p.title(),honor49?/0\.49\.1/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wildlife?/0\.40\.0/:duo?/0\.39\.0/:patch?/0\.38\.1/:process.argv.includes('--v036')?/0\.36\.0/:/0\.35\.0/)
       const lit=await read()
       await press('compare','sample-guard','sample-light')
       await shot('trial')
@@ -93,6 +94,40 @@ async function run(name,opts){
     }
     await press('burst','claim')
     await shot('map')
+    if(honor49){
+      const choose=async key=>{
+        const el=p.locator('#honors [data-act="'+key+'"]').first()
+        if(opts.hasTouch)await el.tap()
+        else await el.click()
+        await p.waitForTimeout(210)
+      }
+      await press('hub','adventureBoard')
+      assert.match(await p.locator('#honors .score').innerText(),/^10/)
+      await choose('tab-4');await choose('go-4')
+      await shot('chart-book')
+      assert.equal(await p.locator('[data-action="pair-3"]:enabled').count(),0)
+      await press('pair-0')
+      function solve(path){
+        const r=twinRun(0,path)
+        if(!r)return
+        if(r.stamp)return path
+        if(path.length<pairs[0].rows.length)for(const c of 'ABCDE'){
+          const q=solve(path+c)
+          if(q)return q
+        }
+      }
+      const path=solve('')
+      for(const [i,c] of [...path].entries())await press('twinStar-0-'+i+'-'+'ABCDE'.indexOf(c))
+      await shot('chart-win')
+      await reload()
+      await press('hub','adventureBoard')
+      assert.match(await p.locator('#honors .score').innerText(),/^19/)
+      await choose('treasure');await choose('wear-0')
+      await choose('back');await choose('back')
+      await press('home')
+      await shot('first-emblem')
+      console.log('PASS offline, chart unlock after 1-1, 10 -> 19, badge, no server calls',name)
+    }
     await press('hub','go-weekInfo','net-open','net-start','move-light')
     const current=()=>p.evaluate(async board=>{
       const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})

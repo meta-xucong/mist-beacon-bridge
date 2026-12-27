@@ -1,4 +1,5 @@
 // Optional: point this at an unpacked, unmodified V0.45 or V0.46 release. Only a temporary database is used.
+import {DatabaseSync} from 'node:sqlite'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -43,7 +44,7 @@ try{
   }
   await p.goto(url)
   const from=await p.title()
-  assert.match(from,/V0\.4[5678]/)
+  assert.match(from,/V0\.4[56789]/)
   const migrateCloud=!from.includes('V0.45')
   await go('register')
   await fill('email',email)
@@ -77,11 +78,27 @@ try{
   async function upgrade(){
     await p.goto('about:blank')
     await stop()
+    if(from.includes('V0.49.0')){
+      const oldData=new DatabaseSync(resolve(db,'accounts.sqlite'))
+      oldData.prepare("INSERT INTO duel_queue(pid,id,start,entered,seen,session) VALUES (?,'pending',0,0,0,'x')").run(player)
+      oldData.exec("INSERT INTO duel_match(id,state,start) VALUES ('open','pick',0),('done','done',0)")
+      oldData.prepare("INSERT INTO duel_access(pid,token,enabled,public) VALUES (?,'past',1,1) ON CONFLICT(pid) DO UPDATE SET enabled=1,public=1").run(player)
+      oldData.close()
+    }
     const target=process.argv[3]
     assert.equal(await start(target?resolve(target):process.cwd(),target?'scripts/accounts.mjs':'dist/accounts.mjs'),url)
     await p.goto(url)
     assert.match(await p.title(),/V0\.4[6789]/)
     dest=await p.title()
+    if(from.includes('V0.49.0')&&dest.includes('V0.49.1')){
+      const now=new DatabaseSync(resolve(db,'accounts.sqlite'),{readOnly:true})
+      assert.equal(now.prepare('SELECT count(*) n FROM duel_queue').get().n,0)
+      assert.equal(now.prepare("SELECT state FROM duel_match WHERE id='open'").get().state,'void')
+      assert.equal(now.prepare("SELECT state FROM duel_match WHERE id='done'").get().state,'done')
+      assert.equal(now.prepare('SELECT count(*) n FROM honor_access WHERE gen IS NOT NULL').get().n,0)
+      now.close()
+      console.log('PASS waiting removed, unfinished void, history preserved, upload off')
+    }
     if(migrateCloud)assert.match(dest,/V0\.4[789]/)
   }
   if(!migrateCloud)await upgrade()
@@ -108,7 +125,15 @@ try{
   assert.deepEqual(await read(false),opened)
   assert.deepEqual(await read(true),opened)
   console.log('PASS',from,'->',dest,'remembered device, login, same player, old local preserved, cloud reopened at same question')
-  if(/V0\.4[789]/.test(dest)){
+  if(/V0\.49\.1/i.test(dest)){
+    await tap(p,'pause')
+    await tap(p,'account')
+    await go('awHall')
+    await p.locator('#honors[open]').waitFor()
+    assert.equal(await p.locator('[data-act=duHall],[data-act=rcHall]').count(),0)
+    assert.match(await p.locator('#honors').evaluate(el=>el.firstChild.shadowRoot.textContent),/本机/)
+    console.log('PASS upgrade preserves privacy and retires old matchmaking')
+  }else if(/V0\.4[789]/.test(dest)){
     await tap(p,'pause')
     await tap(p,'account')
     await go('rcHall')

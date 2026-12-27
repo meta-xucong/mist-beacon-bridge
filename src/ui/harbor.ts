@@ -1,3 +1,4 @@
+import {awardArt} from './awardArt.ts'
 import {raceDoor,train as wakeLights} from './seaLights.ts'
 import {festivalOpen} from '../domain/festival.ts'
 import {available,door} from './bond.ts'
@@ -393,6 +394,8 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   crestWave(p,sx,sy-ship*.035,ship*.79,t)
   if(u.earnedGem)celebration(p,side,my+mh,u.reduced?1:t/1.45,islandLight[m.area])
   boat(p,u,sx,sy+Math.sin(t*2)*2,ship,t,complete)
+  const medal=u.honorWear??-1
+  if(medal>=0)awardArt(p,medal,sx-ship*(medal===8?.64:.24),sy-ship*(medal===8?.04:.58),ship*(medal===8?.92:.46),t)
   if(m.cove.stories[0]==='123'){
     weasel(p,sx-ship*.26,sy-ship*.30,ship*.58,t,true)
     if(m.cove.wear!==undefined)badge(p,m.cove.wear,sx+ship*.35,sy-ship*.48,ship*.38,t)
