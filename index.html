@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#082539">
-<title>雾海灯塔队 V0.50.0 · 逆潮归航</title>
+<title>雾海灯塔队 V0.50.1 · 逆潮归航</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c3649'/%3E%3Cpath d='M8 26h16L20 11h-8Z' fill='%23fff2cb'/%3E%3Cpath d='M7 9h18L16 3Z M11 16h10l1 4H10Z' fill='%23fa8050'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#082437;color:#fff4d7;overflow:hidden;font-family:"Microsoft YaHei",sans-serif}
-body:before{content:"";position:fixed;inset:-40px;background:linear-gradient(#092b40ad,#051d32e0),url(cove-b7cda4f5a9cb.jpg) center/cover;filter:blur(22px)}
+body:before{content:"";position:fixed;inset:-40px;background:linear-gradient(#092b40ad,#051d32e0),url(data:,) center/cover;filter:blur(22px)}
 #wrap{display:grid;place-items:center;position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #play{position:relative;overflow:hidden;box-shadow:0 0 70px #021726a6;touch-action:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-touch-callout:none}
@@ -21,32 +21,98 @@ button:focus-visible{outline:4px solid #ffe179;outline-offset:-5px;border-radius
 #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 <link rel="license" href="NOTICE.txt">
-<link rel="preload" as="script" href="game-e86dec731db7.js">
-<link rel="preload" as="image" href="cove-b7cda4f5a9cb.jpg">
-<link rel="preload" as="image" href="friends-b99d1bb45bf9.png">
-<link rel="preload" as="image" href="skills-dbfd0a798141.png">
-<link rel="preload" as="image" href="rescue-1a2468725861.png">
-<link rel="preload" as="image" href="forms-224d910f5fbc.png">
-<link rel="preload" as="image" href="guardian-20a4e63e29c4.png">
-<link rel="preload" as="image" href="isle-74dfa0efca4d.jpg">
-<link rel="preload" as="image" href="scenes-22f612343788.jpg">
-<link rel="preload" as="image" href="east-48226892c1a1.png">
-<link rel="preload" as="image" href="west-964abac897af.png">
-<link rel="preload" as="image" href="legend-772cf24abb64.png">
-<link rel="preload" as="image" href="oceans-b364abede0ab.jpg">
-<link rel="preload" as="image" href="horizon-db91fdf11558.jpg">
-<link rel="preload" as="image" href="night-02e0bdc8471b.jpg">
-<link rel="preload" as="image" href="lagoon-45780102e995.jpg">
-<link rel="preload" as="image" href="foundry-ed49ff92d3d7.png">
-<link rel="preload" as="image" href="enamel-c48411a8c356.png">
-<link rel="preload" as="image" href="vapour-7a08c9aa7bda.png">
-<link rel="preload" as="image" href="dockyard-9c42bd3c1aed.png">
-<link rel="preload" as="image" href="charms-fb1a3dfac600.png">
-<link rel="preload" as="image" href="vista-0191b60e5ba1.jpg">
+<link rel="preload" as="script" href="game-408e8ebfa768.js">
+<link rel="preload" as="image" href="cove-855d57710340.webp" type="image/webp" media="(pointer:coarse)">
+<link rel="preload" as="image" href="cove-b7cda4f5a9cb.jpg" media="(pointer:fine)">
+<link rel="preload" as="image" href="night-142730411a21.webp" type="image/webp" media="(pointer:coarse)">
+<link rel="preload" as="image" href="night-02e0bdc8471b.jpg" media="(pointer:fine)">
+<link rel="preload" as="image" href="enamel-e68e567fbb76.webp" type="image/webp" media="(pointer:coarse)">
+<link rel="preload" as="image" href="enamel-c48411a8c356.png" media="(pointer:fine)">
+<link rel="preload" as="image" href="foundry-83c422114260.webp" type="image/webp" media="(pointer:coarse)">
+<link rel="preload" as="image" href="foundry-ed49ff92d3d7.png" media="(pointer:fine)">
+<link rel="preload" as="image" href="friends-cfe7037506eb.webp" type="image/webp" media="(pointer:coarse)">
+<link rel="preload" as="image" href="friends-b99d1bb45bf9.png" media="(pointer:fine)">
+<link rel="preload" as="image" href="dockyard-ba8658b662fd.webp" type="image/webp" media="(pointer:coarse)">
+<link rel="preload" as="image" href="dockyard-9c42bd3c1aed.png" media="(pointer:fine)">
+<link rel="preload" as="image" href="charms-4cf828fd1f22.webp" type="image/webp" media="(pointer:coarse)">
+<link rel="preload" as="image" href="charms-fb1a3dfac600.png" media="(pointer:fine)">
 <style>
 #loading{background:#09283bed;border-radius:18px;color:#ffda79;text-align:center}
+body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,linear-gradient(#245c73,#092038));filter:none}
 #loading progress{display:block;margin:12px auto 0;accent-color:#68efe1;height:10px;width:min(210px,65vw)}
+/* The first paint happens before canvas sizing. Keep the idle backing store invisible. */
+#play>canvas:not([width]){visibility:hidden}
+#retryPort{display:block;visibility:hidden;color:#ffedbf;font-size:16px;padding:11px 18px;border-radius:16px;border:1px solid #a4deda;background:#124c60;animation:port-wait 0s 14s forwards}
+@keyframes port-wait{to{visibility:visible}}
+#loading{top:50%;left:50%;transform:translate(-50%,-50%);width:min(320px,93vw);border:1px solid #f0c575;box-shadow:0 10px 40px #02132566}
+#loading progress{margin:12px auto!important}
+#loading:has(#retryPort){padding-bottom:10px}
+@media (min-width:560px) and (max-height:430px){
+  #crew[data-screen]{padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left))}
+  #crew:is([data-screen=welcome],[data-screen=offline],[data-screen=request],[data-screen=ready],
+       [data-screen=lobby],[data-screen=cold],[data-screen=take],[data-screen=waiting],[data-screen=login]) .box{
+    width:min(756px,100%);grid-template-columns:minmax(0,44fr) minmax(0,56fr);
+    gap:5px 16px;padding:12px 20px 17px;align-items:center
+  }
+  #crew[data-screen] .title{min-height:36px;padding-bottom:0;grid-template-columns:44px 1fr 44px}
+  #crew[data-screen] .title h1{font-size:18px}
+  #crew[data-screen] button{min-height:44px;padding:5px 9px;font-size:15px}
+  #crew[data-screen] button.go{min-height:48px;font-size:17px}
+  #crew[data-screen] button.link{padding:1px 3px}
+  #crew[data-screen] .pair{gap:6px}
+  #crew[data-screen] .fine{font-size:13px}
+  #crew[data-screen] .box>.form-msg{grid-column:1/-1}
+  #crew:is([data-screen=welcome],[data-screen=offline],[data-screen=request],[data-screen=ready],
+       [data-screen=lobby],[data-screen=cold]) .box>.title{grid-column:1;grid-row:1}
+  #crew:is([data-screen=welcome],[data-screen=offline],[data-screen=request],[data-screen=ready],
+       [data-screen=lobby],[data-screen=cold]) .box>.hero{
+    grid-column:1;grid-row:2/4;align-self:stretch;height:auto;min-height:91px;max-height:130px;padding:10px
+  }
+  #crew[data-screen] .hero strong{font-size:20px}
+  #crew:is([data-screen=welcome],[data-screen=ready]) .box>.fine{grid-column:1/-1}
+  #crew:is([data-screen=lobby],[data-screen=cold]) .box>.route{grid-column:1;grid-row:4}
+  #crew:is([data-screen=lobby],[data-screen=cold]) .box>button.go{grid-column:2;grid-row:1}
+  #crew[data-screen=request] form{grid-row:1/3;grid-column:2;gap:5px}
+  #crew[data-screen=request] .box>button{grid-row:3;grid-column:2}
+  #crew[data-screen=waiting] .box{grid-template-columns:minmax(175px,34fr) minmax(0,66fr)}
+  #crew[data-screen=waiting] .qr{grid-column:1;grid-row:1/5;width:min(182px,75vh);max-width:100%;align-self:center}
+  #crew[data-screen=waiting] .box>.title{grid-column:2;grid-row:1}
+  #crew[data-screen=waiting] .box>.hint{grid-column:2;grid-row:2}
+  #crew[data-screen=waiting] .box>.fine{grid-column:2;grid-row:3}
+  #crew[data-screen=waiting] .box>button.go{grid-column:2;grid-row:4}
+  #crew[data-screen=waiting] .box>input{grid-column:2;grid-row:5}
+  #crew[data-screen=take] .box>.title{grid-column:1;grid-row:1}
+  #crew[data-screen=take] .box>.desc{grid-column:1;grid-row:2;padding:6px 8px}
+  #crew[data-screen=take] .box>.handoff{grid-column:2;grid-row:1/3}
+  #crew[data-screen=take] .box>button.go{grid-column:2;grid-row:3}
+  #crew[data-screen=login] .title{grid-column:1;grid-row:1}
+  #crew[data-screen=login] form{grid-column:2;grid-row:1/3;gap:5px}
+  #crew[data-screen=login] input:not([type=checkbox]){height:44px}
+  #crew[data-screen=login] .row{grid-column:1;grid-row:2;flex-wrap:wrap}
+}
+
+/* Long settings and inventory pages keep their portrait-size hit targets. */
+#wrap[data-layout=long]{display:block;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#wrap[data-layout=long] #play{margin:0 auto}
+#wrap[data-layout=long] :is(#play,canvas,button){touch-action:pan-y}
+#wrap[data-layout=long] button:is([data-action^=pad-],[data-action^=place-],[data-action^=relic-],[data-action^=rail-],[data-action=pullHome]){touch-action:none}
+#moreDeck:not([hidden]){position:fixed;top:calc(50% - 25px);right:max(8px,env(safe-area-inset-right));display:grid;place-items:center;width:46px;height:50px;border:2px solid #efcc88;border-radius:50%;background:linear-gradient(#257e8d,#10304b);color:#fff2c9;font:bold 26px sans-serif}
+@media (max-height:529px){
+  #tideflash[data-state=synced]{opacity:0;animation:none}
+  #wrap[data-layout=side]~.honor-flash{top:31%!important;left:16%!important;font-size:13px!important;padding:4px 9px!important}
+  #wrap[data-view=plot]~.honor-flash{clip-path:inset(50%)}
+  #wrap[data-view=fight]~.honor-flash{left:23%!important;top:22%!important}
+  #crew .box input{font-size:16px}
+}
+@media (max-width:389px) and (orientation:portrait){
+  #crew{padding-left:4px;padding-right:4px}
+  #crew .box{padding:19px 21px 25px;gap:9px}
+  #crew .hero{height:clamp(82px,19vh,120px)}
+  #crew .box button{min-height:48px}
+  #crew input{font-size:16px}
+}
+
 </style></head>
-<body><main id="wrap"><div id="play"><canvas aria-label="雾海灯塔队 · 四岛归航"></canvas><div id="targets" role="group"></div><span id="status" role="status"></span></div><div id="loading">小船正在靠岸…<progress aria-label="靠岸进度" value="0" max="21"></progress></div></main>
-<script defer src="game-e86dec731db7.js" onerror="const el=document.getElementById('loading');el.textContent='点这里重新加载';el.onclick=()=>location.reload()"></script>
+<body><main id="wrap"><div id="play"><canvas aria-label="雾海灯塔队 · 四岛归航"></canvas><div id="targets" role="group"></div><span id="status" role="status"></span></div><div id="loading">小船正在靠岸…<progress aria-label="靠岸进度" value="0" max="21"></progress><a id="retryPort" href="./">重新靠岸</a></div></main>
+<script defer src="game-408e8ebfa768.js"></script>
 </body></html>
