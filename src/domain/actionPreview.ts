@@ -33,6 +33,7 @@ export function optionsFor(a:Battle,reef=a.reef?inspect(a):undefined){
   const incoming=d.intent[a.roundsDone%d.intent.length]
   const fork=reef?.object==='ferry'&&reef.current&&!reef.current.route
   return skills.flatMap<Preview>(skill=>{
+    if(reef?.winch&&skill===(reef.current?.drift?'guard':'light'))return []
     if(skill==='burst'&&a.energy<2||skill==='guard'&&(fork||(reef||work)&&steps.at(-1)?.skill==='guard'))return []
     if(reef){
       const r=reef.moves[skill]

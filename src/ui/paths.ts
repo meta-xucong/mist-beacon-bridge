@@ -23,6 +23,12 @@ export function sigil(p:Paint,path:Path,x:number,y:number,r:number,form:number){
     }
   }
 }
+// Keep the same starting crystal when comparing forms. A third-form
+// chase remembers which of the two legal bounces the player picked.
+export function practiceAim(path:Path,form:number,j:number,far=false){
+  const base=power(path,form)
+  return {j,tool:base===8&&far?9:base,far}
+}
 export function pathKeys(p:Paint,u:Frame,l:number,y:number,b:number,form:number){
   const width=(b-8)/2
   for(const [i,path] of (['guard','chase'] as const).entries()){
@@ -30,7 +36,17 @@ export function pathKeys(p:Paint,u:Frame,l:number,y:number,b:number,form:number)
     const yy=y+p.button('path-'+path,name,x,y,width,51)
     tablet(p,x,yy,width,51,active?'#237e81':'#13415e',ink,active?gold:'#5a879d',active)
     sigil(p,path,x+25,yy+25,30,form)
-    p.text(name,x+width*.55,yy+25,17,active?gold:paper)
+    const test=u.panel==='trial'&&form>=2?u.practiceShot:undefined
+    p.text(name,x+width*.55,yy+(test?15:25),17,active?gold:paper)
+    if(test){
+      const board=trainingSea()
+      const result=aim(board,codeOf(u.focus),test.j,practiceAim(path,form,test.j,test.far).tool)
+      const hits=result.damage.reduce((s,v)=>s+v,0)
+      p.icon('sword',x+width*.36,yy+37,14,gold)
+      p.text(String(hits),x+width*.36+14,yy+37,14,paper)
+      const hearts=2+Number(result.heal)-Number(result.hurt)
+      for(let j=0;j<3;j++)p.icon('heart',x+width*.63+j*12,yy+37,12,j<hearts?'#ff9aa8':'#091f36')
+    }
     if(active)p.icon('check',x+width-17,yy+25,16,gold)
   }
 }
@@ -54,13 +70,14 @@ export const trainingSea=()=>({...source(3,0,33),hearts:2})
 export function schoolAtSea(p:Paint,u:Frame,w:number,h:number,now:number){
   const id=u.focus,f=codeOf(id),form=u.tab,pet=person(id,form),way=chosenPath(u)
   const v=u.model.field.find(k=>k.id===id)!,real=u.model.roster.find(a=>a.id===id)!
-  const x=w/2,y=(h-514)/2,b=Math.min(w-46,426),l=x-b/2
+  const side=h<530,b=Math.min(side?(w-60)/2:w-46,426)
+  let x=side?(w-b-18)/2:w/2,y=(h-(side?246:514))/2,l=x-b/2
   const btl=trainingSea(),hot=surge(btl),tool=power(way,form),shot=u.practiceShot,start=u.bouncing
   const choices=start===undefined?[]:rebounds(btl,start,tool)
   const a=shot&&aim(btl,f,shot.j,shot.tool)
   const q=u.reduced?1:clamp((now-(u.demoAt??0))/540,0,1)
   p.heading=pet.name+' · 海上试招'
-  panel(p,l-15,y,b+30,514)
+  panel(p,l-15,side?(h-278)/2:y,side?2*b+48:b+30,side?278:514)
   p.text(p.heading,x,y+27,19,gold)
   p.box(l,y+50,b,184,14,p.grad(y+50,184,'#245c8e','#1e8593','#082541'),'#629bad')
   const xs=[0,1,2].map(j=>l+(j+.5)*b/3)
@@ -94,6 +111,7 @@ export function schoolAtSea(p:Paint,u:Frame,w:number,h:number,now:number){
       if(pick)p.icon('go',xx,yy+37,16,gold)
     }
   }
+  if(side){l+=b+18;x+=b+18;y=(h-250)/2-243}
   pathKeys(p,u,l,y+243,b,form)
   for(let j=1;j<=3;j++){
     const k=(b-12)/3,X=l+(j-1)*(k+6),on=form===j
@@ -103,7 +121,7 @@ export function schoolAtSea(p:Paint,u:Frame,w:number,h:number,now:number){
     for(let i=0;i<j;i++)p.star(X+k/2+(i-(j-1)/2)*16,yy+58,6,on?gold:mint)
   }
   const can=real.form>=2&&u.model.screen==='crew'&&u.stack.at(-1)?.panel!=='transform',half=(b-8)/2
-  p.pill('trialCast',shot?'再试一次':'看演示',l,y+380,can?half:b,50,true,16)
+  p.pill('trialCast',start!==undefined?'重选起点':shot?'再试一次':'看演示',l,y+380,can?half:b,50,true,16)
   if(can){
     const name=way==='guard'?'护航':'追浪'
     if(v.path===way){

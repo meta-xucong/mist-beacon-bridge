@@ -1,7 +1,7 @@
 import {lands} from '../domain/content.ts'
 import {codeOf} from '../domain/homeward.ts'
 import {person,type Frame} from './model.ts'
-import {ink,mint,gold,paper,type Paint} from './paint.ts'
+import {ink,mint,gold,paper,white,type Paint} from './paint.ts'
 import {panel,tablet,artPart} from './atelier.ts'
 import {glow,flare,corona,islandLight,spray} from './shine.ts'
 import {finger} from './pictures.ts'
@@ -41,23 +41,35 @@ export function starPrint(p:Paint,x:number,y:number,r:number){
   p.circle(x,y,r*.78,ink,paper,1.2)
   paw(p,x,y,r*.55,gold)
 }
+type View=Frame['model']
+export const stampCount=(m:View)=>m.field.filter(v=>v.found.length===3).length+'/'+m.field.length
+export function nextPrint(m:View){
+  const open=m.field.filter(v=>(v.open||v.owned)&&v.found.length<3)
+  return open.find(v=>v.ready&&v.owned&&v.found.length===2)??
+    open.find(v=>v.found.length===1)??open.find(v=>!v.owned)??open.find(v=>v.ready)??open[0]??m.field[0]
+}
+
 export function field(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,v=m.field.find(a=>a.id===u.focus)!,f=codeOf(v.id),n=v.found.length
-  const width=Math.min(455,w-16),x=w/2,y=(h-526)/2,l=x-width/2+16,b=width-32
+  if(h<316)return p.pane(0,0,h/316,w*316/h,316,()=>field(p,u,w*316/h,316))
+  const side=h<530,width=Math.min(455,side?(w-14)/2:w-16),H=side?Math.min(354,h-8):526
+  const dx=side?width+4:0,x=(w+dx)/2,y=(h-H)/2,l=x-width/2+16,b=width-32
   const hero=m.roster.find(a=>a.id===v.id)??person(v.id)
-  const t=p.time,col=islandLight[v.island],cx=x-b*.28,Y=y+170
-  p.heading='伙伴寻访 · '+hero.name
-  panel(p,l-16,y,width,526)
-  paw(p,x-86,y+30,12)
-  p.text('伙伴寻访',x-26,y+32,19,paper)
-  starPrint(p,x+39,y+29,11)
-  p.text(m.field.filter(a=>a.found.length===3).length+'/10',x+75,y+30,17,gold)
+  const t=p.time,col=islandLight[v.island],cx=x-b*.28,Y=y+(side?(H-294)/2+6:170)
+  const locked=!v.open&&!v.owned,home=(v.island+1)+'-6',total=stampCount(m)
+  p.heading='伙伴寻访 · '+hero.name+'，伙伴 '+m.roster.length+'，星印 '+total+(locked?'，通过前一站后到 '+v.site:'')
+  panel(p,l-dx-16,y,width+dx,H)
+  const center=x-dx,topY=y+(side?(H-232)/2:0)
+  p.icon('heart',center-103,topY+30,21,'#ff9c9a')
+  p.text('伙伴 '+m.roster.length+'/'+m.field.length,center-53,topY+31,16,paper)
+  starPrint(p,center+21,topY+30,12)
+  p.text('星印 '+total,center+76,topY+31,16,gold)
   const q=b/5
   m.field.forEach((a,i)=>{
-    const r=Math.min(23,q*.405),xx=l+(i%5+.5)*q,on=a.id===v.id
+    const r=Math.min(23,q*.405),xx=l-dx+(i%5+.5)*q,on=a.id===v.id
     const pet=m.roster.find(k=>k.id===a.id)??person(a.id)
-    const top=y+51+Math.floor(i/5)*54
-    const yy=top+26+p.button('seek-'+a.id,pet.name+' · '+lands[a.island].name,xx-q/2+1,top,q-2,52)
+    const top=topY+51+Math.floor(i/5)*54
+    const yy=top+26+p.button('seek-'+a.id,pet.name+' · '+lands[a.island].name+' '+a.site+(a.found.length===3?' 已有星印':a.owned?' 已结伴':a.open?' 可寻访':' 未到达'),xx-q/2+1,top,q-2,52)
     if(on)glow(p,xx,yy,r*1.55,col,.91)
     p.circle(xx,yy,r,on?'#297d7d':ink,on?gold:a.owned?mint:'#577186',on?3:1.4)
     p.c.save()
@@ -84,7 +96,12 @@ export function field(p:Paint,u:Frame,w:number,h:number){
     p.circle(xx,yy,r,ink,bright?gold:mint,2)
     mark(p,kind,xx,yy,r*.59,bright?gold:mint)
   }
-  if(n<2){
+  if(locked){
+    p.c.save();p.c.globalAlpha=.53;p.sprite(hero.index,x,Y+162+bob,115);p.c.restore()
+    p.circle(x,Y+119,24,ink,col,2)
+    p.icon('lock',x,Y+119,26,paper)
+    p.text('到达 '+v.site+' 后寻访',x,Y+197,18,white,'center',b-6,700,ink)
+  }else if(n<2){
     p.sprite(hero.index,cx,Y+118+bob,74)
     stone(x,Y+81,30,f,true)
     p.line([x-5,Y+121,x,Y+126,x+5,Y+121],gold,3)
@@ -125,16 +142,36 @@ export function field(p:Paint,u:Frame,w:number,h:number){
       paw(p,xx,cy,17)
       finger(p,xx+14,cy+6,t)
     }
-    const mem=m.pets.memories[v.id]
-    const past=v.first?v.first+' 相遇':v.starter?'一起出发':v.owned?'已结伴':v.site+' 救援'
-    const deed=mem?.kind==='fight'?mem.node+' '+mem.act:mem?.kind==='harbor'?'港口练成':v.owned?(v.ready?'故乡亮灯':'故乡待点亮'):''
-    const note=n===3?'星印接力':''
-    p.text([past,deed,note].filter(Boolean).join('  ·  '),x,Y+210,15,paper,'center',b-9,700,ink)
+    if(n===3){
+      const mem=m.pets.memories[v.id]
+      const first=v.first?v.first+' 相遇':v.starter?'一起出发':'已结伴'
+      const deed=mem?.kind==='fight'?mem.node+' '+mem.act:mem?.kind==='harbor'?'港口练成':'星印接力'
+      p.box(l+6,Y+185,b-12,37,13,'#031d34eb')
+      p.text(first+'  ·  '+deed,x,Y+204,15,paper,'center',b-21)
+    }else{
+      // A heart is recruitment. The lantern belongs to this family's island.
+      const row=Y+206
+      p.box(l+6,row-19,b-12,38,13,'#031d34eb')
+      const span=(b-12)/3
+      for(let j=0;j<3;j++){
+        const done=[v.owned,v.ready,n===3][j],at=l+6+span*(j+.5)
+        const colour=done?mint:!j||v.owned&&(j===1||v.ready)?gold:'#7995ac'
+        if(j===0)p.icon('heart',at-20,row,18,done?'#ff9c9a':colour)
+        if(j===1)artPart(p,'beacon',at-20,row,19)
+        if(j===2)starPrint(p,at-20,row,10)
+        p.text([v.owned?'结伴':v.site,home,'碰爪'][j],at+6,row,13,colour,'center',31)
+        if(done)p.icon('check',at+span*.36,row,13,mint)
+        if(j<2)p.icon('go',at+span*.5,row,12,paper)
+      }
+    }
   }
   c.restore()
-  const dy=y+413
-  if(v.next){
-    p.pill('findSail',(v.next===v.site?'去救援  ':'先去  ')+v.next,l,dy,b,47,true)
+  const dy=Y+243
+  if(locked){
+    const target=nextPrint(m)
+    p.pill('seekReady','去找'+(m.roster.find(a=>a.id===target.id)??person(target.id)).name,l,dy,b,47,true)
+  }else if(v.next){
+    p.pill('findSail',(!v.owned?'去结伴  ':v.next===home?'去点灯  ':'去灯塔  '+v.next+' →  ')+(!v.owned?v.site:home),l,dy,b,47,true)
   }else if(n===3){
     p.pill('sample-'+v.id,'试一招',l,dy,b,47,true)
     artPart(p,'shield',x-91,dy+24,24)
@@ -149,5 +186,5 @@ export function field(p:Paint,u:Frame,w:number,h:number){
     p.text('找相同的',x+25,yy,16,mint)
     flare(p,x+76,yy,6,gold)
   }
-  p.pill('back','返回小游戏',l,y+465,b,46)
+  p.pill('back','返回小游戏',l-dx,side?topY+175:y+465,b,46)
 }

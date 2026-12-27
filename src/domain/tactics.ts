@@ -1,4 +1,5 @@
 import {currentEffect} from './currents.ts'
+import {debutId,debut} from './debut.ts'
 import {stage,type Skill} from './content.ts'
 
 export type Style='signature'|'support'
@@ -72,6 +73,12 @@ export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=fal
   const bonus=(label:string,damage=0,shield=0,heal=0)=>{
     info.tech+=(info.tech?' · ':'')+label
     info.damage+=damage;info.shield+=shield;info.heal+=heal
+  }
+  const helper=!n&&debutId(c.id)
+  if(helper){
+    const a=debut(helper,c.node)
+    bonus(a.name,a.damage,a.shield)
+    info.energy+=a.energy
   }
   const route=currentEffect(c,skill)
   if(route)bonus(route.name,route.damage,route.shield)

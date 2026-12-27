@@ -80,7 +80,8 @@ export function rehearsal(i:number,run:Crossing,turn?:number){
     }
   }
   const index=(turn+len)%len
-  return {turn:index,f:+run.log[3*index],tool:readTool(run.log[3*index+2])}
+  const tool=readTool(run.log[3*index+2])
+  return {turn:index,f:+run.log[3*index],tool:tool>=22?0:tool}
 }
 export function labView(i:number,run:Crossing,lab:NonNullable<Frame['lab']>){
   const step=lab.turn*3

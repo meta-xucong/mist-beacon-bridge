@@ -1,3 +1,4 @@
+import {isBossPort,board} from '../domain/homeward.ts'
 import {activation} from './activation.ts'
 import {arrival} from '../ui/tale.ts'
 import {notes as pitches} from './chimes.ts'
@@ -189,27 +190,37 @@ async function play(){
   const honor=identity?.honor??createHonors(images,space)
   const wrap=document.getElementById('wrap')!
   let bounds=wrap.getBoundingClientRect(),shape='',lastPage='',main=-1
+  let lastRun:object|undefined,seaEnded=false,bossWon=false
   function fit(u:Frame){
     const {width,height}=bounds
     const phone=height<530&&width>=500&&width>=height*1.17
     const m=u.model
-    const side=phone&&(!!currentPage(u)||['pause','enroll','switch','arcade'].includes(u.panel)||u.panel==='play'&&(
+    const i=Number(u.focus)
+    const run=phone&&u.panel==='breakers'?m.homeward.ports[i]?.run:undefined
+    if(lastRun!==run){
+      const sea=run&&board(i,run)
+      lastRun=run;seaEnded=!!sea?.end;bossWon=!!sea?.won&&isBossPort(i)
+    }
+    const sailing=phone&&u.panel==='breakers'&&!seaEnded&&!u.sealLesson&&!u.duo&&!u.tideReview&&!currentPage(u)
+    const split=sailing||u.panel==='field'||u.panel==='breakers'&&(u.sealLesson||u.duo||bossWon&&!u.tideReview)
+    const compactPanel=phone&&['lapCheck','original','trial'].includes(u.panel)
+    const side=phone&&(compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade'].includes(u.panel)||u.panel==='play'&&(
       ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'&&!(m.task?.kit&&height<315)&&!m.task?.id.startsWith('H26_')))
     const tall=!side&&height<530
-    const key=side?'side':tall?'long':'classic'
+    const key=sailing?'sail':compactPanel?'panel':side?'side':tall?'long':'classic'
     const page=tall?[u.panel,m.screen,u.tab,m.stage.node].join('/'):''
     if(lastPage!==page){wrap.scrollTop=0;lastPage=page}
     const view=currentPage(u)?'plot':m.meeting?'pet':u.panel==='play'?m.screen:u.panel
     if(wrap.dataset.view!==view)wrap.dataset.view=view
     if(shape!==key){
       shape=key
-      const k=Math.min(1,width/640,height/221)
+      const k=Math.min(1,width/640,height/(sailing?340:compactPanel?294:221))
       const v=side?{w:Math.round(width/k),h:Math.min(529,Math.round(height/k))}
         :tall?{w:Math.max(320,Math.min(444,Math.round(width))),h:570}
         :viewport(width,height)
       vw=v.w;vh=v.h
       const unit=tall?Math.min(1,width/vw):Math.min(width/vw,height/vh)
-      wrap.dataset.layout=key
+      wrap.dataset.layout=sailing||compactPanel?'side':key
       root.style.width=vw*unit+'px';root.style.height=vh*unit+'px'
       const px=Math.min(compact?2:2.5,devicePixelRatio*unit)
       canvas.width=Math.round(vw*px);canvas.height=Math.round(vh*px)

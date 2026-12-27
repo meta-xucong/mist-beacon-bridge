@@ -4,3 +4,10 @@
 
 # Keep Linux deployment scripts and systemd unit files identical in Windows checkouts.
 /deploy/public/** text eol=lf
+
+# These files are embedded verbatim in the downloadable edition and cache keys.
+/src/index.html text eol=lf
+/src/accounts/portal.css text eol=lf
+/src/accounts/short-screen.css text eol=lf
+/src/accounts/worker.js text eol=lf
+/server/QR-LICENSE.txt text eol=lf

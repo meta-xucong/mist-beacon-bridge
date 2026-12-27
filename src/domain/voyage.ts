@@ -7,6 +7,7 @@ import {letterPending,canSignal,orderFor,validFleet,type Fleet} from './seas.ts'
 import {validPets,needsPractice,visit,type Companions} from './companions.ts'
 import {course,filled,validNight,type NightLog,better,recordKey,score,type Sailing} from './crossing.ts'
 import {validReef} from './reef.ts'
+import {embark,guest} from './debut.ts'
 import {configure,trainPath} from './tandem.ts'
 import {isPath,followPrint,validBook,sighting,type Fieldbook} from './footprints.ts'
 import {tailor,wardrobe,outfit} from './outfits.ts'
@@ -139,6 +140,10 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
     }
     case 'land':
       if(p!=='story')return false
+      if(id!==undefined){
+        if(!id||id!==guest(s)?.pet||Object.keys(v.args).length!==(key===undefined?1:2))return false
+        a.id=embark(a.id,id)
+      }
       if(key==='coast'&&a.sea&&area===3){
         a.sea.coast=true
         a.id=a.id.replace(/\/(sea1[45])$/,'/coast/$1')

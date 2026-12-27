@@ -30,11 +30,13 @@ function season(d,now){
 function flash(items){
   const index=items.findIndex(n=>n>0)
   if(index<0)return
+  document.querySelector('.honor-flash')?.remove()
   const el=document.createElement('div')
   el.setAttribute('role','status')
   el.className='honor-flash'
   el.style.cssText='position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:16;padding:7px 16px;border:1px solid #ffe184;border-radius:24px;background:#072b42ed;color:#ffdf86;font:bold 15px sans-serif;pointer-events:none;white-space:nowrap'
-  el.textContent='✦ '+items.map((n,i)=>n>0?titles[i]+' ＋'+n:'').filter(Boolean).join('  ')
+  const gains=items.filter(n=>n>0)
+  el.textContent='✦ '+(gains.length===1?titles[index]+'分':'冒险分')+' ＋'+gains.reduce((a,n)=>a+n,0)
   document.body.append(el)
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:0,marginTop:'12px'},{opacity:1,marginTop:'0',offset:.22},{opacity:1,offset:.78},{opacity:0}],1500)
   setTimeout(()=>el.remove(),1500)

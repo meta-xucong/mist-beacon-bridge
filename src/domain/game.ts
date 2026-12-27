@@ -1,5 +1,6 @@
 import {deskValue,canWrite} from './desks.ts'
 import {logFleet} from './seas.ts'
+import {canRetarget,debutId,embark} from './debut.ts'
 import {exposed,lamp,objects,strike,tide,touch} from './reef.ts'
 import {lapSuffix,validRotation} from './model.ts'
 import {response,validInput,helpLimit} from './response.ts'
@@ -30,6 +31,7 @@ function win(s:Game,join:boolean) {
     a.outcome=join?'invite':'clear'
     a.reward=!g.clears.includes(node.node)
     if(a.reward){
+      if(s.voyage?.pets&&!a.mission)delete s.voyage.pets.guest
       g.clears.push(node.node)
       if(s.voyage)g.awards.push(trophy(node.node))
       g.xp+=node.xp
@@ -43,6 +45,8 @@ function win(s:Game,join:boolean) {
     g.families[node.family]=1
     if(g.squad.length<rules.maxTeam) g.squad.push(node.family)
     a.joined=true
+    if(s.voyage?.pets&&s.study.bonds?.at(-1)?.run===a.id&&s.study.bonds.at(-1)!.family===node.family)
+      s.voyage.pets.guest=node.family
   }
   a.phase='won'
   settleRecord(s)
@@ -93,6 +97,8 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
           }
           const retry=restart||prev.node===id&&prev.phase==='lost'&&s.voyage.screen==='fight'
           if(!retry||prev.reef?.relay){
+            // Active saves retain their original wave clock. Only a new story run can use the winch.
+            if(!g.clears.includes(id))s.activity.id+='/winch51'
             r.relay=13;s.activity.id+='/c13'
             if(retry&&prev.reef?.target){
               if(prev.reef.night!==undefined){
@@ -125,6 +131,9 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
       if(task.pet&&(!restart||errand(prev)))s.activity.id+='/work32/'+task.id
       if(!restart||paired(prev))s.activity.id+='/pair14'
     }
+    const helper=debutId(prev.id)
+    if(helper&&prev.node===id&&(restart||prev.phase==='lost'&&s.voyage.screen==='fight'))
+      s.activity.id=embark(s.activity.id,helper)
     const two=s.activity.courseStep?practiced(s):base.filter(p=>s.study.stars[p]>=2)
     Object.assign(s.activity,{knots:0,turns:[],review:two.length>=2&&(!pending||two.includes(question(pending.item).point)),opening:[],
       towerPoints:two.length>=2?two:base})
@@ -164,7 +173,7 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
   settlePets(s)
   if(meeting(s)&&!['befriend','cancelInvite','resume','harbor','settings','restart'].includes(c.type))return reject('INVALID_PHASE')
   recordDay(s,day)
-  const battleOps=['befriend','moor','charge','secure','begin','restart','switch','attack','invite','cancelInvite','hint','pick']
+  const battleOps=['befriend','moor','charge','secure','begin','restart','switch','attack','invite','cancelInvite','hint','pick','retarget']
   if(actions.includes(c.type)){
     if(!lessonAction(s,c))return reject('INVALID_LESSON')
     if(c.type==='stopCheck'&&a.issued?.purpose==='diagnostic'&&a.issued.skill&&s.voyage?.screen==='fight'){
@@ -221,6 +230,15 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       a.active=v.family
       a.swapped=true
       break
+    case 'retarget': {
+      const i=a.issued
+      if(!i||!canRetarget(a)||i.issue!==v.issue||i.action!==v.action||Object.keys(v).length!==3||
+        !v.skill||!['light','guard','burst'].includes(v.skill)||i.skill===v.skill||
+        v.skill==='burst'&&a.energy<rules.burstEnergy)return reject('INVALID_PHASE')
+      i.skill=v.skill
+      i.action=s.nextAction++
+      break
+    }
     case 'attack': {
       if(a.phase!=='choose'||!v.skill||!['light','guard','burst'].includes(v.skill))return reject('INVALID_PHASE')
       if(v.skill==='burst'&&a.energy<rules.burstEnergy)return reject('INSUFFICIENT_ENERGY')

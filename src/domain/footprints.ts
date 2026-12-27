@@ -20,7 +20,7 @@ export function sighting(s:Game,id:string){
   const first=campaign.find(d=>d.node===met&&d.invite&&d.family===id)?.node
   const open=!site.needClear||g.clears.includes(site.needClear)
   const next=found.length===2&&(!owned||!ready)?
-    (!owned&&open?site:campaign[g.clears.length])?.node:undefined
+    (!owned?open?site:undefined:campaign[g.clears.length])?.node:undefined
   return {id,island,owned,ready,open,found,first,starter:id===t.starter,site:site.node,next,
     route:printRoute(id,s.lap),path:t.fieldbook?.paths[id]}
 }
@@ -31,6 +31,7 @@ export function followPrint(s:Game,a:Args){
   if(!id||!families.some(f=>f.id===id)||Object.keys(a).length!==3)return false
   const v=sighting(s,id)
   const step=v.found.length
+  if(!v.open&&!v.owned)return false
   if(a.action!==step||step>2||step===2&&(!v.ready||!v.owned)||a.key!==(v.route+'*')[step])return false
   fieldbook(s).tracks[id]=v.found+a.key
   return true

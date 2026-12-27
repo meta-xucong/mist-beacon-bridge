@@ -1,5 +1,6 @@
+import {effectName,waveName,goalFor,opportunity} from './sealLesson.ts'
 import {gem} from './wildArt.ts'
-import {affinity,essence,codeOf,drop,familyId,havens,isBossPort,lee,pearlAt,surge,tow,type SeaBoard} from '../domain/homeward.ts'
+import {affinity,essence,codeOf,drop,sealProgress,familyId,havens,isBossPort,lee,pearlAt,surge,tow,type SeaBoard} from '../domain/homeward.ts'
 import {method,prize,seals} from '../domain/sigils.ts'
 import {artPart,medallion,panel,tablet} from './atelier.ts'
 import type {Frame} from './model.ts'
@@ -8,7 +9,7 @@ import {forecast} from './portGuide.ts'
 import {crestWave} from './rigging.ts'
 import {flare,glow} from './shine.ts'
 import {relic} from './tideArt.ts'
-import {dyes,glyphs,cells,crystal,pearl} from './tideFeedback.ts'
+import {balance,dyes,glyphs,cells,crystal,pearl} from './tideFeedback.ts'
 
 const coral='#ffa18d',purple='#debaff'
 const effects=['单点 +3','浪头 +2','全体 +1','挡浪  ♥ +1','单点 +4','浪头 +3','全体 +1 · 目标再 +1','挡浪  ♥ +1 · 目标 +1','迎浪 +3 · 邻列 +1','邻列再打一次','捞珠 +3 · 挡浪','两侧 +1 · 同色 +2']
@@ -25,13 +26,38 @@ export function openDuo(u:Frame,b:SeaBoard){
   return {f,j,tool}
 }
 export function duoButton(p:Paint,u:Frame,b:SeaBoard,x:number,y:number){
-  if(!b.step||b.edition!==33||u.model.roster.length<2||u.challenge||b.link)return
-  const cy=y+24+p.button('duo','合击，换一只伙伴一起出招，每场一次',x,y,79,48)
-  tablet(p,x,cy-24,79,48,'#573578','#182641','#f9cd78',true)
+  if(b.edition!==33||u.challenge)return
+  const boss=isBossPort(b.i),k=goalFor(u,b),id=prize(b.i,k),solo=u.model.roster.length<2
+  const ready=boss&&opportunity(b,k),chasing=boss&&(u.sealGoal||!u.model.skills.includes(id))
+  if(!b.step||b.link||solo){
+    if(!boss)return
+    const key=b.link?(b.link.wave?'rescue':'rush'):k,n=prize(b.i,key)
+    const status=sealProgress(b,key)
+    const done=b.link&&status.effect
+    const txt=solo?'需两宠':b.link?done?'命中 ✓':'错过了':u.sealGoal?(key==='rush'?'一波':'二波')+'合击':'试合击'
+    const dy=solo||b.link?0:p.button('sealBook','选招试合击，'+objective(n),x,y,79,48)
+    tablet(p,x,y+dy,79,48,done?'#22665a':'#423568',ink,done?mint:gold)
+    relic(p,n,x+17,y+dy+16,24)
+    p.text(method(n),x+50,y+dy+15,14,gold)
+    if(b.link&&key==='rush'){
+      p.icon('check',x+11,y+dy+35,14,mint)
+      for(let j=0;j<3;j++)p.icon('heart',x+27+19*j,y+dy+35,15,b.hearts>j?coral:'#5d7890')
+    }else p.text(txt,x+39,y+dy+35,13,done?mint:paper)
+    return
+  }
+  const now=chasing&&ready
+  const cy=y+24+p.button('duo','合击，换一只伙伴一起出招，每场一次'+(chasing?'，'+objective(id)+(ready?'，现在可试':'') :''),x,y,79,48)
+  if(now)glow(p,x+38,cy,51,gold,.75)
+  tablet(p,x,cy-24,79,48,now?'#98602f':'#573578','#182641',now?mint:'#f9cd78',true)
   const next=openDuo(u,b)
-  p.sprite(mate(u,b.previous).index,x+16,cy+12,32)
-  p.sprite(mate(u,next.f).index,x+36,cy+11,32)
+  p.sprite(mate(u,b.previous).index,x+16,cy+(chasing?5:12),32)
+  p.sprite(mate(u,next.f).index,x+36,cy+(chasing?4:11),32)
   flare(p,x+26,cy-1,5+Math.sin(p.time*4),gold)
+  if(chasing){
+    const label=ready?k==='rush'?'满心胜':effectName(b.i,k):!b.wave?'留二波':k==='rush'||b.freed?'已错过':lee(b,10)<0?'等风眼':'二波'
+    p.box(x+1,cy+5,49,19,8,ink,now?mint:'#9674ae')
+    p.text(label,x+25,cy+14,13,now?gold:paper,'center',46)
+  }
   p.text('合',x+62,cy-8,15,gold)
   p.text('击',x+62,cy+9,15,gold)
 }
@@ -40,15 +66,26 @@ function objective(tool:number){
   return havens[i]+' · '+(tool%2?(i===4?'第二波合击断缆':'第二波合击避风'):'第一波合击 · 满心胜')
 }
 export function duoScreen(p:Paint,u:Frame,b:SeaBoard,w:number,h:number){
-  const W=Math.min(485,w-12),c=w/2,l=c-W/2+14,width=W-28,Y=(h-532)/2
+  if(h<301){p.pane(0,0,h/301,w*301/h,301,()=>duoScreen(p,u,b,w*301/h,301));return true}
+  const side=h<530,W=Math.min(485,side?(w-14)/2:w-12),dx=side?W+4:0
+  const H=side?Math.min(340,h-6):532
+  let c=(w-dx)/2,l=c-W/2+14,Y=(h-(side?281:532))/2
+  const width=W-28
   const {tool,f,j}=u.duo!,m=u.model,first=mate(u,b.previous),ally=mate(u,f)
   const locked=!m.skills.includes(tool),hit=forecast(b,f,j,tool),t=p.time
   const hot=surge(b),boss=isBossPort(b.i),live=partners(u,b)
   const hover=p.pressed||p.hover||'',over=hover.startsWith('duoAim-')?Number(hover.at(-1)):-1
   const point=b.left[over]?over:j,peek=forecast(b,f,point,tool)
   p.heading=first.name+'和'+ally.name+'合击，'+method(tool)+(locked?'，尚未获得':'，'+hit.label)
-  panel(p,l-14,Y,W,532)
-  p.text('合击  ·  每场一次',c,Y+29,20,gold)
+  panel(p,l-14,(h-H)/2,W+dx,H)
+  p.text('合击  ·  每场一次',c,Y+29,boss?17:20,gold)
+  if(boss){
+    const k=goalFor(u,b),id=prize(b.i,k)
+    const top=Y+7+p.button('sealBook','选招试合击，'+objective(id),l-6,Y+7,62,45)
+    p.box(l-6,top,62,45,13,'#194363',gold)
+    relic(p,id,l+9,top+22,26)
+    p.text('试招',l+38,top+22,13,paper)
+  }
   const rx=l+width-17,ry=Y+31+p.button('close','收起合击',rx-23,Y+8,46,46)
   medallion(p,rx,ry,17,false);p.icon('exit',rx,ry,18)
   glow(p,c,Y+77,51,purple,.5)
@@ -83,6 +120,7 @@ export function duoScreen(p:Paint,u:Frame,b:SeaBoard,w:number,h:number){
   const desc=locked?tool>=18?objective(tool):'点亮 '+(tool-9)+'-6 的灯塔':paired?'捞珠 +3 · 浪头再 +3 · 挡浪':effects[tool-10]
   p.text(desc,c+(paired?14:0),Y+260,16,locked?gold:mint,'center',width-(paired?42:0))
   if(paired)gem(p,2,c-Math.min(113,width*.41),Y+259,15,true)
+  if(side){Y=(h-244)/2-282;l+=dx;c+=dx}
   const focus=locked?undefined:peek
   const band=(width-12)/3
   for(let k=0;k<3;k++){
@@ -112,11 +150,21 @@ export function duoScreen(p:Paint,u:Frame,b:SeaBoard,w:number,h:number){
     p.icon('sword',c-94,Y+412,20,gold)
     p.text('×'+peek.total,c-70,Y+412,18,gold)
     if(peek.pearl)pearl(p,c+94,Y+412,10)
-    if(peek.hearts<0)p.text('−1',c+57,Y+412,17,coral)
-    else artPart(p,'shield',c+57,Y+412,19)
-    if(peek.ward)p.line([c+47,Y+422,c+67,Y+402],gold,2)
-    const line=boss?b.wave?b.i===4?b.freed?'拖绳已断':peek.release?'断缆 ✓':'合击断缆':lee(b,tool)<0?'下回合避风':peek.sheltered?'避风 ✓':'合击避风':'第一波合击 · 满心胜':tool<=13?tool===10?'强化 · 抢渡和护送都平稳到港':'强化 · '+(tool-9)+'-6 双船接力':''
-    if(line)p.text(line,c,Y+444,14,boss?gold:mint,'center',width)
+    balance(p,peek,c+57,Y+412)
+    if(boss){
+      const second=!!b.wave,waiting=!second&&u.sealGoal==='rescue',full=b.hearts+peek.hearts===3
+      const name=method(prize(b.i,second?'rescue':'rush'))
+      const status=!second?full?'第一波合击 · 满心胜':'合击后要补心':
+        b.i===4?b.freed?'拖绳已断':peek.release?'断缆 ✓':'没打中绳':
+        lee(b,tool)<0?'等待避风位':peek.sheltered?'避风 ✓':'没避风'
+      const ok=!waiting&&(second?peek.release||peek.sheltered:full)
+      const line=waiting?'留到第二波再合击':name+' · '+status
+      p.text(line,c,Y+444,15,ok?mint:waiting?gold:coral,'center',width)
+      p.heading+='，'+line
+    }else if(tool<=13){
+      const line=tool===10?'强化 · 抢渡和护送都平稳到港':'强化 · '+(tool-9)+'-6 双船接力'
+      p.text(line,c,Y+444,14,mint,'center',width)
+    }
   }
   p.pill('duoBack','返回',l,Y+467,width*.34,48,false,16)
   p.pill('duoCast-'+b.step,locked?'待解锁':ally.name+' · '+method(tool),l+width*.34+6,Y+467,width*.66-6,48,true,16,locked)
@@ -126,23 +174,36 @@ export function spoils(p:Paint,u:Frame,b:SeaBoard,l:number,y:number,w:number){
   const slot=u.model.homeward.ports[b.i],win=drop(b),bw=(w-6)/2
   for(const [n,key] of seals.entries()){
     const id=prize(b.i,key),lit=!!slot[key],on=win===key,x=l+n*(bw+6)
-    const fresh=u.gained===id,c=x+bw/2,txt=n?(b.i===4?'第二波断缆':'第二波避风'):'第一波满心'
-    p.heading+='，'+method(id)+(lit?'已得':'，'+objective(id))
-    if(lit)p.button('studySeal-'+key,'回放'+method(id)+'的合击并试招',x,y,bw,53)
-    p.box(x,y,bw,53,11,on?'#226660':'#102d48',on?gold:lit?mint:'#8a8bab',on?2.2:1.3)
-    if(on)glow(p,x+23,y+26,27,gold,.5)
-    relic(p,id,x+21,y+26,35)
-    if(!lit)p.icon('lock',x+32,y+37,15,paper)
-    p.text((lit?'✓ ':'')+method(id),c+15,y+16,15,lit?gold:paper,'center',bw-45)
-    if(lit)p.icon('play',x+bw-13,y+14,13,mint)
-    p.text(fresh?'学会合击！':lit?'回看这一招':txt,c+17,y+36,13,lit?mint:paper,'center',bw-41)
+    const fresh=u.gained===id,c=x+bw/2,{linked,effect}=sealProgress(b,key)
+    const possible=!u.challenge&&u.model.roster.length>1
+    const name=method(id),first=waveName(key),last=effectName(b.i,key)
+    const label=name+'，'+first+(linked?'✓':'未完成')+'，'+last+(effect?'✓':'未完成')
+    p.heading+='，'+label
+    const dy=lit?p.button('studySeal-'+key,'回放'+name+'的合击并试招',x,y,bw,53):
+      possible?p.button('learnSeal-'+key,'试招，'+label,x,y,bw,53):0
+    const top=y+dy
+    p.box(x,top,bw,53,11,on?'#226660':'#102d48',on?gold:lit?mint:'#8a8bab',on?2.2:1.3)
+    if(on)glow(p,x+22,top+15,24,gold,.5)
+    relic(p,id,x+19,top+15,27)
+    p.text(name,x+36,top+15,15,lit?gold:paper,'left',37)
+    const action=fresh?'学会了':lit?'回放':u.challenge?'普通战':possible?'试招':'需两宠'
+    p.text(action,x+bw-21,top+15,13,lit?mint:gold,'right',bw-93)
+    p.icon(lit||possible?'play':'lock',x+bw-12,top+15,13,lit?mint:gold)
+    const split=c+6
+    for(const [j,ok] of [linked,effect].entries()){
+      const left=j?split:x+3,span=(j?x+bw-2:split)-left
+      p.box(left+1,top+29,span-2,20,7,ok?'#146459':'#081e34')
+      if(ok)p.icon('check',left+9,top+39,13,mint)
+      else p.circle(left+9,top+39,4,ink,'#a2b7cf',1.5)
+      p.text(j?last:first,left+17,top+39,13,ok?mint:paper,'left',span-18)
+    }
   }
 }
 
 // The two sailors converge on the committed target only during the existing
 // impact. Never cover an enabled crystal while the player is choosing.
 export function duetFlash(p:Paint,u:Frame,b:SeaBoard,f:number,j:number,tool:number,l:number,w:number,y:number,t:number){
-  if(u.reduced||tool<10||b.previous<0||t>=1)return
+  if(u.reduced||tool<10||tool>21||b.previous<0||t>=1)return
   const x=l+w*(j+.5)/3,c=p.c,r=Math.min(78,w*.17),v=Math.sin(t*Math.PI)
   c.save()
   c.globalAlpha*=Math.min(1,(1-t)*5)

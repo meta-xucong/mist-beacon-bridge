@@ -15,6 +15,14 @@ type Model=Frame['model']
 export const mail=['','月光邮局','不熄的炉火','归航星座']
 export const helped=(m:Model,id:string)=>m.pets.memories[id]?.kind==='harbor'
 export const landed=(m:Model)=>m.island.filter(d=>m.fleet[d.node]===2).length
+export const cargoCount=(m:Model)=>Math.min(5,m.cleared)
+export function convoyIcon(p:Paint,x:number,y:number,s=1){
+  for(const k of [-1,1]){
+    const cx=x+k*9*s,cy=y+k*2*s
+    artPart(p,'boat',cx,cy+4*s,22*s)
+    pennant(p,cx-2*s,cy-7*s,.36*s,k>0,p.time)
+  }
+}
 export function harborBadge(p:Paint,id:string,x:number,y:number){
   p.circle(x,y,13,ink,gold,1.5)
   cargo(p,id==='F05'?1:2,x,y,17)
@@ -114,7 +122,7 @@ export function harborLights(p:Paint,x:number,y:number,a:number,count:number,s:n
 
 export function manifest(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,a=m.area,n=u.tab%6,alt=u.tab>=6,count=landed(m)
-  const {x,y,b,l,t}=windowAt(p,w,h,mail[a]+'  '+count+' / 6',a)
+  const {x,y,b,l,t}=windowAt(p,w,h,mail[a]+' · 双船 '+count+'/6',a)
   const d=m.island[n],boat=m.fleet[d.node]
   const mid=y+173
   harborLights(p,x,mid-41,a,count,Math.min(1.48,b/240))
@@ -124,7 +132,7 @@ export function manifest(p:Paint,u:Frame,w:number,h:number){
     const v=y+197+p.button('cargo-'+j,d.node+' '+(locked?'未到达':on?'两船到港':'接回小艇'),X-dx/2,y+168,dx,60,locked)
     p.circle(X,v,20,on?'#0f625b':ink,n===j?gold:on?mint:'#6788a6',n===j?3:1)
     if(locked)p.icon('lock',X,v,20,paper)
-    else if(on)cargo(p,a,X,v,24)
+    else if(on)convoyIcon(p,X,v,.83)
     else{artPart(p,'boat',X,v,30);pennant(p,X+1,v-14,.61,true,t)}
     if(m.beacons.includes(d.node))p.star(X+14,v-15,8,gold)
     p.text(d.node,X,v+30,13,n===j?gold:paper)

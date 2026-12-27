@@ -130,7 +130,7 @@ try{
        assert.ok(after.voyage.school.card.pairStart)
        assert.equal(after.study.stars[point],2)
      }else{
-       await tap(p,'newLap',520)
+       await tap(p,'newLap',360);await tap(p,'startLap',520)
        assert.equal((await boardRead(p,key+'/lap-2')).lap,2)
        await tap(p,'adopt-F01',440)
        await tap(p,'pause',420)

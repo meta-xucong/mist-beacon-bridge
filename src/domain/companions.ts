@@ -1,6 +1,7 @@
 import {stage,maxForm} from './content.ts'
 import {lowFog} from './battle.ts'
 import type {Game,Command} from './model.ts'
+import {debutId} from './debut.ts'
 
 // First contact uses local objects. At the pier the child tries the actual move sequence.
 export const greetings:Record<string,readonly string[]>={
@@ -15,6 +16,7 @@ export const shoreTasks:Record<string,string>={F05:'ripple',F08:'kindle'}
 export const familiar=(id:string)=>Object.hasOwn(drills,id)
 export type Memory={kind:'harbor'|'legacy'}|{kind:'fight';node:string;act:'清雾'|'挡浪'|'救船'}
 export interface Companions {
+  guest?:string
   drill?:string
   at:number
   memories:Record<string,Memory>
@@ -41,6 +43,9 @@ export function needsPractice(s:Game,id:string){
 export function remember(s:Game){
   const p=s.voyage?.pets,a=s.activity
   if(!p)return
+  const helper=debutId(a.id)
+  if(helper&&a.turns?.length&&familiar(helper)&&!p.memories[helper])
+    p.memories[helper]={kind:'fight',node:a.node,act:a.node==='1-6'?'挡浪':helper==='F04'&&a.node==='1-3'?'救船':'清雾'}
   let fog=a.reef?.pattern?3:a.startFog??stage(a.node).initialFog,guard=false
   for(const t of a.turns??[]){
     const id=t.active,blocked=t.skill==='guard'&&!guard&&t.incoming>0
@@ -81,6 +86,14 @@ export const canGreet=(s:Game)=>!!s.voyage?.pets&&!s.activity.mission&&
   (familiar(stage(s.activity.node).family)||!!s.activity.sea&&Object.hasOwn(greetings,stage(s.activity.node).family))
 export function validPets(s:Game){
   const a=s.activity,v=s.voyage!,p=v.pets,g=s.growth,d=stage(a.node)
+  if(p?.guest!==undefined&&(!g.families[p.guest]||!/^F(0[1-9]|10)$/.test(p.guest)||
+    s.study.bonds?.at(-1)?.family!==p.guest))return false
+  if(a.id.includes('/pal52')){
+    const id=debutId(a.id)
+    if(!p||!id||a.id.split('/pal52').length!==2||a.mission||v.screen==='story'||
+      !s.study.bonds?.some(b=>b.family===id&&b.run!==a.id)||
+      (a.outcome?!a.reward:g.clears.includes(a.node)||p.guest!==id))return false
+  }
   if(!p)return p===undefined&&a.contact===undefined&&!a.id.includes('/pets12')
   if(!v.starter||p.at!==site(s)||!p.memories||Array.isArray(p.memories)||typeof p.memories!=='object')return false
   if(p.drill!==undefined&&(v.screen!=='crew'||typeof p.drill!=='string'||!needsPractice(s,p.drill)||drills[p.drill].length!==2))return false

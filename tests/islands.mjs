@@ -144,7 +144,7 @@ try{
   await load('complete',true)
   await pic('finish')
   const original=await read()
-  await hit('harbor');await pic('map-finished');await hit('newLap')
+  await hit('harbor');await pic('map-finished');await hit('newLap');await hit('startLap')
   await hit('adopt-F01')
   const lap=await read(key+'/lap-2')
   assert.equal(lap.voyage.school.library,'math_2a_rjb')

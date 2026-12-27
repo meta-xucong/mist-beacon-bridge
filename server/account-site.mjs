@@ -54,7 +54,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
   const landing=assets.size?splitLanding(html,js,assets):null
   if(landing){html=landing.html;js=landing.js}
   const script=html.split('<script>')[1]?.split('</script>')[0]
-  if(!html.includes('V0.50.2')||(!script&&!assets.size))throw Error('请使用 V0.50 完整版')
+  if(!html.includes('V0.52.1')||(!script&&!assets.size))throw Error('请使用 V0.52 完整版')
   const digest=landing?.csp??(script?" 'sha256-"+createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')+"'":'')
   const header=boot.replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')
   const startup=landing?header.replace(/<script [^>]+><\/script>/,''):header.replace('defer ','defer fetchpriority="high" ')
@@ -84,7 +84,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
     if(req.method==='GET'||req.method==='HEAD'){
       const key=route.slice(1).split('?')[0]
       if(key==='healthz'){
-        try{if(app.ready())return json(200,{ok:true,version:'0.50.2'})}catch{}
+        try{if(app.ready())return json(200,{ok:true,version:'0.52.1'})}catch{}
         return json(503,{ok:false})
       }
       if(assets.has(key)){
@@ -146,7 +146,13 @@ export async function listen(js,css,worker){
   const file=resolve(folder,'accounts.sqlite')
   const origin=process.env.MIST_ORIGIN||''
   const base=process.env.MIST_BASE_PATH||'/'
-  const bundle=process.env.MIST_WEB?await webBundle(process.env.MIST_WEB):{html:await readFile('雾海灯塔队.html','utf8')}
+  // Source builds keep the reviewed parent edition intact. Standalone archives
+  // already carry their current game alongside the launch script at the root.
+  const game=async()=>{
+    try{return await readFile(new URL('./account-game.html',import.meta.url),'utf8')}
+    catch(e){if(e.code!=='ENOENT')throw e;return readFile('雾海灯塔队.html','utf8')}
+  }
+  const bundle=process.env.MIST_WEB?await webBundle(process.env.MIST_WEB):{html:await game()}
   const server=site({...bundle,js,css,worker,file,origin,base})
   const bind=origin&&process.env.MIST_INTERNAL==='1'?'0.0.0.0':'127.0.0.1'
   server.listen(Number(process.env.PORT||4195),bind,()=>console.log((origin||'http://127.0.0.1:'+server.address().port)+base))

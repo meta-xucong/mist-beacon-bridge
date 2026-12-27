@@ -1,10 +1,14 @@
 # 雾海灯塔队 · 逆潮归航
 
-**[联网玩 V0.50.2](https://case.aiself.vip/game/)**　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)　·　[下载 V0.50.2 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.50.2-full/mist-beacon-bridge-v0.50.2-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.50.2-full)
+**[联网玩 V0.52.1](https://case.aiself.vip/game/)**　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)　·　[下载 V0.52.1 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.52.1-full/mist-beacon-bridge-v0.52.1-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.52.1-full)
 
 初次玩可以点「本机冒险」。横屏时左边看战况，右边出招。点灯答对一题可出两招，第一站用叶刃驱散海雾，带小蟹回家。联网版和单机网页版先显示轻量画面，游戏会按当前场景补上高清图。切换横竖屏可以接着答原题。
 
-**主线与小游戏**　联网版、GitHub Pages 单机网页版和主分支源码采用下列入口。历史 ZIP 下载包和仓库根目录的离线母版保留原布局。
+**V0.52.1**　[蓝图](docs/下一阶段/优化蓝图V3.1.md) · [五轮审计](docs/下一阶段/V0.52.1-理解与回路复审.md) · [发布记录](docs/下一阶段/V0.52.1-发布与在线验收.md) · [V0.52 核心玩法](docs/下一阶段/V0.52-伙伴立功与浪中接力.md)。领奖可对照队伍，修桥时能核对上招和体力变化，沿岸亮灯后跟着轻击接船，题旁能看出下一步是再出招、开机关还是雾散。海战把绳、心和护盾分开显示。开始新一轮、放弃未完成的海战前可以取消。
+
+从源码执行 `npm ci` 和 `npm run build:v050` 后，双击 `dist/account-game.html` 即可离线玩本次版本。构建命令名沿用联网版首次上线时的版本号。具备本地题库的开发环境可以运行 `node scripts/build.mjs --personal`，随后用 `npm run test:v0521` 跑专项测试，`npm run campaign:v0521` 从新档走完两章。保留 [V0.51 的吊桥、合击和寻访复验](docs/下一阶段/V0.51-合击吊桥与寻访.md)。
+
+**主线与小游戏**　联网版、GitHub Pages 单机网页版和 V0.52.1 完整包共用以下入口。
 
 - 跟着金键走完四座岛，再进入第二章「逆潮归航」，救四艘船、击退吞潮鳐、挑战六重潮汐。第一岛通关后想提前出海，可以从「港口」进入第二章。
 - 点海图或第二章航图的「小游戏」。星图、叶船在「解谜」，足迹、寻访、打捞在「找伙伴」，委托、再战、比赛、夺旗在「比本领」。退出活动先回原分类，再按底部返回键回到出发处。换宠、进化、船饰和教材短练仍在各自的功能区。
@@ -16,9 +20,9 @@
 
 **只在这台设备玩**　联网版点「本机冒险」，或打开 Pages 单机版。两个网址的本机存档各自独立。想带上之前的进度，先在原版导出备份，再到联网版的云存档里导入。
 
-要离线玩，解压下载包到固定文件夹，双击 **雾海灯塔队.html**。从 Code → Download ZIP 下载主分支也能在根目录找到这份网页。
+要离线玩，请解压页首的 **V0.52.1 完整包** 到固定文件夹，双击 **雾海灯塔队.html**。通过 Code → Download ZIP 取得的是源码，根目录同名网页保留为 V0.50.2 的素材和题库母版。请按上面的构建步骤生成最新版。
 
-**在自己电脑上运行 V0.50.2 服务**　自建服务使用独立账号和榜单。安装 Node.js 24。使用对应版本的完整试玩包时双击「启动账号版.cmd」，或在解压目录运行 `npm start`。从源码启动先运行 `npm ci`。打开 [账号版](http://127.0.0.1:4195/)，保留服务窗口。直接打开 HTML 和上方 Pages 试玩页都不会要求账号。
+**在自己电脑上运行账号服务**　自建服务使用独立账号和榜单。安装 Node.js 24。使用对应版本的完整试玩包时双击「启动账号版.cmd」，或在解压目录运行 `npm start`。从源码启动先运行 `npm ci`。打开 [账号版](http://127.0.0.1:4195/)，保留服务窗口。直接打开 HTML 和上方 Pages 试玩页都不会要求账号。
 
 - 家长用邮箱和自设密码注册，保存找回文件后登录。每个家庭最多五艘船，每艘最多授权五台设备。自己玩也可以只建一艘。家长选船后，浏览器只持有这一艘船的权限。
 - **只在本机玩**　选船时保持「开启云存档」未勾选。孩子点头像出发，暂停或到港口点「换船」。家长可以在「管理玩家」改名、换头像、停用、恢复或移除玩家，在「授权设备」撤回许可。

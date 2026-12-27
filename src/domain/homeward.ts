@@ -103,12 +103,30 @@ export function canTrain(b:SeaBoard,f:number,tool:number,stamped:boolean){
   return b.edition===33&&!b.end&&tool>=5&&!b.duet&&(!b.trained||
     stamped&&b.trained.f!==f&&branchKind(b.trained.tool)!==branchKind(tool))
 }
+// Wave and finish are independent. Pearls and speed belong to the stars only.
+export function sealProgress(b:SeaBoard,k:Seal){
+  const first=k==='rush',linked=b.link?.wave===(first?0:1)
+  const effect=first?b.hearts===3:linked&&!!b.link?.precise
+  return {linked,effect,earned:isBossPort(b.i)&&b.won&&linked&&effect}
+}
 export function drop(b:SeaBoard):Seal|undefined{
-  if(!isBossPort(b.i)||!b.link||!b.won)return
-  return b.link.wave===0?b.hearts===3?'rush':undefined:b.link.precise?'rescue':undefined
+  return seals.find(k=>sealProgress(b,k).earned)
 }
 export function canLink(b:SeaBoard,f:number){
   return b.edition===33&&!b.end&&!b.link&&b.previous>=0&&b.previous!==f
+}
+// The opening determines the next fork. The bosses move it to the instant
+// the tide turns, before the tow / lee lane can disappear.
+export function fork(b:SeaBoard){
+  if(b.edition!==33||b.end||b.previous<0||b.turn!==(b.wave?0:1))return
+  const hot=surge(b)
+  const side=[tow(b),lee(b,0),pearlAt(b)].find(j=>j>=0)??
+    [0,1,2].filter(j=>j!==hot&&b.left[j]).sort((a,c)=>b.left[c]-b.left[a]||Number(a===b.last)-Number(c===b.last))[0]
+  if(side!==undefined)return {hot,side}
+}
+function legalFork(b:SeaBoard,f:number,j:number,tool:number){
+  const pick=fork(b)
+  return !!pick&&(tool===22?j===pick.hot&&f===b.previous:tool===23&&j===pick.side&&f!==b.previous)
 }
 export function aim(b:SeaBoard,f:number,j:number,tool:number){
   const hit=[0,0,0],danger=surge(b),hp=b.left[j],match=family(familyId(f)).element===essence[affinity(b,j)]
@@ -121,7 +139,19 @@ export function aim(b:SeaBoard,f:number,j:number,tool:number){
     if(f===8&&other!==undefined)hit[other]++
     else hit[j]++
   }
-  const combo=tool>=10?linkEffect(tool,hit,j,danger,other,j===pearlAt(b),match):undefined
+  const combo=tool>=10&&tool<=21?linkEffect(tool,hit,j,danger,other,j===pearlAt(b),match):undefined
+  const brace=tool===22,flank=tool===23
+  if(brace){
+    if(b.hearts<3)heal=true
+    if(b.ward||hp>=4)hit[j]+=2
+  }
+  if(flank){
+    hit[j]+=2
+    // Follow the element to ricochet into the crest. Otherwise the boat
+    // needs a saved shield, a helping hand or the second-wave terrain.
+    if(match&&b.left[danger]<4)hit[danger]++
+    else if(other!==undefined&&other!==danger)hit[other]++
+  }
   if(tool===1)hit[j]+=2
   if(tool===2&&other!==undefined)hit[other]+=hit[j]
   if(tool===3)hit.forEach((_,n)=>hit[n]++)
@@ -145,7 +175,7 @@ export function aim(b:SeaBoard,f:number,j:number,tool:number){
   if(gust)hit[danger]++
   const cover=relief&&diving&&(b.i===5||b.i===10)&&match
   if(ice)hit[j]++
-  let trick=combo?method(tool):tool>=7?'追浪':tool>=5?'护航':echo?'回弹':mirror?'折光':ice?'破冰':gust?'借风':cover?'护珠':''
+  let trick=combo||brace||flank?method(tool):tool>=7?'追浪':tool>=5?'护航':echo?'回弹':mirror?'折光':ice?'破冰':gust?'借风':cover?'护珠':''
   // A direct dive sends the rabbit to the wave. The whale only answers a
   // finishing blow with another live lane, never a spent or empty target.
   const companion=b.helped?undefined:b.friend
@@ -200,13 +230,13 @@ export function fire(b:SeaBoard,f:number,j:number,tool:number):SeaBoard{
   const shift=clear&&isBossPort(b.i)&&!b.wave
   const won=clear&&!shift
   return {...b,...a.tandem?{paired:b.step+1}:{},hearts,...a.help?{helped:b.step+1}:{},freed:b.freed||a.release,pearls:b.pearls+Number(j===pearlAt(b)),step:b.step+1,previous:f,last:shift?-1:j,turn:shift?0:b.turn+1,
-    left:shift?line(b.i,1):left,wave:shift?1:b.wave,ward:b.ward&&!a.ward,
-    ...(tool>=10?{link:{tool,wave:b.wave,precise:b.i===4?a.release:b.i===10&&a.sheltered}}:{}),
+    left:shift?line(b.i,1):left,wave:shift?1:b.wave,ward:tool===22||b.ward&&!a.ward,
+    ...(tool>=10&&tool<=21?{link:{tool,wave:b.wave,precise:b.i===4?a.release:b.i===10&&a.sheltered}}:{}),
     ...(tool>=5&&tool<=9?b.trained?{duet:true as const}:{trained:{f,tool}}:{}),
     spent:!shift&&(b.spent||tool>0&&tool<=4),won,end:won||!hearts}
 }
 export function board(i:number,run:Crossing,owned?:Record<string,number>,total=24,book?:Fieldbook,allowed?:number[]):SeaBoard|undefined{
-  if(!run||typeof run.log!=='string'||run.log.length>99||run.log.length%3||!/^(?:[0-9][0-2][0-9A-L])*$/.test(run.log))return
+  if(!run||typeof run.log!=='string'||run.log.length>99||run.log.length%3||!/^(?:[0-9][0-2][0-9A-Lmn])*$/.test(run.log))return
   if(run.edition!==undefined&&run.edition!==24&&run.edition!==33||!Number.isInteger(run.aid)||run.aid<0||run.aid>3)return
   if(run.friend!==undefined&&(!isVisitor(run.friend)||run.edition!==33))return
   if(run.pair!==undefined&&(run.edition!==33||!validPair(run.pair,owned)))return
@@ -214,7 +244,8 @@ export function board(i:number,run:Crossing,owned?:Record<string,number>,total=2
   for(let k=0;k<run.log.length;k+=3){
     const f=+run.log[k],j=+run.log[k+1],tool=readTool(run.log[k+2])
     if(b.end||!b.left[j]||owned&&!Object.hasOwn(owned,familyId(f))||
-      (tool>=10?!canLink(b,f)||!!allowed&&!allowed.includes(tool):
+      (tool>=22?!legalFork(b,f,j,tool):
+      tool>=10?!canLink(b,f)||!!allowed&&!allowed.includes(tool):
       tool>=5?!canTrain(b,f,tool,!owned||book?.tracks[familyId(f)]?.length===3)||
         run.pair?.mate===f&&run.pair.path!==branchKind(tool)||
         owned&&(!(owned[familyId(f)]>=branchForm(tool))||!book?.paths[familyId(f)])||
@@ -236,7 +267,7 @@ export function qualifies(kind:Pennant,run:Crossing,b:SeaBoard){
   if(b.pair||b.friend||b.link||!b.won||b.i<5||b.edition===22||b.hearts!==3||b.pearls!==pearlGoal(b))return false
   if(kind==='solo'&&!fast(b))return false
   for(let n=0;n<run.log.length;n+=3){
-    if(kind==='solo'?run.log[n]!==run.log[0]:run.log[n+2]!=='0')return false
+    if(/[mn]/.test(run.log[n+2])||(kind==='solo'?run.log[n]!==run.log[0]:run.log[n+2]!=='0'))return false
   }
   return true
 }
@@ -261,7 +292,7 @@ export function expedition(s:Game,a:Args){
     return true
   }
   if(!trial&&a.key!=='cast'||typeof a.family!=='string'||!/^F(0[1-9]|10)$/.test(a.family)||
-     typeof a.option!=='string'||!/^([0-2])([0-9A-L])$/.test(a.option))return false
+     typeof a.option!=='string'||!/^([0-2])([0-9A-Lmn])$/.test(a.option))return false
   const skill=readTool(a.option[1])
   if(skill>=5&&skill<10&&(atSeaPath(before.pair,codeOf(a.family),t.fieldbook?.paths[a.family])!==branchKind(skill)||s.growth.families[a.family]!==branchForm(skill)))return false
   const run={...before,log:before.log+codeOf(a.family)+a.option}

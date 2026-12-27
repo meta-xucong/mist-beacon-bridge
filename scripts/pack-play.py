@@ -12,6 +12,18 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.52.1': {
+        page: 'fd5584c3b9db82c08e52d369f198684d57ed2bec2f504ad3198c6e175826d571',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.52.0': {
+        page: 'd72fcc7e11a26c5aa35a6bd63dc9ded94c5a2c9748f972c58c310d760d9b6bf9',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.51.0': {
+        page: '2c85cf5f4894de4e8250bad45370e2bcbad3a87235fa0dcb17189fe2e3625ae6',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.50.2': {
         page: '221d1547029803acb51cbc907f8b0dd6603a5b2364c0e74b5422aa4b9f59964a',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -165,9 +177,12 @@ expected = {
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
     }
 }
+# The root HTML remains the reviewed asset source. Package the game actually tested.
+subprocess.run(['node', 'scripts/accounts.mjs', '--build'], cwd=root, check=True)
 files = {}
 for name, digest in expected[version].items():
-    data = (root / name).read_bytes()
+    source = root / 'dist/account-game.html' if name == page and version in ('0.51.0','0.52.0','0.52.1') else root / name
+    data = source.read_bytes()
     if sha256(data).hexdigest() != digest:
         raise ValueError(f'请复核全册版及来源说明，文件摘要不符 {name}')
     files[name] = data
@@ -175,7 +190,6 @@ if len(set(re.findall(rb'Q_[a-z0-9_]+_rjb_[a-z0-9_]+', files[page]))) != 12272:
     raise ValueError('全册题卡数不符')
 
 # Bundle the optional account service. No node_modules or database in the archive.
-subprocess.run(['node', 'scripts/accounts.mjs', '--build'], cwd=root, check=True)
 files['scripts/accounts.mjs'] = (root / 'dist/accounts.mjs').read_bytes()
 files['package.json'] = (json.dumps({
     'name': 'mist-beacon-bridge-play', 'version': version, 'private': True,
@@ -185,22 +199,19 @@ files['启动账号版.cmd'] = (root / '启动账号版.cmd').read_text(encoding
 files['QR-LICENSE.txt'] = (root / 'server/QR-LICENSE.txt').read_bytes()
 files['开始试玩.txt'] = f"""雾海灯塔队 · 逆潮归航 v{version}
 
-联网版 https://case.aiself.vip/game/ 可使用云存档和全服排行榜。
+联网版 https://case.aiself.vip/game/ 可使用云存档和全服排行榜，版本以页面为准。
 解压整个文件夹，再用 Chrome 或 Edge 打开「{page}」。
-选蓝帆号，选伙伴，点书封就能换教材。四岛和全册题库均可离线玩。
+点「出发救援」选择伙伴。出发前可点「家长换教材」。四岛和全册题库均可离线玩。
 数线上点位置，珠串上拨十位和个位，也能切换键盘。摆好以后点「提交」。
 二下数学可以排船、点灯、拼星图。港口的「短练」可以分开回看求助和错题。
-在伙伴页点「寻访」找足迹，点亮故乡的塔后再碰爪。进化能先试招。海战可让带星印、招式不同的伙伴接力。
-首岛过关，有两只伙伴且一只已进化，就可以从「伙伴 → 搭档试招」选伙伴。点两颗晶石，换个性或路线比较。点「一起上船」，下一趟外海先让左边的伙伴出手，再换右边的伙伴普通攻击。
-通过 4-1 后，从救船航图或伙伴寻访打开「星野寻访」。带一只新伙伴出航，胜利后能回看它首次立功的一招。
-星鲸帆要攒 75 灯贝。船坞点船饰可以试装，退回已买的船饰会返还原价。
-新档从第一站跟着小星登船。重玩时可在战前点「故事」再点「回看主线」。
-在战斗中点体力条上的「试招」，可以看出手前后有什么变化，不花回合。第一座灯塔要和巨蟹一起修桥。
-从港口的救援站选择伙伴委托。试试让苔帽蟹敲木钉、撑起桥板。
+新档跟着小星过四座岛，再去第二章。体力条上的「试招」不花回合。
+吊桥漏挡时，两扣能帮你拉回船。先留住蓄力挡浪，或用两格蓄力稳桩。
+两张队伍卡都能领奖，星标是队长，灯塔旁的伙伴留港。后三岛答题前可点题旁的招式改招。
+第二章海战可以留盾护船，也可以让另一只伙伴抢珠。晶石下方显示直接敲的代价，带头像的招式另算。
+第二章首领战可以先选想学的合击。招式卡上的「试招」不会改成绩，正式获胜后才能学会。
+在「小游戏 → 找伙伴」选「寻找足迹」。结伴、点亮故乡的塔后碰爪，收好星印。
+解谜、伙伴寻访、打捞、委托和比赛集中在「小游戏」。返回时先回原分类，再回海图。
 家长换书可先选学段，再选学科和册次。备份请到家庭区的「档案管理」。
-战前点船看船队，点桥绳回看风暴。点亮第一座灯塔后可试用奖品，点「救船」去外海，试试用榕根锤敲珍珠。
-每座岛过第一站就能在港口的「星图」试三张双航线。集齐十二面旗后解锁完整远航。
-救回吞潮鳐和风眼后，在海图、外海或船坞点「双潮赛」。点晶石看落点，再点一次出手。今天的海图用金锤、双雷各赢一次，各有 15 灯贝。十二张图都能随时练习，双武器都拿满星会点亮船迹。
 
 希望分开保存每位玩家的冒险，可用账号版。需要 Node.js 24，无需安装其他依赖。
 Windows 双击「启动账号版.cmd」，其他系统在解压目录运行 npm start。

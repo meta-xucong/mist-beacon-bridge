@@ -31,11 +31,14 @@ import type {Game} from '../domain/model.ts'
 
 export const spriteIndex:Record<string,number>={F01:2,F02:0,F03:3,F04:1,F05:16,F06:19,F07:22,F08:25,F09:28,F10:31}
 import type {CupState} from '../platform/cup.ts'
-export type Panel='arcade'|'cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
+export type Panel='lapCheck'|'arcade'|'cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
 export type Motion={start:number;kind:Skill|'join'|'wrong'|'change';damage:number;taken:number;heal:number}
 export interface Frame {
+  choosingSkill?:boolean
+  bringGuest?:boolean
   copies?:import('../platform/archive.ts').Copy[]
   copy?:number
+  retryLog?:string
   minLap?:number
   copyPreview?:import('../platform/archive.ts').Copy
   portable?:boolean
@@ -44,7 +47,7 @@ export interface Frame {
   festivalAim?:number;festivalAsk?:boolean;festivalPrize?:number
   bouncing?:number
   refund?:boolean
-  practiceShot?:{j:number;tool:number}
+  practiceShot?:{j:number;tool:number;far?:boolean}
   gated?:boolean
   localWeek?:boolean
   shipAccount?:string
@@ -90,6 +93,9 @@ export interface Frame {
   tideTeam?:boolean
   duo?:{tool:number;f:number;j:number}
   gained?:number
+  waveDrill?:'light'|'guard'
+  sealGoal?:import('../domain/sigils.ts').Seal
+  sealLesson?:import('./sealLesson.ts').Lesson
   tideReview?:ReturnType<typeof import('./portGuide.ts').example>
   tideTip?:ReturnType<typeof import('./portGuide.ts').example>
   fx?:{type:string;start:number;target?:string;pulled?:number;safe?:boolean;energy?:boolean;miss?:boolean;win?:boolean;amount?:number}
@@ -119,6 +125,7 @@ export interface Frame {
 }
 export const person=(id:string,form=1)=>({id,form,index:spriteIndex[id]>=16?spriteIndex[id]+form-1:form===3?({F01:34,F02:35,F03:36,F04:12} as Record<string,number>)[id]:spriteIndex[id]+(form===2?8:0),name:family(id).forms[form-1],role:family(id).role,element:family(id).element,burst:family(id).burst})
 export const modes=(Object.keys(profiles) as Profile[]).map((mode,i)=>({mode,title:profiles[mode][0],subtitle:profiles[mode][1],image:[0,2,0,1,2,3][i]}))
+import {guest,debut,debutId,canRetarget} from '../domain/debut.ts'
 export function present(s:Game) {
   const a=s.activity,i=a.phase==='choose'?null:a.issued
   const q=i?question(i.item):null
@@ -126,6 +133,7 @@ export function present(s:Game) {
   const area=t?.area??0,land=a.sea?.coast&&area===3?{...lands[area],order:orderFor(a)}:lands[area],island=region(area),school=t?.school??{}
   const total=g.clears.length
   const member=(id:string)=>person(id,g.families[id])
+  const helper=debutId(a.id),offer=t?.screen==='story'?guest(s):undefined
   const stats=report(s)
   const reef=a.reef?inspect(a):undefined
   const boss=d.type==='守塔',revenge=reef?.hit??d.intent[a.roundsDone%d.intent.length]
@@ -151,6 +159,8 @@ export function present(s:Game) {
   const pets=companions(s),places=petals(s)
   const seen=campaign.filter(d=>d.invite&&g.clears.includes(d.node)).map(d=>d.family)
   const lighting=knotNeeded(a)
+  const castOptions=screen==='fight'&&a.issued?.skill&&a.sea&&paired(a)&&!job?
+    optionsFor({...a,phase:'choose',issued:null}):[]
   const tip=(area>0||job)&&screen==='fight'&&a.phase==='choose'&&!lighting?pilot(a):undefined
   const library=courseFor(s),visible=availablePoints(s)
   const basics=cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&allowed(s,q))
@@ -165,6 +175,10 @@ export function present(s:Game) {
   const card=school.card,lesson=card?question(card.item):null,summary=school.result?question(school.result):null
   return {
     options:screen==='fight'&&a.phase==='choose'?optionsFor(a,reef):[],
+    guest:offer?{...offer,actor:member(offer.pet)}:undefined,
+    helper:helper?{...debut(helper,a.node),actor:member(helper)}:undefined,
+    queued:canRetarget(a)?castOptions:[],
+    castOutcome:castOptions.find(o=>o.skill===a.issued?.skill),
     swaps:screen==='fight'&&a.phase==='choose'&&a.party.length>1?
       a.party.map(active=>optionsFor(active===a.active?a:{...a,active,swapped:true})):[],
     skills:knownSkills(s),
@@ -183,6 +197,7 @@ export function present(s:Game) {
     pets,places,seen,blossom:places>=pets.at,meeting:meeting(s),familiar:!!a.contact,
     enroll:!!(courses.length&&t?.screen==='map'&&!school.confirmed&&!t.suspended&&!card&&!summary&&!a.issued&&!s.waiting),
     waiting:school.pending,scheduled:courses.find(c=>c.id===school.pending?.id),lastMoves:turns.slice(-2),
+    missedCrest:!!a.reef?.pattern&&turns.some(v=>v.rescue?.event==='偏航'&&v.incoming===9),
     locked:!!(t?.suspended||screen==='fight'||screen==='story'||card||summary||a.issued),
     lap:s.lap??1,canReplay:total===24&&!t?.suspended&&['finish','map'].includes(screen)&&!school.active&&!school.pending&&!a.issued&&!s.waiting,
     count:courses.length,bookSteps:school.steps,independentPace:!!(library&&school.custom?.[library.id]),

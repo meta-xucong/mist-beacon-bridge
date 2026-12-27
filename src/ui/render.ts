@@ -348,6 +348,7 @@ function broadside(p:Paint,u:Frame,w:number,h:number,now:number){
   p.line([cut,0,cut,h],gold,2)
   if(u.gated&&!u.reduced&&m.phase!=='won')p.box(cut,0,right,h,0,'#06182e78')
 }
+import {changeCast} from './pairedCast.ts'
 export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
@@ -391,6 +392,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
       for(const b of p.buttons){b.x*=k;b.y*=k;b.w*=k;b.h*=k}
     }else panel(p,ui,w,h)
   }
+  if(ui.choosingSkill&&ui.model.queued.length&&ui.panel==='play'&&!page)changeCast(p,ui,w,h)
   if(p.time&&ui.pressed&&!ui.busy){
     const b=p.buttons.find(a=>a.id===ui.pressed&&!a.disabled)
     if(b&&b.w>=48&&b.h>=38&&!ui.tension){

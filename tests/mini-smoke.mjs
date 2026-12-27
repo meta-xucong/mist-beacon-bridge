@@ -158,22 +158,26 @@ try{
   const preview=new Paint(new Proxy({}, {get:()=>()=>({addColorStop(){}})}),{})
   const pressOn=async(key,panel='play',area=0,writes=false)=>{
     const model=present(await read())
-    render(preview,{panel,tab:['wild','fair','paints'].includes(panel)?area:panel==='homeward'?Number(area>=5):10,focus:String(area),model,motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+    // The victory panel chooses its return action from the previous screen.
+    const stack=panel==='play'?[]:[{panel:panel==='breakers'?'homeward':'play',tab:Number(area>=5)}]
+    render(preview,{panel,stack,tab:['wild','fair','paints'].includes(panel)?area:panel==='homeward'?Number(area>=5):panel==='breakers'?10:0,focus:String(area),model,motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
     const button=preview.buttons.find(b=>b.id===key&&!b.disabled)
-    assert.ok(button,key)
+    assert.ok(button,key+' on '+model.screen+'/'+panel+' among '+preview.buttons.filter(b=>!b.disabled).map(b=>b.id))
     const s=await touch(button.x+button.w/2,button.y+button.h/2+58,writes?++rev:rev,275)
     if(key==='port-'+area&&!model.homeward.ports[area]?.run?.log&&!model.homeward.ports[area]?.best)
       await pages(s,'sea-'+area,'breakers')
     return s
   }
-  await pressOn('go-homeward')
+  await pressOn('harbor','play',0,true)
+  await pressOn('hub')
+  await pressOn('go-homeward','hub')
   await pressOn('port-0','homeward')
   await pressOn('crystal-0-0','breakers',0,true)
   await p.reload();await p.waitForTimeout(720)
   assert.equal((await read()).voyage.homeward.ports[0].run.log,'100')
   await pressOn('crew','play',0,true)
-  await touch(302,293,rev)
-  evolved=await press(196,573)
+  await pressOn('evolve-F02')
+  evolved=await pressOn('grow-F02','transform','F02',true)
   assert.equal(evolved.growth.families.F02,2)
   assert.equal(evolved.growth.shells,45)
   console.log('PASS 微信适配层模拟触控六关、放船恢复、结局和进化，共 '+rev+' 步。')
@@ -210,7 +214,7 @@ try{
   await p.reload()
   await p.waitForTimeout(800)
   assert.equal((await read()).voyage.screen,'finish')
-  await pressOn('go-homeward')
+  await pressOn('go-homeward','play',0,true)
   for(let i=0;i<11;i++){
     if(i===5)await pressOn('tideMap','homeward')
     await pressOn('port-'+i,'homeward',i)
@@ -221,7 +225,7 @@ try{
     }
     assert.ok((await read()).voyage.homeward.ports[i].best)
     if(i===4)await shot(p,'wx-tide-boss')
-    await pressOn(i===1||i===3?'close':'back','breakers',i)
+    await pressOn('close','breakers',i)
   }
   if(process.argv.includes('--v040')){
     await pressOn('wildDoor','homeward',10)
@@ -270,7 +274,7 @@ try{
   await pressOn('close','homeward')
   console.log('PASS 微信适配层模拟逆潮十一场、单宠、无工具、跨页续战')
   const final=rev
-  rev=-1;await action('newLap')
+  await pressOn('newLap');rev=-1;state=await pressOn('startLap','lapCheck',0,true)
   assert.equal(state.voyage.screen,'starter')
   await action('adopt-F02')
   assert.deepEqual([state.lap,state.voyage.screen,state.growth.xp],[2,'map',0])

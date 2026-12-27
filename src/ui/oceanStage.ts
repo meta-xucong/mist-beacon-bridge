@@ -12,8 +12,9 @@ import {souvenir} from './leafFriend.ts'
 
 export function stagePlan(w:number,h:number,spread:boolean){
   // Gameplay touches stay in the original logical canvas. No CSS scaling of hit boxes.
-  const wide=w>=835,side=wide?clamp(w*.314,320,385):0
-  const width=w-side,top=h-216-(spread?59:0),end=wide?h:top
+  const split=h<530&&w>=640
+  const wide=!split&&w>=835,side=split?clamp(w*.45,320,446):wide?clamp(w*.314,320,385):0
+  const width=w-side,top=h-216-(split?5:spread?59:0),end=side?h:top
   const stretch=Math.max(0,end-309)
   // Keep a full, separate relay row between the crystal touch zones and the gear.
   const size=wide?1.57:Math.min(.92+stretch/420,1+Math.min(.24,stretch/850))
@@ -21,8 +22,8 @@ export function stagePlan(w:number,h:number,spread:boolean){
   const sail=wide?h*.282:Math.min(131+stretch*.24,crystalY-88)
   const pad=wide?32:11
   const below=end-crystalY-size*66
-  return {wide,width,side,end,sail,crystalY,size,below,l:pad,b:width-2*pad,c:width/2,
-    dock:wide?width+18:12,dockW:wide?side-36:w-24,top}
+  return {wide,split,width,side,end,sail,crystalY,size,below,l:pad,b:width-2*pad,c:width/2,
+    dock:side?width+18:12,dockW:side?side-36:w-24,top}
 }
 type Plan=ReturnType<typeof stagePlan>
 const seas=[0,1,2,3,0,0,1,2,3,1,3]

@@ -133,7 +133,7 @@ try{
         await p.waitForTimeout(350)
         await hit('go-homeward');await hit('port-0')
         assert.equal((await get(0)).hearts,2)
-        await hit('retryPort')
+        await hit('retryPort');await hit('resetCrossing')
         s=await get(0)
       }
       if(i===3&&width===320){

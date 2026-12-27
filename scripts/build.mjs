@@ -1,3 +1,4 @@
+import {opts,offlinePage} from './offline.mjs'
 import {notes} from '../src/platform/chimes.ts'
 import assert from 'node:assert/strict'
 import {expand} from '../src/domain/compact.ts'
@@ -23,7 +24,6 @@ if(personal){
   lessons=JSON.stringify({...header,rows})
   assert.deepEqual(expand(JSON.parse(lessons)),bank)
 }
-const defs=personal?{PERSONAL_BANK:lessons}:{}
 const html=personal?'dist/雾海灯塔队-个人题库.html':'dist/雾海灯塔队.html'
 const out=personal?'dist/wechat-personal':'dist/wechat'
 if(process.env.CHANNEL && process.env.CHANNEL!=='internal-test')throw Error('仅支持内部试玩渠道')
@@ -66,10 +66,8 @@ for(const [name,sequence] of Object.entries(notes)){
   }
   await writeFile(out+'/assets/'+name+'.wav',data)
 }
-const opts={bundle:true,format:'iife',target:'es2020',platform:'browser',charset:'utf8',minify:true,legalComments:'none'}
-const web=await build({...opts,entryPoints:['src/platform/browser.ts'],write:false,define:{...defs,WITH_WORKSHOP:JSON.stringify(personal),EMBED:JSON.stringify(Object.fromEntries(art.map(key=>[key,embed[key]])))}})
-const page=(await readFile('src/index.html','utf8')).replace('</style>',(await readFile('src/accounts/short-screen.css','utf8'))+'\n</style>').replace('__COVE__',embed.cove).replace('__APP__',()=>web.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
-await writeFile(html,personal?page.replace('</title>',' · 个人题库</title>'):page)
+const page=await offlinePage(embed,lessons)
+await writeFile(html,page)
 if(!personal){
   await writeFile('dist/桥洞救援.html',page)
   await writeFile('dist/苔桥港.html',page)

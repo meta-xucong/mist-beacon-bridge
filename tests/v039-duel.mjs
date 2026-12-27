@@ -20,6 +20,12 @@ export async function rematch({p,read,hit,reload,folder}){
       const initial=await read()
       const id=i+'-'+k,skills=knownSkills(initial)
       await navigate(i)
+      if(process.argv.includes('--recover')){
+        const stored=await read()
+        await hit('sealBook',190);await hit('aimSeal-'+k,190)
+        await pic('practice-'+id);await hit('trackSeal',220)
+        assert.deepEqual(await read(),stored)
+      }
       let turn=0,b,cast=false
       for(;turn<34;turn++){
         const t=(await read()).voyage.homeward

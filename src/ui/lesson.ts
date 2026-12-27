@@ -47,6 +47,14 @@ export function seaLesson(p:Paint,m:View,x:number,y:number){
 }
 
 export function portLesson(p:Paint,m:View,x:number,y:number,t:number){
+  if(m.guest?.claw){
+    for(const dx of [-103,-66])move(p,m.player.id,light,x+dx,y,35)
+    p.icon('go',x-36,y,16,mint)
+    evidence(p,0,2,x,y,.5,t)
+    p.icon('back',x+37,y,16,mint)
+    p.sprite(m.guest.actor.index,x+77,y+23,49)
+    return
+  }
   if(!m.index){
     p.icon('book',x-95,y,29,paper)
     p.icon('go',x-69,y,16,mint)

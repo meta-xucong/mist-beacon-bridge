@@ -124,7 +124,7 @@ export function normalizeHistory(history:{first:string;id:string;kind:string}[])
 }
 
 export type Operation='festival'|'explore'|'followPrint'|'choosePath'|'pairUp'|'refund'|'soar'|'expedition'|'cove'|'trace'|'signal'|'exchange'|'conduct'|'befriend'|'rehearse'|'garland'|'moor'|'giveUp'|'mission'|'train'|'travel'|'equip'|'settings'|'lesson'|'leaveLesson'|'lessonPick'|'lessonHint'|'pin'|'tag'|'stopCheck'|'start'|'adopt'|'sail'|'land'|'harbor'|'resume'|'knot'|'claim'|'ending'|'shop'|'buy'|'crew'|'lead'|'evolve'|
-  'charge'|'secure'|'attack'|'pick'|'hint'|'invite'|'cancelInvite'|'switch'|'begin'|'restart'
+  'charge'|'secure'|'attack'|'retarget'|'pick'|'hint'|'invite'|'cancelInvite'|'switch'|'begin'|'restart'
 export type Args={preferences?:import('./school.ts').Preferences;restore?:boolean;area?:number;point?:string;key?:string;skill?:Skill;family?:string;issue?:number;action?:number;attempt?:number;option?:string;node?:string}
 export type Command={type:Operation;profile:string;writerEpoch:number;expectedRev:number;activity:string;commandId:string;args:Args}
 export function command(s:Game,type:Operation,args:Args={}):Command {
@@ -133,7 +133,7 @@ export function command(s:Game,type:Operation,args:Args={}):Command {
   // each label equally, without consulting the correct option.
   if(i?.work&&(type==='pick'||type==='lessonPick')&&typeof args.option==='string')
     args={...args,option:deskValue(question(i.item),i,args.option)}
-  const extra=i&&(type==='hint'||type==='pick'||type==='lessonHint'||type==='lessonPick')?{issue:i.issue,action:i.action,...(type==='pick'||type==='lessonPick'?{attempt:i.attempts+1}:{})}:{}
+  const extra=i&&(type==='retarget'||type==='hint'||type==='pick'||type==='lessonHint'||type==='lessonPick')?{issue:i.issue,action:i.action,...(type==='pick'||type==='lessonPick'?{attempt:i.attempts+1}:{})}:{}
   return {type,profile:s.profile,expectedRev:s.rev,activity:s.activity.id,writerEpoch:s.writerEpoch,
     commandId:[s.writerEpoch,s.rev,type].join('-'),args:{...extra,...args}}
 }

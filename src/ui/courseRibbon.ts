@@ -42,11 +42,15 @@ export function courseRibbon(p:Paint,u:Frame,c:number,y:number){
     }
   }
   if(r.area===1){
-    const a=r.lane==='light'?c-67:c-12
-    for(const q of [c-67,c-12])p.line([q-9,y+22,q+9,y+22],q===a?tone:dim,2.4)
-    skill('light',c-67,r.lane==='light')
-    skill('guard',c-12,r.lane==='guard')
-    for(let k=0;k<2;k++)p.circle(c-44+10*k,y+19,3.6,r.rays>k||b.boats===2?gold:ink,paper)
+    // Only the mirror facing the current ray is a target. The two
+    // catches count successes, not two fixed skills to press in order.
+    skill(r.lane,c-66,!r.saved,r.saved)
+    arrow(c-40,!r.saved)
+    for(let k=0;k<2;k++){
+      const q=c-16+19*k,on=r.rays>k||b.boats===2
+      p.circle(q,y,8,ink,on?mint:paper,2)
+      if(on)p.icon('check',q,y,14,mint)
+    }
   }else if(r.area===2){
     for(let k=0;k<2;k++){
       const q=c-79+23*k
@@ -56,9 +60,15 @@ export function courseRibbon(p:Paint,u:Frame,c:number,y:number){
     arrow(c-37)
     skill(r.guide,c-9,true)
   }else{
+    if(b.coast&&r.stored){
+      artPart(p,'beacon',c-65,y,32)
+      arrow(c-40)
+      skill('light',c-12,!r.saved,r.saved)
+    }else{
     skill(r.wind[0],c-67,!r.span,!!r.span||r.saved)
     arrow(c-40,!!r.span||r.saved)
     skill(r.wind[1],c-12,!!r.span,r.saved)
+    }
   }
   if(m.partner){
     const yo=y+p.button('swap-'+m.partner.id,'换上'+m.partner.name,c+13,y-24,48,48)

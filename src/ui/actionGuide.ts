@@ -27,20 +27,32 @@ export function stepName(m:View){
   if(r.object==='ferry')return !z.route?'选航线':r.heavy?'保护小艇':'接船过桥'
   if(r.object==='bridge')return r.heavy?'截浪护桥':'拉动绞盘'
   if(r.heavy&&!z.post)return '挡浪稳桩'
-  return z.bolts<2?'拉紧绳扣':'等浪稳桩'
+  return z.bolts<2?'拉紧绳扣':m.energy===2?'大招拉桩':'蓄力拉桩'
 }
 export function moveName(m:View,id:Skill){
   const r=m.reef
   if(m.work)return jobWord(m.job!.id,id)
   if(!r)return id==='light'?'轻击':id==='burst'?'大招':m.guard.shield?'守击':'连守无盾'
   if(r.current&&r.object==='ferry'&&!r.current.route)return id==='burst'?'抢渡':'护送'
-  if(r.current?.drift&&id==='light')return '拉回船'
+  if(r.current?.drift){
+    if(id==='light')return '拉回船'
+    if(id==='burst'&&r.moves.burst.target==='anchor')return '拉回稳桩'
+  }
   if(id==='guard')return '挡浪'
   if(id==='burst'&&r.current&&m.energy===2)return r.current.drift?'牵回':r.heavy?'破浪':r.object==='anchor'?'拉桩':r.object==='bridge'?'拉闸':'推船'
   return id==='burst'?m.player.burst:talents[m.player.id]?.[0]??'轻击'
 }
 export const shift=(n:number)=>n<0?'−'+-n:n>0?'+'+n:'不变'
-export const costName=(m:View)=>m.reef?'剩 '+m.reef.left+' 招':m.echo&&!m.pending?'直接出招':m.pending?'接上题':'先答题'
+export const costName=(m:View)=>m.reef?'剩 '+m.reef.left+' 招':m.echo&&!m.pending?'剩 1 招':m.pending?'接上题':m.sea&&m.paired?'1题2招':'先答题'
+// Use the committed actor and stroke, even after a swap or a reload. Securing
+// a hook can change the last turn's HP again, so it has its own receipt.
+export function lastCrossing(m:Pick<View,'lastMoves'|'maxHp'>){
+  const last=m.lastMoves.at(-1)
+  if(!last?.rescue||last.secured)return
+  const hp=last.health-(m.lastMoves.at(-2)?.health??m.maxHp)
+  const effect=last.exposed?'可'+labels[last.exposed]:last.rescue.event||(last.skill==='guard'?'原地防守':'等浪')
+  return {actor:last.active,icon:skills.indexOf(last.skill),hp,effect}
+}
 export function eventName(m:View,o:Preview){
   const z=o.rescue,r=m.reef
   if(!o.health)return '体力耗尽'
@@ -50,7 +62,11 @@ export function eventName(m:View,o:Preview){
     if(z.event==='推木')return '两船同行'
     if(z.route==='fast'&&!r.current.route)return '客船先走'
     if(z.event)return z.event
-    if(strokesToWave(m))return '等大浪'
+    if(strokesToWave(m)){
+      if(o.energy>m.energy)return '蓄力 +1'
+      if(o.skill==='guard'&&o.health>=m.hp)return '挡住浪'
+      return '浪来还差 '+strokesToWave(m)
+    }
     return o.health===m.hp?'原地防守':'原地不动'
   }
   if(o.work&&m.work){
@@ -141,7 +157,7 @@ export function compareMoves(p:Paint,u:Frame,w:number,h:number){
     p.text(opt.card?'答对后出招':'直接出招',c+12,T+324,15,paper)
   }
   const fork=crane&&r!.object==='ferry'&&!crane.route
-  const ids=fork?(['light','burst'] as const):skills
+  const ids=r?.winch&&!crane?.drift?(['guard','burst'] as const):fork||r?.winch?(['light','burst'] as const):skills
   const width=(b+6)/ids.length-6
   ids.forEach((id,j)=>{
     const l=x+(width+6)*j,xx=l+width/2,o=m.options.find(z=>z.skill===id),on=opt.skill===id

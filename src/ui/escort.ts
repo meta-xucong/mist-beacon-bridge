@@ -169,9 +169,10 @@ export function trial(p:Paint,u:Frame,w:number,h:number,now:number){
   const compare=(form:number)=>values(skill,name,1,stage('2-1').element,{balance:5,node:'2-1',sea:{forms:{[name]:form}}})
   const result=compare(a.form),base=compare(1)
   const progress=u.demoAt===undefined?0:u.reduced?1:clamp((now-u.demoAt)/700,0,1)
-  const shown=ease(progress),x=w/2,y=(h-498)/2,b=Math.min(w-18,456),l=x-b/2+16,width=b-32
+  const side=h<530,shown=ease(progress),b=Math.min(side?(w+10)/2:w-18,456),width=b-32
+  let x=side?(w-width-18)/2:w/2,y=(h-(side?282:498))/2,l=x-width/2
   const col=['#7cf7b7','#6ce7ff','#ffae60'][['芽','潮','焰'].indexOf(a.element)]??gold
-  panel(p,l-16,y,b,498)
+  panel(p,l-16,y,side?2*width+50:b,side?282:498)
   p.heading=a.name+' · '+(starter?a.burst:sea.name)
   p.text(p.heading,x,y+31,21,gold,'center',width-8)
   const dx=width*.244,cy=y+201
@@ -198,6 +199,7 @@ export function trial(p:Paint,u:Frame,w:number,h:number,now:number){
     else p.icon(['sword','','heart','bolt'][i],xx,yy-10,20,[paper,mint,'#ff918e',gold][i])
     p.text(bright?base[key]+'→'+result[key]:''+result[key],xx,yy+13,17,bright?gold:paper)
   })
+  if(side){l+=width+18;x+=width+18;y=(h-198)/2-282}
   for(let j=1;j<=3;j++){
     const char=starter?person(rules.starters[j-1]):person(name,j)
     const on=starter?char.id===name:j===a.form,q=(width-12)/3,xx=l+(j-1)*(q+6)

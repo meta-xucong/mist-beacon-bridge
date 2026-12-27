@@ -30,7 +30,7 @@ const train=(g,family,option,tier=3)=>{
 const ship=()=>{const g=play(album);g.act('crew');return g}
 const cast=(family,option,action,area=3)=>({area,key:'cast',family,option,action})
 
-test('T90 空位指向真实关卡，没开岛只去下一站，未结伴或塔没亮不能提前拿星印',()=>{
+test('T90 空位指向真实关卡，没开岛只预览，未结伴或塔没亮不能提前拿星印',()=>{
   for(const [from,family,node] of [['map-1-1','F10','1-1'],['map-1-2','F04','1-2'],['map-1-4','F04','1-4'],['map-4-6','F10','4-6']]){
     const g=play(marks.get(from))
     const {growth,study}=g.state
@@ -40,6 +40,12 @@ test('T90 空位指向真实关卡，没开岛只去下一站，未结伴或塔�
     g.no('followPrint',{family:'__proto__',key,action:0})
     g.no('followPrint',{family,action:0,key,node})
     g.no('sail',{family,node})
+    if(from==='map-1-1'){
+      g.no('followPrint',{family,action:0,key})
+      assert.equal(sighting(g.state,family).next,undefined)
+      g.no('sail',{family,node})
+      continue
+    }
     follow(g,family,false)
     assert.equal(sighting(g.state,family).next,node)
     g.no('followPrint',{family,key:'*',action:2})

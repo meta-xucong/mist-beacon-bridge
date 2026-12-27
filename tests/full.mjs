@@ -12,7 +12,12 @@ import assert from 'node:assert/strict'
 if(personal)installLibrary(JSON.parse(readFileSync('.local-bank/bank.json','utf8')))
 const journey=process.argv.includes('--homeward')?await import('./v023-route.mjs'):undefined
 const routes=process.argv.includes('--island-routes')
-const web50=process.argv.includes('--v050')
+const web521=process.argv.includes('--v0521')
+const web52=web521||process.argv.includes('--v052')
+const adaptive=web52&&process.argv.includes('--adaptive')
+const web51=web52||process.argv.includes('--v051')
+const recovery=web51&&process.argv.includes('--recover')
+const web50=web51||process.argv.includes('--v050')
 const honor49=web50||process.argv.includes('--v049')
 const fleet48=honor49||process.argv.includes('--v048')
 const league47=fleet48||process.argv.includes('--v047')
@@ -46,14 +51,14 @@ const nextVersion=newest||process.argv.includes('--v025')
 const manipulativeRun=familyRoutes&&process.argv.includes('--repeat')
 const escorted=passage33&&process.argv.includes('--escort')
 const confirm34=passage34&&process.argv.includes('--confirm')
-const folder=process.argv.includes('--web-guest')?'artifacts/mob/'+(process.argv.includes('--published')?'live-':'local-')+(desktop?'desktop/':short?'wide/':'touch/'):learning37?(web50?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v050/cloud/':'artifacts/v050/'):honor49?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v0491/cloud/':'artifacts/v0491/'):fleet48?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v048/cloud/':'artifacts/v048/'):league47?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v047/cloud/':'artifacts/v047/'):cloud46?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v046/cloud/':'artifacts/v046/'):account45?'artifacts/v045/':cup44?'artifacts/v044/':fair43?'artifacts/v043/':bond42?'artifacts/v042/':study41?'artifacts/v041/':wild40?'artifacts/v040/':combo39?'artifacts/v039/':transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
+const folder=process.argv.includes('--web-guest')?'artifacts/mob/'+(process.argv.includes('--published')?'live-':'local-')+(desktop?'desktop/':short?'wide/':'touch/'):learning37?(web521?'artifacts/v0521/':adaptive?'artifacts/v052/adaptive/':web52?recovery?'artifacts/v052/recovery/':'artifacts/v052/':web51?recovery?'artifacts/v051/recovery/':'artifacts/v051/':web50?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v050/cloud/':'artifacts/v050/'):honor49?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v0491/cloud/':'artifacts/v0491/'):fleet48?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v048/cloud/':'artifacts/v048/'):league47?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v047/cloud/':'artifacts/v047/'):cloud46?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v046/cloud/':'artifacts/v046/'):account45?'artifacts/v045/':cup44?'artifacts/v044/':fair43?'artifacts/v043/':bond42?'artifacts/v042/':study41?'artifacts/v041/':wild40?'artifacts/v040/':combo39?'artifacts/v039/':transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
 const log=journey?.tripLog(routes?folder:undefined)
 const browser=await launch()
 try{
   const p=await page(await browser.newContext({reducedMotion:escorted?'no-preference':'reduce',hasTouch:!desktop,isMobile:!desktop}),desktop?1366:short?771:390,desktop?768:short?221:844)
   p.useTouch=!desktop
   if(published||learning37){
-    assert.match(await p.title(),web50?/0\.50\.2/:honor49?/0\.(49\.1|50\.0)/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wild40?/0\.40\.0/:combo39?/0\.39\.0/:transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
+    assert.match(await p.title(),web521?/0\.52\.1/:web52?/0\.52\.[01]/:web51?/0\.(?:51\.0|52\.[01])/:web50?/0\.(?:50\.2|51\.0|52\.[01])/:honor49?/0\.(49\.1|50\.0)/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wild40?/0\.40\.0/:combo39?/0\.39\.0/:transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
     assert.equal(await p.locator('[data-action="start"]').count(),1)
     console.log('Fresh',p.url(),await p.title(),p.viewportSize(),browser.version())
   }
@@ -175,7 +180,13 @@ try{
     }else await hit('sail-'+d.node)
     if(i%6===0)await pic('story-'+area)
     if(tales)await pic('before-'+d.node)
-    await hit('land')
+    const withPal=web52&&!escorted&&!recovery&&!!(await read()).voyage.pets?.guest
+    if(withPal&&area===3)await hit('bringGuest')
+    await hit(withPal&&area!==3?'landGuest':'land')
+    if(withPal){
+      assert.ok((await read()).activity.id.includes('/pal52-'))
+      await pic('helper-'+d.node)
+    }
     if(i%6===0||d.type==='守塔')await pic('battle-'+d.node)
     if(i===23&&!desktop&&!short){
       await p.setViewportSize({width:320,height:568});await p.waitForTimeout(210)
@@ -193,6 +204,17 @@ try{
         if(learning37&&a.node==='1-1'&&lamp(a))await pic('power-'+a.roundsDone)
         if(learning37&&a.node==='1-6'&&await p.locator('[aria-label^="护送"][data-action="light"]').count())await pic('route-fork')
         if(exposed(a))await hit((escorted&&a.node==='1-6'&&exposed(a)==='ferry'?'steady-':'secure-')+exposed(a),430)
+        else if(recovery&&a.node==='1-6'&&lamp(a)&&a.roundsDone>=2&&a.roundsDone<=4){
+          if(a.roundsDone===3){
+            assert.ok(a.turns.at(-1).rescue.drift)
+            await reload();await pic('pull-back')
+          }
+          if(a.roundsDone===4){
+            assert.ok(!await p.locator('[data-action="light"]:enabled').count())
+            await pic('hold-post')
+          }
+          await hit(a.roundsDone===4?'guard':'light',360)
+        }
         else if(escorted&&a.node==='1-2'&&!a.roundsDone&&lamp(a))await hit('brace',435)
         else if(escorted&&lamp(a))await hit((a.node==='1-6'&&await p.locator('[aria-label^="护送"][data-action="light"]:enabled').count())?'light':pathHint(a),330)
         else if(lamp(a))await hit(errands&&a.node==='1-2'?'light':pathHint(a),330)
@@ -238,7 +260,16 @@ try{
         if(learning37&&a.node==='3-6'&&a.energy===2)await pic('fire-'+a.roundsDone)
         if(routes&&a.sea&&d.type!=='守塔'){
           if(a.roundsDone===1||a.roundsDone===2)await pic('choice-'+d.node+'-'+a.roundsDone)
-          await hit(pilot(a).skill)
+          if(web52&&!escorted&&a.node==='2-1'&&!a.roundsDone){
+            const wanted=pilot(a).skill
+            await hit(wanted==='guard'?'light':'guard')
+            const before=(await read()).activity.issued
+            await hit('changeCast');await pic('pending')
+            await hit('cast-'+wanted)
+            const back=(await read()).activity.issued
+            assert.equal(back.item,before.item);assert.equal(back.issue,before.issue)
+            assert.notEqual(back.action,before.action)
+          }else await hit(pilot(a).skill)
         }else await hit(d.intent[a.roundsDone%3]>=8&&a.fog>15?'guard':a.energy===2?'burst':'light')
         const b=(await read()).activity
         if(b.issued)await answer()
@@ -262,7 +293,7 @@ try{
     if(log){
       const now=await read(),a=now.activity
       if(routes&&a.sea&&d.type!=='守塔')assert.equal(passage(a).boats,2,d.node)
-      log('route',{node:d.node,boats:routes&&a.sea?passage(a).boats:undefined,turns:a.roundsDone,shots:a.turns?.map(t=>t.skill[0]).join(''),hp:a.health,cap:a.limit,
+      log('route',{node:d.node,helper:a.id.match(/pal52-(F\d\d)/)?.[1],boats:routes&&a.sea?passage(a).boats:undefined,turns:a.roundsDone,shots:a.turns?.map(t=>t.skill[0]).join(''),hp:a.health,cap:a.limit,
         questions:now.study.history.length-prior.study.history.length,squad:a.party,joined:a.joined,fam:Object.keys(now.growth.families).length})
     }
     await hit('claim')
@@ -279,7 +310,8 @@ try{
     if(area===3){
       await hit('photo');await hit('closePhoto')
       const old=await read(),next=()=>boardRead(p,(personal?'personal-v1/':'')+'island/lap-2')
-      await hit('newLap');await hit('adopt-F01')
+      await hit('newLap');if(await p.locator('[data-action=startLap]').count()){await pic('new-lap');await hit('startLap')}
+      await hit('adopt-F01')
       const fresh=await next()
       assert.deepEqual([fresh.voyage.screen,fresh.growth.xp,fresh.growth.clears.length,fresh.study.history.length],['map',0,0,0])
       assert.equal(fresh.voyage.school?.library,old.voyage.school?.library)
@@ -380,7 +412,8 @@ try{
       await p.waitForTimeout(250)
     }
   }
-  if(escorted)await (await import('./v033-active.mjs')).sailActive({p,read,pic,hit,final,log})
+  if(adaptive)await (await import('./v052-route.mjs')).cross({p,read,pic,hit,final:await read(),log})
+  else if(escorted)await (await import('./v033-active.mjs')).sailActive({p,read,pic,hit,final,log})
   else if(journey)await journey.followSurge({p,read,pic,hit,final:await read(),log})
   if(combo39)await (await import('./v039-duel.mjs')).rematch({p,read,pic,hit,reload,folder})
   if(wild40)await (await import('./v040-route.mjs')).wildJourney({p,read,pic,hit,reload,folder})

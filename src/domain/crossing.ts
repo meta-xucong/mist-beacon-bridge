@@ -39,6 +39,7 @@ export function forecast(a:Battle,object?:string){
 export function guidance(a:Battle,object:string,heavy:boolean):Skill{
   const z=crossing(a)
   if(z.drift)return 'light'
+  if(object==='anchor'&&z.bolts===2&&!z.post&&a.energy===2&&!heavy)return 'burst'
   if(heavy){
     if(a.turns!.at(-1)?.skill!=='guard')return 'guard'
     if(object==='anchor'&&a.energy===2)return 'burst'
@@ -76,9 +77,18 @@ export function steer(a:Battle,object:string,skill:Skill,block:boolean,hit:numbe
     if(a.active==='F04')z.brace=true
   }
   if(a.reef?.moor===a.roundsDone)z.tethered=true
-  // A charged stroke acts on the same tow points as the normal crew.
-  // It can never cross two gates, choose the escort fork, or clear a missed wave.
-  if(powered&&big){
+  // The two secured hooks give the winch leverage. Spend both sparks on the
+  // post or keep them and catch the next crest. Neither choice erases a miss.
+  const winch=a.id.includes('/winch51/')&&object==='anchor'&&z.bolts===2&&!z.post&&z.drift
+  if(winch&&(light||powered&&big)){
+    z.drift=false
+    if(big){
+      z.surge=true;z.post=true;z.event='稳桩';reveal=true;breakWave=true
+    }else{
+      z.beat+=2-z.beat%3
+      z.event='拉回'
+    }
+  }else if(powered&&big){
     z.surge=true
     breakWave=true
     if(z.drift){z.drift=false;z.event='拉回'}

@@ -376,6 +376,16 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
           glow(p,X,y0,33,z.post?mint:gold,z.post?.84:.55)
           artPart(p,'anchor',X,y0,Math.min(h*.36,36))
           if(z.post)p.icon('check',X+16,y0+6,18,mint)
+          else if(z.bolts===2){
+            // Keep the two latched hooks visible while the middle post is missing.
+            const cy=y0+9,flash=u.reduced?0:Math.sin(t*5)
+            p.circle(X,cy,15,night,r.heavy?'#ff945e':gold,2)
+            artPart(p,z.drift?'boat':r.hint==='burst'?'anchor':'shield',X,cy,24)
+            if(r.heavy){
+              breaker(p,X+19+flash*3,cy+5,12,t)
+              p.line([X-6,cy-26+flash,X,cy-20+flash,X+6,cy-26+flash],gold,3)
+            }
+          }
         }
       }
       if(progress===2&&!open)for(const sign of [-1,1]){
@@ -816,6 +826,31 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     if(!m.total||hint)finger(p,mid-76,yy+5,t)
     return
   }
+  if(r.winch){
+    // Both previews are real attacks. A lamp charge is still required to reach this choice.
+    const pull=!!r.current?.drift,ids=pull?['light','burst'] as const:['guard','burst'] as const
+    for(const [j,id] of ids.entries()){
+      const option=m.options.find(o=>o.skill===id),B=(W-8)/2,L=x+j*(B+8),cx=L+B/2
+      const label=pull?j?'拉回稳桩':'留力拉回':j?'破浪稳桩':'举盾稳桩'
+      const yy=top+p.button(id,option?label+'，'+describeMove(m,option):'蓄力不足',L,top,B,H,!option)
+      tablet(p,L,yy,B,H,j?'#b45126':'#216c87',j?'#652833':'#113957',j?gold:mint,true,!option)
+      const s=Math.min(40,B*.25,H*.37),v=yy+H*.28
+      if(pull)artPart(p,'boat',cx-s,v,s)
+      else emblem(p,m.player.id,j?2:1,cx-s,v+s*.52,s)
+      p.icon('go',cx,v,18,paper)
+      if(j||!pull)artPart(p,'anchor',cx+s,v,s)
+      else{
+        breaker(p,cx+s+7,v+6,s*.48,t)
+        artPart(p,'shield',cx+s-5,v-2,s*.77)
+      }
+      p.text(label,cx,yy+H*.61,Math.min(19,H*.18),white)
+      const row=yy+H*.83
+      ring(p,cx-36,row,11,option?.energy??0)
+      const heal=option?option.health-m.hp:0
+      p.text(!option?'蓄力不足':j?heal?'稳桩  ♥ +'+heal:'稳桩 +1':pull?'下招挡浪':'留住蓄力',cx+13,row,14,j?gold:mint,'center',B-48)
+    }
+    return
+  }
   if(r.current&&r.object==='ferry'&&!r.current.route)return routes(p,u,x,top,W,H,t)
   const B=(W-16)/3,colors=[['#397fb2','#12487d','#81deff'],['#238e83','#105561','#82ffe3'],['#d2552f','#772332','#ffcb7c']]
   const moves=['light','guard','burst'] as const
@@ -938,10 +973,10 @@ function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number
   for(let j=0;j<(one?1:2);j++){
     const cx=one?mid:x+width/2+j*(width+10),l=cx-width*.5
     const gain=bonus?.health||bonus?.energy||0
-    const label=one?title:j?!gain?'扶稳':bonus?.health?'回血':'蓄力':'护盾'
+    const label=one?title:j?!gain?'扶稳':bonus?.health?'回血':'蓄力':'下招'
     const id=(j?'steady-':'lift-')+key
     const guest=r.visitor?.choice===(j?'steady':'pull')
-    const Y=y+65+p.button(id,title+'，推进一格'+(one?'':'，'+label+(j&&!gain?'':' +'+(j?gain:2))),l,y+65,width,H)
+    const Y=y+65+p.button(id,title+'，推进一格'+(one?'':'，'+(j?label+(gain?' +'+gain:''):'下招护盾 +2')),l,y+65,width,H)
     tablet(p,l,Y,width,H,j?'#167d75':'#24699f',j?'#083e47':'#103457',j?mint:gold,guest||!j)
     if(one){
       artPart(p,part,cx-50,Y+H*.51,44)

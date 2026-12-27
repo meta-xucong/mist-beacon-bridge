@@ -1,5 +1,6 @@
 import {visitors} from '../domain/wild.ts'
 import {readTool} from '../domain/sigils.ts'
+import {fork} from '../domain/homeward.ts'
 import {aim,board,pearlGoal,fast,fire,gearFor,goal,havens,openPort,pearlAt,source,stars,surge,tow,type Homeward,type SeaBoard,type Crossing} from '../domain/homeward.ts'
 
 // Navigation suggests only a legal destination. Existing saves have no last-port timestamp.
@@ -19,9 +20,25 @@ export function forecast(b:SeaBoard,f:number,j:number,tool:number){
   const total=a.damage.reduce((s,d)=>s+d,0)
   const pearl=j===pearlAt(b),hearts=Number(a.heal&&b.hearts<3)-Number(a.hurt)
   const parts=a.damage.map((n,k)=>n?['左','中','右'][k]+n:'').filter(Boolean)
-  const label=(j===surge(b)?'拦浪 ':pearl?'捞珠 ':'')+parts.join('，')+
+  const label=(tool===22&&!b.ward?'留盾，':'')+(j===surge(b)?'拦浪 ':pearl?'捞珠 ':'')+parts.join('，')+
     (a.trick?'，'+a.trick:'')+(parts.length>1?'，共'+total:'')+(a.release?'，断缆拦浪':'')+(a.sheltered?'，避风':'')+(a.wind?'，顺风':'')+(a.ward?'，用盾':'')+(hearts>0?'，回一心':hearts<0?'，受击一心':a.heal?'，回春抵消受击':'')+(a.help?'，'+visitors[a.help-1]+'助战':'')
-  return {...a,hearts,pearl,total,label}
+  const shields=tool===22?Number(!b.ward):-Number(a.ward)||0
+  return {...a,hearts,shields,pearl,total,label}
+}
+
+export function tideChoices(b:SeaBoard,lead:number,owned:number[]){
+  const lanes=fork(b)
+  if(!lanes||owned.length<2)return []
+  const make=(f:number,j:number,tool:number)=>{
+    const hit=forecast(b,f,j,tool)
+    const value=(b.hearts+hit.hearts<=0?-100:0)+hit.total*5+hit.hearts*2-Number(hit.ward)
+    return {f,j,tool,hit,value,id:['fork',b.i,b.step,lead,f,j,tool].join('-')}
+  }
+  const dives=owned.filter(f=>f!==b.previous).map(f=>make(f,lanes.side,23))
+    .sort((a,c)=>c.value-a.value||a.f-c.f)
+  // A manual crew choice is sticky, even if a different sailor hits harder.
+  const dive=dives.find(d=>d.f===lead)??dives[0]
+  return dive?[make(b.previous,lanes.hot,22),dive]:[]
 }
 
 // All replay data is reconstructed from committed moves. No additional save fields.
@@ -75,8 +92,10 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
 
 // A shortcut is one explicit, fully previewed strike. It never spends an
 // unselected tool, reorders the player's squad or searches future moves.
-export function relayOptions(b:SeaBoard,lead:number,tool:number,owned:number[]){
-  if(tool>=5||owned.length<2||b.end)return []
+export function relayOptions(b:SeaBoard,lead:number,tool:number,owned:number[],challenge=false){
+  // The tactical pair replaces the regular quick strikes for just this turn.
+  // A player may still switch manually, or equip a relic to get tool assists.
+  if(tool>=5||owned.length<2||b.end||(!tool&&!challenge&&fork(b)))return []
   const hot=surge(b),pearl=pearlAt(b)
   const side=b.edition===33?[0,1,2].find(j=>b.left[j]&&j!==hot&&
     owned.some(f=>f!==lead&&aim(b,f,j,tool).trick)):undefined

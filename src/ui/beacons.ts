@@ -70,7 +70,7 @@ export function seaRoutes(p:Paint,x:number,y:number,w:number,h:number,t:number,m
   const W=(w-42)/2
   for(const k of [0,1]){
     const cx=x+(k-.5)*(W+10),by=y+h-73,dir=k?-1:1
-    const at=by+p.button(k?'land-coast':'land',k?'点灯接轻击，驶向桥港':path+'，驶向星港',cx-W/2,y+105,W,by+56-y-105)
+    const at=by+p.button(k?'land-coast':'land',k?'沿岸点灯，点灯接轻击救小艇':'迎风接力，'+path+'救小艇',cx-W/2,y+105,W,by+56-y-105)
     const col=k?mint:gold
     const y0=y+105
     tablet(p,cx-W/2,y0,W,at-y0+56,k?'#13516c':'#462c66','#092b45',col,p.hover===(k?'land-coast':'land'))
@@ -87,18 +87,19 @@ export function seaRoutes(p:Paint,x:number,y:number,w:number,h:number,t:number,m
     artPart(p,'boat',cx+dir*(rel-.5)*span,y1-r-9,24)
     p.icon(k?'back':'go',cx,y1+r+8,15,col)
     p.box(cx-W/2+3,at,W-6,53,12,k?'#137376':'#674897')
+    p.text(k?'沿岸点灯':'迎风接力',cx,at+11,15,paper)
     if(k){
-      mark(p,'火',cx-32,at+26,16,'#ffa049')
-      p.icon('go',cx,at+26,17,paper)
-      emblem(p,m.player.id,0,cx+32,at+44,37)
+      mark(p,'火',cx-32,at+35,14,'#ffa049')
+      p.icon('go',cx,at+35,17,paper)
+      emblem(p,m.player.id,0,cx+32,at+50,31)
     }else{
       const pitch=Math.min(55,W/moves.length)
       moves.forEach((move,j)=>{
         const xx=cx+(j-(moves.length-1)/2)*pitch
-        if(j)p.icon('go',xx-pitch/2,at+26,12,paper)
-        const size=Math.min(36,pitch-9)
-        p.circle(xx,at+26,size*.53,'#102940',gold,1.3)
-        emblem(p,m.player.id,move==='light'?0:move==='guard'?1:2,xx,at+26+size*.47,size)
+        if(j)p.icon('go',xx-pitch/2,at+35,12,paper)
+        const size=Math.min(29,pitch-9)
+        p.circle(xx,at+35,size*.53,'#102940',gold,1.3)
+        emblem(p,m.player.id,move==='light'?0:move==='guard'?1:2,xx,at+35+size*.47,size)
       })
     }
   }

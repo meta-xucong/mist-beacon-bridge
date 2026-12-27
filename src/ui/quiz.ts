@@ -8,6 +8,7 @@ import {methods} from './methods.ts'
 import {workbench} from './workbench.ts'
 import {tablet} from './atelier.ts'
 import {emblem} from './emblem.ts'
+import {casting,pendingCast} from './pairedCast.ts'
 import {cabin} from './rigging.ts'
 import {figure} from './figure.ts'
 import {paperTool,paperLab} from './paperLab.ts'
@@ -242,8 +243,9 @@ export function sideQuiz(p:Paint,u:Frame,w:number,h:number){
     p.icon(key,left+24,y,23,paper)
   }
   header('pause','暂停与设置','pause',0)
-  if(cut>=(t.skill?286:352))header('sound',u.muted?'开启声音':'关闭声音',u.muted?'mute':'sound',1)
-  if(cut>=(t.skill?337:405))header('journal','航行手帐','book',2)
+  const hand=!single&&pendingCast(u)
+  if(!hand&&cut>=(t.skill?286:352))header('sound',u.muted?'开启声音':'关闭声音',u.muted?'mute':'sound',1)
+  if(!hand&&cut>=(t.skill?337:405))header('journal','航行手帐','book',2)
   let edge=cut-10
   const tool=(id:string,label:string,b:number,disabled=false)=>{
     edge-=b
@@ -252,16 +254,20 @@ export function sideQuiz(p:Paint,u:Frame,w:number,h:number){
   }
   tool('hint',helpLabel(t.hintLevel),83,t.hintLevel===3)
   if(t.purpose==='diagnostic')tool('skipCheck','跳过',64)
-  else tool('original','原题',64)
+  else tool('original','放大',64)
   if(!t.skill)tool('cancel','跳过',64)
+  if(hand)casting(p,u,61,5,edge-61)
   p.line([12,58,cut-12,58],'#49869c',1)
   const box={x:12,y:64,w:cut-24,h:h-71}
   if(single){
     const tag=!t.skill?'结伴':m.reef?'点灯得两招':t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
     const banner=Math.min(75,Math.max(51,h*.19))
-    if(m.reef&&t.skill)cabin(p,x+23,banner/2,.85,false,0,true)
-    else emblem(p,m.player.id,t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+23,banner/2+17,39)
-    p.text(t.ref!.tag+' · '+tag,x+52,banner/2,17,gold,'left',r-56)
+    if(pendingCast(u))casting(p,u,x,banner/2-23,r)
+    else{
+      if(m.reef&&t.skill)cabin(p,x+23,banner/2,.85,false,0,true)
+      else emblem(p,m.player.id,t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+23,banner/2+17,39)
+      p.text(t.ref!.tag+' · '+tag,x+52,banner/2,17,gold,'left',r-56)
+    }
     const rows=t.choices.length<=3
     const height=Math.min(h-banner-8,rows?t.choices.length*82:175)
     originalTask(p,u,t.prompt,t.explanation||t.hint,t.hintLevel,box.x,box.y,box.w,box.h)
@@ -291,7 +297,8 @@ export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
     ref.rank&&ref.rank<m.area*6||m.limited?'复习':t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
   const short=t.format==='match'&&h<405
   const lr=t.skill?0:75
-  if(!short){
+  if(pendingCast(u))casting(p,u,x,short?y-49:y+14,width-152)
+  else if(!short){
     const side=147+lr
     if(m.reef&&t.skill)cabin(p,x+17,y+38,.82,false,0,true)
     else emblem(p,m.player.id,t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+17,y+55,38)
@@ -303,7 +310,7 @@ export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
   }
   if(!t.skill)p.pill('cancel','跳过',x+width-68,y+14,68,48,false,14)
   if(t.purpose==='diagnostic')p.pill('skipCheck','跳过',x+width-146,y+14,63,48,false,15)
-  else if(!short||width>=285)p.pill('original','原题',x+width-146-lr,y+14,63,48,false,15)
+  else if(!short||width>=285)p.pill('original','放大',x+width-146-lr,y+14,63,48,false,15)
   p.pill('hint',helpLabel(t.hintLevel),x+width-76-lr,y+14,76,48,false,15,t.hintLevel===3)
   if(t.format!=='single')return handsOn(p,u,{...t,title:t.prompt,removed:t.rejected,
     choices:t.choices.map(c=>({id:c.key,label:c.label}))},x,y+68,width,h-78,short)

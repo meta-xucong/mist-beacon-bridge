@@ -5,11 +5,12 @@ import {Paint,gold,paper,white} from './paint.ts'
 import {artPart,medallion,panel,tablet} from './atelier.ts'
 import {crown,root,tideCrown} from './keepsakes.ts'
 import {weasel} from './leafFriend.ts'
-import {paw} from './field.ts'
+import {trails} from '../domain/trails.ts'
+import {paw,stampCount,starPrint} from './field.ts'
 import {portrait} from './wildArt.ts'
 import {starRay} from './wakePrize.ts'
 import {bonded,nextSite,species} from '../domain/wild.ts'
-import {pennantCount,havens} from '../domain/homeward.ts'
+import {board,stars,pennantCount,havens} from '../domain/homeward.ts'
 import {netView} from '../domain/shoals.ts'
 import {festivalOpen} from '../domain/festival.ts'
 import {groves} from '../domain/companions.ts'
@@ -19,6 +20,9 @@ type GameCard={id:string;name:string;note:string;lock?:string;pet?:string}
 export function games(u:Frame,tab:number):GameCard[]{
   const m=u.model,v=m.homeward,n=m.total,flags=pennantCount(v)
   const crew=(id:string)=>m.roster.find(a=>a.id===id)
+  const missing=trails.find(a=>!m.rare.includes(a.family))
+  const island=missing?trails.indexOf(missing)+2:0
+  const need=missing?(crew(missing.family)?'第'+island+'岛双船':'结伴'+person(missing.family).name):''
   const shore=(pet:string,name:string):GameCard=>({
     id:'shore-'+pet,name,pet,note:m.pets.memories[pet]?'再玩一次':'留下回忆',
     lock:crew(pet)?'':'结伴'+person(pet).name
@@ -29,26 +33,30 @@ export function games(u:Frame,tab:number):GameCard[]{
     {id:'go-cove',name:'叶船奇遇',note:m.cove.stories[0]==='123'?'赛船赢挂饰':'寻找折叶鼬',lock:n>=6?'':'通过 1-6'},
     {id:'roots',name:'榕根托船',note:'拉回小船',lock:n>=6?'':'通过 1-6'},
     shore('F05','水下捞信'),shore('F08','点亮岸灯'),
-    {id:'sky',name:'星鳐远航',note:'集星换翼色',lock:flags===12?'':'夺旗 '+flags+'/12'}
+    {id:'sky',name:'星鳐远航',note:'集星换翼色',lock:flags===12?'':'王冠夺旗 '+flags+'/12'}
   ]
   if(tab===1){
     const net=(k:number):GameCard=>{
       const i=1+2*k,step=netView(v,k,m.lap).n
-      return {id:'net-'+i,name:k?'打捞背灯兽':'打捞折叶鼬',note:step===3?k?'护盾 · 再玩':'首击 · 再玩':'接应 '+step+'/3',lock:v.ports[i]?.best?'':havens[i]+'后'}
+      return {id:'net-'+i,name:k?'打捞背灯兽':'打捞折叶鼬',note:step===3?k?'护盾 · 再玩':'首击+1 · 再玩':'接应 '+step+'/3',lock:v.ports[i]?.best?'':havens[i]+'后'}
     }
     return [
-      {id:'findMoreCrew',name:'寻找足迹',note:'伙伴 '+m.roster.length+'/10'},
+      {id:'findMoreCrew',name:'寻找足迹',note:'星印 '+stampCount(m)},
       {id:'flowers',name:'花丛小蟹',note:m.pets.crown?'花冠已收集':'找花冠',lock:m.blossom?'':'通过 '+groves[m.pets.at-1]},
-      {id:'visitTrail',name:'稀有花纹',note:'收集 '+m.rare.length+'/3',lock:m.habitats.length?'':'结伴＋双船'},
+      {id:'visitTrail',name:'稀有花纹',note:m.rare.length+'/3'+(m.habitats.length===m.rare.length?'  '+need:''),lock:m.habitats.length?'':need},
       {id:'wildDoor',name:'星野寻访',note:'结伴 '+species.filter(i=>bonded(v,i)).length+'/3',lock:n>=19?'':'通过 4-1'},
       net(0),net(1)
     ]
   }
+  const tideStars=havens.slice(5).reduce((n,_,i)=>{
+    const best=v.ports[i+5]?.best
+    return n+(best?stars(board(i+5,best)!):0)
+  },0)
   const list:GameCard[]=[
     {id:'go-dispatch',name:'救援委托',note:'完成 '+m.quests.filter(a=>a.done).length+'/'+m.quests.length,lock:m.quests.some(q=>!q.lock)?'':'先闯关结伴'},
     {id:'go-regatta',name:'吊桥再战',note:m.lights===4?'夜航':'点亮 '+m.lights+'/4',lock:n>=6?'':'通过 1-6'},
     {id:'raceDoor',name:'双潮赛',note:'赢灯贝换船迹',lock:festivalOpen(v)?'':!v.ports[4]?.best?'击退吞潮鳐':'通过风眼之巅'},
-    {id:'pennants',name:'王冠夺旗',note:'旗帜 '+flags+'/12',lock:m.tideCrown?'':'潮汐满星'}
+    {id:'pennants',name:'王冠夺旗',note:'旗帜 '+flags+'/12',lock:m.tideCrown?'':'潮汐 '+tideStars+'/18星'}
   ]
   if(u.online)list.push({id:'go-weekInfo',name:'每周守塔',note:u.localWeek?'本机周榜':'周排行榜'})
   if(u.cupMode&&!u.shipAccount)list.push({id:'cupDoor',name:'双潮联赛',note:'比一比成绩'})
@@ -68,9 +76,9 @@ function picture(p:Paint,u:Frame,a:GameCard,x:number,y:number,s:number){
     case 'go-cove':weasel(p,x,y-s*.11,s*.91,0,true);artPart(p,'leaf',x,y+s*.24,s);break
     case 'roots':root(p,x,y,s*.41);break
     case 'sky':starRay(p,x,y,s*1.16,m.homeward.sky?.skin);break
-    case 'findMoreCrew':pet(m.squad[0].index);paw(p,x+s*.35,y+s*.2,s*.16);break
+    case 'findMoreCrew':pet(m.squad[0].index);starPrint(p,x+s*.35,y+s*.2,s*.19);break
     case 'flowers':pet(4);crown(p,x,y+s*.48,s);break
-    case 'visitTrail':pet(person(m.habitats[0]?.family??'F05').index);artPart(p,'moon',x+s*.31,y-s*.2,s*.36);break
+    case 'visitTrail':pet(person(m.habitats.find(v=>v.path!==v.found)?.family??trails.find(v=>!m.rare.includes(v.family))?.family??'F05').index);artPart(p,'moon',x+s*.31,y-s*.2,s*.36);break
     case 'wildDoor':portrait(p,nextSite(m.homeward,m.total),x,y,s);break
     case 'net-1':weasel(p,x,y,s,0,true);break
     case 'net-3':pet(31);artPart(p,'lamp',x+s*.3,y-s*.14,s*.36);break

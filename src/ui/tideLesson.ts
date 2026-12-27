@@ -116,7 +116,7 @@ export function goals(p:Paint,s:SeaBoard,l:number,b:number,tracking:boolean){
   if(!tracking){
     p.box(c-d/2,49,d,26,12,bg)
     star(p,c-36,62)
-    artPart(p,'boat',c-15,61,24)
+    p.text('绳',c-15,62,15,paper)
     p.text(done+' / 3',c+18,62,14,done===2?gold:mint)
   }
   const r=l+b
@@ -129,5 +129,5 @@ export function goals(p:Paint,s:SeaBoard,l:number,b:number,tracking:boolean){
     p.text(s.pearls+'/'+need,r-56,89,13,paper)
     for(let j=0;j<need;j++)pearl(p,r-13-j*20,90,8,j<s.pearls)
   }
-  p.heading+='，救船解绳 '+done+'/3，满心 '+s.hearts+'/3，限招 '+s.step+'/'+limit+(need?'，珍珠 '+s.pearls+'/'+need:'')
+  p.heading+=(s.ward?'，存盾一面':'')+'，救船解绳 '+done+'/3，满心 '+s.hearts+'/3，限招 '+s.step+'/'+limit+(need?'，珍珠 '+s.pearls+'/'+need:'')
 }

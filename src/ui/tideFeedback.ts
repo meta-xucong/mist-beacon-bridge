@@ -10,6 +10,25 @@ import {affinity,pearlGoal,goal,surge,pearlAt,type SeaBoard} from '../domain/hom
 const rose='#ff9ca7'
 export const dyes=['#83ffc2','#7aeaff','#ffac70']
 export const glyphs=['leaf','bubble','flame'] as const
+// Hit-point costs, shield stock and the number of knots cut are separate
+// quantities. A safe hit never displays a shield or spends imaginary armor.
+type Balance={hearts:number;shields:number}
+export function balance(p:Paint,a:Balance,x:number,y:number,r=1){
+  const both=a.hearts&&a.shields
+  if(!a.shields&&!a.hearts){
+    p.icon('heart',x-8*r,y,14*r,rose)
+    p.icon('check',x+8*r,y,15*r,mint)
+    return
+  }
+  for(const shield of [false,true]){
+    const d=shield?a.shields:a.hearts
+    if(!d)continue
+    const cx=x+(both?(shield?12:-12):0)*r,dx=cx-(both?5:10)*r
+    if(shield)artPart(p,'shield',dx,y,15*r,16*r)
+    else p.icon('heart',dx,y,14*r,rose)
+    p.text((d>0?'+':'−')+(both?'':'1'),cx+(both?6:7)*r,y,14*r,d>0?mint:shield?gold:rose)
+  }
+}
 export function pearl(p:Paint,x:number,y:number,r:number,on=true){
   if(on)glow(p,x,y,r*2.2,'#ffbcfc',.74)
   p.circle(x,y,r,on?p.grad(y-r,2*r,'#fffdf0','#ff99ec','#b555dd','#713ac9'):ink,on?paper:'#d096e1',1.7)
@@ -149,13 +168,12 @@ export function impact(p:Paint,cast:Cast,xs:number[],top:number,t:number,closing
     const [a,b]=beadRoute(x+15,y-24,end,end+12+before.pearls*23,ease(t))
     pearl(p,a,b,10)
   }
-  if(cast.hurt||cast.ward||cast.heal){
+  if(cast.hurt||cast.shields||cast.heal){
     const xx=xs[0]-(mid-xs[0])/2+73
     c.globalAlpha*=unit((1-t)*2)
     const yy=top+115-12*t
-    if(cast.ward)artPart(p,'shield',xx,yy,22)
-    else p.icon('heart',xx,yy,19,rose)
-    p.text(cast.ward?'✓':cast.hearts<0?'−1':cast.hearts?'+1':'=',xx+21,yy,16,paper,'center',32,820,ink)
+    p.box(xx-34,yy-14,68,28,12,ink)
+    balance(p,cast,xx,yy,1.23)
   }
   c.restore()
 }

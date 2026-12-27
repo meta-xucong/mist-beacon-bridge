@@ -1,3 +1,5 @@
+import {trackingDuo,goalFor,lesson as sealPractice,tryHit} from './ui/sealLesson.ts'
+import {nextPrint} from './ui/field.ts'
 import {games,shelves} from './ui/arcade.ts'
 import {chartFor,charts,replay as raceBoard,freshFestival} from './domain/festival.ts'
 import {editPair,openLab,available} from './ui/bond.ts'
@@ -10,7 +12,7 @@ import {helped} from './ui/harborLife.ts'
 import {shoreTasks} from './domain/companions.ts'
 import {frames} from './ui/tale.ts'
 import {cue,currentPage,sequenceFor} from './ui/plot.ts'
-import {chosenPath,trainingSea} from './ui/paths.ts'
+import {chosenPath,practiceAim,trainingSea} from './ui/paths.ts'
 import {power,rebounds,board,trialBest,codeOf,emptyRun,familyId,openPort,gearFor} from './domain/homeward.ts'
 import {netView} from './domain/shoals.ts'
 import {newTwins,twinRun,pairs} from './domain/twins.ts'
@@ -27,7 +29,7 @@ import {memory,today,type Saves} from './platform/save.ts'
 import {type Frame,present,type Panel} from './ui/model.ts'
 import {Paint,type Images} from './ui/paint.ts'
 import {rehearsal} from './ui/challenge.ts'
-import {example,nextPort,relayOptions} from './ui/portGuide.ts'
+import {example,nextPort,relayOptions,tideChoices} from './ui/portGuide.ts'
 import {pullDistance,releasePull} from './ui/pull.ts'
 import {mistLeft} from './ui/mist.ts'
 import {animated,carry,PaintClock} from './ui/pacing.ts'
@@ -109,9 +111,11 @@ export function createApp(host:Host) {
   function refresh(){dirty=true;ui.pressed='';ui.hover='';ui.busy=false}
   function show(panel:Panel){
     if(ui.panel!==panel){
+      ui.retryLog=undefined
       ui.wildPhoto=undefined
       if(panel!=='toolTest'&&ui.panel!=='toolTest')ui.tideTeam=false
-      ui.duo=undefined;ui.gained=undefined
+      ui.duo=undefined;ui.gained=undefined;ui.waveDrill=undefined
+      ui.sealLesson=undefined;ui.sealGoal=undefined
       ui.tideReview=undefined;ui.tideTip=undefined;ui.scout=undefined;ui.bouncing=undefined;ui.practiceShot=undefined;cancel()
       if(panel==='trial'&&ui.panel!=='transform'||panel==='transform'&&ui.panel!=='trial')ui.branch=undefined
       ui.fx=undefined;ui.tails=undefined;ui.motion=null
@@ -154,6 +158,7 @@ export function createApp(host:Host) {
   }
   function setState(next:Game){
     cancel();ui.fx=undefined
+    ui.choosingSkill=undefined;ui.bringGuest=undefined
     if(state.activity.issued?.issue!==next.activity.issued?.issue)ui.moved=0
     if(state.activity.issued?.issue!==next.activity.issued?.issue||state.voyage?.school?.card?.issue!==next.voyage?.school?.card?.issue||next.rev===0)ui.marks=[]
     const last=ui.model
@@ -365,7 +370,7 @@ export function createApp(host:Host) {
       const port=Number(ui.focus),log=m.homeward.ports[port]?.run
       const sea=log&&board(port,log)
       if(sea&&(sea.end||!sea.turn))gate=now+275
-      if(log&&/[A-L]$/.test(log.log))gate=now+275
+      if(log&&/[A-Lmn]$/.test(log.log))gate=now+275
     }
     const len=(a:typeof m)=>panel==='twins'?a.homeward.sky?.twins?.line.length??0:a.homeward.sky?.line.length??0
     if(!ui.reduced&&(type!=='soar'||len(m)===len(old)+1)){
@@ -533,9 +538,7 @@ export function createApp(host:Host) {
       case 'shore-F05':case 'shore-F08':return go('shore',id.slice(6))
       case 'sky':return go('sky')
       case 'findMoreCrew':{
-        const target=m.field.find(a=>a.found.length===2&&a.owned&&a.ready)??
-          m.field.find(a=>!a.owned&&a.open)??m.field.find(a=>!a.owned)??m.field.find(a=>a.found.length<3)??m.field[0]
-        return go('field',target.id)
+        return go('field',nextPrint(m).id)
       }
       case 'visitTrail':{
         const a=m.habitats.find(a=>a.found!==a.path)??m.habitats[0]
@@ -563,6 +566,13 @@ export function createApp(host:Host) {
     ui.toast='';refresh()
     if(today()!==state.day){recordDay(state,today());ui.model=present(state)}
     if(!id.startsWith('option-')&&id!=='sound')tone('tap')
+    if(id==='changeCast'&&ui.model.queued.length){ui.choosingSkill=true;return}
+    if(ui.choosingSkill){
+      ui.choosingSkill=undefined
+      const skill=ui.model.queued.find(o=>id==='cast-'+o.skill)?.skill
+      if(skill&&skill!==ui.model.task?.skill)return send('retarget',{skill})
+      return
+    }
     if(id==='adventureBoard'&&host.honor){
       host.read?.('')
       host.honor.open(target=>{
@@ -767,9 +777,14 @@ export function createApp(host:Host) {
     }
     if(ui.panel==='field'){
       const family=ui.focus,v=m.field.find(a=>a.id===family)!
-      if(id.startsWith('seek-')){ui.focus=id.slice(5);ui.missed=undefined;ui.demoAt=undefined;return}
+      if(id==='seekReady'||id.startsWith('seek-')){
+        const target=id==='seekReady'?nextPrint(m):m.field.find(a=>a.id===id.slice(5))
+        if(target){ui.focus=target.id;ui.missed=undefined;ui.demoAt=undefined}
+        return
+      }
       if(id.startsWith('print-')){
         const key=id.slice(-1),action=v.found.length
+        if(id!=='print-'+family+'-'+action+'-'+key||action>=2||!v.open&&!v.owned)return
         if(key!==v.route[action]){ui.missed=id;ui.lastMiss=Date.now();tone('wrong');return}
         return send('followPrint',{family,key,action})
       }
@@ -779,20 +794,27 @@ export function createApp(host:Host) {
     if(id==='previewSkill'&&ui.panel==='transform')return go('trial',ui.focus,m.roster.find(a=>a.id===ui.focus)!.form+1)
     if(id==='path-guard'||id==='path-chase'){
       ui.branch=id==='path-guard'?'guard':'chase'
-      ui.bouncing=undefined;ui.practiceShot=undefined;tone('relay');return
+      const shot=ui.practiceShot
+      if(ui.panel==='trial'&&shot){
+        ui.practiceShot=practiceAim(ui.branch,ui.tab,shot.j,shot.far)
+        ui.demoAt=Date.now()
+      }
+      ui.bouncing=undefined;tone('relay');return
     }
     if(ui.panel==='trial'&&id==='choosePath'){
       return send('choosePath',{family:ui.focus,key:chosenPath(ui),action:m.roster.find(a=>a.id===ui.focus)?.form})
     }
     if(ui.panel==='trial'&&m.screen==='crew'&&ui.tab>1&&(id.startsWith('spark-')||id==='trialCast')){
       const tool=power(chosenPath(ui),ui.tab),j=Number(id.slice(-1)),from=ui.bouncing
-      if(id==='trialCast')ui.practiceShot={j:1,tool:tool===8?9:tool}
-      else if(tool>=7&&from===undefined){
+      if(id==='trialCast'){
+        if(from!==undefined){ui.bouncing=undefined;tone('chime');return}
+        ui.practiceShot??=practiceAim(chosenPath(ui),ui.tab,1,true)
+      }else if(tool===8&&from===undefined){
         ui.practiceShot=undefined;ui.bouncing=j;tone('chime');return
       }else{
         const side=from===undefined?0:rebounds(trainingSea(),from,tool).indexOf(j)
         if(side<0)return
-        ui.practiceShot={j:from??j,tool:tool+side}
+        ui.practiceShot=practiceAim(chosenPath(ui),ui.tab,from??j,side===1)
       }
       ui.bouncing=undefined;ui.demoAt=Date.now();tone(tool>=7?'burst':'guard');return
     }
@@ -967,6 +989,40 @@ export function createApp(host:Host) {
     if(ui.panel==='breakers'){
       const area=Number(ui.focus),run=m.homeward.ports[area]?.run
       const action=run?run.log.length/3:0,gear=drag?.tool??ui.tab%10
+      if(ui.retryLog!==undefined){
+        const same=!!run&&ui.retryLog===run.log
+        ui.retryLog=undefined
+        if(id!=='resetCrossing'||!same){refresh();return}
+        id='retryPort'
+      }else if(id==='resetCrossing')return
+      else if(id==='retryPort'&&run?.log&&!board(area,run)?.end){
+        ui.retryLog=run.log;refresh();return
+      }
+      if(ui.sealLesson||id==='sealBook'||id.startsWith('learnSeal-')){
+        const a=ui.sealLesson
+        if(ui.challenge)return
+        if(id==='back'){ui.sealLesson=undefined;return}
+        if(a&&id.startsWith('sealHit-')){
+          const j=Number(id.at(-1)),trial=tryHit(a,j)
+          if(trial){a.j=j;tone(trial.effect?'join':'guard')}
+          return
+        }
+        if(a&&id==='trackSeal'){
+          ui.sealGoal=a.key;ui.sealLesson=undefined;ui.duo=undefined
+          if(run&&board(area,run)?.end){
+            ui.tideTeam=false;ui.tideReview=undefined
+            return send('expedition',{area,key:'retry',action})
+          }
+          return
+        }
+        const b=board(area,run??emptyRun(m.homeward))
+        const key=id==='sealBook'&&b?goalFor(ui,b):seals.find(k=>id===(a?'aimSeal-':'learnSeal-')+k)
+        if(key&&b){
+          ui.sealLesson=sealPractice(m,area,key,run)
+          gate=Date.now()+125
+        }
+        return
+      }
       if(id==='duo'||ui.duo){
         const b=board(area,run??emptyRun(m.homeward,!!ui.challenge))!
         const d=ui.duo
@@ -1029,10 +1085,16 @@ export function createApp(host:Host) {
       }
       if(id==='teamTide'||id==='foldTide'){ui.tideTeam=id==='teamTide';refresh();return}
       if(id==='retryPort'){ui.tideTeam=false;ui.tideReview=undefined;return send('expedition',{area,key:'retry',action})}
+      if(id.startsWith('fork-')&&!ui.tideTeam&&!ui.challenge&&!gear&&run){
+        const b=board(area,run)
+        const move=b&&!trackingDuo(ui,b,gear)&&tideChoices(b,Math.floor(ui.tab/10),m.roster.map(x=>codeOf(x.id))).find(a=>a.id===id)
+        if(move)return send('expedition',{area,key:'cast',action,family:familyId(move.f),option:''+move.j+markOf(move.tool)})
+        return
+      }
       if(id.startsWith('assist-')||id.startsWith('shadow-assist-')){
         const selected=id.replace(/^shadow-/,'')
         const b=board(area,run??emptyRun(m.homeward,!!ui.challenge))
-        const move=b&&relayOptions(b,Math.floor(ui.tab/10),gear,m.roster.map(x=>codeOf(x.id))).find(a=>a.id===selected)
+        const move=b&&!trackingDuo(ui,b,gear)&&relayOptions(b,Math.floor(ui.tab/10),gear,m.roster.map(x=>codeOf(x.id)),!!ui.challenge).find(a=>a.id===selected)
         if(move)return send('expedition',{area,key:'cast',action,family:familyId(move.f),option:''+move.j+gear})
         return
       }
@@ -1166,7 +1228,9 @@ export function createApp(host:Host) {
     }
     if(ui.panel==='trial'&&id.startsWith('compare-')){
       const j=Number(id.slice(8))
-      ui.practiceShot=undefined;ui.bouncing=undefined
+      const shot=ui.practiceShot
+      ui.practiceShot=shot&&j>=2?practiceAim(chosenPath(ui),j,shot.j,shot.far):undefined
+      ui.bouncing=undefined
       if(m.screen==='starter')ui.focus=rules.starters[j-1]
       else ui.tab=j
       ui.demoAt=Date.now();tone('relay');return
@@ -1369,7 +1433,10 @@ export function createApp(host:Host) {
       return send('conduct',{key})
     }
     if(id==='night')return send('sail',{node:'1-6',option:'night'})
-    if(id==='land-coast')return send('land',{key:'coast'})
+    if(id==='bringGuest'&&m.guest){ui.bringGuest=!ui.bringGuest;return}
+    if(id==='landGuest'&&m.guest)return send('land',{family:m.guest.pet})
+    if(id==='land-coast'||id==='land'&&ui.bringGuest)return send('land',{
+      ...id==='land-coast'?{key:'coast'}:{},...m.guest&&ui.bringGuest?{family:m.guest.pet}:{}})
     if(id==='carry-letter')return send('signal',{key:'carry'})
     if(id==='signal')return send('signal')
     if(id.startsWith('race-')){
@@ -1408,15 +1475,29 @@ export function createApp(host:Host) {
       return
     }
     if(id==='friend')return send('invite')
+    if((id==='drill-light'||id==='drill-guard')&&m.phase==='lost'&&m.missedCrest){
+      ui.waveDrill=id==='drill-guard'?'guard':'light'
+      tone(ui.waveDrill==='guard'?'guard':'wrong')
+      return
+    }
     if(id.startsWith('practice-')){
       await send('begin',{node:state.activity.node})
       if(ui.panel==='play'&&state.activity.phase==='choose')return send('attack',{skill:id.slice(9) as Skill})
       return
     }
+    if(id==='startLap'){
+      if(ui.panel==='lapCheck'&&m.canReplay&&m.lap>=(ui.furthest??1))
+        return open(mode,false,m.lap+1,newLap(state,today()))
+      return
+    }
     if(id==='newLap'||id==='nextLap'||id==='prevLap'){
       const lap=m.lap+(id==='prevLap'?-1:1)
-      if(lap<(ui.minLap??1)||lap>(ui.furthest??1)&&id!=='newLap')return
-      return open(mode,false,lap,id==='newLap'?newLap(state,today()):undefined)
+      if(lap<(ui.minLap??1))return
+      if(lap>(ui.furthest??1)){
+        if(id==='newLap'&&m.canReplay&&ui.panel!=='lapCheck')go('lapCheck')
+        return
+      }
+      return open(mode,false,lap)
     }
     if(id==='showPath'){ui.demoAt=Date.now();ui.replay=!ui.replay;ui.missed=undefined;return}
     if(id.startsWith('knot-'))return send('knot',{key:id.slice(5)})

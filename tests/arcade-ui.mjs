@@ -17,7 +17,9 @@ try{
  const {p,load,read,go,hit,btn,reload}=t
  const shot=async id=>p.screenshot({path:dir+id+'.png',scale:'css'})
  const has=async id=>!!await p.locator('[data-action="'+id+'"]:enabled').count()
- const need=async id=>assert.ok(await has(id),id+' is missing')
+ // The entry gate is released by the next painted frame, which may be later
+ // than 250 ms when two campaigns are running. Never click through the gate.
+ const need=async id=>p.locator('[data-action="'+id+'"]:enabled').waitFor({state:'visible',timeout:1500})
  const menu=async id=>{await need('games-0');await need(id)}
  const view=async()=>present(await read())
  // Physical locations in the previous 390 × 844 layout. Removing a label
@@ -39,6 +41,7 @@ try{
  const entry=await btn('arcade').boundingBox()
  for(let i=0;i<2;i++)await p.touchscreen.tap(entry.x+entry.width/2,entry.y+entry.height/2)
  await p.waitForTimeout(250)
+ assert.equal(await btn('games-0').count(),1,'double tap must open just the menu')
  await menu('earlyCharts')
  await hit('back')
  await need('area-1')

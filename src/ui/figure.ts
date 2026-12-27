@@ -90,10 +90,10 @@ export function figure(p:Paint,aid:string,cx:number,cy:number,w:number,h:number)
           p.box(x-16,-22,32,44,5,'#208799',mint,2)
           c.save();c.translate(x,-20);c.scale(1,.36);p.circle(0,0,16,paper);c.restore()
         }else{
-          const r=v==='R'?18:14
-          box(x-r,-11,r*2,28)
-          p.line([x-r,-11,x-r+7,-18,x+r+7,-18,x+r,-11],paper,0,true)
-          p.line([x+r+7,-18,x+r+7,10,x+r,17],mint,2)
+          const r=v==='R'?19:14,dy=v==='R'?8:14
+          box(x-r,3-dy,r*2,dy*2)
+          p.line([x-r,3-dy,x-r+7,-4-dy,x+r+7,-4-dy,x+r,3-dy],paper,0,true)
+          p.line([x+r+7,-4-dy,x+r+7,dy-4,x+r,dy+3],mint,2)
         }
       });break
     }

@@ -6,6 +6,7 @@ import {strike,touch,exposed,tide} from '../src/domain/reef.ts'
 import {passage,possible} from '../src/domain/seas.ts'
 import {marks,pathOK,lockOrder} from '../src/domain/achievements.ts'
 import {codeOf,board,stars} from '../src/domain/homeward.ts'
+import {debutId} from '../src/domain/debut.ts'
 import {twinRun} from '../src/domain/twins.ts'
 import {current} from '../src/domain/shoals.ts'
 import {trails} from '../src/domain/trails.ts'
@@ -21,13 +22,25 @@ const suffixOK=/^(?:\/pets12)?(?:\/(?:buoy15|dawn15|root|wake15|c13|night14-\d{1
 // Parse only closed, bounded replay records. No lesson payload or action from the old network games.
 function shore(p,known,result){
   const [,i,rank,limit,suffix,party,r,sea,training,keys,join,rows]=p
-  if(p.length!==12||!int(i,23)||typeof suffix!=='string'||suffix.length>128||!suffixOK.test(suffix)||
+  if(typeof suffix!=='string'||suffix.length>128)return false
+  const helper=debutId(suffix)
+  const plain=helper&&suffix.startsWith('/pal52-'+helper+'/')?suffix.slice(('/pal52-'+helper).length):suffix
+  const winch=i===5&&r?.pattern==='A'&&r.relay===13&&r.root===undefined&&r.moor===undefined&&
+    r.target===undefined&&r.night===undefined&&/^\/(?:pets12\/)?winch51\/c13\/r11-A$/.test(plain)
+  if(p.length!==12||!int(i,23)||(!winch&&!suffixOK.test(plain))||
     !int(rank,rules.rankCap,1)||!int(limit,10000,1)||!rules.failureBonus.includes(limit-rules.startHp-rules.hpGain*(rank-1))||
     !Array.isArray(party)||!int(party.length,3,1)||new Set(party).size!==party.length||
     !party.every(k=>typeof k==='string'&&/^F(0[1-9]|10)$/.test(k))||!shape(training,party)||
     !Object.values(training).every(t=>shape(t,['style','level'])&&int(t.level,3,1)&&['signature','support'].includes(t.style))||
     !int(join,1)||!Array.isArray(rows)||!int(rows.length,128,1))return false
   const d=campaign[i],boss=i%6===5,area=Math.floor(i/6)
+  // A starter alone is not a recruit. Assistance can only precede the first clear,
+  // on the current story rules, after a station that offers the helper.
+  if(helper){
+    const expected=!area?boss?'/pets12/winch51/c13/r11-A':'/pets12/buoy15/r11-shore':
+      '/pets12'+(boss?'':'/wake24')+'/link22'+(area===3&&sea?.coast?'/coast':'')+'/sea15'
+    if(plain!==expected||!campaign.some((n,j)=>j<i&&n.invite&&n.family===helper))return false
+  }
   const a={id:'s/'+d.node+'/1'+suffix,node:d.node,rank,limit,party,training,balance:5,turns:[],phase:'choose',
     energy:0,health:limit,fog:d.initialFog,roundsDone:0,active:party[0]}
   if(keys!==(boss&&area?lockOrder(area,!!sea?.coast):''))return false
@@ -69,7 +82,7 @@ function shore(p,known,result){
   if(area&&passage(a).boats===2)result['A'+area]=1
   // A completed tower also certifies its own island. Previous islands still need their seal.
   const need=boss?i-6:i-1
-  if(need>=0&&!known['R'+need]||rank>rankOf(xp(known,boss?23:-1))||
+  if(helper&&!known['P'+codeOf(helper)]||need>=0&&!known['R'+need]||rank>rankOf(xp(known,boss?23:-1))||
     !party.every(k=>known['P'+codeOf(k)]||boss&&rank>1&&campaign.some((n,j)=>j<i&&n.invite&&n.family===k)))return null
   return true
 }

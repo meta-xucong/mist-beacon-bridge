@@ -88,6 +88,26 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
   const locked=!!m.suspended||m.screen!=='map'
   if(familyPanel(p,u,w,h)||dispatch(p,u,w,h))return true
   switch(u.panel){
+    case 'lapCheck':{
+      const top=(h-278)/2
+      p.heading='从第一岛重新开始？'
+      panel(p,x,top,W,278)
+      p.text(p.heading,c,top+29,21,gold)
+      const half=(B-10)/2
+      for(const [i,cx] of [c-B*.25,c+B*.25].entries()){
+        p.box(cx-half/2,top+52,half,104,14,i?'#174864':'#16465a',i?'#649baf':mint)
+        p.text('第 '+(m.lap+i)+' 轮',cx,top+71,16,paper)
+        if(i)artPart(p,'boat',cx,top+106,51)
+        else m.squad.forEach((a,j)=>p.sprite(a.index,cx+(j-(m.squad.length-1)/2)*32,top+127,40))
+        p.text(i?'1-1  选伙伴':'四岛已通关',cx,top+140,15,i?gold:mint)
+      }
+      p.icon('book',c-68,top+174,20,mint)
+      p.text(m.library?.title??'当前练习',c+13,top+174,15,paper,'center',B-88)
+      p.text(u.cloud?'云船将改存新一轮':u.temporary?'临时进度，关闭后会消失':'保留本轮，可从暂停切回',c,top+199,16,u.cloud?'#ffc295':mint,'center',B)
+      p.pill('back','先不换',L,top+215,half,48,true,16)
+      p.pill('startLap','开新一轮',L+half+10,top+215,half,48,false,16,!m.canReplay)
+      return true
+    }
     case 'waiting':
       title('练习内容需要更新','')
       msg('旧题已撤回，正在等待合适的替代题目。',175)
@@ -351,10 +371,26 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     }
     case 'original':{
       const t=m.lesson?.title??m.task?.prompt??''
-      title('原题')
-      paragraph(p,t,c,Y+155,B,156,white,23)
       const pic=picture(t)
       const aid=(m.lesson??m.task)?.ref?.aid
+      if(h<530){
+        const W=Math.min(w-20,900),l=c-W/2,top=(h-284)/2
+        const show=!!(aid||pic),textW=show?W*.55:W-48,figureW=W-textW-53
+        p.heading='原题'
+        panel(p,l,top,W,284)
+        p.text(p.heading,c,top+27,21,gold)
+        paragraph(p,t,l+24+textW/2,top+130,textW,168,white,24)
+        const fx=l+W-20-figureW/2
+        if(aid)figure(p,aid,fx,top+130,figureW,136)
+        else if(pic)drawPicture(p,u,pic,fx-figureW/2,top+64,figureW,132)
+        const read=u.voice&&!u.muted
+        if(read)p.pill('listen','听原题',l+20,top+217,W*.38,50)
+        const b=read?W*.55:W-40
+        p.pill('back','继续',l+W-b-20,top+217,b,50,true)
+        return true
+      }
+      title('原题')
+      paragraph(p,t,c,Y+155,B,156,white,23)
       if(aid)figure(p,aid,c,Y+303,B,112)
       else if(pic)drawPicture(p,u,pic,L,Y+244,B,127)
       else p.sprite(m.player.index,c,Y+355,108)
@@ -684,7 +720,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         p.line([left+board+9,31,left+board+9,368],'#427187',1)
         originalTask(p,u,q.title,q.hint,q.level,left,58,board,310)
         const span=(side-6)/2
-        p.pill('original','原题',r,31,span,52,false,16)
+        p.pill('original','放大',r,31,span,52,false,16)
         p.pill('lessonHint',helpLabel(q.level),r+span+6,31,span,52,false,16,q.level===3)
         const options=q.choices.map(v=>({key:v.id,label:v.label,removed:q.removed.includes(v.id)}))
         answers(p,'studyPick-',options,r,99,side,199,true)
@@ -712,7 +748,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
           answers(p,'studyPick-',options,L,Y+395-high,B,high)
         }
         const cell=(B-12)/3
-        p.pill('original','原题',L,Y+411,cell,48,false,15)
+        p.pill('original','放大',L,Y+411,cell,48,false,15)
         p.pill('lessonHint',q.ref?helpLabel(q.level):q.level?'看讲解':'提示',L+cell+6,Y+411,cell,48,false,15,q.level===(q.ref?3:2))
         p.pill('lessonPause','暂存',L+cell*2+12,Y+411,cell,48,false,15)
         if(q.ref&&q.level){

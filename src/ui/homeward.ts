@@ -1,3 +1,4 @@
+import {trackingDuo,practicePanel} from './sealLesson.ts'
 import {train as wakeLights} from './seaLights.ts'
 import {nextPartner,pairName,atSeaPath} from '../domain/tandem.ts'
 import {duoMark} from './bond.ts'
@@ -22,7 +23,7 @@ import {windEye,phaseCue,ray} from './seaFoes.ts'
 import {goals,shelter} from './tideLesson.ts'
 import {salvage} from './salvage.ts'
 import {bench} from './bench.ts'
-import {earned,forecast,lastCast,nextPort,spentTool,relayOptions} from './portGuide.ts'
+import {earned,forecast,lastCast,nextPort,spentTool,relayOptions,tideChoices} from './portGuide.ts'
 import {weasel} from './leafFriend.ts'
 import {crestWave} from './rigging.ts'
 import {breaker} from './weather.ts'
@@ -31,7 +32,7 @@ import {finger} from './pictures.ts'
 import {family,lands} from '../domain/content.ts'
 import {starPrint} from './field.ts'
 import {canTrain,power as learnedPower,rebounds,pearlGoal,trialBest,aim,affinity,board,codeOf,emptyRun,essence,familyId,gearFor,goal,havens,helpers,isBossPort,pearlAt,openPort,stars,surge,talents,tools} from '../domain/homeward.ts'
-import {compareTurn,branches,focusCrystal,crystal,cells,depart,dyes,glyphs,glints,reflection,impact,pearl,reprise,resultStars} from './tideFeedback.ts'
+import {balance,compareTurn,branches,focusCrystal,crystal,cells,depart,dyes,glyphs,glints,reflection,impact,pearl,reprise,resultStars} from './tideFeedback.ts'
 
 const sea='#0c2747',rose='#ff8d83'
 
@@ -75,7 +76,12 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
   if(u.panel==='sandbox'){laboratory(p,u,w,h);return true}
   if(u.panel==='pennants'){flagChart(p,u,w,h);return true}
   if(!['homeward','breakers','salvage'].includes(u.panel))return false
-  const m=u.model,v=m.homeward,t=p.time,ctx=p.c,W=Math.min(w-12,496),l=(w-W)/2+16,b=W-32,c=w/2,Y=(h-516)/2
+  if(h<282){
+    p.pane(0,0,h/282,w*282/h,282,()=>homeward(p,u,w*282/h,282))
+    return true
+  }
+  const side=h<530,W=Math.min(side?(w-14)/2:w-12,496),dx=side?W+4:0
+  const m=u.model,v=m.homeward,t=p.time,ctx=p.c,l=(w-W-dx)/2+16,b=W-32,c=(w-dx)/2,Y=(h-(side?259:516))/2
   const i=Number(u.focus),k=i===1?0:1,map=u.panel==='homeward',net=u.panel==='salvage'
   const timer=age(u,'expedition',850,Date.now()),tide=map&&u.tab===1
   const totalStars=(from:number,to:number)=>havens.slice(from,to).reduce((n,_,j)=>{
@@ -90,9 +96,23 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
   const pending=v.ports[i]?.run
   const spread=w<835&&!!u.tideTeam&&h>=650&&u.panel==='breakers'&&!u.tideReview&&(!pending||!board(i,pending)?.end)
   const playing=u.panel==='breakers'&&!u.tideReview&&(!pending||!board(i,pending)?.end)
+  if(u.panel==='breakers'&&u.retryLog!==undefined&&pending){
+    const saved=board(i,pending)!,x=w/2,B=Math.min(388,w-36),L=x-B/2,top=(h-202)/2,half=(B-10)/2
+    p.heading='重开这场？'
+    panel(p,L-10,top,B+20,202)
+    p.text(p.heading,x,top+31,20,gold)
+    p.text(havens[i]+'   ·   '+saved.step+' 招',x,top+66,17,paper)
+    for(let j=0;j<3;j++)p.icon('heart',x-74+j*20,top+104,18,saved.hearts>j?rose:'#43647a')
+    pearl(p,x+3,top+104,10);p.text(String(saved.pearls),x+24,top+104,16,paper)
+    p.text('绳 '+saved.left.filter(n=>!n).length+'/3',x+66,top+104,16,mint)
+    p.pill('keepCrossing','接着玩',L,top+135,half,49,true,17)
+    p.pill('resetCrossing','从头打',L+half+10,top+135,half,49,false,17)
+    return true
+  }
+  if(u.panel==='breakers'&&u.sealLesson){practicePanel(p,u,w,h);return true}
   if(playing&&u.duo)return duoScreen(p,u,board(i,pending!)!,w,h)
   if(playing)return battlefield(p,u,w,h,spread)
-  if(u.panel==='breakers'&&pending&&timer*850<270&&u.gated&&!u.tideReview){
+  if(!side&&u.panel==='breakers'&&pending&&timer*850<270&&u.gated&&!u.tideReview){
     const hit=lastCast(i,pending)
     if(hit){
       const s=stagePlan(w,h,false)
@@ -102,10 +122,10 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       return true
     }
   }
-  panel(p,l-16,Y,W,516)
+  panel(p,l-16,Y-(side?7:0),W+dx,side?273:516)
   const title=map?(tide?'六重潮汐':'逆潮归航'):net?k?'转灯接应':'乘叶接应':havens[i]
   p.heading=map&&!tide?'第二章 · '+title:title
-  p.text(title,c,Y+33,22,gold,'center',b-94,800,ink)
+  p.text(title,c,Y+33,22,gold,'center',b-116,800,ink)
   if(map){
     const rescue=[0,1,2,3].filter(n=>v.ports[n]?.best).length
     const text=tide?m.tideCrown?'王冠航线':'追着潮水找珍珠':v.ports[4]?.best?'外海获救，潮汐初现':rescue===4?'吞潮鳐追来了！':'第二章 · 外海求救 '+rescue+'/4'
@@ -163,7 +183,7 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       }
       if(sailing&&id!==next)p.icon('play',x+bw-15,y+16,17,gold)
       if(id===next&&!best&&!sailing)flare(p,mid+18,y+13,7+Math.sin(3*t),gold)
-      const hint=locked?(id<4?(id+1)+'-6':id===4?'救齐四船':''):sailing?'继续':best?(best.edition!==33?'旧 · ':'')+best.step+' 招':''
+      const hint=locked?(id<4?(id+1)+'-6':id===4?'救齐四船':'先过'+havens[id-1]):sailing?'继续':best?(best.edition!==33?'旧 · ':'')+best.step+' 招':''
       p.text(havens[id],mid,y+57,16,locked?'#bdd3e2':white,'center',bw-6,800,ink)
       if(reward){
         if(tide)p.star(mid-25,y+75,9,gold)
@@ -181,8 +201,10 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     if(tide)tideCrown(p,l+29,y,38)
     else artPart(p,'beacon',l+29,y,26)
     p.text(tide?'潮汐 '+count+'/18':'救船 '+done+'/4',l+53,y,16,tide?gold:mint,'left',b*.41-22)
-    const label=next===undefined?(tide?'已获王冠':done<4?'继续点灯':'已击退吞潮鳐'):
-      here?(v.ports[next]?.best?'摘星 · ':'下一站 · ')+havens[next]:next>=5?'去六重潮汐':'回外海'
+    const run=next===undefined?undefined:v.ports[next]?.run
+    const resume=next!==undefined&&run&&!board(next,run)?.end
+    const label=next===undefined?(tide?m.tideCrown?'已获王冠':'继续摘星':done<4?'继续点灯':'已击退吞潮鳐'):
+      here?(resume?'继续 · ':v.ports[next]?.best?'摘星 · ':'下一站 · ')+havens[next]:next>=5?'去六重潮汐':'回外海'
     p.text(label,l+b-15,y,17,paper,'right',b*.48)
     const width=Math.min(132,b*.38),right=l+width+8,rest=b-width-8
     const gy=Y+441+p.button('arcade','小游戏',l,Y+441,width,54)
@@ -229,12 +251,13 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
   }
   if(state.end){
     const won=state.won,canHaul=won&&[1,3].includes(i)&&v.nets[k].length!==3
-    vista(p,i,l,Y+66,b,346)
+    const left=l+dx,top=Y-(side?246:0)
+    vista(p,i,l,Y+66,b,side?184:346)
     const allGold=i>=5&&totalStars(5,11)===18
     const attempt=allGold?u.challenge:undefined
     const gotFlag=attempt&&qualifies(attempt,run,state)
     const flagBest=attempt&&row?.[attempt]
-    glow(p,c,Y+189,131,won?gold:mint,.6)
+    glow(p,c,Y+189,side?85:131,won?gold:mint,.6)
     if(won){
       const tip=u.tideTip
       if(tip?.alternative)compareTurn(p,tip,l,Y+122,b,id=>m.roster.find(a=>a.id===familyId(id))?.index)
@@ -276,9 +299,9 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
         p.text(higher?'历史最高星':(best.edition!==33?'旧 · ':'最佳 ')+best.step+' 招',c+28,Y+99,15,paper)
       }
       if(allGold&&pennantCount(v)===12)starRay(p,c+b*.316,Y+181,50,v.sky?.skin)
-      if(boss)spoils(p,u,state,l,Y+260,b)
+      if(boss)spoils(p,u,state,left,top+260,b)
       else caption(gotFlag?(pennantCount(v)===12?'星鳐随航！':attempt==='solo'?'单宠夺旗！':'无工具夺旗！'):attempt?'小船平安归来':allGold&&stars(state)===3?'潮汐之冠！':i===4?'四船归港，珍珠随潮漂来！':i===10?'风眼平静了！':i<4?['救艇脱困！','渡船脱困，水下有动静！','冰路通了！','回港了，水下有灯光！'][i]:'船穿过了浪头！',282,gold,22)
-      resultStars(p,state,l,Y+315,b,timer)
+      resultStars(p,state,left,top+315,b,timer)
     }else{
       p.sprite(chosen.index,c,Y+244,139)
       crestWave(p,c,Y+235,106,t)
@@ -306,11 +329,11 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     else{
       const flagRun=u.stack.at(-1)?.panel==='pennants',early=m.total<24&&!flagRun
       const span=early?(b-12)/3:b*.38
-      p.pill('retryPort','再挑战',l,Y+441,span,54,false,16)
+      p.pill('retryPort','再挑战',left,top+441,span,54,false,16)
       if(early){
-        p.pill('back','航图',l+span+6,Y+441,span,54,false,16)
-        mainCourse(p,m.total,l+2*span+12,Y+441,span,true)
-      }else p.pill('back',flagRun?'回夺旗':'回航图',l+span+8,Y+441,b-span-8,54,true)
+        p.pill('back','航图',left+span+6,top+441,span,54,false,16)
+        mainCourse(p,m.total,left+2*span+12,top+441,span,true)
+      }else p.pill('back',flagRun?'回夺旗':'回航图',left+span+8,top+441,b-span-8,54,true)
       confetti()
     }
     return true
@@ -322,7 +345,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const i=Number(u.focus),m=u.model,run=m.homeward.ports[i]?.run??emptyRun(m.homeward,!!u.challenge)
   const state=board(i,run)!,boss=isBossPort(i),f=Math.floor(u.tab/10),tool=u.relicDrag?.tool??u.tab%10
   const tracking=m.tideCrown&&i>=5&&state.edition!==22&&u.challenge
-  const good=!state.pair&&!state.friend&&Array.from({length:state.step},(_,n)=>n*3).every(n=>tracking==='solo'?run.log[n]===run.log[0]:run.log[n+2]==='0')
+  const good=!state.pair&&!state.friend&&!/[mn]/.test(run.log)&&Array.from({length:state.step},(_,n)=>n*3).every(n=>tracking==='solo'?run.log[n]===run.log[0]:run.log[n+2]==='0')
   const solo=tracking==='solo'&&good,bare=tracking==='bare'&&good
   const locked=solo&&state.step>0
   if(locked)spread=false
@@ -373,7 +396,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     if(!state.step&&sail-43*r>108){
       const captionY=sail-54*r
       p.box(c-68,captionY-11,136,23,10,'#021a38db')
-      p.text(tool>=7?'追浪':tool>=5?'护航':lesson?'敲珠能挡浪':i<5?'点晶石解绳':'解绳   ·   捞珍珠',c,captionY,14,white)
+      p.text(tool>=7?'追浪':tool>=5?'护航':lesson?tool?'敲珠挡浪':'先拿榕根锤':i<5?'点晶石解绳':'解绳   ·   捞珍珠',c,captionY,14,white)
     }
     if(run.aid&1){
       buddy(p,0,c-51*r,sail+12,42*r)
@@ -401,8 +424,10 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const pointed=u.relicDrag?(p.hover?.startsWith('crystal-')?p.hover:''):(p.pressed||p.hover||'')
   const hovered=pointed.startsWith('crystal-'+state.step+'-')?Number(pointed.at(-1)):-1
   const team=m.roster.map(a=>codeOf(a.id))
-  const relays=solo||u.tideTeam&&!spread&&!plan.wide?[]:relayOptions(state,f,tool,team)
-  const relay=relays.find(a=>a.id===pointed||'shadow-'+a.id===pointed)
+  const pinned=trackingDuo(u,state,tool)
+  const relays=pinned||solo||u.tideTeam&&!spread&&!plan.wide?[]:relayOptions(state,f,tool,team,!!u.challenge)
+  const fork=pinned||tool||u.challenge||u.tideTeam?[]:tideChoices(state,f,team)
+  const relay=fork.find(a=>a.id===pointed)??relays.find(a=>a.id===pointed||'shadow-'+a.id===pointed)
   const candidate=pointed.startsWith('bring-')?Number(pointed.slice(6)):f
   const active=relay?.f??(team.includes(candidate)?candidate:f)
   const safePearl=pearlLane>=0&&forecast(state,active,pearlLane,tool).hearts>=0
@@ -428,7 +453,9 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       }
       continue
     }
-    const mark=affinity(state,j),a=target===j?preview:forecast(state,f,j,tool),catchable=a.pearl
+    // A neighbour's shortcut can light up its trajectory, but must never
+    // change the preview or accessible cost of tapping this crystal.
+    const mark=affinity(state,j),a=forecast(state,f,j,tool),catchable=a.pearl
     if(!wind&&catchable&&!settling&&a.hearts>=0)glints(p,xx+14*size,Y+219-30*size,l+b-13-state.pearls*20,l+b-5)
     const link=links.includes(j)
     const bounce=link?forecast(state,f,target,tool+links.indexOf(j)):undefined
@@ -437,7 +464,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     const selecting=first===undefined&&tool>=7&&rebounds(state,j,tool).length>0
     const cancel=first===j&&!link,blocked=first!==undefined&&!link&&!cancel
     const effect=cancel?'取消选择':blocked?'不可接力':selecting?'选择下一颗晶石':
-      (own.damage[j]>=power?'解开绳子':'还剩 '+(power-own.damage[j])+' 格')+(own.hearts<0?'，失去一颗心':'')
+      (own.damage[j]>=power?'解开绳子':'还剩 '+(power-own.damage[j])+' 格')+(own.hearts<0?'，失去一颗心':own.hearts>0?'，回复一颗心':'，心数不变')
     const down=p.button('crystal-'+state.step+'-'+j,hint+'，'+essence[mark]+'晶，'+effect,xx-b/6+2,Y+219-56*size,b/3-4,121*size,blocked)
     const yy=Y+219+down
     ctx.save();ctx.translate(xx,yy);ctx.scale(size,size);ctx.translate(-xx,-yy)
@@ -490,26 +517,15 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     cells(p,xx,yy+33,power,n,echo,b/(3*size))
     if(settling){ctx.restore();continue}
     const yy2=yy+52
-    // Echoes in the eye of the storm are part of the same equation as
-    // the focused crystal. A press changes the focus before committing.
-    // Keep independent choices for the second step of a rebound.
-    const splash=wind&&echo&&!bounce&&first===undefined&&!selecting
-    const hit=splash?n:own.damage[j]
-    const loss=!splash&&own.hearts<0,open=hit>=power
-    const tint=loss?rose:open||splash?mint:paper
+    const hit=own.damage[j],loss=own.hearts<0,open=hit>=power
     if(cancel||blocked||selecting){
       p.box(xx-40,yy2-11,80,23,11,ink,blocked?'#446e88':gold)
       p.text(cancel?'重选':blocked?'—':'选起点',xx,yy2,14,blocked?paper:gold)
     }else{
-      p.box(xx-40,yy2-11,80,23,11,splash?'#063936':ink,loss?rose:open||splash?mint:'#446e88')
-      if(splash){
-        for(const dx of [-3,3])p.line([xx-31+dx,yy2+4,xx-27+dx,yy2-4],mint,2)
-      }else if(loss)p.icon('heart',xx-29,yy2,14,rose)
-      else if(own.ward||hot||own.release||own.sheltered)artPart(p,'shield',xx-29,yy2,14,16)
-      else p.icon('sword',xx-29,yy2,14,paper)
-      p.text(loss?'−1':open?'✓':'−'+hit,xx-13,yy2,13,tint,'center',18)
-      p.line([xx-1,yy2-6,xx-1,yy2+6],'#678899',1)
-      p.text(open?'解开':'剩'+(power-hit),xx+18,yy2,14,open?mint:paper,'center',32)
+      p.box(xx-43,yy2-12,86,24,11,ink,loss?rose:open?mint:'#567895')
+      balance(p,own,xx-22,yy2,own.hearts&&own.shields?.82:1)
+      p.line([xx,yy2-7,xx,yy2+7],'#678899',1)
+      p.text(open?'解开':'剩'+(power-hit),xx+21,yy2,14,open?mint:paper,'center',35)
     }
     const badgeX=xx+(wind?-17:21),badgeY=yy-(wind?0:35)
     if(link){
@@ -538,10 +554,12 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     artPart(p,'shield',b,y+3,25)
   }
   const beat=Math.min(1,timer*850/(cast&&cast.tool>=10?270:115))
-  onDeck(p,u,plan,actor,state,xs,settling?cast:undefined,beat,!!relays.length)
+  const row=!!(relays.length||fork.length)
+  onDeck(p,u,plan,actor,state,xs,settling?cast:undefined,beat,row)
+  if(state.ward&&!(run.aid&2))artPart(p,'shield',c+47,sail-3,27)
   if(state.friend){
     const id=state.friend,lit=!!(cast?.help||preview.help)
-    const room=plan.below-(relays.length?46:0),small=room<55
+    const room=plan.below-(row?46:0),small=room<55
     const X=small?c-Math.min(plan.width-120,220)/2+18:c-Math.min(b*.204,plan.wide?117:79)
     const r=small?14:Math.min(32,room*.28),y=small?29:plan.end-r-12
     gem(p,id,X,y,r,lit)
@@ -552,7 +570,28 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       portrait(p,id,xx,Y+219-22*beat,48,t)
     }
   }
-  if(!settling||!u.gated)for(const move of relays){
+  if(!settling&&fork.length){
+    const by=plan.crystalY+size*66+3,span=Math.min(212,(b-8)/2)
+    for(const [k,move] of fork.entries()){
+      const mate=m.roster[team.indexOf(move.f)],a=move.hit,color=k?gold:mint
+      const x=c+(k?4:-span-4),mid=x+span/2,tx=xs[move.j]
+      const label=k?(a.pearl?'抢珠':a.release?'拉绳':a.sheltered?'靠岸':'侧击'):state.ward?'护船':'立盾'
+      const y=by+p.button(move.id,mate.name+' '+label+'，'+a.label,x,by,span,45)
+      if(move===relay){
+        p.line([tx,by-4,mid,by+1],ink,5)
+        p.line([tx,by-4,mid,by+1],color,2)
+      }
+      tablet(p,x,y,span,45,k?'#744929':'#146771',ink,color,move===relay)
+      const q=Math.min(1,span/165)
+      p.sprite(mate.index,mid-61*q,y+42,40*q)
+      p.text(label,mid-23*q,y+22,16,color,'center',38*q)
+      crystal(p,mid+8*q,y+23,14,affinity(state,move.j))
+      if(a.pearl)pearl(p,mid+17*q,y+11,7)
+      balance(p,a,mid+50*q,y+13,Math.min(1,q))
+      p.icon('sword',mid+40*q,y+32,15,gold)
+      p.text(String(a.total),mid+58*q,y+32,15,paper)
+    }
+  }else if(!settling||!u.gated)for(const move of relays){
     const xx=xs[move.j],mate=m.roster[team.indexOf(move.f)]
     const y=plan.crystalY+size*66+25
     const dy=p.button('shadow-'+move.id,mate.name+'接力，'+move.hit.label,xx-43,y-22,86,44)
@@ -582,13 +621,28 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     else if(!call)p.text('1',x+66,y+13,14,gold)
     ctx.restore()
   }
-  if(!settling&&!u.tideTeam)duoButton(p,u,state,l+b-80,Math.max(i>=5||i===0?105:79,Math.min(sail-24,plan.crystalY-58*size-56)))
+  if(!settling&&!u.tideTeam){
+    const top=Math.max(i>=5||i===0?105:79,Math.min(sail-24,plan.crystalY-58*size-56))
+    duoButton(p,u,state,l+b-80,top)
+    if(pinned)finger(p,l+b-12,top+45,t)
+  }
   if(settling)impact(p,cast,xs,Y,beat,false,true)
   if(settling)duetFlash(p,u,cast.before,cast.f,cast.j,cast.tool,l,b,Y+219,beat)
   {
   const l=plan.dock,b=plan.dockW,c=l+b/2
   let Y=plan.top-294
   const crewOpen=u.tideTeam&&!plan.wide&&!locked
+  if(plan.split){
+    const cy=plan.top/2
+    const avatar=Math.min(plan.top-29,135)
+    glow(p,c,cy,avatar*.7,preview.hearts<0?rose:mint,.5)
+    p.sprite(actor.index,c,cy+avatar*.5,avatar)
+    for(let j=0;j<3;j++)p.icon('heart',l+32,cy-25+25*j,22,j<state.hearts?rose:'#315571')
+    crystal(p,l+b-39,cy-9,22,affinity(state,target))
+    p.text('×'+preview.total,l+b-39,cy+24,19,preview.hearts<0?rose:mint)
+    if(state.ward)artPart(p,'shield',c+avatar*.42,cy+avatar*.27,34)
+    p.line([l,plan.top-10,l+b,plan.top-10],'#528293',1.4)
+  }
   if(plan.wide){
     const by=plan.top-18,cols=m.roster.length===1?1:2
     const rows=Math.ceil(m.roster.length/cols),rw=(b-(cols-1)*7)/cols
@@ -608,9 +662,9 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       if(on){p.circle(x+12,cy-12,9,ink,gold);p.icon('check',x+12,cy-12,11,gold)}
       else if(id===nextPartner(state))p.icon('go',x+11+2*Math.sin(t*5),cy-13,16,gold)
       p.text(pet.name,x+54,cy-10,14,on?gold:white,'left',rw-60)
-      if(hit.hearts<0)p.icon('heart',x+62,cy+11,15,rose)
-      else artPart(p,'shield',x+62,cy+11,13,16)
-      p.text(hit.hearts<0?'−1':'×'+hit.total,x+75,cy+11,15,hit.total>preview.total?mint:paper,'left')
+      balance(p,hit,x+69,cy+11,.88)
+      p.icon('sword',x+96,cy+11,14,gold)
+      p.text(String(hit.total),x+106,cy+11,15,hit.total>preview.total?mint:paper,'left')
       if(locked&&!on)p.icon('lock',x+rw-18,cy+9,15,paper)
       else if(hit.total>preview.total&&hit.hearts>=0)p.text('↑',x+rw-19,cy+10,18,mint)
       ctx.restore()
@@ -637,7 +691,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       pearl(p,px,y+28,12);p.icon('go',px+26,y+28,18,col)
       breaker(p,px+53,y+25,14,t)
       artPart(p,'shield',px+71,y+29,19)
-      if(!on)finger(p,x+36,y+35,t)
+      if(!on&&!fork.length&&!state.step)finger(p,x+36,y+35,t)
     }else{
       relic(p,a,x+31,y+28,38)
       p.text(tools[a-1],x+61,y+28,18,on?gold:paper,'left')
@@ -659,20 +713,12 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     p.text(cast?.tandem||preview.tandem?pairName(a):ready?'接力':'先手',l+width+2,Y+370,15,gold,'left',b*.48-width)
   }else p.text(name,l+4,Y+370,16,preview.gift?gold:paper,'left',b*.49)
   const result=preview.total
-  const badge=preview.pearl?'捞珠':target===danger?'拦浪':preview.release?'断缆':'出击'
+  const badge=preview.pearl?'捞珠':target===danger?'拦浪':preview.release?'拉绳':'出击'
   const equation=split?[preview.damage[target],...preview.damage.filter((n,k)=>n&&k!==target)].join('+')+'='+result:'×'+result
-  const warn=preview.hurt||preview.heal||preview.ward
-  const room=b*.49-(warn?36:4)
-  if(warn){
-    const x=l+b-21
-    if(preview.ward){
-      artPart(p,'shield',x,Y+370,19);p.line([x-8,Y+378,x+8,Y+362],gold,2)
-    }else{
-      p.icon('heart',x-7,Y+370,16,rose)
-      p.text(preview.hearts<0?'−1':preview.hearts?'+1':'=',x+11,Y+370,13,preview.hearts<0?rose:mint)
-    }
-  }
-  p.text(badge+'  '+equation,l+b-(warn?37:4),Y+370,16,mint,'right',room)
+  const warn=preview.hurt||preview.heal||preview.shields
+  const reserve=warn?preview.hearts&&preview.shields?56:40:4
+  if(warn)balance(p,preview,l+b-reserve/2,Y+370)
+  p.text(badge+'  '+equation,l+b-reserve,Y+370,16,mint,'right',b*.49-reserve)
   if(locked){
     // A single runner stays on the deck. Track all three parts of a perfect rescue.
     const yy=plan.top+(plan.wide?172:148)

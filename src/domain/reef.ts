@@ -3,6 +3,7 @@ import type {Game} from './model.ts'
 import type {Turn} from './records.ts'
 import {stray,crossing,forecast,guidance,steer,relayFor,type Route,type Pattern} from './crossing.ts'
 import {tactics} from './tactics.ts'
+import {debutId} from './debut.ts'
 
 export interface Reef {
   relay?:13
@@ -113,10 +114,11 @@ export function effect(a:Battle,skill:Skill,powered=true){
       if(id==='F03'&&light&&last?.scene==='抬叶'&&!last.secured)scene='传火'
     }
     if(object==='leaf'&&light&&tag)scene='接叶'
+    if(object==='leaf'&&!a.roundsDone&&debutId(a.id)==='F04')scene='夹扣'
     if(scene)out.tech=scene
   }
   const key=object==='rope'?block&&heavy||big:
-    object==='leaf'?pair||tag&&light:
+    object==='leaf'?pair||tag&&light||scene==='夹扣':
     object==='bubble'?block&&heavy||id==='F02'&&big||scene==='压绳':
     object==='bell'?big||scene==='传火':object==='ferry'?n>0&&(big||last?.skill==='burst'&&light):
     object==='anchor'?block&&heavy:object==='bridge'?pair:false
@@ -202,6 +204,8 @@ export function inspect(a:Battle){
     return {fog:a.fog-b.fog,health:b.health-a.health,energy:b.energy-a.energy}
   }
   const current=a.reef!.pattern?crossing(a):undefined
+  const winch=!!current&&a.id.includes('/winch51/')&&t.object==='anchor'&&current.bolts===2&&!current.post&&
+    (current.drift||current.event==='拉回'&&t.heavy)
   const scene=a.turns!.at(-1)?.scene
   const relay=scene==='托绳'?'F04':scene==='抬叶'?'F03':undefined
   const partner=relay&&!t.done&&a.party.includes(relay)?relay:undefined
@@ -210,7 +214,7 @@ export function inspect(a:Battle){
   const visitor=night===undefined||!a.id.includes('/wake15/')?undefined:{
     guest:['F05','F08','F10'][night%3],choice:stray(night,t.object),
     saved:a.turns!.filter(v=>v.rescue?.event==='护航'&&v.secured).length}
-  return {...t,ready,finish:!!ready&&!current&&a.fog<=1,current,passes,visitor,night:a.reef!.night,target:a.reef!.target,root:a.reef!.root,moored:a.reef!.moor!==undefined,canMoor:canMoor(a),pattern:a.reef!.pattern,scene,partner,float:floatTarget(a),
+  return {...t,ready,winch,finish:!!ready&&!current&&a.fog<=1,current,passes,visitor,night:a.reef!.night,target:a.reef!.target,root:a.reef!.root,moored:a.reef!.moor!==undefined,canMoor:canMoor(a),pattern:a.reef!.pattern,scene,partner,float:floatTarget(a),
     fixed:a.turns!.find(v=>v.secured)?.secured,pull:choice('pull'),steady:choice('steady'),left:lamp(a),hint:pathHint(a),last:a.turns!.at(-1)?.skill,
     moves:{light:effect(a,'light'),guard:effect(a,'guard'),burst:effect(a,'burst')}}
 }
@@ -219,6 +223,8 @@ export function inspect(a:Battle){
 // Only a withdrawn card may cease to have a corresponding history row.
 export function validReef(s:Game){
   const a=s.activity,r=a.reef!,t=s.voyage!,node=stage(a.node)
+  if(a.id.includes('/winch51/')&&(a.node!=='1-6'||r.pattern!=='A'||!r.relay||
+    r.root||r.target||r.night!==undefined||!a.id.endsWith('/winch51/c13/r11-A')))return false
   if(a.id.includes('/buoy15/')&&(!/^1-[2-5]$/.test(a.node)||!r.edition))return false
   if(r.relay!==undefined){
     if(r.relay!==13||!r.pattern||!a.id.includes('/c13/'))return false

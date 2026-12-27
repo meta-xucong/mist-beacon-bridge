@@ -31,7 +31,7 @@ export async function sailActive({p,read,pic,hit:tap,final,log}){
       assert.ok(team.duet&&team.hearts===3&&team.pearls===1)
       console.log('DUET',team.step,team.left,team.won)
       await pic('pair')
-      await hit('retryPort');await hit('close');await hit('port-0')
+      await hit('retryPort');if(await btn('resetCrossing').count())await hit('resetCrossing');await hit('close');await hit('port-0')
     }
     const model=await view(),crew=model.roster.map(a=>codeOf(a.id))
     let f=codeOf(model.squad[0].id),b=await get(i),swaps=0,assists=0,tools=0

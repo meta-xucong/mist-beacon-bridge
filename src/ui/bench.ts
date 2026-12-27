@@ -1,9 +1,10 @@
+import {trackingDuo} from './sealLesson.ts'
 import {nextPartner,pairName} from '../domain/tandem.ts'
 import {type Paint,ink,mint,paper,gold} from './paint.ts'
 import {artPart,tablet} from './atelier.ts'
 import {affinity,codeOf,familyId,talents,type SeaBoard} from '../domain/homeward.ts'
 import {recentMate,relayOptions} from './portGuide.ts'
-import {crystal,pearl} from './tideFeedback.ts'
+import {balance,crystal,pearl} from './tideFeedback.ts'
 import type {Frame} from './model.ts'
 
 export function bench(p:Paint,u:Frame,b:SeaBoard,log:string,f:number,tool:number,l:number,Y:number,w:number,rail=false,solo=false){
@@ -12,7 +13,7 @@ export function bench(p:Paint,u:Frame,b:SeaBoard,log:string,f:number,tool:number
   const next=nextPartner(b)
   const mate=b.pair&&next!==undefined&&!solo?
     (f!==next?next:f===b.pair.lead?b.pair.mate:b.pair.lead):recentMate(log,f,owned)
-  const opts=solo?[]:relayOptions(b,f,tool,owned)
+  const opts=solo||trackingDuo(u,b,tool)?[]:relayOptions(b,f,tool,owned,!!u.challenge)
   const count=opts.length
   const top=Y+(rail?431:u.tideTeam?397:386),base=Y+445,side=Math.max(56,w*.2),width=(w-side-12)/2
   for(let k=0;k<count;k++){
@@ -30,12 +31,9 @@ export function bench(p:Paint,u:Frame,b:SeaBoard,log:string,f:number,tool:number
     if(hit.pearl)pearl(p,g+10,y+13,7)
     else if(hit.release)artPart(p,'boat',g+10,y+10,19)
     const x2=c+47*q
-    if(hit.hearts>0)p.icon('heart',x2,y+14,16,'#ff96a4')
-    else{
-      artPart(p,'shield',x2,y+14,16)
-      if(hit.ward)p.line([x2-9,y+21,x2+9,y+7],gold,2)
-    }
-    p.text('×'+hit.total,x2,y+35,16,paper)
+    balance(p,hit,x2,y+15,.94)
+    p.icon('sword',x2-9,y+36,14,gold)
+    p.text(String(hit.total),x2+9,y+36,16,paper)
     if(count===1&&w>=300){
       p.icon('swap',x+24,y+26,22,mint)
       p.text(hit.trick||'接力',x+bw-29,y+26,15,mint)

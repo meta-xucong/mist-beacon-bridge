@@ -1,6 +1,7 @@
 import {mark} from './locks.ts'
 import {ropeEnd} from './storyArt.ts'
-import {focusMove,shift} from './actionGuide.ts'
+import {focusMove,shift,lastCrossing} from './actionGuide.ts'
+import {emblem} from './emblem.ts'
 import {workSite} from './errands.ts'
 import {itinerary,mistGauge} from './crossingView.ts'
 import {tablet,medallion,artPart} from './atelier.ts'
@@ -282,6 +283,25 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     p.sprite(3,fx-foe*.21,fy-foe*.65+Math.sin(time*2.5)*4,Math.max(35,foe*.37),true)
     if(m.canInvite)p.button('friend','邀请'+m.stage.enemy,ex-foe*.43,ey-foe*.87,foe*.86,foe*.87)
   }
+  if(m.helper&&m.round<=2&&!m.meeting&&h>179){
+    const g=m.helper,used=m.round===2,v=used&&attack?clamp(t/.6,0,1):0
+    const q=Math.sin(v*Math.PI),r=Math.min(62,size*.48)
+    const hx=sx+size*.41+q*(ex-sx)*.48,hy=sy-r*.05-q*r
+    if(g.actor.id!==m.player.id){
+      p.circle(hx,hy-r*.45,r*.48,'#0a324bcc',used?mint:gold,1.7)
+      p.sprite(g.actor.index,hx,hy,r)
+    }
+    if(v&&v<1){
+      p.line([hx,hy-r/2,(hx+ex)/2,hy-r*1.4,ex,ey-foe*.35],gold,3)
+      spray(p,ex,ey-foe*.35,foe*.45,v,gold,9)
+    }
+    if(!m.task&&m.phase==='choose'&&r>27){
+      const a=Math.min(w-52,sx+size*.46),y=sy-r-11
+      p.box(a-32,y-11,64,23,10,ink,used?mint:gold)
+      p.text(g.name,a-6,y,14,used?mint:gold)
+      p.icon(used?'check':'bolt',a+18,y,15,used?mint:gold)
+    }
+  }
   if(!ui.reduced&&(attack||ui.tails?.length))exchange(p,ui,sx,sy,size,ex,ey,foe,t,now)
   if(attack){
     if(magic&&h>286&&t<.78){
@@ -315,17 +335,26 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   const last=m.lastMoves.at(-1),seal=last?.secured,ry=ey+(mobile?72+(zoom-1)*53:86)
   if(m.reef&&last&&!m.task&&m.phase==='choose'&&ry+12<=h){
     const cleared=(m.lastMoves.at(-2)?.fog??m.stage.initialFog)-last.fog
-    const goal=last.exposed
+    const goal=last.exposed,stroke=lastCrossing(m)
     const effect=seal&&goal?({anchor:'锚已扣紧',ferry:'船已过桥',bridge:'桥已落下',rope:'桥绳拉好'} as Record<string,string>)[goal]??'已完成':
-      last.rescue?last.rescue.event||(last.skill==='guard'?'原地防守':'等浪'):
+      stroke?stroke.effect:
       goal?'可'+labels[goal]:cleared?'雾 −'+cleared:'雾没变'
     const changed=seal||!last.rescue&&cleared||last.rescue?.event&&last.rescue.event!=='偏航'
     const color=changed?mint:last.rescue?.drift?'#ffab8c':gold
-    const rw=Math.min(sw-5,146)
-    p.box(ex-rw/2,ry-11,rw,22,11,ink,'#467184')
-    p.text('刚才',ex-rw/2+9,ry,12,'#a8c6d7','left')
-    p.icon('go',ex-rw/2+43,ry,12,color)
-    p.text(effect,ex+21,ry,14,color,'center',rw-56)
+    const rw=Math.min(sw-5,stroke?164:146),left=ex-rw/2
+    p.box(left,ry-11,rw,22,11,ink,'#467184')
+    if(stroke){
+      emblem(p,stroke.actor,stroke.icon,left+13,ry+10,20)
+      p.icon('heart',left+33,ry,14,'#ff928d')
+      if(stroke.hp)p.text(shift(stroke.hp),left+54,ry,14,stroke.hp>0?mint:'#ffab8c','center',27)
+      else p.icon('check',left+52,ry,14,mint)
+      p.icon('go',left+74,ry,12,color)
+      p.text(effect,ex+40,ry,14,color,'center',rw-88)
+    }else{
+      p.text('刚才',left+9,ry,12,'#a8c6d7','left')
+      p.icon('go',left+43,ry,12,color)
+      p.text(effect,ex+21,ry,14,color,'center',rw-56)
+    }
   }
   if(m.reef&&motion&&action&&t<.75){
     const hit=m.lastMoves.at(-1)!,active=m.player

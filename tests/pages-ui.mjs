@@ -102,7 +102,7 @@ async function run(name,opts){
     if((await read()).activity.issued)await press('option-B')
     if((await read()).activity.issued)await press('option-C')
     if(patch||process.argv.includes('--v035')||process.argv.includes('--v036')){
-      assert.match(await p.title(),public50?/0\.50\.2/:honor49?/0\.49\.1/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wildlife?/0\.40\.0/:duo?/0\.39\.0/:patch?/0\.38\.1/:process.argv.includes('--v036')?/0\.36\.0/:/0\.35\.0/)
+      assert.match(await p.title(),public50?/0\.(?:50\.2|51\.0|52\.[01])/:honor49?/0\.49\.1/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wildlife?/0\.40\.0/:duo?/0\.39\.0/:patch?/0\.38\.1/:process.argv.includes('--v036')?/0\.36\.0/:/0\.35\.0/)
       const lit=await read()
       await press('compare','sample-guard','sample-light')
       await shot('trial')

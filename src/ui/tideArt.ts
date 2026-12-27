@@ -1,6 +1,6 @@
 import {sigil} from './paths.ts'
 import {branchKind,branchForm} from '../domain/homeward.ts'
-import {Paint,paper,mint,gold} from './paint.ts'
+import {Paint,paper,mint,gold,ink} from './paint.ts'
 import {artPart,tablet} from './atelier.ts'
 import {souvenir} from './leafFriend.ts'
 import {breaker} from './weather.ts'
@@ -10,6 +10,12 @@ import {nextPort} from './portGuide.ts'
 import {havens} from '../domain/homeward.ts'
 
 export function relic(p:Paint,n:number,x:number,y:number,r:number){
+  if(n===22||n===23){
+    p.circle(x,y,r*.47,ink,n===22?mint:gold,1.5)
+    if(n===22)artPart(p,'shield',x,y,r*.75)
+    else p.icon('swap',x,y,r*.75,gold)
+    return
+  }
   if(n>=10){
     const hot=n>=18,color=hot?'#d9b4ff':n>=14?gold:mint,c=p.c
     c.save();c.translate(x,y);c.scale(r/40,r/40)

@@ -25,7 +25,7 @@ try{
  p.useTouch=true
  await p.goto(site)
  await p.waitForSelector('[data-action=start]')
- assert.match(await p.title(),/V0\.(49\.1|50\.[012])/)
+ assert.match(await p.title(),/V0\.(49\.1|50\.[012]|51\.0|52\.0)/)
  for(const id of ['start','adopt-F02','keep-book','dest-1-1','land','charge'])await tap(p,id)
  const read=()=>boardRead(p,'personal-v1/island')
  const before=await read()
@@ -33,10 +33,10 @@ try{
  root=next
  await p.reload()
  await p.waitForSelector('[data-action=option-A]')
- assert.match(await p.title(),/V0\.50\.2/)
+ assert.match(await p.title(),/V0\.52\.1/)
  assert.deepEqual((await read()).activity,before.activity)
  await tap(p,'option-A')
  assert((await read()).rev>before.rev)
  assert.deepEqual(other,[])
- console.log('PASS earlier edition → V0.50.2 same Pages origin, same ship, first question, continue and save, zero external calls')
+ console.log('PASS earlier edition → V0.52.1 same Pages origin, same ship, first question, continue and save, zero external calls')
 }finally{await browser.close()}
