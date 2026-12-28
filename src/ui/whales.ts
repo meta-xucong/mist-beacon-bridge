@@ -139,7 +139,8 @@ export function whaleBar(p:Paint,u:Frame,x:number,y:number,w:number){
 export function seaFriends(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
   const a=u.model.collection.stars!,dx=(w+6)/3,H=h-108
   p.text('伴游鲸',x+4,y+17,20,gold,'left')
-  p.text('两珠同行   三珠变彩',x+w-4,y+17,14,paper,'right')
+  if(a.sprays.some(Boolean))p.pill('tripDye','收藏彩泉 ›',x+w-133,y-4,133,40,false,15)
+  else p.text('两珠同行   三珠变彩',x+w-4,y+17,14,paper,'right')
   for(const [k,r] of a.whales.entries()){
     const on=a.escort===k,l=x+k*dx,W=dx-6,mid=l+W/2
     const top=y+40+p.button('escort-'+k,whaleNames[k]+(on?'，已同行':r?'，一起游':'，未解锁'),l,y+40,W,H,!r||on)
@@ -161,20 +162,27 @@ export function seaFriends(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
   const gap=hide?w*.33+8:0
   p.pill('whaleBook','回航图',x+gap,y+h-51,w-gap,51,true,16)
 }
-export function whaleGoal(p:Paint,u:Frame,b:TideBoard,log:string,x:number,y:number,k:number){
+export function whaleGoal(p:Paint,u:Frame,b:TideBoard,log:string,x:number,y:number,k:number,finish?:number){
   const ids=sailors(log),limit=pace[b.i],off=k===0&&b.step>=limit&&!b.won||k===2&&ids.length>2
-  const met=trick(k,b.i,log)
-  p.box(x-65,y-13,130,26,12,'#021635ef',off?rose:colours[k])
-  whale(p,k,x-44,y,32)
-  if(k===0)p.text(b.step+' / '+limit+' 招',x+9,y,14,off?rose:paper)
-  else if(!log||off)p.text(off?'超出两只':whaleRule(k),x+12,y,14,off?rose:paper)
-  else{
-    const pet=(f:number,l:number)=>p.sprite(u.model.roster.find(a=>a.id===familyId(f))!.index,l,y+12,26)
-    pet(ids[0],x-12)
-    if(k===1)p.text('收尾',x+19,y,14,paper)
-    else if(ids.length>1)pet(ids[1],x+18)
-    else p.text('+ 1',x+18,y,14,paper)
+  const first=ids[0]??finish??u.tab,met=trick(k,b.i,log)
+  p.box(x-71,y-14,142,28,13,'#021635ef',off?rose:colours[k])
+  whale(p,k,x-51,y,32)
+  if(k===0){
+    const gap=51/limit
+    for(let i=0;i<limit;i++)p.box(x-32+gap*i,y-5,gap-1.5,10,2,i<b.step?'#446182':mint)
+    p.text(b.step+'/'+limit,x+43,y,14,off?rose:paper)
+    return
   }
-  if(off)p.text('×',x+50,y,17,rose)
-  else if(met)p.circle(x+50,y,6,mint,white)
+  function pet(f:number|undefined,l:number){
+    p.circle(l,y,11,'#143e5f',colours[k])
+    if(f===undefined)p.text('+',l,y,17,mint)
+    else p.sprite(u.model.roster.find(a=>a.id===familyId(f))!.index,l,y+12,26)
+  }
+  if(k===1){
+    pet(first,x-20);p.icon('go',x-1,y,13,mint);pet(first,x+17)
+    p.text('收尾',x+47,y,13,met?mint:paper)
+  }else{
+    pet(ids[0],x-18);pet(ids[1],x+9)
+    p.text(off?'× 3':'两只',x+44,y,14,off?rose:met?mint:paper)
+  }
 }

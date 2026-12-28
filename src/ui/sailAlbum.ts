@@ -158,7 +158,7 @@ export function sailCards(p:Paint,u:Frame,b:SeaBoard,choices:Choices,xs:number[]
     const mate=crew(u,move.f)!,a=move.hit,col=hues[k],q=Math.min(1,span/164)
     const focus=p.hover===move.id||p.pressed===move.id,tx=xs[move.j],ty=cy-size*42
     const lit=!!u.model.homeward.banners?.ports[2*b.i+k]
-    const label=mate.name+'接棒，'+move.name+'，'+a.label+(lit?'':'，争取新彩帆')
+    const label=mate.name+'接棒，'+move.name+'，'+a.label+(move.reply>=0?'，下次打'+['左','中','右'][move.reply]+'列反击':'')+(lit?'':'，争取新彩帆')
     const y=by+p.button(move.id,label,x,by,span,45)
     if(focus){
       const mid=x+span*.5
@@ -175,12 +175,18 @@ export function sailCards(p:Paint,u:Frame,b:SeaBoard,choices:Choices,xs:number[]
       p.box(x+2,y+2,span-4,41,10,'#faffcb19',white,2)
       p.star(x+36*q,y+9,8,gold)
     }else if(!move.fresh)p.icon('check',x+9,y+10,11,ink)
-    p.text(move.name,x+62*q,y+22,16,col,'center',37*q)
+    const effect=move.effect&&move.effect!==move.name
+    p.text(move.name,x+60*q,y+(effect?13:22),16,col,'center',35*q)
+    if(effect){
+      p.icon('go',x+47*q,y+32,10*q,col)
+      p.text(move.effect,x+64*q,y+32,13,white,'center',26*q)
+    }
     const mid=x+96*q
     for(let j=0;j<3;j++){
       const value=a.damage[j],xm=mid+(j-1)*11*q
       p.box(xm-4*q,y+24,8*q,14,3,'#092138',move.j===j?col:'#627284')
-      if(value)p.box(xm-3*q,y+37-Math.min(value*3,12),6*q,Math.min(value*3,12),2,col)
+      if(move.second&&value)p.text(String(value),xm,y+31,12,white,'center',9*q)
+      else if(value)p.box(xm-3*q,y+37-Math.min(value*3,12),6*q,Math.min(value*3,12),2,col)
     }
     crystal(p,mid,y+13,12,affinity(b,move.j))
     if(a.pearl)pearl(p,mid+9,y+8,6)
@@ -203,7 +209,8 @@ export function sailWin(p:Paint,u:Frame,b:SeaBoard,log:string,c:number,y:number,
     const r=u.model.homeward.banners!.ports[b.i*2+side]
     const last=u.model.homeward.banners?.convoy?.at(-1)
     const lamp=last?.i===b.i&&last.f===f&&last.run.log===log
-    p.text(lamp?'灯船归队':fresh?'新纪录 '+b.step+'招':'最佳 '+r.log.length/3+'招',x+span*.19,y,15,hues[side],'center',span*.52)
+    // A sail belongs to a rescue partner. The third star has its own pace goal.
+    p.text(lamp?'灯船归队':fresh?(side?'借潮':'护船')+'彩帆 ✓':(side?'借潮':'护船')+' '+r.log.length/3+'招',x+span*.19,y,15,hues[side],'center',span*.52)
   }
   return true
 }

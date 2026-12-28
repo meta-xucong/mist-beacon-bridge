@@ -1,3 +1,4 @@
+import {pickCrew,mark as relayMark} from './relay.ts'
 import {rainbowGem} from './whaleScale.ts'
 import {pairing,bonds} from '../domain/encounter.ts'
 import {medal} from './fieldArt.ts'
@@ -31,10 +32,10 @@ function ring(p:Paint,x:number,y:number,r:number,energy:number){
 }
 // Animate only an earned charge. Its two segments stay visible without motion.
 function sparkToMove(p:Paint,u:Frame,x:number,top:number,b:number,h:number){
-  if(!u.fx?.energy||u.fx.type!=='attack'||u.reduced)return
+  if(!u.fx?.energy||!['attack','secure'].includes(u.fx.type)||u.reduced)return
   const q=unit((Date.now()-u.fx.start)/585)
   if(q>=1)return
-  const a=x+(u.model.reef?.last==='guard'?1:0)*(b+8)+b-21
+  const a=u.fx.type==='secure'?x+b*2.25:x+(u.model.reef?.last==='guard'?1:0)*(b+8)+b-21
   const end=x+2*(b+8)+b/2,y=top+Math.min(h*.47,57)*.5+4
   const k=ease(q),cx=a+(end-a)*k,cy=top+14+(y-top-14)*k-20*Math.sin(k*Math.PI)
   glow(p,cx,cy,22,gold,.8)
@@ -237,7 +238,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     const place=Math.min(54,(w/2-bend)*.51),home=R+place
     const large=h>=118
     // A waiting passenger and the destination remain visible even without motion.
-    if(large&&!(open&&key==='rope')){
+    if(large&&!(open&&key==='rope')&&!(m.stage.node==='1-2'&&(m.afterWin||m.phase==='invite'||m.player.id==='F04'))){
       const gate=home+Math.min(18,place*.38)
       pier(p,Math.min(w-23,gate),deckY-19,closed,t,Math.min(54,place*1.06))
       const foot=L-place+(home-27-(L-place))*travel
@@ -555,7 +556,8 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       }
     }else if(key==='rope'||key==='anchor'||key==='bubble'){
       if(key==='rope'&&open){
-        p.sprite(1,-47,24,55)
+        if(m.player.id!=='F04')p.sprite(1,-47,24,55)
+        else artPart(p,'shield',-46,3,32)
         braid(p,-28,11,0,-6,5,true,t)
         if(m.fog){artPart(p,'shield',43,8,32);crestWave(p,52,25,19,t)}
       }
@@ -584,8 +586,15 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     const xx=bridge&&progress===2?(h<112?X-79:X):w-38
     const yy=bridge&&h>=112?y+h-32:Y
     if(!r.heavy&&r.next>=8&&!(z&&progress===1&&!z.route)){
-      breaker(p,xx+7,yy+3,24,t)
-      p.icon('go',xx-24,yy+3,15,paper)
+      if(r.hunt){
+        const high=yy-11
+        breaker(p,xx-7,high,Math.min(36,h*.30),t)
+        p.box(xx-30,high+7,54,21,10,night,'#ffaf87')
+        p.text('下浪 '+r.next,xx-3,high+17,13,'#ffbd94')
+      }else{
+        breaker(p,xx+7,yy+3,24,t)
+        p.icon('go',xx-24,yy+3,15,paper)
+      }
     }
     if(r.heavy&&key!=='rope'){
       breaker(p,xx-5,yy,Math.min(44,h*.47),t)
@@ -700,7 +709,9 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     for(let j=0;j<(final?1:2);j++){
       const xx=final?mid:x+W2/2+j*(W2+10)
       const title=!j&&m.duet?.broken&&(r.pull?.held||r.pull?.fog===m.fog)?labels[r.ready]+'合击':final?labels[r.ready]:r.ready==='rope'?j?'稳稳拉':'用力拉':j?'扶稳':'用力'
-      const yy=top+p.button((j?'steady-':'lift-')+r.ready,title,xx-W2/2,top,W2,H)
+      const gain=j?r.steady:r.pull
+      const benefit=gain?('，消雾 '+gain.fog+(gain.energy?'，蓄力加 '+gain.energy:gain.health?'，回复 '+gain.health:'')):''
+      const yy=top+p.button((j?'steady-':'lift-')+r.ready,title+benefit,xx-W2/2,top,W2,H)
       tablet(p,xx-W2/2,yy,W2,H,j?'#24887d':'#24699f',j?'#0d5356':'#123969',j?mint:gold,!j)
       if(!j&&!final){
         const xx0=xx-W2*.36,yy0=yy+H*.48
@@ -712,7 +723,11 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
         }
       }
       if(j&&!final&&r.ready==='rope')grip(p,xx-W2*.36,yy+H*.48,Math.min(.55,W2/340),t,0,true)
-      if(j&&r.steady?.energy)ring(p,xx-23,yy+H*.37,14,m.energy+1)
+      if(j&&r.steady?.energy){
+        glow(p,xx-23,yy+H*.37,23,gold,.8)
+        ring(p,xx-23,yy+H*.37,14,m.energy+r.steady.energy)
+        p.icon('bolt',xx-23,yy+H*.37,18,gold)
+      }
       else if(j)p.icon('heart',xx-23,yy+H*.37,29,'#ff999a')
       else if(final){
         if(r.ready==='bridge'){
@@ -731,7 +746,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
           p.star(face+11,yy+H*.75-15,5,paper)
         }
         p.text(j?'+'+(r.steady?.health||r.steady?.energy||0):'−'+r.pull!.fog,xx+22,yy+H*.37,20,j?mint:gold)
-        p.text(title,xx,yy+H*.74,18,white)
+        p.text(j&&r.steady?.energy?(pullable?'拉绳蓄力':'扶稳蓄力'):title,xx,yy+H*.74,17,white,'center',W2-12)
       }else p.text(title,xx+24,yy+H*.5,r.ready==='rope'?22:21,gold)
     }
     return
@@ -754,9 +769,22 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   const charged=r.finisher||!!closer
   p.text(r.left?'剩 '+r.left+' 招':charged?'满能量':'灯灭了',x+117,cy+17,13,r.left||charged?gold:'#a3c2d3')
   const crew=m.party.filter(a=>a.id!==m.player.id)
-  if(r.left&&crew.length){
+  const showWave=r.hunt&&r.left===2&&!crew.length&&r.last!=='guard'&&m.fog>r.moves.guard.damage
+  if(showWave){
+    // Shield now -> no shield on the next wave. The forecast is from reef.tide.
+    const a=x+151,b=cx-26,y0=cy-23,d=b-a
+    p.box(a,y0,d,46,12,'#062339','#437791')
+    artPart(p,'shield',a+d*.16,cy+1,26)
+    p.icon('go',a+d*.33,cy,14,paper)
+    const R=r.next>=8,center=a+d*.68
+    if(R)breaker(p,center-10,cy-8,13,t)
+    else crestWave(p,center-10,cy-8,14,t)
+    p.text(''+r.next,center+9,cy-9,15,R?'#ffb792':paper)
+    p.text('盾歇',center,cy+10,13,'#ffb792')
+  }else if(r.left&&crew.length){
     crew.forEach((v,j)=>{
       const xx=cx-51*(crew.length-j)
+      if(m.crew){pickCrew(p,m,v,xx,cy,'swap-'+v.id);return}
       const off=p.button('swap-'+v.id,'换上'+v.name,xx-24,cy-24,48,48,m.swapped)
       p.circle(xx,cy+off,21,'#24616b',m.swapped?'#456b7c':mint,1.7)
       p.sprite(v.index,xx,cy+off+17,37)
@@ -888,12 +916,15 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     const a=r.moves[id],l=x+j*(B+8),mx=l+B/2
     const delta=advance(m,id)
     const off=j===2&&m.energy<2||j===1&&r.last==='guard'
-    const lit=!off&&r.hint===id&&(hint||!!r.current)
+    const lit=!off&&(m.tricks[m.player.id]?.relay?m.tricks[m.player.id]?.skill===id:r.hint===id&&(hint||!!r.current))
     const jewel=!off&&(delta>0||a.rescue?.relay||a.scene==='传火'||a.scene==='压绳')
-    const title=moveName(m,id)
+    const trick=m.tricks[m.player.id]
+    const focus=trick&&trick.skill===id&&!off
+    const title=focus&&trick.relay?trick.name:moveName(m,id)
     const result=m.options.find(o=>o.skill===id)
     const locked=j===1?'盾歇一招':'蓄力 '+m.energy+'/2'
-    const Y=top+p.button(id,result?describeMove(m,result):title+'，'+locked,l,top,B,H,off)
+    const warning=j===1&&showWave&&result?'，下一浪 '+r.next+'，盾歇一招':''
+    const Y=top+p.button(id,result?describeMove(m,result)+warning:title+'，'+locked,l,top,B,H,off)
     const [from,to,rim]=off?['#35506b','#19334d','#678699']:colors[j]
     tablet(p,l,Y,B,H,from,to,lit||jewel?gold:rim,!!(lit||jewel),off)
     const size=Math.min(H*.47,57)
@@ -947,8 +978,17 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       p.circle(l+15,Y+14,11,night,gold,2)
       p.icon('swap',l+15,Y+14,16,gold)
     }
-    if(!off&&!m.duet?.broken&&m.pose?.counter===id)medal(p,id,l+16,Y+(result?.object&&result.health!==m.hp||jewel&&!delta?38:16),12)
+    if(focus){
+      if(trick.relay&&!m.scales.rainbow.includes(m.stage.node))rainbowGem(p,l+16,Y+16,11)
+      else relayMark(p,l+16,Y+16,trick.path==='guard',11)
+    }else if(!off&&!trick?.relay&&!m.duet?.broken&&m.pose?.counter===id)medal(p,id,l+16,Y+(result?.object&&result.health!==m.hp||jewel&&!delta?38:16),12)
     if(lit&&(hint||r.current&&!m.all&&!u.reduced&&Math.sin(t*3)>.36))finger(p,mx+10,Y+H*.3,t)
+    if(j===1&&showWave&&!off){
+      const x0=l+B-17
+      p.circle(x0,Y+16,13,night,'#eab48a')
+      artPart(p,'shield',x0,Y+16,16)
+      p.line([x0-8,Y+24,x0+8,Y+8],'#ff9272',3)
+    }
     if(j===1&&(!a.shield||r.last==='guard'))p.line([mx-16,Y+9,mx+17,Y+size+4],'#ff8777',4)
   })
   sparkToMove(p,u,x,top,B,H)

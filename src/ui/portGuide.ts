@@ -120,6 +120,12 @@ export function recentMate(log:string,lead:number,owned:number[]){
   return owned.find(f=>f!==lead)
 }
 
+export function counterLane(b:SeaBoard){
+  if(!b.riposte||!b.ward||b.end)return -1
+  const pearl=pearlAt(b),hot=surge(b)
+  return pearl>=0&&pearl!==hot&&b.left[pearl]?pearl:b.left.findIndex((n,j)=>n>0&&j!==hot)
+}
+
 // Show one partner per lane. Manual picks win over the colour album.
 // A suggestion never sacrifices the last heart to fill an empty stamp.
 export function sailingChoices(b:SeaBoard,lead:number,owned:number[],v:Homeward,wish?:number){
@@ -140,6 +146,9 @@ export function sailingChoices(b:SeaBoard,lead:number,owned:number[],v:Homeward,
     const chosen=options.find(x=>x.f===lead)??options.find(x=>x.f===wish&&b.hearts+x.hit.hearts>0)??
       options.sort((a,c)=>Number(c.hit.hearts>=0)-Number(a.hit.hearts>=0)||
         Number(c.fresh)-Number(a.fresh)||c.value-a.value||a.f-c.f)[0]
-    return [chosen]
+    const second=b.wave===1&&(b.i===4||b.i===10)
+    const reply=second&&!side?counterLane(fire(b,chosen.f,j,tool)):-1
+    const effect=reply>=0?'反击':second&&chosen.hit.release?'拦浪':second&&chosen.hit.sheltered?'避风':''
+    return [{...chosen,reply,effect,second}]
   })
 }

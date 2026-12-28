@@ -203,7 +203,7 @@ async function play(){
     }
     const sailing=phone&&u.panel==='breakers'&&!seaEnded&&!u.sealLesson&&!u.duo&&!u.tideReview&&!currentPage(u)
     const split=sailing||u.panel==='field'||u.panel==='breakers'&&(u.sealLesson||u.duo||seaEnded&&!u.tideReview)
-    const compactPanel=phone&&['lapCheck','original','trial','homeward','bannerBook','coatRoom','tideRoom'].includes(u.panel)
+    const compactPanel=phone&&['lapCheck','original','voyageReplay','crewStories','trial','homeward','bannerBook','coatRoom','tideRoom'].includes(u.panel)
     const side=phone&&(compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade','starNest','starEgg','starBench'].includes(u.panel)||u.panel==='play'&&(
       ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'&&!(m.task?.kit&&height<315)&&!m.task?.id.startsWith('H26_')))
     const tall=!side&&height<530
@@ -287,7 +287,7 @@ async function play(){
       const goal=m.work?instruction(m.job!.id):m.reef?.current?'修桥 '+bridgeDone(m)+' / '+fullMist+(m.phase==='choose'?'，'+stepName(m):''):'剩雾 '+m.fog
       const description=m.lesson?m.lesson.title+' '+m.lesson.hint:u.panel==='weekly'&&u.week?.match?.prompt?u.week.match.prompt:m.screen!=='fight'?m.caption:m.stage.name+'。体力 '+m.hp+'，'+goal+'，蓄力 '+m.energy+(m.reef||m.work?'，风浪 ':'，预告反击 ')+m.revenge+'。'+
         (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?(m.job?m.stage.onClear:arrival(m)):m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯后答对一道题，可以用两招':costName(m)+'，请选择招式')
-      const value=u.panel==='cup'||currentPage(u)||m.lighting&&m.area===1&&m.sea?.available?p.heading:(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
+      const value=u.panel==='cup'||(u.panel==='play'&&m.screen==='fight'&&m.bow?.held)||currentPage(u)||m.lighting&&m.area===1&&m.sea?.available?p.heading:(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
       if(prompt.textContent!==value)prompt.textContent=value
       alt.setAttribute('aria-label',p.heading||'雾海灯塔队')
       // A moving target (e.g. invitation) must not detach every other control.

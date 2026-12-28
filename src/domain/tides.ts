@@ -1,3 +1,4 @@
+import {embarkLeg,playAgain,validJournal,savedTint,type Journal} from './voyageReplay.ts'
 import type {Game,Args} from './model.ts'
 import {family} from './content.ts'
 import {aim,codeOf,essence,familyId,fire,source,type SeaBoard} from './homeward.ts'
@@ -6,10 +7,10 @@ import {aim,codeOf,essence,familyId,fire,source,type SeaBoard} from './homeward.
 // win. q binds a witness to its harbour as well as the layout being played.
 export type TideRun={q:number;log:string;v?:60}
 type Results={polish?:TideRun;hold?:number;live?:TideRun;last?:TideRun;best?:Record<number,TideRun>}
-type Trip={lap:number;path:TideRun[]}
+export type Trip={lap:number;path:TideRun[]}
 type Orbit={start:number;crew:string;comet?:Trip}
-type Atlas={sprays?:Record<number,Trip>;whales?:Record<number,Trip>;escort?:number;orbit?:Orbit;lap:number;path:TideRun[];recent?:TideRun[];best?:Record<number,Trip>;wear?:number}
-export type Tides={atlas?:Atlas;badge?:number;wake?:number;ports?:Record<number,Results>}
+export type Atlas={sprays?:Record<number,Trip>;whales?:Record<number,Trip>;escort?:number;orbit?:Orbit;lap:number;path:TideRun[];recent?:TideRun[];best?:Record<number,Trip>;wear?:number}
+export type Tides={journal?:Journal;atlas?:Atlas;badge?:number;wake?:number;ports?:Record<number,Results>}
 export type TideBoard=SeaBoard&{crown:number;broken:number;skipped:boolean;q:number;kind:number;star:number;hits:number;relay:boolean;pilots:number[]}
 export const tideNames=['摘星','破晶','连击']
 export const emblems=['森叶','月镜','熔火','星环']
@@ -135,12 +136,13 @@ export function keepsakes(s:Game){
   const open=rows.filter(r=>r.open)
   const next=open.sort((a,b)=>rank(a)-rank(b)||a.scores[a.kind].grade-b.scores[b.kind].grade||
     b.scores[b.kind].step-a.scores[a.kind].step||a.i-b.i)[0]
-  const stars=gold===33?starMap(book?.atlas):undefined
+  const stars=gold===33?starMap(book?.atlas,book?.journal):undefined
   return {badges,badge,wake,rows,unlock,visits,count:medals.length,gold,next,stars}
 }
 export function rideTide(s:Game,a:Args){
   const t=s.voyage!,i=a.area!,book=t.tides??={}
   if(t.suspended||s.activity.issued||!['finish','map','shop'].includes(t.screen))return false
+  if(typeof a.key==='string'&&a.key.startsWith('trip'))return playAgain(s,book,a)
   if(a.key==='badge'||a.key==='wake'){
     const c=keepsakes(s)
     if(!object(a,['area','key'])||!index(i,4)||(a.key==='badge'?!c.badges[i].level:i>=c.unlock)||book[a.key]===i)return false
@@ -216,7 +218,8 @@ export function rideTide(s:Game,a:Args){
 export function validTides(s:Game){
   const t=s.voyage!,book=t.tides
   if(book===undefined)return true
-  if(!object(book,['ports','badge','wake','atlas'])||!Object.keys(book).length)return false
+  if(book.journal!==undefined&&!book.atlas)return false
+  if(!object(book,['ports','badge','wake','atlas','journal'])||!Object.keys(book).length)return false
   if(book.ports!==undefined){
     if(!object(book.ports,Array.from({length:11},(_,i)=>String(i)))||!Object.keys(book.ports).length)return false
     for(const [key,row] of Object.entries(book.ports)){
@@ -273,7 +276,7 @@ function forks(lap:number,leg:number,mask:number):Gate[]{
   return [{i:port(offset),goal:0,shape:mask},
     {i:port((offset+skip)%count),goal:1+((lap+leg+mask)%2),shape:mask|(1<<leg)}]
 }
-function pattern(lap:number,path:TideRun[],owned?:Game['growth']['families']):Pattern|undefined{
+export function pattern(lap:number,path:TideRun[],owned?:Game['growth']['families']):Pattern|undefined{
   const lights:Light[]=[]
   let id=0,golds=0,steps=0
   for(const r of path){
@@ -292,7 +295,7 @@ function pattern(lap:number,path:TideRun[],owned?:Game['growth']['families']):Pa
 }
 // The eighth discovery freezes a roster, never a clock. Every owned pet
 // can land a final hit. There is no compulsory party or victory condition.
-function chasers(o:Orbit,lap:number){
+export function chasers(o:Orbit,lap:number){
   const team=o.crew.split('').map(Number)
   const first=team.splice((lap-o.start)%team.length,1)[0]
   const second=team.splice(draw(lap)%team.length,1)[0]
@@ -314,7 +317,7 @@ export function trick(kind:number,i:number,log:string){
 }
 // A pearl belongs to a lit fork. The old voyage can be finished, but a
 // historical port can never be cashed in for one of the new pearls.
-function hunt(lap:number,path:TideRun[],p:Pattern){
+export function hunt(lap:number,path:TideRun[],p:Pattern){
   if(lap<1)return
   const kind=(lap-1)%3
   const pearls=path.map((r,n)=>r.v&&trick(kind,p.lights[n].i,r.log)?1+Number(p.lights[n].gold):0)
@@ -330,7 +333,7 @@ function surpass(a:Hunt,b:Hunt){
 }
 const result=(v:Trip)=>hunt(v.lap,v.path,pattern(v.lap,v.path)!)
 const bestHunt=(v:Trip)=>result(v)!
-function starMap(a?:Atlas){
+function starMap(a?:Atlas,j?:Journal){
   const lap=a?.lap??0,route=pattern(lap,a?.path??[])!
   const recent=a?.recent?pattern(lap-1,a.recent):undefined
   const best=starNames.map((_,k)=>{
@@ -345,6 +348,8 @@ function starMap(a?:Atlas){
   const caught=recent&&hunt(lap-1,a!.recent!,recent)
   const whales=whaleNames.map((_,k)=>{const v=a?.whales?.[k];return v&&bestHunt(v)})
   const sprays=whaleNames.map((_,k)=>{const v=a?.sprays?.[k];return v&&bestHunt(v).colors})
+  const saved=j?.useTint?savedTint(j):undefined
+  if(saved)sprays[saved.kind]=saved.colors
   const escort=a?.escort??whales.findIndex(v=>v)
   return {race,caught,whales,sprays,escort,lap,route,gates,recent,best,wear,worn:wear===8?recent:best[wear],chase,comet,
     justWon:!!o?.comet&&o.comet.lap===lap-1}
@@ -356,6 +361,7 @@ function recordLight(s:Game,book:Tides,b:TideBoard,run:TideRun){
   const path=[...a.path,{...run}],now=pattern(a.lap,path)
   if(!now)return
   book.atlas=a
+  embarkLeg(s,book,a,path)
   if(path.length<3){a.path=path;return}
   const best=a.best??={},old=best[now.id]
   if(!old||better(now,pattern(old.lap,old.path)!))best[now.id]={lap:a.lap,path:path.map(r=>({...r}))}
@@ -394,7 +400,7 @@ function validAtlas(s:Game,book:Tides,a:Atlas){
     if(capacity<a.lap+Number(leg<a.path.length))return false
   }
   if(a.lap===0)return a.sprays===undefined&&a.whales===undefined&&a.escort===undefined&&a.orbit===undefined&&!!a.path.length&&a.best===undefined&&a.wear===undefined&&a.recent===undefined&&
-    !!pattern(0,a.path,s.growth.families)&&inOrder([{lap:0,path:a.path}])
+    !!pattern(0,a.path,s.growth.families)&&(book.journal===undefined||validJournal(book.journal,a,s.growth.families,[]))&&inOrder([{lap:0,path:a.path}])
   if(!a.best||!object(a.best,starNames.map((_,k)=>String(k)))||!Array.isArray(a.recent)||a.recent.length!==3||
     a.wear!==undefined&&(!index(a.wear,10)||a.wear<8&&!a.best[a.wear]))return false
   const latest=pattern(a.lap-1,a.recent,s.growth.families)
@@ -442,6 +448,7 @@ function validAtlas(s:Game,book:Tides,a:Atlas){
       else if(v.path.some((r,j)=>r.q!==saved.path[j].q||r.log!==saved.path[j].log||r.v!==saved.path[j].v))return false
     }
   }
+  if(book.journal!==undefined&&!validJournal(book.journal,a,s.growth.families,trips))return false
   for(const t of trips){
     const prize=result(t)
     if(!prize?.level)continue

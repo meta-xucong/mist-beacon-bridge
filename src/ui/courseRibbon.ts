@@ -41,7 +41,13 @@ export function courseRibbon(p:Paint,u:Frame,c:number,y:number){
       p.line([a-d*17,y+j*8,a+d*3,y+j*8,a+d*8,y+j*8-3],j?tone:paper,2.5)
     }
   }
-  if(r.area===1){
+  const trick=m.tricks[m.player.id]
+  if(trick?.relay&&!r.saved){
+    p.circle(c-69,y,20,sea,mint,1.5)
+    p.sprite(m.player.index,c-69,y+17,36)
+    arrow(c-41)
+    skill(trick.skill,c-12,true)
+  }else if(r.area===1){
     // Only the mirror facing the current ray is a target. The two
     // catches count successes, not two fixed skills to press in order.
     skill(r.lane,c-66,!r.saved,r.saved)

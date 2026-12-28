@@ -1,6 +1,8 @@
 import type {Game} from './model.ts'
+import {savedGift} from './moments.ts'
 import {lowFog} from './battle.ts'
 import {rankOf,rules,stage} from './content.ts'
+import {crewOf,intercept} from './relay.ts'
 import {duet,hasTag,starOf,validSky} from './encounter.ts'
 import {validPower} from './partnerLevel.ts'
 import {validReef} from './reef.ts'
@@ -39,11 +41,23 @@ export function scaleBook(s:Game){
   }
   return {count,gain,levels,rainbow,painted,price:75-count*2,owned:s.growth.purchased.includes('whale')}
 }
+export const earnsRainbow=(b:Battle)=>!!duet(b)?.combo&&(crewOf(b)?!!intercept(b):hasTag(b.turns!))
 export function bank(s:Game){
   const a=s.activity,n=value(a)
-  if(!n||!s.voyage||!a.outcome)return
+  if(!s.voyage||!a.outcome)return
+  const v=s.voyage,star=starOf(a)
+  if(star&&crewOf(a)&&!v.firstStars?.[star]&&savedGift(a)){
+    const level=value(v.scales?.[a.node])
+    const writes=n&&(n>level&&!v.scales?.[a.node+'+']||
+      a.volley?.shot&&a.outcome==='clear'&&earnsRainbow(a)&&!v.scales?.[a.node+'*'])
+    if(!writes&&!Object.values(v.scales??{}).some(b=>starOf(b)===star&&savedGift(b))){
+      const stars=v.firstStars??={}
+      stars[star]=receipt(a)
+    }
+  }
+  if(!n)return
   const book=s.voyage.scales??={},old=value(book[a.node])
-  if(a.volley?.shot&&a.outcome==='clear'&&duet(a)?.combo&&hasTag(a.turns!)&&!book[a.node+'*']){
+  if(a.volley?.shot&&a.outcome==='clear'&&earnsRainbow(a)&&!book[a.node+'*']){
     book[a.node+'*']=receipt(a)
     s.growth.shells+=2
   }
@@ -52,12 +66,20 @@ export function bank(s:Game){
   if(s.growth.purchased.includes('whale'))s.growth.shells+=2*(n-old)
 }
 export function validScales(s:Game){
-  const v=s.voyage!,book=v.scales
-  if(book===undefined)return !s.activity.outcome||!value(s.activity)
-  if(!book||typeof book!=='object'||Array.isArray(book)||!Object.keys(book).length||!v.pets)return false
-  for(const [key,b] of Object.entries(book)){
-    if(!/^(1-[345]|[234]-[1-5])[+*]?$/.test(key)||!b||key.slice(0,3)!==b.node||
-       !s.growth.clears.includes(b.node)||typeof b.id!=='string'||!b.id.startsWith(s.profile+'/'+b.node+'/')||
+  const v=s.voyage!,book=v.scales??{},stars=v.firstStars
+  if(v.scales===undefined&&stars===undefined)return !s.activity.outcome||!value(s.activity)
+  if(!v.pets)return false
+  for(const table of [v.scales,stars]){
+    if(table!==undefined&&(!table||typeof table!=='object'||Array.isArray(table)||!Object.keys(table).length))return false
+  }
+  const entries=Object.entries(book).map(([key,b])=>({key,b,story:false}))
+  for(const [key,b] of Object.entries(stars??{}))entries.push({key,b,story:true})
+  for(const {key,b,story} of entries){
+    if(!b||typeof b.node!=='string'||!/^(1-[345]|[234]-[1-5])$/.test(b.node))return false
+    if(story){
+      if(!v.relay62||!/^[1-4]$/.test(key)||+key!==starOf(b)||!crewOf(b))return false
+    }else if(![b.node,b.node+'+',b.node+'*'].includes(key))return false
+    if(!s.growth.clears.includes(b.node)||typeof b.id!=='string'||!b.id.startsWith(s.profile+'/'+b.node+'/')||
        !Array.isArray(b.turns)||!b.turns.length||b.turns.length!==b.roundsDone||!b.health||
        (b.outcome==='clear'?b.fog!==0:b.outcome!=='invite'||!stage(b.node).invite||
          !s.growth.families[stage(b.node).family]||!lowFog(b.fog,stage(b.node).initialFog))||
@@ -65,7 +87,7 @@ export function validScales(s:Game){
        !Number.isInteger(b.rank)||b.rank<1||b.rank>rankOf(s.growth.xp)||
        !rules.failureBonus.includes(b.limit-rules.startHp-rules.hpGain*(b.rank-1))||
        !b.party?.length||b.party.length>rules.maxTeam||new Set(b.party).size!==b.party.length||
-       b.party.some(k=>!s.growth.families[k])||!validSky(b)||!validPower(b)||!value(b))return false
+       b.party.some(k=>!s.growth.families[k])||!validSky(b)||!validPower(b)||!story&&!value(b))return false
     if(b.mission||b.startFog!==undefined||b.knots!==0||b.balance!==5||b.issued!==null||
        b.phase!=='won'||b.swapped!==false||b.kind!=='battle'||Object.keys(b).length!==Object.keys(receipt(b)).length||
        !b.training||Object.entries(b.training).some(([id,l])=>!b.party.includes(id)||!v.rescue?.prizes[id]||
@@ -73,8 +95,7 @@ export function validScales(s:Game){
     const serial=Number(b.id.slice(s.profile.length+1).split('/')[1]),star=starOf(b)
     if(!Number.isSafeInteger(serial)||serial<3||serial>s.rev||
        star&&v.pets.nest?.eggs[star]?.step!==2||b.active!==b.turns.at(-1)?.active)return false
-    if(key.endsWith('*')&&(!v.starBow||!book[b.node]||b.outcome!=='clear'||!duet(b)?.combo||
-       !hasTag(b.turns)||!v.lights?.[b.node]||value(book[b.node+'+']??book[b.node])<value(b)))return false
+    if(key.endsWith('*')&&(!v.starBow||!book[b.node]||b.outcome!=='clear'||!earnsRainbow(b)||!v.lights?.[b.node]||value(book[b.node+'+']??book[b.node])<value(b)))return false
     if(key.endsWith('+')&&(value(book[b.node])!==1||value(b)!==2||
        Number(book[b.node].id.slice(s.profile.length+1).split('/')[1])>=serial))return false
     if(b.id===s.activity.id&&(!s.activity.outcome||b.outcome!==s.activity.outcome||
@@ -86,7 +107,11 @@ export function validScales(s:Game){
       if(end.fog!==b.fog||end.health!==b.health)return false
     }
     const check:Game={...s,activity:b,voyage:{...v,screen:'map',fleet:{[b.node]:b}}}
-    if(b.reef?!validReef(check):!validFleet(check)||!v.fleet?.[b.node]||passage(v.fleet[b.node]).boats!==2)return false
+    if(b.reef?!validReef(check):!validFleet(check)||!v.fleet?.[b.node]||passage(v.fleet[b.node]).boats<(story?passage(b).boats:2))return false
+    if(story){
+      const egg=v.pets.nest!.eggs[star!]
+      if(serial<=Number(egg.run.slice(s.profile.length+1).split('/')[1])||!savedGift(b))return false
+    }
   }
   const a=s.activity
   return !a.outcome||value(a)<=value(book[a.node+'+']??book[a.node])

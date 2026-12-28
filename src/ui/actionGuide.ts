@@ -97,7 +97,8 @@ export function losesFireBoat(m:View,o:Preview){
 export function describeMove(m:View,o:Preview){
   const hp=o.health-m.hp,delta=m.fog-o.fog
   const goal=losesFireBoat(m,o)?'，小艇会掉队':m.work?'':o.rescue?'，修桥 '+shift(fullMist-remaining(m.reef!.done,o.rescue)-bridgeDone(m)):'，消雾 '+delta
-  return [moveName(m,o.skill),costName(m),eventName(m,o)+goal+(o.held?'，星弓 '+o.held:''),'体力'+shift(hp),'蓄力'+o.energy+'/2'].join('，')
+  const trick=m.tricks[m.player.id]
+  return [moveName(m,o.skill)+(trick?.skill===o.skill?'，'+trick.name:''),costName(m),eventName(m,o)+goal+(o.held?'，星弓 '+o.held:''),'体力'+shift(hp),'蓄力'+o.energy+'/2'].join('，')
 }
 export const bridgeDone=(m:View)=>fullMist-remaining(m.reef!.done,m.reef!.current!)
 

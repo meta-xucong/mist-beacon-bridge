@@ -1,10 +1,11 @@
+import {intercept,crewOf,opening,validCrew,rosterFor,type Crew} from './relay.ts'
 import {family,stage,type Skill} from './content.ts'
 import {tidePath} from './currents.ts'
 import type {Game,Args} from './model.ts'
 
-type Field={sky?:number;sync?:55}
+type Field={sky?:number;sync?:55|62;crew?:Crew;forms?:Record<string,number>}
 type Stroke={active:string;skill:Skill;secured?:string}
-type Board={id?:string;node?:string;reef?:Field;sea?:Field&{coast?:true;signal?:number};turns?:Stroke[];energy?:number}
+type Board={party?:string[];id?:string;node?:string;reef?:Field;sea?:Field&{coast?:true;signal?:number};turns?:Stroke[];energy?:number}
 type Gain={damage:number;shield:number;heal:number;energy:number}
 type Battle=Game['activity']
 export type StarNest={eggs:Record<number,{node:string;run:string;step:number}>;active:number}
@@ -24,7 +25,8 @@ export function beast(a:Board){
 export function validSky(a:Board){
   const n=starOf(a)
   const version=(a.reef??a.sea)?.sync
-  if(version!==undefined&&(version!==55||n===undefined||!a.id?.includes('/pets12/')||a.sea&&!tidePath(a)))return false
+  if(!validCrew(a))return false
+  if(version!==undefined&&(version!==55&&version!==62||n===undefined||!a.id?.includes('/pets12/')||a.sea&&!tidePath(a)))return false
   return n===undefined||Number.isInteger(n)&&n>=0&&n<=4&&beast(a)!==undefined
 }
 export function setOut(s:Game,old?:Battle){
@@ -33,8 +35,13 @@ export function setOut(s:Game,old?:Battle){
   const sky=old?starOf(old):p.nest?.active??0
   if(sky!==undefined)field.sky=sky
   if(sky!==undefined&&(!old||syncOn(old)))field.sync=55
+  const frozen=old&&crewOf(old)
+  if(frozen){field.sync=62;field.crew={...frozen}}
 }
-export const syncOn=(a:Board)=>(a.reef??a.sea)?.sync===55&&beast(a)!==undefined
+export function syncOn(a:Board){
+  const version=(a.reef??a.sea)?.sync
+  return (version===55||version===62)&&beast(a)!==undefined
+}
 export const hornWave=[3,2,9,2]
 export const breaks=['破壳','撞回','截火','破镜']
 // Read the original wave, not the final "incoming" field (a finisher cancels it).
@@ -42,6 +49,8 @@ export const breaks=['破壳','撞回','截火','破镜']
 export function duet(a:Board,stroke?:Stroke){
   if(!syncOn(a))return
   const turns=stroke?[...a.turns??[],stroke]:a.turns??[],kind=beast(a)!
+  const special=intercept(a,turns)
+  if(special)return {kind,broken:true,at:special.name==='破炉'&&turns[1].skill!=='burst'?2:1,escorted:!!a.sea||turns.some(z=>!!z.secured),combo:!!a.sea||turns.some(z=>!!z.secured),label:special.name}
   const route=tidePath({...a,turns})
   const escorted=route?.saved??turns.some(z=>!!z.secured)
   const at=turns.findIndex((z,i)=>{
@@ -105,6 +114,13 @@ export function encounterEffect(out:Gain,a:Board,id:string,skill:Skill,hit:numbe
   if(!pose)return ''
   const steps=a.turns??[],labels:string[]=[]
   const big=skill==='burst',light=skill==='light'
+  const path=crewOf(a)?.[id]
+  if(path&&light&&!steps.length){
+    const lift=opening(path,hit)
+    out.shield=Math.max(out.shield,lift.shield)
+    out.energy=Math.max(out.energy,lift.energy)
+    labels.push(path==='guard'?'护航':'追浪')
+  }
   if(pose.kind===0){
     if(big||pose.swap||pose.cracked&&(light||pose.counter==='guard'&&skill==='guard')){out.damage+=3;labels.push('破壳')}
     else{out.damage=Math.max(1,out.damage-2);labels.push('硬壳')}
@@ -190,9 +206,17 @@ export function validNest(s:Game){
     }
     if(friends?nest.eggs[nest.active]?.step!==2:nest.active!==0)return false
   }
-  for(const b of [a,...Object.values(v.fleet??{}),...Object.values(v.scales??{})]){
+  for(const b of [a,...Object.values(v.fleet??{}),...Object.values(v.scales??{}),...Object.values(v.firstStars??{})]){
     const n=starOf(b)
     if(!validSky(b)||n&&(!nest||nest.eggs[n]?.step!==2||nest.eggs[n].run===b.id))return false
+  }
+  const c=crewOf(a)
+  if(!a.outcome&&(v.screen==='fight'||v.suspended)){
+    if(!!c!==!!(v.relay62&&a.volley))return false
+    if(c){
+      const wanted=rosterFor(s)
+      if(a.party.some(id=>c[id]!==wanted[id]))return false
+    }
   }
   const active=starOf(a)
   if(active!==undefined&&!a.outcome&&(v.screen==='fight'||v.screen==='story'||v.suspended)&&active!==(nest?.active??0))return false

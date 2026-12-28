@@ -8,8 +8,8 @@ export type Training={style:Style;level:number}
 export type Loadout=Record<string,Training>
 export type Context={
   id?:string
-  reef?:{wing?:import('./starBow.ts').Wing;sync?:55;sky?:number;power?:Record<string,number>}
-  sea?:{wing?:import('./starBow.ts').Wing;sync?:55;sky?:number;power?:Record<string,number>;link?:22;forms?:Record<string,number>;signal?:number;coast?:true}
+  reef?:{wing?:import('./starBow.ts').Wing;sync?:55|62;crew?:import('./relay.ts').Crew;sky?:number;power?:Record<string,number>}
+  sea?:{wing?:import('./starBow.ts').Wing;sync?:55|62;crew?:import('./relay.ts').Crew;sky?:number;power?:Record<string,number>;link?:22;forms?:Record<string,number>;signal?:number;coast?:true}
   node?:string;energy?:number;balance?:number;fog?:number;startFog?:number
   turns?:{skill:Skill;active:string}[];training?:Loadout
 }

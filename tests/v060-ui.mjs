@@ -55,10 +55,10 @@ try{
    const r=(await read()).voyage.tides.ports[0]
    assert.equal(grade(tide(0,r.last)),3)
    assert.equal(course(0,r).v,60)
-   console.log('PASS real 0.59 -> 0.60, restart and finish under original grade')
+   console.log('PASS real 0.59 -> '+(process.argv.includes('--v063')?'0.63':process.argv.includes('--v062')?'0.62':process.argv.includes('--v061')?'0.61':'0.60')+', restart and finish under original grade')
  }else console.log('SKIP archived 0.59 binary not present')
  await load(champ,page)
- assert.match(await p.title(),/0\.60\.0/)
+ assert.match(await p.title(),process.argv.includes('--v063')?/0\.63\.0/:process.argv.includes('--v062')?/0\.62\.0/:process.argv.includes('--v061')?/0\.61\.0/:/0\.60\.0/)
  await enter();await hit('rider-2')
  await check('over')
  await shoot(0,'2251')
@@ -117,6 +117,6 @@ try{
  await snap('rainbow')
  await go('back','back','close');await snap('harbour')
  await close()
- writeFileSync('artifacts/v060/checks/coverage.json',JSON.stringify(coverage,null,2))
+ writeFileSync((process.argv.includes('--v063')?'artifacts/v063/':process.argv.includes('--v062')?'artifacts/v062/':process.argv.includes('--v061')?'artifacts/v061/':'artifacts/v060/')+'checks/coverage.json',JSON.stringify(coverage,null,2))
  console.log('PASS 3 whale types, select, hide, reload and '+coverage.length+' viewport checks')
 }finally{await browser.close()}

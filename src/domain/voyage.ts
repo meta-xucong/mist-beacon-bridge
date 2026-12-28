@@ -11,6 +11,7 @@ import {validReef} from './reef.ts'
 import {embark,guest} from './debut.ts'
 import {configure,trainPath} from './tandem.ts'
 import {isPath,followPrint,validBook,sighting,type Fieldbook} from './footprints.ts'
+import {launchCrew} from './relay.ts'
 import {validScales,type Scales} from './scales.ts'
 import {validBow,teach,outfitBow,type Lights,type Wing} from './starBow.ts'
 import {tailor,wardrobe,outfit,priceOf} from './outfits.ts'
@@ -29,6 +30,8 @@ export interface Voyage {
   trails?:Trails
   fleet?:Fleet
   scales?:Scales
+  firstStars?:Scales
+  relay62?:true
   starBow?:true
   lights?:Lights
   arts?:Record<number,Wing['art']>
@@ -150,8 +153,9 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       break
     }
     case 'land':
-      if(p!=='story'||v.args.option!==undefined&&v.args.option!=='bow'||Object.keys(v.args).some(k=>!['key','family','option'].includes(k)))return false
-      if(v.args.option==='bow'){t.starBow=true;outfitBow(s)}
+      if(p!=='story'||v.args.option!==undefined&&v.args.option!=='bow'&&v.args.option!=='relay62'||Object.keys(v.args).some(k=>!['key','family','option'].includes(k)))return false
+      if(v.args.option==='relay62')t.relay62=true
+      if(v.args.option==='bow'||t.relay62){t.starBow=true;outfitBow(s);launchCrew(s)}
       if(id!==undefined){
         if(!id||id!==guest(s)?.pet)return false
         a.id=embark(a.id,id)
@@ -281,6 +285,7 @@ import {validGrowth} from './partnerLevel.ts'
 export function validVoyage(s:Game){
   const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
   const done=campaign.slice(0,n),area=t.area??0
+  if(t.relay62!==undefined&&(t.relay62!==true||!t.starBow))return false
   if(!validBook(s)||!validPets(s)||!validGrowth(s)||!validNest(s)||!validBow(s)||!validFleet(s)||!validScales(s)||!validTrails(s)||!validCove(s)||!validHomeward(s)||!validTides(s)||!validFestival(s))return false
   if(t.oldBridgeBest!==undefined&&(!Number.isSafeInteger(t.oldBridgeBest)||t.oldBridgeBest<1||!t.crossings))return false
   if(t.guide!==undefined&&(t.guide!=='flag'&&t.guide!=='star'||!g.purchased.includes(t.guide)))return false

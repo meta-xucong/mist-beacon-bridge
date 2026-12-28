@@ -335,6 +335,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   const route=m.suspended?m.index:Math.min(5,m.cleared),complete=m.all&&!m.suspended
   const target=island[route],ally=m.roster.find(a=>a.id===target.family)
   const meet=!complete&&!m.suspended&&!ally&&(target.invite||!m.area&&!route&&m.hasLibrary)
+  const secondChance=meet&&target.node==='1-2'
   const W=short?total-w-4:wide?338:Math.min(510,w-18),L=short?w+2:wide?w-W-14:(w-W)/2
   const H=short?Math.min(238,h-2):wide?h-105:clamp(h*.285,226,236),Y=short?(h-H)/2:h-H-12
   const side=wide?L-4:w,topH=short?65:wide?84:72
@@ -441,6 +442,14 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
       scaleGem(p,x+dx*(r+5),y2+3,10,level===target,level===target)
       if(m.roster.length>1)rainbowGem(p,x+dx*(r+5),y2-17,8,m.scales.rainbow.includes(island[i].node))
       if(level===1&&target===2)p.star(x+dx*(r+5),y2+2,4,mint)
+    }
+    if(live&&secondChance){
+      // A dotted track stays on the shore. Only joined pets appear on the crew button.
+      const X=x-16,Y=y2-r-30
+      for(let j=0;j<3;j++)p.circle(x-11-j*2,y2-r-2-j*5,2.2,paper)
+      p.circle(X,Y,18,ink,gold,2)
+      p.sprite(person(target.family).index,X,Y+15,33)
+      starPrint(p,X-13,Y+10,9)
     }
     const title=land.labels[i]
     const pad=wide?35:w<357?23:27
@@ -571,7 +580,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     p.icon('heart',xx+13,y+7,12,'#ff90a4')
   }
   const caption=m.area&&!m.suspended&&!complete&&!m.scheduled&&m.cleared&&m.sea?.boats===1&&m.stage.node===island[m.cleared-1].node?'小艇留在避风湾，主船继续前进。':!m.area&&m.cleared===1&&!m.scheduled&&!m.suspended&&m.squad.some(a=>a.id==='F04')?'苔帽蟹会护绳了！带它去短桥。':m.scheduled?'本场 '+(m.library?.book??'演练')+'  →  下场 '+m.scheduled.title:m.suspended?m.library?.title??'已保存':complete?!m.area&&m.docking?describe(m.docking):ending(m):m.cleared?story[offset+m.cleared-1].event:story[offset].lines[0]
-  p.text(caption,cx,y+(wide?38:24),wide?16:14,white,'center',B)
+  p.text(secondChance&&!m.scheduled?'小蟹在桥头等你！':caption,cx,y+(wide?38:24),wide?16:14,white,'center',B)
   if(wide)p.text(!m.area&&m.docking?'两船护送  ·  单船抢渡':m.all?'守塔最佳   '+m.best[island[5].node]+' 回合':'首次完成   +'+island[route].xp+' 经验     +'+island[route].shells+' 灯贝',cx,y+74,16,mint)
   const bottom=Y+H-64
   if(complete&&m.allCleared){
@@ -586,7 +595,14 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     const action=m.suspended?'resume':complete?'area-'+next:'sail-'+island[route].node
     const title=m.suspended?'继续战斗':complete?'启程去'+lands[next].name+'  ›':
       (!m.area?rescues[route]:route===5?['','扶正航标','点燃窑炉','接起星光'][m.area]:story[offset+route].repair)+'  ›'
-    p.pill(action,title,x,bottom-(wide?75:56),B,wide?59:48,true,wide?21:18)
+    const launch=bottom-(wide?75:56)
+    p.pill(action,title,x,launch,B,wide?59:48,true,wide?21:18)
+    if(secondChance){
+      const X=x+B-36,yy=launch+(wide?30:24)
+      p.circle(X,yy,17,ink,'#815822',2)
+      starPrint(p,X,yy,12)
+      p.buttons.at(-1)!.label=title+'，还可以邀请苔帽蟹'
+    }
   }
   if(m.suspended){
     p.sprite(m.player.index,cx-29,bottom+43,43)
@@ -771,6 +787,7 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
   top(p,u,w)
 }
 
+import {memoryKey} from './moments.ts'
 import {nestDoor,pendingStar,crystal} from './starPets.ts'
 function crew(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,W=Math.min(565,w-18),x=w/2,L=x-W/2
@@ -779,6 +796,7 @@ function crew(p:Paint,u:Frame,w:number,h:number){
   card(p,L,Y,W,cardH)
   p.text('我的伙伴    '+m.roster.length+' / 10',x-18,Y+23,18,gold,'center',W-126)
   nestDoor(p,u,L+W-65,Y+10)
+  memoryKey(p,u,L+36,Y+49)
   for(let i=0;i<3;i++){
     const xx=x+(i-1)*55,member=m.squad[i]
     p.circle(xx,Y+59,19,'#092940',i?mint:gold,i?1.5:2.5)
@@ -893,6 +911,7 @@ function shop(p:Paint,u:Frame,w:number,h:number,t:number){
     if(q<1)spray(p,xx,by-r*.58,r*.85,q,gold)
   }
   boat(p,u,xx,by,r,t,true)
+  if(!sample&&!u.refund&&Y>167)memoryKey(p,u,35,Y-32)
   if(m.cove.wear!==undefined)badge(p,m.cove.wear,xx+r*.34,by-r*.54,Math.max(27,r*.25),t)
   const pendants=m.cove.runs.some(row=>row.records.length)
   if(pendants){

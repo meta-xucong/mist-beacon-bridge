@@ -198,7 +198,7 @@ export function keeperField(p:Paint,u:Frame,w:number,h:number,x:number,y:number,
 
 // This is a read-only comparison on a common wave, not a second combat engine.
 export function trial(p:Paint,u:Frame,w:number,h:number,now:number){
-  if(u.model.screen==='crew'&&u.tab>1)return schoolAtSea(p,u,w,h,now)
+  if(u.model.screen==='crew'&&(u.model.total<24||u.tab>1))return schoolAtSea(p,u,w,h,now)
   const starter=u.model.screen==='starter',a=person(u.focus,u.tab)
   const name=a.id,sea=talentAtSea(name,a.form),skill=starter?'burst':sea.skill
   const compare=(form:number)=>values(skill,name,1,stage('2-1').element,{balance:5,node:'2-1',sea:{forms:{[name]:form}}})

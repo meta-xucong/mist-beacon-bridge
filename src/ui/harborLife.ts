@@ -160,7 +160,7 @@ export function manifest(p:Paint,u:Frame,w:number,h:number){
 
 export function routeMark(u:Frame){
   const m=u.model,order=u.sailing
-  if(!order||order.node!==m.stage.node||!m.route||m.route.saved||m.boss)return
+  if(m.tricks[m.player.id]?.relay||!order||order.node!==m.stage.node||!m.route||m.route.saved||m.boss)return
   const r=convoy(order.node,order.alt)
   if(m.screen==='story')return r.coast?'land-coast':'land'
   if(!m.sea||r.coast!==m.sea.coast||!m.moves.split('').every((s,i)=>r.actions[i]?.[0]===s))return

@@ -12,6 +12,18 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.63.0': {
+        page: '00f8e658867d70fa60cc85f9cdb49438be45004c5c80f86981fb18cb5762930d',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.62.0': {
+        page: '4c7882e80f7deebf3522f9ef211094ebffc4c5d52fdbb8b7734b223ba87a0bc7',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.61.0': {
+        page: '482d76cb7564d2962fc42b4a8e7c1a295d56dfb2ea0d36a03e84b0127150aaf6',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.60.0': {
         page: 'e3224d457df295fb1fd3c1098f8447fdab9c856012f4ecfd9cb77752edb3a9fc',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -213,7 +225,7 @@ expected = {
 subprocess.run(['node', 'scripts/accounts.mjs', '--build'], cwd=root, check=True)
 files = {}
 for name, digest in expected[version].items():
-    source = root / 'dist/account-game.html' if name == page and version in ('0.51.0','0.52.0','0.52.1','0.53.0','0.54.0','0.55.0','0.56.0','0.57.0','0.58.0','0.59.0','0.60.0') else root / name
+    source = root / 'dist/account-game.html' if name == page and version in ('0.51.0','0.52.0','0.52.1','0.53.0','0.54.0','0.55.0','0.56.0','0.57.0','0.58.0','0.59.0','0.60.0','0.61.0','0.62.0','0.63.0') else root / name
     data = source.read_bytes()
     if sha256(data).hexdigest() != digest:
         raise ValueError(f'请复核全册版及来源说明，文件摘要不符 {name}')
@@ -252,8 +264,8 @@ files['开始试玩.txt'] = f"""雾海灯塔队 · 逆潮归航 v{version}
 胜利时奖励已入账。点队伍卡选队长回港，星标是队长，小屋旁的伙伴留港。后三岛答题前可点题旁的招式改招。
 守住岛塔再救回对应港口的船，就能戴上船徽。船坞和第二章航图能看自己的船，集齐同港蓝金帆和本岛一枚彩鳞可给徽章镀金。
 在救过的港口点「变潮」。挡浪攒盾，换伙伴配对晶石上的叶子、水泡或火焰，让回流线亮起来。换潮后可摘星、破晶、连击。
-王冠晶先留一格亮起来，再最后打碎。银章或铜章可点「补金」重打，不必换潮。
-集齐 33 枚金章后，从船徽进入星座远航。每段选一港，按菱形图案点亮星星，过三港就能挂上新星座。
+王冠晶先留一格亮起来，再最后打碎。银章或铜章可点「原局补金」重打，沿着线能看到回流会打中哪颗晶石。
+集齐 33 枚金章后，从航图上方进入星座远航。每段选一港，按菱形图案点亮星星，过三港就能挂上新星座。
 第二趟起，风鲸比招数，镜鲸看同伴首尾呼应，双子鲸只用两只伙伴。每趟两颗珠可伴游，三珠变彩，三金珠戴冠。
 拿齐三颗珠，三港的最后一击各用一种属性，鲸就会喷出三种颜色。点航图上的鲸，可选择同行或收起。
 八种星座集齐后，按三个头像轮流让伙伴打出最后一击，船上会出现三道流星。

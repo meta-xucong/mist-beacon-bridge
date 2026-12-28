@@ -1,16 +1,17 @@
+import {nativePath,opening} from '../domain/relay.ts'
 import {available} from './bond.ts'
 import {affinity,aim,codeOf,power,rebounds,source,surge} from '../domain/homeward.ts'
 import {type Path} from '../domain/footprints.ts'
 import {type Frame,person} from './model.ts'
 import {artPart,panel,tablet} from './atelier.ts'
-import {clamp,gold,ink,mint,paper,type Paint} from './paint.ts'
+import {clamp,gold,ink,mint,paper,white,type Paint} from './paint.ts'
 import {crystal} from './tideFeedback.ts'
 import {breaker} from './weather.ts'
 import {finger} from './pictures.ts'
 import {flare,stream} from './shine.ts'
 import {starPrint} from './field.ts'
 
-export const chosenPath=(u:Frame)=>u.branch??u.model.field.find(a=>a.id===u.focus)?.path??'guard'
+export const chosenPath=(u:Frame)=>u.branch??u.model.field.find(a=>a.id===u.focus)?.path??nativePath(u.focus)
 export function sigil(p:Paint,path:Path,x:number,y:number,r:number,form:number){
   if(path==='guard'){
     artPart(p,'shield',x,y,r*.84,r)
@@ -53,7 +54,12 @@ export function pathKeys(p:Paint,u:Frame,l:number,y:number,b:number,form:number)
 export function pathPreview(p:Paint,u:Frame,c:number,y:number,form:number){
   const path=chosenPath(u),yy=y+p.button('previewSkill','试试进化后的招式',c-116,y-25,232,50)
   tablet(p,c-116,yy-25,232,50,'#15455a',ink,mint,false)
-  if(path==='guard'){
+  if(u.model.total<24){
+    p.sprite(person(u.focus,form).index,c-89,yy+20,39)
+    p.icon('go',c-61,yy,15,paper)
+    if(path==='guard')artPart(p,'shield',c-30,yy,29)
+    else for(const d of [-1,1])p.icon('bolt',c-30+d*9,yy,24,gold)
+  }else if(path==='guard'){
     breaker(p,c-87,yy-3,15,p.time)
     p.icon('go',c-59,yy,17,mint)
     sigil(p,path,c-27,yy,32,form)
@@ -76,10 +82,33 @@ export function schoolAtSea(p:Paint,u:Frame,w:number,h:number,now:number){
   const choices=start===undefined?[]:rebounds(btl,start,tool)
   const a=shot&&aim(btl,f,shot.j,shot.tool)
   const q=u.reduced?1:clamp((now-(u.demoAt??0))/540,0,1)
-  p.heading=pet.name+' · 海上试招'
+  const early=u.model.total<24,route=form===1?nativePath(id):way
+  p.heading=pet.name+(early?' · 首浪轻击，'+(route==='guard'?'挡浪，蓄力 1':'蓄满，可开大招'):' · 海上试招')
   panel(p,l-15,side?(h-278)/2:y,side?2*b+48:b+30,side?278:514)
-  p.text(p.heading,x,y+27,19,gold)
+  p.text(early?pet.name+' · 首浪轻击':p.heading,x,y+27,19,gold)
   p.box(l,y+50,b,184,14,p.grad(y+50,184,'#245c8e','#1e8593','#082541'),'#629bad')
+  if(early){
+    const water=3,move=opening(route,water),safe=!!move.shield
+    const actor=x-b*.25,wind=x+b*.24,z=y+145
+    p.box(l+12,y+62,b-24,25,12,ink)
+    p.icon('heart',l+27,y+75,18,'#ff9587')
+    p.text(safe?'30 / 30':'27 / 30',l+67,y+75,14,paper)
+    for(const s of [0,1]){
+      const cx=l+b-28-s*23
+      p.circle(cx,y+74,10,s<move.energy?'#a55b22':ink,gold)
+      if(s<move.energy)p.icon('bolt',cx,y+74,15,gold)
+    }
+    p.sprite(pet.index,actor+Math.sin(q*Math.PI)*14,z+36,81)
+    breaker(p,wind+22-q*22,z+9,37,p.time)
+    p.text('3',wind+24,y+108,17,white)
+    stream(p,actor+17,z-2,wind,z,q,-24,gold,4)
+    if(safe)artPart(p,'shield',x,z,48)
+    else for(const d of [-1,1])p.icon('bolt',x+d*10,z,29,gold)
+    p.box(l+8,y+191,b-16,35,12,ink)
+    p.text(safe?'挡住 3':'体力 −3',x-b*.255,y+209,15,safe?mint:'#ffad93')
+    p.icon('go',x,y+209,18,paper)
+    p.text(safe?'蓄力 1':'大招就绪',x+b*.24,y+209,15,gold)
+  }else{
   const xs=[0,1,2].map(j=>l+(j+.5)*b/3)
   p.sprite(pet.index,x,y+130,81)
   if(v.found.length===3)starPrint(p,x+31,y+73,11)
@@ -111,8 +140,10 @@ export function schoolAtSea(p:Paint,u:Frame,w:number,h:number,now:number){
       if(pick)p.icon('go',xx,yy+37,16,gold)
     }
   }
+  }
   if(side){l+=b+18;x+=b+18;y=(h-250)/2-243}
-  pathKeys(p,u,l,y+243,b,form)
+  if(early&&form===1)p.text(route==='guard'?'天生护航':'天生追浪',x,y+268,18,mint)
+  else pathKeys(p,u,l,y+243,b,form)
   for(let j=1;j<=3;j++){
     const k=(b-12)/3,X=l+(j-1)*(k+6),on=form===j
     const yy=y+301+p.button('compare-'+j,'试用'+person(id,j).name,X,y+301,k,69)
@@ -120,8 +151,8 @@ export function schoolAtSea(p:Paint,u:Frame,w:number,h:number,now:number){
     p.sprite(person(id,j).index,X+k/2,yy+51,49)
     for(let i=0;i<j;i++)p.star(X+k/2+(i-(j-1)/2)*16,yy+58,6,on?gold:mint)
   }
-  const can=real.form>=2&&u.model.screen==='crew'&&u.stack.at(-1)?.panel!=='transform',half=(b-8)/2
-  p.pill('trialCast',start!==undefined?'重选起点':shot?'再试一次':'看演示',l,y+380,can?half:b,50,true,16)
+  const can=form>=2&&real.form>=2&&u.model.screen==='crew'&&u.stack.at(-1)?.panel!=='transform',half=(b-8)/2
+  p.pill('trialCast',early?'再试一次':start!==undefined?'重选起点':shot?'再试一次':'看演示',l,y+380,can?half:b,50,true,16)
   if(can){
     const name=way==='guard'?'护航':'追浪'
     if(v.path===way){

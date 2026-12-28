@@ -1,6 +1,8 @@
 import {achieved as festivalCups} from '../domain/festival.ts'
 import {knownSkills} from '../domain/sigils.ts'
 import {bowView,lights,wing,reserve} from '../domain/starBow.ts'
+import {moments} from '../domain/moments.ts'
+import {intercept,crewOf,nextTrick} from '../domain/relay.ts'
 import {scaleBook} from '../domain/scales.ts'
 import {duet} from '../domain/encounter.ts'
 import {optionsFor} from '../domain/actionPreview.ts'
@@ -37,7 +39,7 @@ import type {Game} from '../domain/model.ts'
 export const spriteIndex:Record<string,number>={F01:2,F02:0,F03:3,F04:1,F05:16,F06:19,F07:22,F08:25,F09:28,F10:31}
 import type {CupState} from '../platform/cup.ts'
 import {stance,starOf,hasTag,firstTag} from '../domain/encounter.ts'
-export type Panel='tideRoom'|'coatRoom'|'bannerBook'|'starBench'|'starNest'|'starEgg'|'lapCheck'|'arcade'|'cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
+export type Panel='voyageReplay'|'crewStories'|'tideRoom'|'coatRoom'|'bannerBook'|'starBench'|'starNest'|'starEgg'|'lapCheck'|'arcade'|'cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
 export type Motion={start:number;kind:Skill|'join'|'wrong'|'change';damage:number;taken:number;heal:number}
 export interface Frame {
   archer?:string; fishing?:'paw'|'star'; popped?:number
@@ -102,6 +104,14 @@ export interface Frame {
   sailWish?:number
   polished?:number
   whaleBook?:boolean
+  voyagePage?:number
+  voyageGoal?:number
+  voyageView?:'choose'|'board'|'detail'|'tints'
+  voyageAsk?:'tripRestart'|'tripRepin'|'tripUnpin'|'tripRetint'|'tripReset'
+  voyageLeg?:number
+  voyageFrame?:number
+  voyageTrace?:boolean
+  voyageHistory?:boolean
   tideWon?:boolean
   tideHigh?:boolean
   tideGift?:number
@@ -180,6 +190,8 @@ export function present(s:Game) {
   const lighting=knotNeeded(a)
   const castOptions=screen==='fight'&&a.issued?.skill&&a.sea&&paired(a)&&!job?
     optionsFor({...a,phase:'choose',issued:null}):[]
+  const tricks=Object.fromEntries(a.party.map(id=>[id,nextTrick(a,id)]))
+  const special=tricks[a.active],route=tidePath(a),pose=stance(a,revenge,a.active)
   const tip=(area>0||job)&&screen==='fight'&&a.phase==='choose'&&!lighting?pilot(a):undefined
   const library=courseFor(s),visible=availablePoints(s)
   const basics=cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&allowed(s,q))
@@ -193,8 +205,10 @@ export function present(s:Game) {
     eligible.find(q=>q.target)??eligible.find(q=>!q.stars)??eligible.find(q=>q.tasks.includes('transfer'))??eligible[0]
   const card=school.card,lesson=card?question(card.item):null,summary=school.result?question(school.result):null
   return {
+    moments:screen==='crew'||screen==='shop'?moments(s):[],
+    crew:crewOf(a),intercept:intercept(a),tricks,
     bow:bowView(s),glints:[0,1,2,3,4].map(k=>lights(s,k)),aura:(a.reef??a.sea)?.wing,
-    pose:stance(a,revenge,a.active),sky:starOf(a)??(a.reef??a.sea)?.wing?.id,tagged:hasTag(turns),pairReady:firstTag(turns,a.active),
+    pose:pose&&special?.relay?{...pose,label:special.name,counter:special.skill}:pose,sky:starOf(a)??(a.reef??a.sea)?.wing?.id,tagged:hasTag(turns),pairReady:firstTag(turns,a.active),
     pairWon:turns.length>1?firstTag(turns.slice(0,-1),turns.at(-1)!.active):undefined,
     surprise:a.outcome&&pets.nest?.eggs[+a.node[0]]?.run===a.id?+a.node[0]:0,
     wild:!!(t&&!a.mission&&!boss&&(d.invite||a.reef?.hunt)),
@@ -212,7 +226,7 @@ export function present(s:Game) {
     links:a.party.map(id=>linkAtSea(a,id)),link:linkAtSea(a,a.active),
     blocks:turns.filter((z,i)=>z.skill==='guard'&&z.incoming>=8&&turns[i-1]?.skill!=='guard').length,
     paired:paired(a),echo:echoReady(a),night:t?.night,
-    route:tidePath(a),routeMove:tip?.skill,
+    route:route&&special?.relay?{...route,guide:special.skill}:route,routeMove:special?.skill??tip?.skill,
     escorts:(['light','guard','burst'] as Skill[]).map(skill=>!!a.sea&&!!tidePath({...a,turns:[...turns,{skill,active:a.active}]})?.saved),
     sea:a.sea?{...passage(a),available:canSignal(a)}:undefined,
     habitat:habitat(s,area),
@@ -259,8 +273,8 @@ export function present(s:Game) {
     scales:scaleBook(s),duet:duet(a),stats, xp:s.growth.xp,shells:s.growth.shells,aid:bonus(g.failures[d.node]||0),
     mail:s.dateHold?'请核对设备日期，复习已暂停':remaining.map(([key,m])=>pointName(key)+'  '+m.step+'/3  ·  '+m.due?.slice(5).replace('-','月')+'日').join('    '),
     stars:s.selection.points.map(p=>({point:pointName(p),count:s.study.stars[p]||0})),
-    moves:turns.map(t=>t.skill[0]).join(''),artReady:a.balance===5,partner:tip?.partner?member(tip.partner):undefined,
-    suggestion:work?work.next==='G'?'guard':work.next==='B'?'burst':'light':reef?reef.hint:tip&&(!invite||!!a.sea&&tip.skill==='burst'&&passage(a).boats<2)?tip.skill:invite?'invite':forecast('light').damage>=a.fog?'light':a.energy===2&&forecast('burst').damage>=a.fog?'burst':
-      !tired&&revenge>=rules.triggerGuard&&forecast('guard').shield>0?'guard':a.energy===2?'burst':'light',
+    moves:turns.map(t=>t.skill[0]).join(''),artReady:a.balance===5,partner:!special?.relay&&tip?.partner?member(tip.partner):undefined,
+    suggestion:special?.skill??(work?work.next==='G'?'guard':work.next==='B'?'burst':'light':reef?reef.hint:tip&&(!invite||!!a.sea&&tip.skill==='burst'&&passage(a).boats<2)?tip.skill:invite?'invite':forecast('light').damage>=a.fog?'light':a.energy===2&&forecast('burst').damage>=a.fog?'burst':
+      !tired&&revenge>=rules.triggerGuard&&forecast('guard').shield>0?'guard':a.energy===2?'burst':'light'),
   }
 }

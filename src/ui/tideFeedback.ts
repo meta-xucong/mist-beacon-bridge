@@ -206,7 +206,9 @@ export function depart(p:Paint,cast:Cast,l:number,y:number,b:number,q:number,vic
 export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:number,t:number){
   const caught=pearlGoal(b),onTime=b.step<=goal(b.i)
   const part=(width-12)/3
-  const items=['救船','满心','限步'+(caught?'和取珠':'')]
+  const short=onTime?'':'少用'+(b.step-goal(b.i))+'招'
+  const need=caught>b.pearls?'再取'+(caught-b.pearls)+'珠':''
+  const items=['救船','满心',[short,need].filter(Boolean).join('，')]
   earned(b).forEach((lit,k)=>{
     const l=left+k*(part+6),x=l+part/2,y=top+22
     const off=k===0&&b.paired?p.button('pairReplay','回看本场接力，第'+b.paired+'手',l,top,part,99):
@@ -238,10 +240,12 @@ export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:numb
         p.icon(ok?'check':'exit',x+part/2-12,yy,14,ok?mint:rose)
       }
       p.icon('sword',x-part/2+12,v,16,gold)
-      goalRow(v,b.step,goal(b.i),onTime)
+      if(short)p.text(short,x+6,v,15,gold,'center',part-28)
+      else goalRow(v,b.step,goal(b.i),true)
       if(caught){
         pearl(p,x-part/2+12,v+25,7,b.pearls>0)
-        goalRow(v+25,b.pearls,caught,b.pearls===caught)
+        if(need)p.text(need,x+6,v+25,15,gold,'center',part-28)
+        else goalRow(v+25,b.pearls,caught,true)
       }
     }
   })

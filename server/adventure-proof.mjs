@@ -47,7 +47,7 @@ function shore(p,known,result){
     energy:0,health:limit,fog:d.initialFog,roundsDone:0,active:party[0]}
   if(keys!==(boss&&area?lockOrder(area,!!sea?.coast):''))return false
   if(!area){
-    if(sea!==null||!shape(r,['wing','forms','power','sky','sync','hunt','edition','start','pattern','moor','relay','root','night','target'])||
+    if(sea!==null||!shape(r,['wing','forms','power','sky','sync','crew','hunt','edition','start','pattern','moor','relay','root','night','target'])||
       r.hunt!==undefined&&(r.hunt!==true||i!==0||plain!=='/pets12/dawn15/r11-shore')||r.start!==1||!forms(r.forms,party)||r.edition!==11||!suffix.endsWith('/r11-'+(r.pattern??'shore'))||
       (boss?!['A','B'].includes(r.pattern):r.pattern!==undefined)||
       r.moor!==undefined&&!int(r.moor,rows.length)||r.night!==undefined&&!int(r.night,1e9)||
@@ -56,7 +56,7 @@ function shore(p,known,result){
     a.reef={...r,bulbs:[]}
     if(r.pattern)a.fog=3
   }else{
-    if(r!==null||!shape(sea,['wing','power','sky','sync','link','coast','signal','carry','forms'])||
+    if(r!==null||!shape(sea,['wing','power','sky','sync','crew','link','coast','signal','carry','forms'])||
       sea.forms!==undefined&&!forms(sea.forms,party))return false
     a.sea=sea
   }

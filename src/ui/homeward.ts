@@ -27,7 +27,7 @@ import {windEye,phaseCue,ray} from './seaFoes.ts'
 import {goals,shelter} from './tideLesson.ts'
 import {salvage} from './salvage.ts'
 import {bench} from './bench.ts'
-import {earned,forecast,lastCast,nextPort,spentTool,relayOptions,sailingChoices} from './portGuide.ts'
+import {earned,forecast,lastCast,nextPort,spentTool,relayOptions,sailingChoices,counterLane} from './portGuide.ts'
 import {weasel} from './leafFriend.ts'
 import {crestWave} from './rigging.ts'
 import {breaker} from './weather.ts'
@@ -337,6 +337,9 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       if(allGold&&pennantCount(v)===12)starRay(p,c+b*.316,Y+181,50,v.sky?.skin)
       if(boss)spoils(p,u,state,left,top+260,b)
       else winLine(gotFlag?(pennantCount(v)===12?'星鳐随航！':attempt==='solo'?'单宠夺旗！':'无工具夺旗！'):attempt?'小船平安归来':allGold&&stars(state)===3?'潮汐之冠！':i===4?'四船归港，珍珠随潮漂来！':i===10?'风眼平静了！':i<4?['救艇脱困！','渡船脱困，水下有动静！','冰路通了！','回港了，水下有灯光！'][i]:'船穿过了浪头！',282,gold,22)
+      const saved=earned(state)
+      if(!saved[2])p.heading+='，第三星'+(state.step>goal(i)?'还要少用'+(state.step-goal(i))+'招':'')+
+        (state.pearls<pearlGoal(state)?'还差'+(pearlGoal(state)-state.pearls)+'珠':'')+'，点空星看回放'
       resultStars(p,state,left,top+315,b,timer)
     }else{
       p.sprite(chosen.index,c,Y+244,139)
@@ -476,7 +479,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const candidate=pointed.startsWith('bring-')?Number(pointed.slice(6)):f
   const active=relay?.f??(team.includes(candidate)?candidate:f)
   const safePearl=pearlLane>=0&&forecast(state,active,pearlLane,tool).hearts>=0
-  const counter=state.riposte&&!tool?(pearlLane>=0?pearlLane:state.left.findIndex((n,j)=>n&&j!==danger)):-1
+  const counter=!tool?counterLane(state):-1
   const autoAim=counter>=0?counter:safePearl&&(tool||active!==f||state.previous>=0&&state.previous!==active)?pearlLane:danger
   const first=tool>=7?u.bouncing:undefined
   const links=first===undefined?[]:rebounds(state,first,tool)

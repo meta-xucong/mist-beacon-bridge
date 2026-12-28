@@ -1,5 +1,6 @@
 import type {Args,Game} from './model.ts'
 import {family,stage} from './content.ts'
+import {crewOf,intercept} from './relay.ts'
 import {beast,duet,hasTag,syncOn} from './encounter.ts'
 import {receipt} from './study.ts'
 
@@ -57,13 +58,15 @@ export function pattern(a:Battle){
   // to a specific job. An opening relay can reverse the arrow back to the lead.
   const prev=family(opener)
   const element=['芽','潮','焰'],role=['守','愈','攻']
-  const linked=hasTag(a.turns!)&&!!duet(a)?.combo
+  const special=!!intercept(a)&&!!duet(a)?.combo
+  const linked=crewOf(a)?special:hasTag(a.turns!)&&!!duet(a)?.combo
   const target=element[(element.indexOf(prev.element)+1+(kind===3?1:0))%3]
   const wanted=role[(role.indexOf(prev.role)+1+(kind===2?1:0))%3]
-  return {opener,kind,linked,target,wanted}
+  return {opener,kind,linked,target,wanted,special}
 }
 export function doubleShot(a:Battle,id:string){
-  const p=family(id),{opener,kind,linked,target,wanted}=pattern(a)
+  const p=family(id),{opener,kind,linked,target,wanted,special}=pattern(a)
+  if(special)return a.party.includes(id)
   return linked&&id===opener||id!==opener&&((kind===0||kind===3?p.element===target:p.role===wanted)||
     linked&&(p.element===target||p.role===wanted))
 }
@@ -84,7 +87,10 @@ export function bowView(s:Game){
   const a=s.activity,v=s.voyage
   if(!a.volley)return
   const shot=a.volley.shot,net=hunt(s),row=v?.lights?.[a.node]
-  return {held:a.volley.held,shot,net,match:a.turns?.length?pattern(a):undefined,lane:nestLaneSafe(a),paw:row?.paw===a.id,star:row?.star===a.id,
+  // A fourth station may earn its own stamp without raising a three-star wing.
+  const raised=row?.star===a.id&&Object.entries(v!.lights??{}).filter(([node,r])=>
+    node[0]===a.node[0]&&r.star&&r.star!==a.id).length<3
+  return {held:a.volley.held,shot,net,raised,match:a.turns?.length?pattern(a):undefined,lane:nestLaneSafe(a),paw:row?.paw===a.id,star:row?.star===a.id,
     oldPaw:!!row?.paw,oldStar:!!row?.star,result:shot?targets(a,shot):undefined,
     slots:a.turns?.length?a.party.map(id=>({id,double:doubleShot(a,id),mate:partner(a,id)})):[]}
 }

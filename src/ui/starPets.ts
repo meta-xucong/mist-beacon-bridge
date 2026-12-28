@@ -97,7 +97,14 @@ export function sidekick(p:Paint,u:Frame,x:number,y:number,size:number,t:number)
   familiar(p,X,Y,r,k)
   if(u.model.glints[k].paws>=2)crown(p,X,Y-r*.76,r*.47)
   if(ready||done)medal(p,done?'check':w?w.art==='ward'?'shield':'bolt':gift[k],X+r*.62,Y+r*.63,10)
-  if(done&&u.motion&&t<.75&&!u.reduced)spray(p,X,Y,r*2.7,t/.75,tones[k],10)
+  if(done&&u.motion&&t<.75&&!u.reduced){
+    spray(p,X,Y,r*2.7,t/.75,tones[k],10)
+    if(!w){
+      const f=t/.75,tx=X+(x-X)*f,ty=Y+(y-Y-size*.45)*f-r*Math.sin(f*Math.PI)
+      glow(p,tx,ty,24,tones[k])
+      medal(p,gift[k],tx,ty,12)
+    }
+  }
 }
 export function nestDoor(p:Paint,u:Frame,x:number,y:number){
   const n=pendingStar(u.model),v=u.model.pets.nest?.active
@@ -117,13 +124,19 @@ export function offerStar(p:Paint,u:Frame,w:number,h:number){
   const r=h<300?29:37
   for(const [x,y] of [[w*.43,h*.48],[w*.42,h*.62],[w*.5,h*.47],[w*.18,h*.4],[w*.35,h*.4]]){
     if(p.buttons.some(b=>b.x<x+r&&b.x+b.w>x-r&&b.y<y+r+12&&b.y+b.h>y-r))continue
-    const Y=y+p.button('starEgg-'+k,'稀有星蛋',x-r,y-r,r*2,2*r+12)
+    const Y=y+p.button('starEgg-'+k,egg.step?'结伴':'雾散后发现稀有星蛋',x-r,y-r,r*2,2*r+12)
+    // Sprigs open at the rescue site, separate from the bow's two receipts.
+    for(const side of [-1,1]){
+      const v=Y+r*.56
+      p.line([x,v,x+side*r*.97,v-r*.54,x+side*r*.76,v+r*.14,x,v+6],'#176955',1,true)
+      p.line([x,v+3,x+side*r*.74,v-r*.23],mint,1.6)
+    }
     rays(p,x,Y-5,r*1.5,p.time,gold)
     ring(p,x,Y-3,r,gold,1.4)
     if(egg.step)familiar(p,x,Y-4,r*.88,k)
     else crystal(p,x,Y-5,r*.78,k)
-    p.box(x-29,Y+r-12,58,24,12,'#452152',gold,1.5)
-    p.text('稀有 ›',x,Y+r,15,gold)
+    p.box(x-r,Y+r-12,2*r,24,12,'#452152',gold,1.5)
+    p.text(egg.step?'结伴 ›':'发现星蛋',x,Y+r,14,gold,'center',2*r-4)
     return
   }
 }
@@ -148,7 +161,7 @@ export function starsPanel(p:Paint,u:Frame,w:number,h:number,now:number){
       const step=detail.step,v=tones[k],done=step===2,active=nest!.active===k
       const title=step===0?'稀有星蛋':starNames[k],circleX=wide?128:mid,circleY=wide?119:186
       const labelX=wide?365:mid,capY=wide?49:42,R=wide?84:103
-      p.heading=title
+      p.heading=title+(step?'，普通战第 2 招助战'+starGifts[k]:'')
       const a=age(u,'starPet',760,now)
       p.text(title,labelX,capY,25,paper)
       const txt=done?(active?'跟随中':'已结伴'):step?'结伴':'孵化'
@@ -172,7 +185,8 @@ export function starsPanel(p:Paint,u:Frame,w:number,h:number,now:number){
       if(step){
         const row=wide?104:325
         p.box(labelX-105,row-20,210,40,19,ink,v,1.5)
-        p.text('第 2 招',labelX-60,row,16,paper)
+        p.text('第 2 招',labelX-57,row,16,paper)
+        p.icon('check',labelX-93,row,12,mint)
         p.icon('go',labelX-18,row,17,mint)
         sigil(p,gift[k],labelX+9,row,21,gold)
         p.text(starGifts[k],labelX+57,row,17,gold)
@@ -186,7 +200,14 @@ export function starsPanel(p:Paint,u:Frame,w:number,h:number,now:number){
           p.box(X-68,V-8,16,16,3,ink,mint,1)
           p.text('塔',X-60,V,13,mint)
         }
-        for(let i=0;i<3;i++)p.star(labelX+(i-1)*23,wide?73:298,9,i<light.level?gold:'#73889c')
+        if(light.level)for(let i=0;i<3;i++)p.star(labelX+(i-1)*23,wide?73:298,9,i<light.level?gold:'#73889c')
+        else{
+          const V=wide?72:355
+          p.star(labelX-60,V,9,gold);p.icon('go',labelX-39,V,13,mint)
+          p.text('守塔',labelX-10,V,14,paper)
+          p.icon('ship',labelX+22,V,16,mint)
+          p.text('海战',labelX+48,V,14,paper)
+        }
         if(light.level){
           for(const [j,art] of (['ward','bolt'] as const).entries()){
             const x=labelX-105+j*109,y=wide?126:349,on=art===light.art

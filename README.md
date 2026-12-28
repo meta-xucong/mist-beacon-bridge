@@ -1,14 +1,16 @@
 # 雾海灯塔队 · 逆潮归航
 
-**[联网玩 V0.60.0](https://case.aiself.vip/game/)**　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)　·　[下载 V0.60.0 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.60.0-full/mist-beacon-bridge-v0.60.0-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.60.0-full)
+**[联网玩 V0.63.0](https://case.aiself.vip/game/)**　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)　·　[下载 V0.63.0 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.63.0-full/mist-beacon-bridge-v0.63.0-full.zip)　·　[发行说明](https://github.com/meta-xucong/mist-beacon-bridge/releases/tag/v0.63.0-full)
 
 初次玩可在联网版点「本机冒险」。横屏时左边看战况，右边出招。首战点灯答题，连招驱散雾怪，把新伙伴带回队里。联网版和单机网页版先显示轻量画面，游戏会按当前场景补上高清图。切换横竖屏可以接着答原题。
 
-**V0.60.0**　[金晶收尾与伴游鲸](docs/下一阶段/V0.60-金晶收尾与伴游鲸.md) · [优化蓝图](docs/下一阶段/优化蓝图V3.1.md) · [发布记录](docs/下一阶段/V0.60-发布与在线验收.md)。在第二章变潮挑战里，试着把带王冠的晶石留到每一波的最后一击。提前打碎也能赢，结算后可以直接补金。集齐 33 枚金章、完成首趟星座远航，再出海就能遇见风鲸、镜鲸和双子鲸。
+**V0.63.0 · 再走这趟**　[玩法与实测](docs/下一阶段/V0.63-再走这趟.md) · [优化蓝图](docs/下一阶段/优化蓝图V3.1.md) · [发布记录](docs/下一阶段/V0.63-发布与在线验收.md)
 
-从源码执行 `npm ci` 和 `npm run build:v050` 后，双击 `dist/account-game.html` 即可离线玩本次版本。构建命令名沿用联网版首次上线时的版本号。具备本地题库的开发环境可以运行 `node scripts/build.mjs --personal`，随后用 `npm run test:v060` 跑专项测试，`npm run campaign:v060` 从新档走完两章。保留 [V0.51 的吊桥、合击和寻访复验](docs/下一阶段/V0.51-合击吊桥与寻访.md)。
+集齐 33 枚金章，完成一趟星座远航。结算选「再走这趟」，或从「我的船 → 星座远航 → 航程重赛」进入。可以收藏一趟航程，按金珠、收尾和换阵三个目标分别挑战自己的最佳。点港口查看逐招差异。喜欢鲸的三色喷泉时，可以单独收藏配色。重赛不额外发奖或增加榜分。
 
-**主线与小游戏**　联网版、GitHub Pages 单机网页版和 V0.60.0 完整包共用以下入口。
+从源码执行 `npm ci` 和 `npm run build:v050` 后，双击 `dist/account-game.html` 即可离线玩本次版本。构建命令名沿用联网版首次上线时的版本号。具备本地题库的开发环境可以运行 `node scripts/build.mjs --personal`，随后用 `npm run test:v063` 跑专项测试，`npm run campaign:v063` 从新档走完两章。保留 [V0.51 的吊桥、合击和寻访复验](docs/下一阶段/V0.51-合击吊桥与寻访.md)。
+
+**主线与小游戏**　联网版、GitHub Pages 单机网页版和 V0.63.0 完整包共用以下入口。
 
 - 跟着金键走完四座岛，再进入第二章「逆潮归航」，救四艘船、击退吞潮鳐、挑战六重潮汐。第一岛通关后想提前出海，可以从「港口」进入第二章。
 - 点海图或第二章航图的「小游戏」。星图、叶船在「解谜」，足迹、寻访、打捞在「找伙伴」，委托、再战、比赛、夺旗在「比本领」。退出活动先回原分类，再按底部返回键回到出发处。换宠、进化、船饰和教材短练仍在各自的功能区。
@@ -20,7 +22,7 @@
 
 **只在这台设备玩**　联网版点「本机冒险」，或打开 Pages 单机版。两个网址的本机存档各自独立。想带上之前的进度，先在原版导出备份，再到联网版的云存档里导入。
 
-要离线玩，请解压页首的 **V0.60.0 完整包** 到固定文件夹，双击 **雾海灯塔队.html**。通过 Code → Download ZIP 取得的是源码，根目录同名网页保留为 V0.50.2 的素材和题库母版。请按上面的构建步骤生成最新版。
+要离线玩，请解压页首的 **V0.63.0 完整包** 到固定文件夹，双击 **雾海灯塔队.html**。通过 Code → Download ZIP 取得的是源码，根目录同名网页保留为 V0.50.2 的素材和题库母版。请按上面的构建步骤生成最新版。
 
 **在自己电脑上运行账号服务**　自建服务使用独立账号和榜单。安装 Node.js 24。使用对应版本的完整试玩包时双击「启动账号版.cmd」，或在解压目录运行 `npm start`。从源码启动先运行 `npm ci`。打开 [账号版](http://127.0.0.1:4195/)，保留服务窗口。直接打开 HTML 和上方 Pages 试玩页都不会要求账号。
 

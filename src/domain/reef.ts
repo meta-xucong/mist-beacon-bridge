@@ -3,13 +3,14 @@ import type {Game} from './model.ts'
 import type {Turn} from './records.ts'
 import {stray,crossing,forecast,guidance,steer,relayFor,type Route,type Pattern} from './crossing.ts'
 import {reserve} from './starBow.ts'
+import {intercept} from './relay.ts'
 import {duet,hornWave} from './encounter.ts'
 import {tactics} from './tactics.ts'
 import {debutId} from './debut.ts'
 
 export interface Reef {
   wing?:import('./starBow.ts').Wing
-  sync?:55
+  sync?:55|62;crew?:import('./relay.ts').Crew
   sky?:number
   hunt?:true
   power?:import('./partnerLevel.ts').Power
@@ -142,7 +143,8 @@ export function effect(a:Battle,skill:Skill,powered=true){
     if(object==='leaf'&&!a.roundsDone&&debutId(a.id)==='F04')scene='夹扣'
     if(scene)out.tech=a.reef!.sky!==undefined&&out.tech?scene+' · '+out.tech:scene
   }
-  const key=object==='rope'?block&&heavy||big:
+  const catchUp=a.roundsDone===1&&intercept(a,[...a.turns!,{active:id,skill}])
+  const key=catchUp?true:object==='rope'?block&&heavy||big:
     object==='leaf'?pair||tag&&light||scene==='夹扣':
     object==='bubble'?block&&heavy||id==='F02'&&big||scene==='压绳':
     object==='bell'?big||scene==='传火':object==='ferry'?n>0&&(big||last?.skill==='burst'&&light):

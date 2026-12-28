@@ -1,3 +1,4 @@
+import {crewRow,mark as relayMark} from './relay.ts'
 import {paw as starPaw} from './starBow.ts'
 import {rainbowGem,scaleGem,spoils} from './whaleScale.ts'
 import {medal} from './fieldArt.ts'
@@ -68,6 +69,8 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
   const stepw=(w-x*2-(mob?gap:gap*3))/(mob?2:4)
   const steph=mob?(h-header-gap-16)/2:h-header-23
   const f=mob?(single?14:16):20
+  if(m.crew&&m.party.length>1)crewRow(p,m,w,cy,mob)
+  else{
   if(!mob||m.party.length===1)p.text(costName(m),x+2,cy,f,m.echo?mint:gold,'left',mob?69:115)
   else{
     p.icon(m.echo?'bolt':'book',x+(single?75:85),cy,21,m.echo?mint:gold)
@@ -102,6 +105,7 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       p.star(xx+k-7,Y+6,8,gold)
     }
   }
+  }
   const canBurst=m.energy===2
   const goal=m.achieved?'继续清雾':m.job?.elite?(m.independent<2?'首答 '+m.independent+'/2':m.tactic):
     ({R1:'大浪时守击',R2:'换宠出手',R3:'半雾后开大',R4:'轻守接大招'} as Record<string,string>)[m.job?.id??'']??'查看条件'
@@ -126,6 +130,8 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const [from,to,trim,light]=enabled?styles[j]:['#364963','#26374e','#526984','#899aae']
     const drops=!!pick&&losesFireBoat(m,pick)
     const combo=!!pick?.duet?.combo
+    const trick=m.tricks[m.player.id]
+    const focus=trick&&trick.skill===id&&enabled
     const active=enabled&&p.hover===id
     const r=mob?14:19
     const center=ty+steph*.5
@@ -133,14 +139,14 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const rescue=m.route&&!m.route.saved&&m.escorts[j]
     const demo=m.route&&!m.route.saved&&demonstrating(ui)
     const coached=routeMark(ui)
-    const glow=combo||(!drops&&(coached?coached===id&&!ui.gated:!ui.gated&&(demo?m.routeMove:m.suggestion)===id&&enabled&&!m.partner&&
+    const glow=trick?.relay?!!focus:combo||(!drops&&(coached?coached===id&&!ui.gated:!ui.gated&&(demo?m.routeMove:m.suggestion)===id&&enabled&&!m.partner&&
       (m.route?demo||m.hp<=m.revenge:!(m.sea?.available&&(!m.index||m.sea.coast)))))
-    tablet(p,left,ty,stepw,steph,from,to,active?white:drops?"#ff967f":combo?gold:link?mint:glow?gold:trim,active||glow||!!link,!enabled)
+    tablet(p,left,ty,stepw,steph,from,to,active?white:drops?"#ff967f":combo&&(!trick?.relay||focus)?gold:link&&!trick?.relay?mint:glow?gold:trim,active||glow||!!link&&!trick?.relay,!enabled)
     p.box(left+9,ty+5,stepw-18,steph*.39,r-5,p.grad(ty,steph*.47,active?'#ffffff33':'#ffffff18','#ffffff00'))
     const width=Math.min(stepw*.37,steph*.80)
     const ix=left+width*.5+stepw*.055
     p.c.globalAlpha=enabled?1:.61
-    if(!drops&&(enabled&&j===2||combo))corona(p,ix,center,width*.53,p.time,gold)
+    if(!drops&&(!trick?.relay||focus)&&(enabled&&j===2||combo))corona(p,ix,center,width*.53,p.time,gold)
     else if(glow)shine(p,ix,center,width*.75,trim,.67)
     if(m.job&&j===3)crest(p,ix,center,width*.43,'lamp')
     else emblem(p,m.player.id,j,ix,center+width*.48,width)
@@ -153,10 +159,14 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       if(hurt===m.fog&&!drops)p.icon('check',ax+bar,ay,17,gold)
     }
     const tx=left+stepw*.455
-    p.text(title,tx,center-steph*.132,mob?(single?18:21):26,enabled?white:'#c3d3dd','left',stepw*.47,800,enabled?'#0a344a':'')
-    if(link){p.circle(left+stepw-12,ty+10,10,ink,mint);p.icon('swap',left+stepw-12,ty+10,15,mint)}
+    p.text(focus&&trick.relay?trick.name:title,tx,center-steph*.132,mob?(single?18:21):26,enabled?white:'#c3d3dd','left',stepw*.47,800,enabled?'#0a344a':'')
+    if(link&&!trick?.relay){p.circle(left+stepw-12,ty+10,10,ink,mint);p.icon('swap',left+stepw-12,ty+10,15,mint)}
     const dy=center+steph*.175,fs=mob?(single?13:w>=400?16:14):17
-    if(combo){
+    if(focus&&trick.relay){
+      const hot=trick.name==='加火'
+      p.icon(hot?'bolt':'sword',tx+7,dy,16,gold)
+      p.text(hot?'接大招':'双箭',tx+18,dy,fs,gold,'left',stepw*.5-17,800)
+    }else if(combo){
       scaleGem(p,tx+7,dy,10,true,true)
       p.text(eventName(m,pick!),tx+19,dy,fs,gold,'left',stepw*.51-18,800)
     }else if(drops){
@@ -192,11 +202,15 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       if(m.echo)paddle(p,xx,yy,true,.67)
       else p.icon('book',xx,yy,16,paper)
     }
-    if(enabled&&!drops&&!m.duet?.broken&&m.pose?.counter===id&&(!m.route||m.route.saved||m.route.guide===id))medal(p,id,left+14,ty+steph-18,11)
+    if(focus){
+      const xx=left+14,yy=ty+steph-18
+      if(trick.relay&&trick.name!=='加火'&&!m.scales.rainbow.includes(m.stage.node))rainbowGem(p,xx,yy,11)
+      else relayMark(p,xx,yy,trick.path==='guard',11)
+    }else if(enabled&&!drops&&!m.duet?.broken&&m.pose?.counter===id&&(!m.route||m.route.saved||m.route.guide===id))medal(p,id,left+14,ty+steph-18,11)
     if(m.route&&enabled&&j<3){
       const q=left+stepw-15,y0=ty+14
       const smash=m.area===2&&m.route.heat===2&&j===2
-      if(!drops&&(rescue||smash||!m.route.saved&&m.route.guide===id)){
+      if((!trick?.relay||focus)&&!drops&&(rescue||smash||!m.route.saved&&m.route.guide===id)){
         p.circle(q,y0,13,ink,rescue?mint:gold,1.4)
         if(rescue)p.icon('ship',q,y0,19,mint)
         else if(smash){p.icon('sword',q,y0,19,gold);p.line([q-8,y0+9,q+8,y0-8],white,1.5)}
@@ -382,10 +396,23 @@ function wildResult(p:Paint,u:Frame,w:number,y:number,h:number){
   const note=m.reward?item+' '+m.cleared+'/5':'最佳 '+m.best[m.stage.node]+' 招'
   const b=m.bow,stars=m.glints[m.area+1]
   if(b?.shot&&(b.paw||b.star)){
-    const v=b.paw&&b.star?65:40
-    p.text(pay,c-v*.55,y+113,15,paper,'center',span-v-7)
-    if(b.paw)starPaw(p,c+span*.5-v+13,y+113,12,mint)
-    if(b.star)for(let i=0;i<3;i++)p.star(c+span*.5-33+13*i,y+113,7,i<stars.level?gold:'#6a8096')
+    const v=(b.paw?49:0)+(b.star?56:0),a=c+span*.5-v
+    p.text(pay,c-v*.5,y+113,15,paper,'center',span-v-9)
+    p.box(a,y+100,v,26,13,'#061933',b.paw?mint:gold,1.3)
+    if(b.paw){
+      starPaw(p,a+14,y+113,9,mint)
+      p.text('+1',a+33,y+113,15,mint)
+    }
+    if(b.star)for(let i=0;i<3;i++){
+      const X=a+v-44+16*i
+      if(b.raised&&i===stars.level-1)shine(p,X,y+113,18,gold,.9)
+      p.star(X,y+113,8,i<stars.level?gold:'#6a8096')
+    }
+    if(!u.reduced&&f<1){
+      const X=a+v/2+(c-a-v/2)*(1-f),Y=y+113-70*(1-f)
+      if(b.paw)starPaw(p,X-(b.raised?14:0),Y,10,mint)
+      if(b.raised)p.star(X+(b.paw?14:0),Y,12,gold)
+    }
   }else p.text(m.duet?pay:pay+'   ·   '+note,c,y+113,15,paper,'center',span)
   const more=progress.filter(v=>v!==hero)
   const ship=m.sea?m.sea.boats===2?shipment(m.area,m.index)+'已送到':'小艇在避风湾':''

@@ -73,7 +73,7 @@ export function validGrowth(s:Game){
   }
   // Old records predate individual training. Historical fleet records may
   // have less power than a pet has today, but never more.
-  for(const l of [a,...Object.values(s.voyage!.fleet??{}),...Object.values(s.voyage!.scales??{})] as Board[]){
+  for(const l of [a,...Object.values(s.voyage!.fleet??{}),...Object.values(s.voyage!.scales??{}),...Object.values(s.voyage!.firstStars??{})] as Board[]){
     if(!validPower(l))return false
     const items=(l.reef??l.sea)?.power
     for(const [id,v] of Object.entries(items??{})){

@@ -96,11 +96,13 @@ export function flagship(p:Paint,u:Frame,x:number,y:number,size:number){
 }
 export function wardrobeButton(p:Paint,u:Frame,x:number,y:number,w:number,small=false,title?:string){
   const m=u.model.collection,k=m.badge,n=m.badges.filter(b=>b.level).length
-  const by=y+p.button('coatRoom','船徽和尾迹，已集齐 '+n+' 枚船徽',x,y,w,48)
+  const cleared=!!title&&m.rows.every(s=>s.open)
+  const continueAt=cleared&&(m.stars?'星座远航':m.next?.live?'继续变潮':'变潮 '+m.gold+'/33')
+  const by=y+p.button('coatRoom',(continueAt?continueAt+'，':'')+'船徽和尾迹，已有 '+n+' 枚船徽',x,y,w,48)
   tablet(p,x,by,w,48,'#244b73','#0a2340',k>=0?gold:'#70acba')
   const r=Math.min(17,w*.16)
   pin(p,k<0?0:k,x+7+r,by+24,r,k>=0?m.badges[k].level:0)
   if(title)p.text(title,x+w*.61,by+14,14,paper,'center',w-2*r-25)
-  p.text(m.stars?'船徽 ✦':small?'船徽':'船徽 '+n+'/4',x+w*.61,by+(title?33:24),title?14:15,title?mint:paper,'center',w-2*r-25)
+  p.text(continueAt||(m.stars?'船徽 ✦':small?'船徽':'船徽 '+n+'/4'),x+w*.61,by+(title?33:24),title?14:15,continueAt?gold:title?mint:paper,'center',w-2*r-25)
   p.icon('go',x+w-10,by+24,13,mint)
 }

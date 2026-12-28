@@ -1,3 +1,5 @@
+import {mark as relayMark,outcome as relayLabel} from './relay.ts'
+import {albumPanel} from './moments.ts'
 import {bowField} from './starBow.ts'
 import {arcade} from './arcade.ts'
 import {fairScreen} from './fair.ts'
@@ -32,7 +34,7 @@ import {controls,deckHeight} from './deck.ts'
 import {sideQuiz} from './quiz.ts'
 
 function panel(p:Paint,u:Frame,w:number,h:number) {
-  if(u.panel==='coatRoom'||u.panel==='tideRoom')return tideRoom(p,u,w,h)
+  if(u.panel==='coatRoom'||u.panel==='tideRoom'||u.panel==='voyageReplay')return tideRoom(p,u,w,h)
   if(u.panel==='arcade')return arcade(p,u,w,h)
   if(u.panel==='cup')return cupScreen(p,u,w,h)
   if(u.panel==='fair'||u.panel==='arena'||u.panel==='paints')return fairScreen(p,u,w,h)
@@ -41,6 +43,7 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
   if(u.panel==='field')return field(p,u,w,h)
   if(u.panel==='discovery')return discovery(p,u,w,h)
   if(u.panel==='partners')return partnersView(p,u,w,h)
+  if(u.panel==='crewStories')return albumPanel(p,u,w,h,Date.now())
   if(u.panel==='trial')return trial(p,u,w,h,Date.now())
   if(u.panel==='shore')return shoreScene(p,u,w,h)
   if(u.panel==='toolTest')return toolScene(p,u,w,h)
@@ -199,13 +202,15 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
       m.party.forEach((a,j)=>{
         const top=short?y+j*70:y+57+j*81,active=a.id===m.player.id
         const q=m.swaps[j]?.find(o=>o.skill===picked?.skill)
-        const ty=top+p.button('swap-'+a.id,(active?'当前':'换成')+a.name+(q?'，雾剩'+q.fog+'，体力剩'+q.health:''),L,top,B,short?67:74,active)
+        const tip=m.tricks[a.id]
+        const ty=top+p.button('swap-'+a.id,(active?'当前':'换成')+a.name+(tip?'，'+relayLabel(m,a.id):'')+(q?'，雾剩'+q.fog+'，体力剩'+q.health:''),L,top,B,short?67:74,active)
         p.box(L,ty,B,short?67:74,14,active?'#143548':'#20516b',active?'#486980':'#82c9ca',1.5)
         p.sprite(a.index,L+31,ty+(short?61:64),56)
         const duo=m.pose&&!m.tagged&&m.round>1&&!active?bonds[pairing(m.player.id,a.id)]:null
         p.text(a.name,L+62,ty+19,17,white,'left',B-(duo&&(q?.partner||q?.rescue?.relay)?172:148))
-        if(duo)sigil(p,duo.icon,R-74,ty+19,17,gold)
-        p.text(active?'出场中':duo?duo.name+'  ›':'换上  ›',R-12,ty+19,15,active?mint:gold,'right')
+        if(tip)relayMark(p,L+47,ty+16,tip.path==='guard',11)
+        else if(duo)sigil(p,duo.icon,R-74,ty+19,17,gold)
+        p.text(tip?tip.relay?tip.name+' '+(tip.skill==='guard'?'盾':tip.skill==='burst'?'大招':'剑'):tip.skill==='guard'?tip.name:tip.path==='guard'?'首浪盾':'蓄满':active?'出场中':duo?duo.name+'  ›':'换上  ›',R-12,ty+19,15,active?mint:gold,'right')
         if(!q){p.text(a.burst+' · '+a.role,L+62,ty+49,15,mint,'left',B-85);return}
         const gain=picked.fog-q.fog,life=q.health-picked.health
         const slot=(B-66)/2
@@ -217,7 +222,7 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
           p.text(String(k?q.health:Math.max(0,m.fog-q.fog)),left+28,ty+50,17,hue,'left',slot-57)
           if(delta)p.text((delta>0?'+':'')+delta,left+slot-9,ty+50,13,hue,'right',25)
         }
-        if(q.partner||q.rescue?.relay)p.icon('ship',R-(duo?95:80),ty+19,20,gold)
+        if(!tip&&(q.partner||q.rescue?.relay))p.icon('ship',R-(duo?95:80),ty+19,20,gold)
       })
       if(!short&&!m.options.length)words('这一步先换伙伴',y+21,mint,15)
       break
@@ -362,7 +367,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
-  p.time=ui.reduced||!['starBench','starNest','starEgg','cup','fair','arena','paints','partners','compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','bannerBook','tideRoom','coatRoom','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
+  p.time=ui.reduced||!['voyageReplay','crewStories','starBench','starNest','starEgg','cup','fair','arena','paints','partners','compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','bannerBook','tideRoom','coatRoom','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   const page=currentPage(ui)
   const quick=h<530&&(ui.panel==='pause'||ui.panel==='enroll')

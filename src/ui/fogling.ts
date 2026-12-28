@@ -88,6 +88,8 @@ export function fogling(p:Paint,ui:Pick<Frame,'model'|'motion'|'reduced'>,size:n
 }
 export function prisoner(p:Paint,ui:Frame,size:number,reveal:number){
   const m=ui.model,c=p.c,t=ui.reduced?0:p.time
+  // The untamed helper is already holding the rope below this foe.
+  if(m.stage.node==='1-2'&&m.reef&&!m.afterWin&&m.phase!=='invite'&&!m.joined)return
   if(!m.owned||m.joined){
     const small=1-reveal,b=size*(.43+.57*reveal),x=size*.335*small,y=-size*.026*small
     if(small){

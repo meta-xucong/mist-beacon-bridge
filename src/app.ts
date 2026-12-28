@@ -7,6 +7,7 @@ import {equipped,atSeaPath} from './domain/tandem.ts'
 import {habitat,isVisitor,nextSite} from './domain/wild.ts'
 import {openDuo,partners} from './ui/duo.ts'
 import {markOf,seals,prize} from './domain/sigils.ts'
+import {chart,choices,position,savedTint} from './domain/voyageReplay.ts'
 import {course,tide} from './domain/tides.ts'
 import {canLink,convoyGoal} from './domain/homeward.ts'
 import {helped} from './ui/harborLife.ts'
@@ -266,6 +267,12 @@ export function createApp(host:Host) {
       show('arcade')
     }else if(type==='garland'&&panel==='flowers'){
       show(panel)
+    }else if(type==='tide'&&panel==='voyageReplay'){
+      show(panel)
+      const run=m.tides?.journal?.run
+      const b=run&&position(chart(m.tides!,run.lap)!,run)
+      tone(ui.voyageView!=='board'?'chime':b?.clear?'win':b?.board.end?'wrong':'guard')
+      ui.demoAt=now
     }else if(type==='tide'){
       show(panel)
       ui.tideReset=false
@@ -481,7 +488,7 @@ export function createApp(host:Host) {
     if((type==='charge'||type==='attack')&&ui.model.task?.purpose==='mail')notice('这是一封伙伴来信')
   }
   async function send(type:Operation,args:Args={},afterSave?:()=>void){
-    if(type==='land')args={...args,option:'bow'}
+    if(type==='land')args={...args,option:'relay62'}
     if(type==='expedition'&&args.key==='cast'&&args.action===0&&ui.challenge)
       args={...args,key:'trialCast'}
     const cmd=command(state,type,args),day=today()
@@ -716,6 +723,104 @@ export function createApp(host:Host) {
       go(id as Panel);return
     }
     const m=ui.model
+    if((id==='tripShelf'||id==='tripDye')&&m.tides?.atlas&&m.screen!=='shop'&&
+      (ui.panel==='coatRoom'||ui.panel==='tideRoom')){
+      const book=m.tides,a=book.atlas!,run=book.journal?.run
+      ui.voyageAsk=undefined;ui.voyageTrace=false;ui.voyageHistory=false
+      if(id==='tripDye'){
+        const first=Object.entries(a.sprays??{}).sort(([,x],[,y])=>y.lap-x.lap)[0]
+        if(!first)return
+        ui.voyageView='tints'
+        return go('voyageReplay','',+first[0])
+      }
+      const left=run&&!position(chart(book,run.lap)!,run).done
+      const page=ui.panel==='coatRoom'&&left?run.lap:choices(book)[0]
+      if(page===undefined)return
+      ui.voyagePage=page;ui.voyageView='choose';ui.voyageGoal=run?.lap===page?run.goal:0
+      return go('voyageReplay','',0)
+    }
+    if(ui.panel==='voyageReplay'){
+      const book=m.tides!,j=book.journal,a=book.atlas!,run=j?.run
+      const ask=ui.voyageAsk
+      if(id==='back'||id==='close'||id==='tripLeave'||id==='tripCancel'){
+        if(ask){ui.voyageAsk=undefined;return}
+        if(ui.voyageView==='detail'){ui.voyageView='board';return}
+        if(ui.voyageView==='board'){ui.voyageHistory=false;ui.voyageView='choose';return}
+        return close()
+      }
+      if(ask&&id!=='tripConfirm')return
+      ui.voyageAsk=undefined
+      if(ui.voyageView==='tints'){
+        const t=a.sprays?.[ui.tab]!
+        if(id==='tripWhales')return close()
+        if(id.startsWith('spray-')&&a.sprays?.[+id.slice(6)])ui.tab=+id.slice(6)
+        if(id==='tripSaveTint'||ask==='tripRetint'){
+          if(j?.tint&&!ask){ui.voyageAsk='tripRetint';return}
+          return send('tide',{key:ask??'tripTint',area:t.lap,action:ui.tab})
+        }
+        if(j?.tint&&(id==='tripWear'||id==='tripLatest'))
+          return send('tide',{key:id,area:j.tint.lap},()=>{ui.tab=savedTint(j)!.kind})
+        return
+      }
+      const area=ui.voyagePage!,page=chart(book,area)!
+      const board=()=>{
+        const r=ui.model.tides!.journal!.run!,{leg,log}=position(page,r)
+        ui.voyageView='board';ui.voyageGoal=r.goal
+        ui.tab=+(log.at(-2)??page.path[leg].log[0])
+        ui.voyageTrace=false
+      }
+      if(id==='tripNew'){
+        const pop=ui.stack.at(-1)?.panel==='tideRoom'
+        close();if(pop)close()
+        ui.showRoute=false;ui.whaleBook=false;ui.skyRoute=true
+        return
+      }
+      if(id==='tripSave'||ask==='tripUnpin'||ask==='tripRepin'){
+        if(j?.pin!==undefined&&!ask){ui.voyageAsk=j.pin===area?'tripUnpin':'tripRepin';return}
+        return send('tide',{key:ask??'tripPin',area},()=>{
+          const fresh=ui.model.tides!
+          if(!chart(fresh,area)){
+            const to=choices(fresh)[0]
+            if(to===undefined)return close()
+            ui.voyagePage=to;ui.voyageGoal=0
+          }
+        })
+      }
+      const inspect=()=>{
+        if(/^tripInspect-[012]$/.test(id)){
+          ui.voyageLeg=+id.at(-1)!;ui.voyageView='detail';ui.voyageFrame=0
+        }
+        if(id.startsWith('tripStep-'))ui.voyageFrame=+id.slice(9)
+      }
+      if(ui.voyageHistory)return inspect()
+      if(id==='tripStart'||ask==='tripRestart'){
+        if(!ask&&run&&!position(chart(book,run.lap)!,run).done){ui.voyageAsk='tripRestart';return}
+        return send('tide',{area,key:ask??'tripStart',action:ui.voyageGoal},board)
+      }
+      if(ui.voyageView==='choose'){
+        if(id.startsWith('tripPage-')&&choices(book).includes(+id.slice(9))){
+          ui.voyagePage=+id.slice(9);ui.voyageGoal=run?.lap===ui.voyagePage?run.goal:0
+        }
+        if(/^tripGoal-[012]$/.test(id)){ui.voyageGoal=+id.at(-1)!;tone('relay')}
+        if(id==='tripHistory'&&page.records?.[ui.voyageGoal!]){ui.voyageHistory=true;ui.voyageView='board'}
+        if(run?.lap===area&&id==='tripContinue')board()
+        return
+      }
+      if(!run||run.lap!==area)return
+      const {leg,board:b,done}=position(page,run)
+      if(done)return inspect()
+      const stamp={area,issue:leg,attempt:b.q,action:b.step}
+      if(id==='tripTrace')ui.voyageTrace=!ui.voyageTrace
+      if(id==='tripReset'&&!b.end){ui.voyageAsk='tripReset';return}
+      if(id==='tripNext'||id==='tripReset'||ask==='tripReset')
+        return send('tide',{...stamp,key:ask??id},board)
+      if(id.startsWith('rider-')&&page.teams[leg].includes(id.at(-1)!)){
+        ui.tab=+id.at(-1)!;tone('relay');return
+      }
+      if(id.startsWith('strike-'+b.q+'-'+b.step+'-'+ui.tab+'-'))
+        return send('tide',{...stamp,key:'tripCast',family:familyId(ui.tab),option:id.slice(-1)})
+      return
+    }
     if(id==='coatRoom'){
       ui.showRoute=false;ui.skyRoute=false;ui.whaleBook=false
       return go('coatRoom','',Math.max(0,ui.newCoat??m.collection.badge))
@@ -945,10 +1050,19 @@ export function createApp(host:Host) {
       if(id==='touch-'+family||id==='pawMeet')return send('followPrint',{family,key:'*',action:2})
       if(id==='findSail')return send('sail',{family,node:v.next})
     }
+    if(id==='crewStories'&&m.moments.length&&ui.panel==='play'){
+      ui.demoAt=Date.now()
+      return go('crewStories','',m.moments.length-1)
+    }
+    if(ui.panel==='crewStories'&&m.moments.length&&(id==='earlierFeat'||id==='laterFeat')){
+      ui.tab=(ui.tab+(id==='earlierFeat'?-1:1)+m.moments.length)%m.moments.length
+      ui.demoAt=Date.now();tone('chime');dirty=true;return
+    }
     if(id==='previewSkill'&&ui.panel==='transform')return go('trial',ui.focus,m.roster.find(a=>a.id===ui.focus)!.form+1)
     if(id==='path-guard'||id==='path-chase'){
       ui.branch=id==='path-guard'?'guard':'chase'
       const shot=ui.practiceShot
+      if(ui.panel==='trial')ui.demoAt=Date.now()
       if(ui.panel==='trial'&&shot){
         ui.practiceShot=practiceAim(ui.branch,ui.tab,shot.j,shot.far)
         ui.demoAt=Date.now()
@@ -958,7 +1072,7 @@ export function createApp(host:Host) {
     if(ui.panel==='trial'&&id==='choosePath'){
       return send('choosePath',{family:ui.focus,key:chosenPath(ui),action:m.roster.find(a=>a.id===ui.focus)?.form})
     }
-    if(ui.panel==='trial'&&m.screen==='crew'&&ui.tab>1&&(id.startsWith('spark-')||id==='trialCast')){
+    if(ui.panel==='trial'&&m.screen==='crew'&&m.total>=24&&ui.tab>1&&(id.startsWith('spark-')||id==='trialCast')){
       const tool=power(chosenPath(ui),ui.tab),j=Number(id.slice(-1)),from=ui.bouncing
       if(id==='trialCast'){
         if(from!==undefined){ui.bouncing=undefined;tone('chime');return}
@@ -1678,6 +1792,7 @@ export function createApp(host:Host) {
     if(['start','land','giveUp','claim','resume','harbor','crew','shop','ending'].includes(id))return send(id as Operation)
     if(id.startsWith('mode-'))return open(id.slice(5) as Profile)
     if(id.startsWith('option-'))return send('pick',{option:id.slice(7)})
+    if(id.startsWith('quickCrew-')&&ui.panel==='play'&&m.crew&&m.canSwap)return send('switch',{family:id.slice(10)})
     if(id.startsWith('swap-'))return send('switch',{family:id.slice(5)})
     if(['light','guard','burst'].includes(id))return send('attack',{skill:id as Skill})
     switch(id){
@@ -1712,7 +1827,7 @@ export function createApp(host:Host) {
     if(!clock.paint(now,force||dirty,animated(ui,now)))return
     if(ui.tails?.length)ui.tails=ui.tails.filter(v=>!ui.reduced&&now-v.at<370)
     view.lean=clock.lean||!!ui.model.task||ui.reduced
-    const interactive=['starBench','starNest','starEgg','cup','fair','arena','paints','partners','wild','compare','field','recap','shore','toolTest','freight','sky','wings','twinBook','twins','ledger','pennants','sandbox','homeward','bannerBook','coatRoom','tideRoom','breakers','salvage','cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
+    const interactive=['voyageReplay','crewStories','starBench','starNest','starEgg','cup','fair','arena','paints','partners','wild','compare','field','recap','shore','toolTest','freight','sky','wings','twinBook','twins','ledger','pennants','sandbox','homeward','bannerBook','coatRoom','tideRoom','breakers','salvage','cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
     const playing=interactive||['play','lesson','weekly','guide'].includes(ui.panel)
     if(playing&&!ui.busy)active+=Math.min(200,elapsed)
     if(!ui.busy&&!ui.rest&&active>=ui.model.minutes*60000&&playing){

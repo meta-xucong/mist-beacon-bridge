@@ -8,6 +8,7 @@ import {decide} from './v058-pilot.mjs'
 export async function surfRoute({p,hit,read,pic,log,solo}){
  const seed=await read(),crew=Object.keys(seed.growth.families).map(codeOf),lead=codeOf(seed.growth.squad[0])
  const book=keepsakes(seed)
+ let casts=0
  assert.equal(book.badges.filter(v=>v.level).length,4)
  await hit('coatRoom')
  await pic('coat-arrival')
@@ -37,6 +38,7 @@ export async function surfRoute({p,hit,read,pic,log,solo}){
    assert.ok(b.won)
    if(solo)assert.ok(grade(b)<3)
    const result={i,q:r.q,mode:b.kind,hits:b.hits,moves:b.step,hearts:b.hearts,relay:b.relay,grade:grade(b),broken:b.broken,log:row.last.log}
+   casts+=b.step
    log('flow',result);console.log('FLOW',JSON.stringify(result))
    if(i===0||i===10)await pic('tide-end-'+r.q)
    await hit('back')
@@ -51,7 +53,9 @@ export async function surfRoute({p,hit,read,pic,log,solo}){
  assert.equal(show.count,13)
  assert.equal(show.wake,1)
  assert.equal(show.badge,1)
+ if((process.argv.includes('--v063')||process.argv.includes('--v062')||process.argv.includes('--v061')))assert.equal(casts,solo?112:60)
  if(solo)assert.equal(show.gold,0)
+ else if((process.argv.includes('--v063')||process.argv.includes('--v062')||process.argv.includes('--v061')))assert.equal(show.gold,9)
  else if(process.argv.includes('--v060'))assert.ok(show.gold>0&&show.gold<=show.count)
  else assert.ok(show.gold>=10)
  assert.deepEqual(seed.study,last.study)

@@ -13,7 +13,7 @@ export function countDesk(p:Paint,axis:boolean,signed:boolean,draft:string,last:
   const r=Math.min(11,(w-50)/24)
   if(axis){
     const lo=signed?-12:0,sz=12-lo,dx=(w-36)/sz,bx=x+18
-    p.button('rail-axis','在数线上点一个数',bx,y,w-36,82)
+    p.button('rail-axis',active?'数线，已选 '+draft:'数线，还没选数',bx,y,w-36,82)
     const line=y+48
     p.line([bx,line,x+w-18,line],'#94cccf',2)
     if(active)p.line([bx-lo*dx,line,bx+(n-lo)*dx,line],gold,4)
@@ -30,8 +30,8 @@ export function countDesk(p:Paint,axis:boolean,signed:boolean,draft:string,last:
       p.circle(px,line-24,15,repeat?coral:gold,paper,1.6)
       p.text(draft,px,line-24,17,ink,'center',27)
     }else{
-      p.text(last?'':'↓',c,line-23,26,mint)
-      p.text(last?'':'点一格',c+19,line-22,15,mint,'left')
+      // No pointer before the first choice. The centre tick is a legal answer.
+      p.text(last?'再选一次':'点一个数',c,line-26,15,mint)
     }
   }else{
     const width=w-44,step=width/10
@@ -53,11 +53,27 @@ export function countDesk(p:Paint,axis:boolean,signed:boolean,draft:string,last:
   if(!axis&&active){
     p.text(String(Math.floor(n/10)*10)+' + '+n%10+' =',c-4,y+104,17,paper,'right',w*.31)
     p.text(draft,c+4,y+104,25,repeat?coral:a,'left')
-  }else p.text(active?draft:'□',c,y+104,24,repeat?coral:a)
+  }else{
+    const col=repeat?coral:a
+    p.box(c-31,y+86,62,35,9,'#041828',active?col:'#5a8095',active?2:1)
+    if(active)p.text(draft,c,y+103,23,col)
+    else for(let i=-1;i<=1;i++)p.circle(c+i*10,y+104,2.5,'#749bad')
+    if(axis&&active){
+      // Join the selected tick to the socket without covering the tick labels.
+      const z=12+(signed?12:0),dx=(w-36)/z
+      const X=x+18+(n+z-12)*dx
+      p.line([X,y+76,X,y+80,c,y+80,c,y+86],col,1.75)
+    }
+  }
   p.pill('keyDesk','键盘',x+w-64,y+82,62,42,false,15)
   const l=(w-12)*.205,t=y+131
   p.pill(axis?'sea-minus':'sea-down','−',x,t,l,48,false,24,active&&n===(axis&&signed?-12:0))
-  p.pill('sea-zero','0',x+l+4,t,l,48,false,21)
+  const left=x+l+4,on=active&&n===0
+  const z=t+p.button('sea-zero',on?'已选 0':'选 0',left,t,l,48)
+  p.box(left,z+3,l,44,11,'#061729')
+  p.box(left,z,l,43,11,on?'#147976':'#184864',on?mint:'#669caa',on?2:1)
+  p.text('0',left+l/2,z+21,22,white)
+  if(on)p.icon('check',left+l-11,z+11,13,mint)
   p.pill(axis?'sea-plus':'sea-up','＋',x+l*2+8,t,l,48,false,21,active&&n===(axis?12:99))
   p.pill('submitDraft',repeat?'改一改':'提交',x+l*3+12,t,w-l*3-12,48,active&&!repeat,17,!active||repeat)
 }

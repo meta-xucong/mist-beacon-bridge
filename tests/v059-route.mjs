@@ -13,7 +13,7 @@ export async function starJourney({p,read,hit,folder}){
  const pic=id=>p.screenshot({path:folder+id+'.png',scale:'css'})
  const path=folder+'night.ndjson'
  writeFileSync(path,'')
- const version=process.argv.includes('--v060')
+ const version=(process.argv.includes('--v063')||process.argv.includes('--v062')||process.argv.includes('--v061'))||process.argv.includes('--v060')
  let visits=0,casts=0,retries=0
  async function visit(i,goal,finisher){
    const state=await read(),port=state.voyage.tides.ports[i],view=keepsakes(state)

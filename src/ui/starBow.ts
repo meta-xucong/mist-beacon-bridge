@@ -3,7 +3,7 @@ import type {Frame} from './model.ts'
 import {type Paint,ink,paper,mint,gold,white,clamp,tau} from './paint.ts'
 import {elementLight,glow,rays,ring,stream,flare,spray,age} from './shine.ts'
 import {monster,medal,sigil} from './fieldArt.ts'
-import {crystal,familiar} from './starPets.ts'
+import {familiar} from './starPets.ts'
 import {backdrop} from './harbor.ts'
 
 export function paw(p:Paint,x:number,y:number,r:number,col=gold){
@@ -20,7 +20,12 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
   const link=b.slots.find(q=>q.id===hero.id)!,net=b.net||!!shot?.net
   const hunt=!!u.fishing&&!done,foe=m.enemy===1?4:m.enemy
   const wide=w>h*1.32,W=wide?660:362,H=wide?352:556,scale=Math.min(w/W,h/H,1.7),mid=W/2
-  p.heading=hunt?'找到伙伴':link.double?'双箭齐发':'星弓出击'
+  const full=book.level>=3&&!b.raised
+  const leftTitle=net?'救伙伴':link.mate?'带队友':b.oldPaw&&!b.paw?'已有爪印':'收爪印'
+  const rightTitle=full?'满星收尾':b.oldStar&&!b.star?'星已点亮':'点星光'
+  p.heading=hunt?'找到伙伴，点出'+m.stage.enemy+'或重新瞄准':
+    (link.double?'双箭齐发':'星弓出击')+'，'+hero.name+'，最后一箭清雾，'+
+    (done?'已射出':link.double?'双箭命中爪印和星光'+(net?'，选左边套网救伙伴':''):'左边'+leftTitle+'，右边'+rightTitle)
   backdrop(p,m.story.scene,w,h,.54)
   c.fillStyle=p.grad(0,h,'#081934af','#1f235882','#041431ed');c.fillRect(0,0,w,h)
   for(let i=0;i<42;i++){
@@ -31,9 +36,14 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
     const monsterY=wide?83:117,r=wide?50:60,y=wide?154:267,bow=wide?216:392
     const spread=wide?172:97,base=wide?302:492
     const header=wide?mid-224:mid
-    const caption=hunt?'找到'+m.stage.enemy:link.double?'双箭齐发':'星弓出击'
+    const caption=hunt?'找到'+m.stage.enemy:m.intercept?m.intercept.name+' · 双箭':link.double?'双箭齐发':'星弓出击'
     p.box(header-92,7,184,38,19,'#071e3dda','#8aafcd',1.4)
     p.text(caption,header,25,20,gold,'center',163)
+    if(m.intercept&&!hunt){
+      const actor=m.party.find(z=>z.id===m.intercept?.to)!
+      const X=header+74
+      p.circle(X,26,16,ink,gold);p.sprite(actor.index,X,40,29)
+    }
     if(!done){
       const off=p.button('pause','暂停',W-50,0,50,50)
       p.circle(W-25,25+off,18,ink,'#9ac6e0')
@@ -57,6 +67,16 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
         p.line([-6,-5,3,0,-6,5],live?white:tint,2.8);c.restore()
       }
     }
+    if(!hunt){
+      // Carry the reserved mist on the string instead of starting a new health bar.
+      const y0=centerY+r*.60,y1=bow-12
+      for(const sign of [-1,1]){
+        const ray=[mid,y0,mid+sign*22,y0+32,mid+sign*12,(y0+y1)/2,mid,y1]
+        p.line(ray,'#a48aff45',10);p.line(ray,'#ecd9ff95',1.8)
+        const a=u.reduced?.5:((t*.7+(sign>0?.5:0))%1)
+        flare(p,mid+sign*Math.sin(a*Math.PI)*13,y0+(y1-y0)*a,6,'#edd4ff')
+      }
+    }
     rays(p,mid,centerY,r*1.68,-t*.16,'#ceaaff',.51)
     ring(p,mid,centerY,r+4,'#bdabfa',2,1,t*.75,5.3)
     ring(p,mid,centerY,r+9,'#cfffff',1,1,-t,3.2)
@@ -64,8 +84,8 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
     const z=r*.013*(1-.69*Math.max(0,(f-.52)*2))
     c.scale(z,z);monster(p,m.pose!,t);c.restore()
     const mark=monsterY+r-1
-    p.box(mid-43,mark-12,86,26,12,ink,'#bea0ee')
-    p.text('雾  '+(b.held??0),mid,mark,16,paper)
+    p.box(mid-44,mark-12,88,26,12,ink,'#bea0ee')
+    p.text(done?'雾散了':'最后一箭',mid,mark,15,paper)
     const match=b.match!
     if(match.linked&&!m.scales.rainbow.includes(m.stage.node)){
       rainbowGem(p,mid-58,mark,12)
@@ -115,9 +135,10 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
     for(const d of [-1,1]){
       const left=d<0,x=mid+spread*d,col=left?mint:gold,R=wide?44:51
       const picked=done&&(left?b.result!.paw:b.result!.star)
-      const title=left?net?'救伙伴':ally?'带队友':'收爪印':book.level===3&&!b.oldStar?'星光已满':'点星光'
+      const title=left?leftTitle:rightTitle
       const old=left?b.oldPaw:b.oldStar
-      const label=link.double?'双箭 · '+title:title
+      const effect=left?(b.oldPaw?'爪印已收':'爪印加一'):(full?'星光已满':b.oldStar?'星光已收':'星光加一')
+      const label=(link.double?'双箭 · ':'')+title+'，'+effect+(link.double?'，同时'+(left?rightTitle:b.oldPaw?'已收爪印':'收爪印'):'')
       const off=done?0:p.button(left?'shoot-paw':'shoot-star',label,x-R-20,y-R-10,R*2+40,R*2+57)
       const yy=y+off
       arrow(bow+10,yy,mid,x,col,link.double||!!picked)
@@ -131,15 +152,38 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
         }else paw(p,x,yy,R*.58)
       }else{
         if(m.pets.nest?.eggs[k]?.step===2)familiar(p,x,yy-5,R*.64,k)
-        else crystal(p,x,yy-4,R*.53,k)
+        else{
+          // A star is a mark, never a picture of the rare egg.
+          glow(p,x,yy-5,R*.84,gold,.9)
+          p.star(x,yy-5,R*.53,'#e89438');p.star(x,yy-7,R*.46,gold)
+          flare(p,x-5,yy-13,8,white)
+        }
         if(link.double&&ally){
           p.circle(x+R*.73,yy-R*.62,18,ink,mint,2)
           p.sprite(ally.index,x+R*.73,yy-R*.62+14,32)
         }
-        for(let i=0;i<3;i++)p.star(x+(i-1)*18,yy+R*.68,i<book.level?9:7,i<book.level?gold:'#658aa8')
+        for(let i=0;i<3;i++){
+          const px=x+(i-1)*19,py=yy+R*.67
+          const next=!done&&!b.oldStar&&i===book.level
+          p.star(px,py,9,i<book.level?gold:next?white:'#597087')
+          if(next){
+            p.star(px,py,6,ink);p.text('+',px,py,12,gold)
+          }
+        }
       }
       p.box(x-57,yy+R+4,114,30,15,col,white)
       p.text(title,x,yy+R+18,17,ink)
+      if(!done&&!old&&left){
+        const X=x-R*.73,Y=yy-R*.65
+        p.circle(X,Y,14,ink,mint,1.7);paw(p,X-3,Y,7,mint);p.text('+',X+7,Y-2,13,white)
+      }
+      if(!done&&link.double){
+        // Alternate benefit, not a second automatic capture.
+        const X=x+(left?1:-1)*(R-2),Y=yy+R*.43
+        p.circle(X,Y,14,ink,gold,2)
+        if(left)p.star(X,Y,9,gold)
+        else paw(p,X,Y,9,mint)
+      }
       if(old&&(!net||!left))medal(p,'check',x-R*.82,yy-R*.52,11)
       if(picked){
         if(left&&net){
