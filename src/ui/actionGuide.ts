@@ -38,12 +38,12 @@ export function moveName(m:View,id:Skill){
     if(id==='light')return '拉回船'
     if(id==='burst'&&r.moves.burst.target==='anchor')return '拉回稳桩'
   }
-  if(id==='guard')return '挡浪'
+  if(id==='guard')return r.hunt&&r.heavy?'挡浪反击':'挡浪'
   if(id==='burst'&&r.current&&m.energy===2)return r.current.drift?'牵回':r.heavy?'破浪':r.object==='anchor'?'拉桩':r.object==='bridge'?'拉闸':'推船'
   return id==='burst'?m.player.burst:talents[m.player.id]?.[0]??'轻击'
 }
 export const shift=(n:number)=>n<0?'−'+-n:n>0?'+'+n:'不变'
-export const costName=(m:View)=>m.reef?'剩 '+m.reef.left+' 招':m.echo&&!m.pending?'剩 1 招':m.pending?'接上题':m.sea&&m.paired?'1题2招':'先答题'
+export const costName=(m:View)=>m.reef?.finisher?'满能量':m.reef?'剩 '+m.reef.left+' 招':m.echo&&!m.pending?'剩 1 招':m.pending?'接上题':m.sea&&m.paired?'1题2招':'先答题'
 // Use the committed actor and stroke, even after a swap or a reload. Securing
 // a hook can change the last turn's HP again, so it has its own receipt.
 export function lastCrossing(m:Pick<View,'lastMoves'|'maxHp'>){
@@ -77,8 +77,11 @@ export function eventName(m:View,o:Preview){
   }
   if(o.missed)return '会错过信物'
   if(o.locks)return '机关开启'
-  if(o.partner)return '小船跟上'
+  if(o.duet?.combo)return o.duet.label+'合击'
+  if(o.duet&&o.duet.broken&&!m.duet?.broken&&o.object)return o.duet.label+' · '+labels[o.object]
+  if(o.partner)return '小艇跟上'
   if(o.object)return '可'+labels[o.object]
+  if(o.held)return '星弓出击'
   if(!o.fog)return '雾散了'
   if(o.task&&!m.achieved)return '目标达成'
   if(o.skill==='guard'&&!m.guard.shield)return '连续守击无盾'
@@ -88,12 +91,13 @@ export function eventName(m:View,o:Preview){
 }
 
 export function losesFireBoat(m:View,o:Preview){
+  if(m.duet&&m.sea&&(!o.fog||o.held)&&o.health)return !o.duet?.escorted
   return o.skill==='burst'&&m.area===2&&m.boss&&!!m.sea&&!m.sea.fired&&!m.sea.used&&m.fog*2>m.stage.initialFog
 }
 export function describeMove(m:View,o:Preview){
   const hp=o.health-m.hp,delta=m.fog-o.fog
   const goal=losesFireBoat(m,o)?'，小艇会掉队':m.work?'':o.rescue?'，修桥 '+shift(fullMist-remaining(m.reef!.done,o.rescue)-bridgeDone(m)):'，消雾 '+delta
-  return [moveName(m,o.skill),costName(m),eventName(m,o)+goal,'体力'+shift(hp),'蓄力'+o.energy+'/2'].join('，')
+  return [moveName(m,o.skill),costName(m),eventName(m,o)+goal+(o.held?'，星弓 '+o.held:''),'体力'+shift(hp),'蓄力'+o.energy+'/2'].join('，')
 }
 export const bridgeDone=(m:View)=>fullMist-remaining(m.reef!.done,m.reef!.current!)
 
@@ -151,13 +155,13 @@ export function compareMoves(p:Paint,u:Frame,w:number,h:number){
   if(r){
     for(let i=0;i<2;i++)flameSlot(p,c-82+i*24,T+324,i<r.left,.8)
     p.icon('go',c-33,T+324,15,paper)
-    p.text('出招后剩 '+(r.left-1)+' 招',c+38,T+324,15,paper)
+    p.text(r.finisher?'一击破雾':'出招后剩 '+Math.max(0,r.left-1)+' 招',c+38,T+324,15,paper)
   }else{
     p.icon(opt.card?'book':'bolt',c-47,T+324,21,gold)
     p.text(opt.card?'答对后出招':'直接出招',c+12,T+324,15,paper)
   }
   const fork=crane&&r!.object==='ferry'&&!crane.route
-  const ids=r?.winch&&!crane?.drift?(['guard','burst'] as const):fork||r?.winch?(['light','burst'] as const):skills
+  const ids=r?.finisher?(['burst'] as const):r?.winch&&!crane?.drift?(['guard','burst'] as const):fork||r?.winch?(['light','burst'] as const):skills
   const width=(b+6)/ids.length-6
   ids.forEach((id,j)=>{
     const l=x+(width+6)*j,xx=l+width/2,o=m.options.find(z=>z.skill===id),on=opt.skill===id

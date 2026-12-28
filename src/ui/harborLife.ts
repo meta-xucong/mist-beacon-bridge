@@ -15,7 +15,7 @@ type Model=Frame['model']
 export const mail=['','月光邮局','不熄的炉火','归航星座']
 export const helped=(m:Model,id:string)=>m.pets.memories[id]?.kind==='harbor'
 export const landed=(m:Model)=>m.island.filter(d=>m.fleet[d.node]===2).length
-export const cargoCount=(m:Model)=>Math.min(5,m.cleared)
+export const cargoCount=(m:Model)=>m.area?m.island.slice(0,5).filter(d=>m.fleet[d.node]===2).length:Math.min(5,m.cleared)
 export function convoyIcon(p:Paint,x:number,y:number,s=1){
   for(const k of [-1,1]){
     const cx=x+k*9*s,cy=y+k*2*s

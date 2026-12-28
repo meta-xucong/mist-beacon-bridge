@@ -54,7 +54,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
   const landing=assets.size?splitLanding(html,js,assets):null
   if(landing){html=landing.html;js=landing.js}
   const script=html.split('<script>')[1]?.split('</script>')[0]
-  if(!html.includes('V0.52.1')||(!script&&!assets.size))throw Error('请使用 V0.52 完整版')
+  if(!html.includes('V0.60.0')||(!script&&!assets.size))throw Error('请使用 V0.60 完整版')
   const digest=landing?.csp??(script?" 'sha256-"+createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')+"'":'')
   const header=boot.replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')
   const startup=landing?header.replace(/<script [^>]+><\/script>/,''):header.replace('defer ','defer fetchpriority="high" ')
@@ -84,7 +84,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
     if(req.method==='GET'||req.method==='HEAD'){
       const key=route.slice(1).split('?')[0]
       if(key==='healthz'){
-        try{if(app.ready())return json(200,{ok:true,version:'0.52.1'})}catch{}
+        try{if(app.ready())return json(200,{ok:true,version:'0.60.0'})}catch{}
         return json(503,{ok:false})
       }
       if(assets.has(key)){

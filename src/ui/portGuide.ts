@@ -1,6 +1,6 @@
 import {visitors} from '../domain/wild.ts'
 import {readTool} from '../domain/sigils.ts'
-import {fork} from '../domain/homeward.ts'
+import {current,fork} from '../domain/homeward.ts'
 import {aim,board,pearlGoal,fast,fire,gearFor,goal,havens,openPort,pearlAt,source,stars,surge,tow,type Homeward,type SeaBoard,type Crossing} from '../domain/homeward.ts'
 
 // Navigation suggests only a legal destination. Existing saves have no last-port timestamp.
@@ -20,9 +20,9 @@ export function forecast(b:SeaBoard,f:number,j:number,tool:number){
   const total=a.damage.reduce((s,d)=>s+d,0)
   const pearl=j===pearlAt(b),hearts=Number(a.heal&&b.hearts<3)-Number(a.hurt)
   const parts=a.damage.map((n,k)=>n?['左','中','右'][k]+n:'').filter(Boolean)
-  const label=(tool===22&&!b.ward?'留盾，':'')+(j===surge(b)?'拦浪 ':pearl?'捞珠 ':'')+parts.join('，')+
+  const label=((tool===22||tool===24)&&!b.ward?'留盾，':'')+(j===surge(b)?'拦浪 ':pearl?'捞珠 ':'')+parts.join('，')+
     (a.trick?'，'+a.trick:'')+(parts.length>1?'，共'+total:'')+(a.release?'，断缆拦浪':'')+(a.sheltered?'，避风':'')+(a.wind?'，顺风':'')+(a.ward?'，用盾':'')+(hearts>0?'，回一心':hearts<0?'，受击一心':a.heal?'，回春抵消受击':'')+(a.help?'，'+visitors[a.help-1]+'助战':'')
-  const shields=tool===22?Number(!b.ward):-Number(a.ward)||0
+  const shields=tool===22||tool===24?Number(!b.ward):-Number(a.ward)||0
   return {...a,hearts,shields,pearl,total,label}
 }
 
@@ -60,6 +60,7 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
   if(!final?.won||earned(final)[star])return
   const needPearl=star===2&&final.pearls<pearlGoal(final)
   let before=source(i,run.aid,run.edition??22,run.friend,run.pair),bestScore=0
+  if(run.wing)before.wing=run.wing
   type Pick={f:number;target:number;tool:number;hit:ReturnType<typeof forecast>;after:SeaBoard}
   type Moment={before:SeaBoard;f:number;actual:Pick}
   type Review=Moment&{steps:number;alternative?:Pick;extra?:Moment}
@@ -117,4 +118,28 @@ export function relayOptions(b:SeaBoard,lead:number,tool:number,owned:number[],c
 export function recentMate(log:string,lead:number,owned:number[]){
   for(let n=log.length-3;n>=0;n-=3)if(+log[n]!==lead&&owned.includes(+log[n]))return +log[n]
   return owned.find(f=>f!==lead)
+}
+
+// Show one partner per lane. Manual picks win over the colour album.
+// A suggestion never sacrifices the last heart to fill an empty stamp.
+export function sailingChoices(b:SeaBoard,lead:number,owned:number[],v:Homeward,wish?:number){
+  const lanes=current(b)
+  if(!lanes)return []
+  const hands=owned.filter(f=>f!==b.previous)
+  if(!hands.length)return []
+  return [lanes.hot,lanes.side].flatMap((j,side)=>{
+    if(j<0)return []
+    const tool=24+side,name=side?lanes.name:'护船'
+    const options=hands.map(f=>{
+      const hit=forecast(b,f,j,tool)
+      const fresh=!v.banners?.crew[2*f+side],value=hit.total+hit.hearts*9-Number(hit.ward)*2
+      return {f,j,tool,side,hit,value,name,fresh,id:['baton',b.i,b.step,lead,f,j,tool].join('-')}
+    })
+    // A pair of opposite colours can be collected across two boss waves.
+    // Never use a hidden future move or change the party for a prediction.
+    const chosen=options.find(x=>x.f===lead)??options.find(x=>x.f===wish&&b.hearts+x.hit.hearts>0)??
+      options.sort((a,c)=>Number(c.hit.hearts>=0)-Number(a.hit.hearts>=0)||
+        Number(c.fresh)-Number(a.fresh)||c.value-a.value||a.f-c.f)[0]
+    return [chosen]
+  })
 }

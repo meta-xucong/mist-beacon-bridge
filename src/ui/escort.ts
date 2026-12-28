@@ -1,5 +1,6 @@
 import {schoolAtSea} from './paths.ts'
-import {pennant} from './tale.ts'
+import {scaleGem,deliverySeal} from './whaleScale.ts'
+import {cargo,pennant} from './tale.ts'
 import {channelHeight,routeWater} from './courseRibbon.ts'
 import {shipWake} from './coast.ts'
 import {wick,hearth,furnaceY} from './transfer.ts'
@@ -34,11 +35,45 @@ export function pier(p:Paint,x:number,y:number,mature:boolean,t:number,width=52)
   c.restore()
 }
 
+// A berth and a departing boat never share the same wake. The cargo and
+// pennants are the ones the player steered in the preceding turn.
+function returnBoats(p:Paint,u:Frame,w:number,h:number,now:number){
+  const m=u.model,d=m.duet!,c=p.c
+  const k=u.reduced||!u.fx?.win?1:ease(clamp((now-u.fx.start)/680,0,1))
+  const size=Math.min(1.3,w/351,(h-64)/266),t=p.time
+  c.save();c.translate(w/2,h-21*size);c.scale(size,size)
+  const a=d.escorted?-60:-120,b=d.escorted?60:106
+  const bob=Math.sin(t*2)*1.4
+  if(!d.escorted){
+    p.box(a-37,-45,77,59,15,'#112339c9','#6988a7')
+    p.line([a-34,4,a+32,4,a+38,-8],gold,4)
+    for(const i of [-1,1])p.line([a+31*i,10,a+31*i,-12],paper,3)
+    p.line([a+29,-8,a+18,-1],paper,2)
+    p.icon('house',a-26,-34,18,gold)
+    p.icon('go',b+39,-11,21,mint)
+  }else{
+    const col=d.combo?gold:mint
+    p.line([a+18,-4,0,0,b-20,-4],col,3)
+    glow(p,0,-11,25,col,.82)
+    if(d.combo)scaleGem(p,0,-11,16,true,true)
+    else p.icon('check',0,-10,23,mint)
+    shipWake(p,a,7,53,t,.7)
+  }
+  shipWake(p,b,7,62,t,.88)
+  const left=a-(1-k)*(d.escorted?65:5),right=b-25*(1-k)
+  launchBoat(p,left,d.escorted?bob:0,.98,0,true,d.escorted?1:.21)
+  cargo(p,m.area,left-9,-4+(d.escorted?bob:0),18)
+  if(d.escorted)deliverySeal(p,left-30,-23,13,m.area)
+  launchBoat(p,right,-bob,1.12,0,false)
+  p.sprite(m.player.index,right+11,-5-bob,23)
+  c.restore()
+}
 // The same two hulls travel from the action ribbon to the harbour.
 export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
   const m=u.model,b=m.sea,t=u.reduced?0:now*.001
   const prize=m.job?.elite&&m.keepsake&&m.starSail&&m.phase==='won'
   if(!b&&!prize||m.lighting||m.phase==='lost')return
+  if(b&&m.duet&&m.phase==='won')return returnBoats(p,u,w,h,now)
   const channel=channelHeight(u,h)
   if(channel)return routeWater(p,u,w,h-channel,channel,now,launchBoat)
   const duo=prize||b?.boats===2,win=m.phase==='won'

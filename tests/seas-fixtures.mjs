@@ -20,7 +20,7 @@ export function play(from){
   const pick=()=>act('pick',{option:question(s.activity.issued.item).answer})
   const reload=()=>{s=unpack(pack(s),s.mode);assert.ok(s)}
   const no=(op,args={})=>assert.equal(apply(s,command(s,op,args)).ok,false,op)
-  const fight=(visit=()=>{},join=false)=>{
+  const fight=(visit=()=>{},join=false,secureChoice=()=>undefined)=>{
     for(let i=0;i<60;i++){
       const m=present(s),a=s.activity
       assert.notEqual(m.phase,'lost',a.node+' '+m.moves)
@@ -31,7 +31,7 @@ export function play(from){
         return s
       }
       if(m.reef){
-        if(m.reef.ready)act('secure',{key:m.reef.ready})
+        if(m.reef.ready){const option=secureChoice(s);act('secure',{key:m.reef.ready,...(option?{option}:{})})}
         else if(m.reef.left)act('attack',{skill:m.reef.hint})
         else act('charge')
       }else if(m.sea?.available&&(m.area!==1||!join||!m.index)){
@@ -51,7 +51,7 @@ export function play(from){
   }
   return {act,pick,fight,no,reload,get state(){return s}}
 }
-export function voyage14(family,coast,keep=()=>{},join=coast,book='math_1a_rjb',inspect){
+export function voyage14(family,coast,keep=()=>{},join=coast,book='math_1a_rjb',inspect,secureChoice){
   const game=play(initial('island',today()))
   const {act,no,fight,reload}=game
   act('start');act('adopt',{family})
@@ -68,7 +68,7 @@ export function voyage14(family,coast,keep=()=>{},join=coast,book='math_1a_rjb',
       if(s.activity.issued)inspect?.(s)
       if(m.lighting&&!lock){lock=true;keep('lock-'+d.node,s)}
       if(!s.activity.issued&&!m.lighting&&m.phase==='choose')keep(d.node+'-'+s.activity.roundsDone,s)
-    },join)
+    },join&&i!==0,secureChoice) // Preserve the historical bridge recruitment route.
     if(i>=6){
       assert.ok(end.voyage.fleet[d.node])
       if(i>=18)assert.equal(present(end).sea.coast,coast)

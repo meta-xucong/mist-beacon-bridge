@@ -25,6 +25,7 @@ export interface LocalRecord {
   stageId:string
   mission?:string
   ruleVersion:string
+  shot?:import('./starBow.ts').Shot
   turns:Turn[]
   outcome:'invite'|'clear'|'lost'
   firstClear:boolean
@@ -32,7 +33,7 @@ export interface LocalRecord {
 export function settleRecord(s:Game) {
   const t=s.voyage,a=s.activity
   if(!t)return
-  t.last={source:'offline',runId:a.id,stageId:a.node,ruleVersion:version,turns:a.turns!.slice(),
+  t.last={...a.volley?.shot?{shot:a.volley.shot}:{},source:'offline',runId:a.id,stageId:a.node,ruleVersion:version,turns:a.turns!.slice(),
     outcome:a.outcome??'lost',firstClear:!!a.reward}
   if(a.reef&&!a.reef.edition)t.last.ruleVersion='voyage-0.10.0/'+rules.version
   if(a.reef?.pattern&&a.outcome){

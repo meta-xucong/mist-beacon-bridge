@@ -1,3 +1,4 @@
+import {duet} from './encounter.ts'
 import {tactics,type Context} from './tactics.ts'
 import {rules as r, family, node,stage, type Skill} from './content.ts'
 
@@ -14,12 +15,17 @@ export function values(skill:Skill, active:string, rank:number, element=node.ele
   const big=skill==='burst'
   const delta=big?r.burstBonus+(role==='攻'?r.roles.攻.bonus:0):skill==='guard'?-r.guardCost:0
   const tired=skill==='guard'&&context.balance&&context.turns?.[context.turns.length-1]?.skill==='guard'
-  return tactics({
+  const effect=tactics({
     damage:Math.max(1,power(active,rank,element)+delta-(tired?3:0)),
     heal:big && role==='愈'?r.roles.愈.heal:0,
     shield:big && role==='守'?r.roles.守.shield:skill==='guard'&&!tired?r.guardShield:0,
     energy:r.energyGain[skill]
   },context,active,skill)
+  if(context.sea&&context.fog&&duet(context,{active,skill})?.combo){
+    effect.damage=Math.max(context.fog,effect.damage)
+    effect.tech+=(effect.tech?' · ':'')+'双船合击'
+  }
+  return effect
 }
 export const lowFog=(fog:number,initial=node.initialFog)=>fog>0 && fog*100<=initial*r.captureThresholdPct
 export const intent=(rounds:number)=>node.intent[rounds%node.intent.length]

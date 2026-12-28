@@ -1,3 +1,5 @@
+import {lifeline} from './fogling.ts'
+import {finger} from './pictures.ts'
 import {artPart} from './atelier.ts'
 import {emblem} from './emblem.ts'
 import {age,corona,glow,elementLight,stream,spray,whirl} from './shine.ts'
@@ -279,6 +281,52 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
   if(gift)return tug(p,u,x,y,b,H,t,now)
   if(rare)return blossom(p,u,x,y,b,H,t,now)
   if(visit)return rehearsal(p,u,id,x,y,b,H,t)
+  if(!memory&&m.reef?.hunt&&meet){
+    const cast=meet.step===1,dx=landscape?w*.742:w*.5
+    const cy=y+H*(landscape?.56:.375),r=Math.min(landscape?w*.17:b*.312,H*(landscape?.292:.194))
+    const pulse=Math.sin(t*3.5)
+    const enter=age(u,'befriend',460,now)
+    const shift=cast?1-enter:0,xx=x+shift*(dx-x),yy=cy+shift*(y+H*.77-cy)
+    glow(p,x,cy,r*1.68,'#74f0ef',.46)
+    corona(p,x,cy,r*1.2,t,gold,true)
+    p.sprite(4,x,cy+r*.76+pulse*3,r*1.66)
+    if(cast){
+      lifeline(p,xx,yy,r*(.66+.34*enter),t)
+      p.button('pet-cast','收网，接苔帽蟹上船',x-r,cy-r,2*r,2*r)
+      p.icon('heart',x+r*.61,cy-r*.68,r*.38,'#ff7791')
+      if(enter>.68)finger(p,x+r*.33,cy+r*.25,t)
+    }else{
+      p.circle(x+r*.68,cy-r*.72,28,ink,paper,2)
+      lifeline(p,x+r*.68,cy-r*.72,20,t)
+    }
+    const bx=dx,by=y+H*(landscape?.55:.79),s=Math.max(25,Math.min(47,r*.52,landscape?w*.054:b*.119))
+    if(cast){
+      const width=Math.min(landscape?w*.416:b*.76,260)
+      const ty=by-31+p.button('haulPet','收网，苔帽蟹上船',bx-width/2,by-31,width,62)
+      p.box(bx-width/2,ty,width,62,22,p.grad(ty,62,'#fff7c1',gold,'#e69a41'),paper,2)
+      p.icon('ship',bx-44,ty+31,31,ink)
+      p.text('收网',bx+18,ty+31,23,ink)
+    }else{
+      const span=Math.max(s*2+5,Math.min(landscape?w*.122:b*.29,s*2.55))
+      for(const [j,k] of ['rock','ring','leaf'].entries()){
+        const cx=bx+span*(j-1)
+        if(k!=='ring')choice(p,u,'pet-'+k,k,cx,by,s,t,false)
+        else {
+          const oy=by+p.button('pet-ring','抛救生圈',cx-s,by-s,s*2,s*2)
+          glow(p,cx,oy,s*1.38,gold,.51)
+          p.circle(cx,oy,s,'#12526d',mint,2)
+          lifeline(p,cx,oy,s*.75,t)
+          if(u.missed)finger(p,cx+11,oy+13,t)
+        }
+      }
+    }
+    for(let j=0;j<2;j++){
+      const cx=dx-16+j*32
+      if(!j&&cast)p.icon('heart',cx,y+H*.944,20,'#ff8c9c')
+      else p.circle(cx,y+H*.944,6,j===Number(cast)?gold:'#94bac4')
+    }
+    return
+  }
   const steps=greetings[id],i=memory?u.reunionStep??0:meet!.step,key=steps[i]
   if(memory&&i>=steps.length)return reunionWork(p,u,id,x,y,b,H,t)
   const later=!drills[id]

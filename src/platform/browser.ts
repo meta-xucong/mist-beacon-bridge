@@ -1,4 +1,4 @@
-import {isBossPort,board} from '../domain/homeward.ts'
+import {board} from '../domain/homeward.ts'
 import {activation} from './activation.ts'
 import {arrival} from '../ui/tale.ts'
 import {notes as pitches} from './chimes.ts'
@@ -190,7 +190,7 @@ async function play(){
   const honor=identity?.honor??createHonors(images,space)
   const wrap=document.getElementById('wrap')!
   let bounds=wrap.getBoundingClientRect(),shape='',lastPage='',main=-1
-  let lastRun:object|undefined,seaEnded=false,bossWon=false
+  let lastRun:object|undefined,seaEnded=false
   function fit(u:Frame){
     const {width,height}=bounds
     const phone=height<530&&width>=500&&width>=height*1.17
@@ -199,12 +199,12 @@ async function play(){
     const run=phone&&u.panel==='breakers'?m.homeward.ports[i]?.run:undefined
     if(lastRun!==run){
       const sea=run&&board(i,run)
-      lastRun=run;seaEnded=!!sea?.end;bossWon=!!sea?.won&&isBossPort(i)
+      lastRun=run;seaEnded=!!sea?.end
     }
     const sailing=phone&&u.panel==='breakers'&&!seaEnded&&!u.sealLesson&&!u.duo&&!u.tideReview&&!currentPage(u)
-    const split=sailing||u.panel==='field'||u.panel==='breakers'&&(u.sealLesson||u.duo||bossWon&&!u.tideReview)
-    const compactPanel=phone&&['lapCheck','original','trial'].includes(u.panel)
-    const side=phone&&(compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade'].includes(u.panel)||u.panel==='play'&&(
+    const split=sailing||u.panel==='field'||u.panel==='breakers'&&(u.sealLesson||u.duo||seaEnded&&!u.tideReview)
+    const compactPanel=phone&&['lapCheck','original','trial','homeward','bannerBook','coatRoom','tideRoom'].includes(u.panel)
+    const side=phone&&(compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade','starNest','starEgg','starBench'].includes(u.panel)||u.panel==='play'&&(
       ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'&&!(m.task?.kit&&height<315)&&!m.task?.id.startsWith('H26_')))
     const tall=!side&&height<530
     const key=sailing?'sail':compactPanel?'panel':side?'side':tall?'long':'classic'

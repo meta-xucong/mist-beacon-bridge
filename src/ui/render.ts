@@ -1,3 +1,4 @@
+import {bowField} from './starBow.ts'
 import {arcade} from './arcade.ts'
 import {fairScreen} from './fair.ts'
 import {cupScreen} from './cup.ts'
@@ -31,6 +32,7 @@ import {controls,deckHeight} from './deck.ts'
 import {sideQuiz} from './quiz.ts'
 
 function panel(p:Paint,u:Frame,w:number,h:number) {
+  if(u.panel==='coatRoom'||u.panel==='tideRoom')return tideRoom(p,u,w,h)
   if(u.panel==='arcade')return arcade(p,u,w,h)
   if(u.panel==='cup')return cupScreen(p,u,w,h)
   if(u.panel==='fair'||u.panel==='arena'||u.panel==='paints')return fairScreen(p,u,w,h)
@@ -200,8 +202,10 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
         const ty=top+p.button('swap-'+a.id,(active?'当前':'换成')+a.name+(q?'，雾剩'+q.fog+'，体力剩'+q.health:''),L,top,B,short?67:74,active)
         p.box(L,ty,B,short?67:74,14,active?'#143548':'#20516b',active?'#486980':'#82c9ca',1.5)
         p.sprite(a.index,L+31,ty+(short?61:64),56)
-        p.text(a.name,L+62,ty+19,17,white,'left',B-148)
-        p.text(active?'出场中':'换上  ›',R-12,ty+19,15,active?mint:gold,'right')
+        const duo=m.pose&&!m.tagged&&m.round>1&&!active?bonds[pairing(m.player.id,a.id)]:null
+        p.text(a.name,L+62,ty+19,17,white,'left',B-(duo&&(q?.partner||q?.rescue?.relay)?172:148))
+        if(duo)sigil(p,duo.icon,R-74,ty+19,17,gold)
+        p.text(active?'出场中':duo?duo.name+'  ›':'换上  ›',R-12,ty+19,15,active?mint:gold,'right')
         if(!q){p.text(a.burst+' · '+a.role,L+62,ty+49,15,mint,'left',B-85);return}
         const gain=picked.fog-q.fog,life=q.health-picked.health
         const slot=(B-66)/2
@@ -213,7 +217,7 @@ function panel(p:Paint,u:Frame,w:number,h:number) {
           p.text(String(k?q.health:Math.max(0,m.fog-q.fog)),left+28,ty+50,17,hue,'left',slot-57)
           if(delta)p.text((delta>0?'+':'')+delta,left+slot-9,ty+50,13,hue,'right',25)
         }
-        if(q.partner||q.rescue?.relay)p.icon('ship',R-80,ty+19,22,gold)
+        if(q.partner||q.rescue?.relay)p.icon('ship',R-(duo?95:80),ty+19,20,gold)
       })
       if(!short&&!m.options.length)words('这一步先换伙伴',y+21,mint,15)
       break
@@ -339,6 +343,7 @@ function broadside(p:Paint,u:Frame,w:number,h:number,now:number){
   p.pane(0,0,z,sw,sh,()=>{
     scene(p,u,sw,sh-quay,true,now,z)
     if(quay)waterfront(p,u,sw,sh-quay,quay,now)
+    offerStar(p,u,sw,sh-quay)
   })
   const base=deckHeight(u,right,650,true)-(m.phase==='choose'&&!m.reef&&!m.lighting&&!m.task?Math.max(0,Math.min(29,260-h)):0)
   const k=Math.min(1.26,h/base,right/324)
@@ -348,17 +353,22 @@ function broadside(p:Paint,u:Frame,w:number,h:number,now:number){
   p.line([cut,0,cut,h],gold,2)
   if(u.gated&&!u.reduced&&m.phase!=='won')p.box(cut,0,right,h,0,'#06182e78')
 }
+import {tideRoom} from './tideRoom.ts'
+import {sigil} from './fieldArt.ts'
+import {starsPanel,offerStar} from './starPets.ts'
+import {pairing,bonds} from '../domain/encounter.ts'
 import {changeCast} from './pairedCast.ts'
 export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
-  p.time=ui.reduced||!['cup','fair','arena','paints','partners','compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
+  p.time=ui.reduced||!['starBench','starNest','starEgg','cup','fair','arena','paints','partners','compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','bannerBook','tideRoom','coatRoom','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   const page=currentPage(ui)
   const quick=h<530&&(ui.panel==='pause'||ui.panel==='enroll')
   if(quick)quickPanel(p,ui,w,h)
   else if(page)chronicle(p,ui,page,w,h,now)
+  else if(ui.model.screen==='fight'&&(ui.model.bow?.held||ui.gated&&ui.fx?.type==='shoot'&&ui.model.bow?.shot&&!ui.reduced&&now-ui.fx.start<490))bowField(p,ui,w,h,now)
   else if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
   else if(h<530&&ui.model.screen==='fight')broadside(p,ui,w,h,now)
   else if(ui.model.screen==='fight'&&ui.model.task&&w>=960&&w/h>=1.42)landscapeQuiz(p,ui,w,h,now)
@@ -366,6 +376,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
     const quay=bankSize(ui,field)
     scene(p,ui,w,field-quay,mobile,now)
     if(quay)waterfront(p,ui,w,field-quay,quay,now)
+    offerStar(p,ui,w,field-quay)
     if(ui.gated&&ui.model.lighting&&ui.motion&&!ui.reduced&&now-ui.motion.start<520){
       // Keep the impact on the boss until the next target can actually be hit.
       p.box(0,field,w,dh,0,p.grad(field,dh,'#163d58','#071c30'))
@@ -381,7 +392,8 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   if(!quick&&!page&&ui.panel!=='play'){
     p.buttons=[]
     p.box(0,0,w,h,0,'rgba(1,17,35,.66)')
-    if(['flowers','rehearsal','roots','reunion'].includes(ui.panel))encounter(p,ui,w,h,now)
+    if(ui.panel==='starBench'||ui.panel==='starNest'||ui.panel==='starEgg')starsPanel(p,ui,w,h,now)
+    else if(['flowers','rehearsal','roots','reunion'].includes(ui.panel))encounter(p,ui,w,h,now)
     else if(w>=960&&w/h>=1.42&&['shelves','contents','placement','family','trends','report','trail','permit','study','lesson','challenge','scope','copies'].includes(ui.panel)){
       const height=ui.panel==='shelves'||ui.panel==='lesson'&&ui.model.lesson?.kit?400:530
       const k=h/height,d=ui.blockDrag,s=ui.slide

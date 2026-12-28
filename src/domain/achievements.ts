@@ -96,7 +96,8 @@ export function milestones(prev:Game|undefined,s:Game):Entry[]{
   }
   for(const [id,form] of Object.entries(g.families)){
     if(!before?.families[id]||form===3&&before.families[id]!==3){
-      const at=id===v.starter?-1:campaign.findIndex(d=>d.invite&&d.family===id&&g.clears.includes(d.node))
+      const dock=id==='F04'&&s.study.bonds?.some(b=>b.family===id&&b.run.startsWith(s.profile+'/1-1/'))
+      const at=id===v.starter?-1:dock?0:campaign.findIndex(d=>d.invite&&d.family===id&&g.clears.includes(d.node))
       add(['pet',codeOf(id),form,at])
     }
   }

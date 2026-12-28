@@ -1,3 +1,4 @@
+import {priceOf} from '../src/domain/outfits.ts'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {album,marks} from './v025-fixtures.mjs'
@@ -162,11 +163,13 @@ test('T91 四岛同价、跨岛储蓄、穿戴、换领航、全额回收到旧�
     assert.equal(apply(g.state,c).ok,false)
     g.no('refund',{key})
   }
+  const paid=priceOf(g.state,'whale')
+  assert.ok(paid<75)
   g.act('buy',{key:'whale'});g.reload()
-  assert.equal(g.state.growth.shells,0)
+  assert.equal(g.state.growth.shells,75-paid)
   for(const key of g.state.growth.purchased.slice()){
     g.act('refund',{key})
-    assert.equal(g.state.growth.purchased.reduce((r,id)=>r+outfit(id).price,g.state.growth.shells),180)
+    assert.equal(g.state.growth.purchased.reduce((r,id)=>r+priceOf(g.state,id),g.state.growth.shells),180)
   }
   assert.equal(g.state.growth.shells,180)
   assert.deepEqual(g.state.voyage.wear,[])

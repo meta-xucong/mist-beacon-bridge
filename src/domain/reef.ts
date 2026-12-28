@@ -2,10 +2,17 @@ import {family,stage,question,rules,type Skill} from './content.ts'
 import type {Game} from './model.ts'
 import type {Turn} from './records.ts'
 import {stray,crossing,forecast,guidance,steer,relayFor,type Route,type Pattern} from './crossing.ts'
+import {reserve} from './starBow.ts'
+import {duet,hornWave} from './encounter.ts'
 import {tactics} from './tactics.ts'
 import {debutId} from './debut.ts'
 
 export interface Reef {
+  wing?:import('./starBow.ts').Wing
+  sync?:55
+  sky?:number
+  hunt?:true
+  power?:import('./partnerLevel.ts').Power
   relay?:13
   night?:number
   target?:Route
@@ -18,7 +25,24 @@ export interface Reef {
   bulbs:{issue:number;item:string}[]
 }
 type Battle=Game['activity']
-export const lamp=(a:Battle)=>a.reef!.bulbs.length*2-a.roundsDone
+// The only free stroke can be the final burst of a cleared, unsealed shore.
+function finishingBlow(a:Battle){
+  return !!(a.reef?.edition&&!a.reef.pattern&&(a.reef.hunt||a.id.includes('/buoy15/'))&&
+    (!a.fog||a.volley?.held)&&a.roundsDone===a.reef.bulbs.length*2+1&&a.roundsDone>=3&&a.turns?.at(-1)?.skill==='burst')
+}
+export const lamp=(a:Battle)=>a.reef!.bulbs.length*2-a.roundsDone+Number(finishingBlow(a))
+export function finisher(a:Battle){
+  return !!(a.reef?.edition&&!a.reef.pattern&&(a.reef.hunt||a.id.includes('/buoy15/'))&&
+    a.phase==='choose'&&!a.issued&&a.health&&a.fog&&a.energy===2&&lamp(a)===0&&
+    !exposed(a)&&!tide(a).object&&effect(a,'burst').fog===0)
+}
+// A single teammate can close a one-hit gap with the existing tag bonus.
+// Offer the swap, never spend the move on the player's behalf.
+export function finishingPartner(a:Battle){
+  if(!a.reef||a.swapped||a.issued||a.energy!==2||a.phase!=='choose'||lamp(a)!==0||
+     a.party.length<2||exposed(a)||finisher(a))return
+  return a.party.find(id=>id!==a.active&&finisher({...a,active:id,swapped:true}))
+}
 function revealed(a:Battle){
   const last=a.turns!.at(-1)
   return !last?.secured?last?.exposed:undefined
@@ -49,10 +73,10 @@ export function trait(id:string,form:number){
 // Forecast, hit resolution and saved encounter replay share the same tide table.
 const waves:Record<string,number[][]>={
   '1-1':[[2,2,3]], '1-2':[[9,2,4]], '1-3':[[2,4,7,2]],
-  '1-4':[[3,2,9,2]], '1-5':[[4,8,2,5]], '1-6':[[3,3,10,2],[8,2,4],[2,3,9]]
+  '1-4':[hornWave], '1-5':[[4,8,2,5]], '1-6':[[3,3,10,2],[8,2,4],[2,3,9]]
 }
 export function tide(a:Battle){
-  const done=secured(a),turns=a.turns!,list=waves[a.node],pattern=list[Math.min(list.length-1,done)]
+  const done=secured(a),turns=a.turns!,list=waves[a.node],pattern=a.reef?.hunt?[2,8,3]:list[Math.min(list.length-1,done)]
   let n=0
   for(let j=turns.length-1;j>=0&&!turns[j].secured;j--)n++
   if(list.length===1)n=turns.length
@@ -71,6 +95,7 @@ export function effect(a:Battle,skill:Skill,powered=true){
   let tech=''
   // The opening lesson gives every first-form starter a reason to spend two sparks.
   if(a.id.includes('/dawn15/')&&a.node==='1-1'&&light&&id==='F03'&&form===1&&a.rank===1)damage=5
+  if(a.reef?.hunt&&block&&heavy){damage++;tech='反击'}
   if(tag){damage+=2;tech='接力'}
   if(big){damage+=2*(form-1);tech=family(id).burst}
   if(id==='F01'&&pair){
@@ -90,7 +115,7 @@ export function effect(a:Battle,skill:Skill,powered=true){
     if(family(id).role==='守')shield+=6
     if(family(id).role==='攻')damage+=2
   }
-  const out=tactics({damage,heal,shield,energy},a,id,skill,true)
+  const out=tactics({damage,heal,shield,energy},a,id,skill,true,hit)
   out.tech=[tech,out.tech].filter(Boolean).join('＋')
   if(a.reef!.pattern){
     const {z,reveal,breakWave,shield:cover,heal:gift}=steer(a,object,skill,block,hit,powered)
@@ -115,7 +140,7 @@ export function effect(a:Battle,skill:Skill,powered=true){
     }
     if(object==='leaf'&&light&&tag)scene='接叶'
     if(object==='leaf'&&!a.roundsDone&&debutId(a.id)==='F04')scene='夹扣'
-    if(scene)out.tech=scene
+    if(scene)out.tech=a.reef!.sky!==undefined&&out.tech?scene+' · '+out.tech:scene
   }
   const key=object==='rope'?block&&heavy||big:
     object==='leaf'?pair||tag&&light||scene==='夹扣':
@@ -125,7 +150,7 @@ export function effect(a:Battle,skill:Skill,powered=true){
   // A held gate never lets damage spill into the next phase.
   const shore=!!object&&a.id.includes('/buoy15/')
   const floor=object==='anchor'?34:object==='ferry'?17:object&&!shore?1:0
-  const left=a.fog-out.damage
+  const left=duet(a,{active:id,skill})?.combo?0:a.fog-out.damage
   const fog=shore&&left<=1?0:Math.max(floor,left)
   const reveal=!!object&&(shore&&fog===0||key&&(object!=='bridge'||fog<=6))
   const incoming=fog>0?hit:0
@@ -156,7 +181,7 @@ export function touch(a:Battle,key?:string,choice='pull'){
     if(!key||key!==floatTarget(a))return false
     const last=a.turns!.at(-1)!
     last.exposed=key;last.secured='float'
-    a.fog=last.fog=Math.max(0,a.fog-3)
+    a.fog=last.fog=duet(a)?.combo?0:Math.max(0,a.fog-3)
     return true
   }
   if(!key||(revealed(a)??stranded(a))!==key||choice!=='pull'&&choice!=='steady'||
@@ -177,7 +202,7 @@ export function touch(a:Battle,key?:string,choice='pull'){
     }
     a.fog=last.fog=a.fog-1;return true
   }
-  a.fog=last.fog=key==='bridge'?0:key==='anchor'?Math.min(a.fog,37)-(safe?0:3):
+  a.fog=last.fog=!safe&&duet(a)?.combo||key==='bridge'?0:key==='anchor'?Math.min(a.fog,37)-(safe?0:3):
     key==='ferry'?Math.min(a.fog,20)-(safe?0:3):Math.max(0,a.fog-(safe?1:5))
   return true
 }
@@ -199,9 +224,10 @@ export function inspect(a:Battle){
   const ready=exposed(a)
   const choice=(option:string)=>{
     if(!ready)return
-    const b={...a,turns:[{...a.turns!.at(-1)!}]}
+    const b={...a,turns:[...a.turns!.slice(0,-1),{...a.turns!.at(-1)!}]}
     if(!touch(b,ready,option))return
-    return {fog:a.fog-b.fog,health:b.health-a.health,energy:b.energy-a.energy}
+    const held=a.volley&&!b.fog?reserve(b,a.fog):0
+    return {fog:a.fog-b.fog-(a.fog?held:0),held,health:b.health-a.health,energy:b.energy-a.energy}
   }
   const current=a.reef!.pattern?crossing(a):undefined
   const winch=!!current&&a.id.includes('/winch51/')&&t.object==='anchor'&&current.bolts===2&&!current.post&&
@@ -214,7 +240,7 @@ export function inspect(a:Battle){
   const visitor=night===undefined||!a.id.includes('/wake15/')?undefined:{
     guest:['F05','F08','F10'][night%3],choice:stray(night,t.object),
     saved:a.turns!.filter(v=>v.rescue?.event==='护航'&&v.secured).length}
-  return {...t,ready,winch,finish:!!ready&&!current&&a.fog<=1,current,passes,visitor,night:a.reef!.night,target:a.reef!.target,root:a.reef!.root,moored:a.reef!.moor!==undefined,canMoor:canMoor(a),pattern:a.reef!.pattern,scene,partner,float:floatTarget(a),
+  return {...t,hunt:a.reef!.hunt,finisher:finisher(a),closer:finishingPartner(a),ready,winch,finish:!!ready&&!current&&a.fog<=1,current,passes,visitor,night:a.reef!.night,target:a.reef!.target,root:a.reef!.root,moored:a.reef!.moor!==undefined,canMoor:canMoor(a),pattern:a.reef!.pattern,scene,partner,float:floatTarget(a),
     fixed:a.turns!.find(v=>v.secured)?.secured,pull:choice('pull'),steady:choice('steady'),left:lamp(a),hint:pathHint(a),last:a.turns!.at(-1)?.skill,
     moves:{light:effect(a,'light'),guard:effect(a,'guard'),burst:effect(a,'burst')}}
 }
@@ -223,6 +249,8 @@ export function inspect(a:Battle){
 // Only a withdrawn card may cease to have a corresponding history row.
 export function validReef(s:Game){
   const a=s.activity,r=a.reef!,t=s.voyage!,node=stage(a.node)
+  if(r.hunt!==undefined&&(r.hunt!==true||a.node!=='1-1'||!r.edition||!a.friendStart||a.friendStart!==r.start||
+    !a.id.includes('/pets12/dawn15/r11-shore')))return false
   if(a.id.includes('/winch51/')&&(a.node!=='1-6'||r.pattern!=='A'||!r.relay||
     r.root||r.target||r.night!==undefined||!a.id.endsWith('/winch51/c13/r11-A')))return false
   if(a.id.includes('/buoy15/')&&(!/^1-[2-5]$/.test(a.node)||!r.edition))return false
@@ -263,13 +291,16 @@ export function validReef(s:Game){
   }
   const copy:Battle={...a,turns:[],health:a.limit,fog:r.pattern?3:node.initialFog,roundsDone:0,energy:0}
   for(const v of a.turns!){
+    if(copy.roundsDone>=2*r.bulbs.length&&(!finishingBlow(a)||tide(copy).object))return false
     if(!copy.health||!copy.fog||revealed(copy)||!a.party.includes(v.active)||
       !['guard','light','burst'].includes(v.skill)||v.skill==='burst'&&copy.energy!==2)return false
     if(r.moor===copy.roundsDone&&crossing(copy).drift)return false
     copy.active=v.active
     // Preserve old blows on a suspended board. New input always uses the live effect.
     strike(copy,v.skill,v.rescue?.surge===true)
+    const before=copy.fog
     if(v.secured&&!touch(copy,v.exposed,v.secured))return false
+    if(a.volley?.held&&copy.roundsDone===a.roundsDone&&a.volley.held!==reserve(copy,v.secured?before:undefined))return false
     const z=copy.turns!.at(-1)!
     if(z.scene!==v.scene||JSON.stringify(z.rescue)!==JSON.stringify(v.rescue))return false
     if(z.exposed!==v.exposed||z.secured!==v.secured||z.health!==v.health||z.fog!==v.fog||z.incoming!==v.incoming)return false
@@ -278,5 +309,5 @@ export function validReef(s:Game){
   if(t.screen==='story'&&r.bulbs.length)return false
   if(a.swapped?a.active===(a.turns!.at(-1)?.active??a.party[0]):a.active!==(a.turns!.at(-1)?.active??a.party[0]))return false
   if(a.issued&&(!Number.isSafeInteger(a.issued.issue)||a.issued.skill&&a.issued.issue<=prev||a.issued.issue>=s.nextIssue))return false
-  return copy.health===a.health&&copy.fog===a.fog&&copy.energy===a.energy
+  return copy.health===a.health&&copy.fog===(a.volley?.held?0:a.fog)&&copy.energy===a.energy
 }

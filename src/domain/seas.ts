@@ -6,7 +6,7 @@ import {chain} from './tactics.ts'
 import {replay} from './rescue.ts'
 
 type Battle=Game['activity']
-export type Passage={link?:22;coast?:true;signal?:number;carry?:number;forms?:Record<string,number>}
+export type Passage={wing?:import('./starBow.ts').Wing;sync?:55;sky?:number;power?:import('./partnerLevel.ts').Power;link?:22;coast?:true;signal?:number;carry?:number;forms?:Record<string,number>}
 type Log=Pick<Battle,'id'|'node'|'turns'|'rank'|'party'|'balance'|'training'|'limit'|'sea'>
 export type Fleet=Record<string,Log>
 export const gifts=['榕根','映月','引火','织星路']

@@ -1,3 +1,7 @@
+import {beasts,bonds} from '../domain/encounter.ts'
+import {sidekick} from './starPets.ts'
+import {medal} from './fieldArt.ts'
+import {foes,fogling,prisoner,joinedLight,lifeline} from './fogling.ts'
 import {mark} from './locks.ts'
 import {ropeEnd} from './storyArt.ts'
 import {focusMove,shift,lastCrossing} from './actionGuide.ts'
@@ -32,10 +36,22 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
   tablet(p,left,y,w,h,player?'#134655':'#322c56','#071c30',player?'#87cdb7':'#c7b6e8')
   const ty=y+h*.34,f=narrow?15:19
   const r=m.reef,z=r?.current
+  if(!player&&m.wild&&m.phase==='won'){
+    const x=left+w/2,cy=y+h/2
+    if(m.canInvite){
+      p.icon('heart',x-43,cy,19,'#ff859d')
+      p.text('可以捕捉',x+12,cy,16,gold,'center',w-52)
+      p.button('catchMeter','捕捉'+m.stage.enemy,left,y,w,h)
+    }else{
+      p.icon('check',x-38,cy,20,mint)
+      p.text('雾怪退散',x+11,cy,15,mint,'center',w-42)
+    }
+    return
+  }
   if(!player&&r?.finish&&r.ready){
     cloud(p,x-40,ty,15)
     p.icon('check',x-28,ty+4,18,mint)
-    p.text('雾散了',x+13,ty,f,mint,'center',w*.5)
+    p.text(m.bow?'星弓待发':'雾散了',x+13,ty,f,mint,'center',w*.5)
     p.text(labels[r.ready],x,y+h*.75,f,gold)
     for(const side of [-1,1])p.line([x+side*33-5,y+h*.70,x+side*33,y+h*.80,x+side*33+5,y+h*.70],gold,2)
     return
@@ -57,13 +73,13 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
     p.text('试招',xx,y+17,14,gold)
   }
   const amount=val+'/'+max,numberWidth=Math.min(space*.46,f*(amount.length*.65))
-  const name=player?m.player.name:m.job?m.stage.enemy:m.lighting?['','对镜','添火','接星'][m.area]:'海雾'
+  const name=player?m.player.name:m.job?m.stage.enemy:m.lighting?['','对镜','添火','接星'][m.area]:m.pose?beasts[m.pose.kind]:m.wild?foes[m.area]:'海雾'
   const tint=player?'#a4ffe1':'#e3d3ff'
   if(look){
     p.text(String(val),left+pad,ty,f,white,'left')
     p.icon('go',left+pad+29,ty,14,gold)
     p.text(String(after),left+pad+41,ty,f,player&&delta<0?'#ffb29b':gold,'left')
-    if(!player)p.text(!after?'雾散':look.locks?'机关':shift(delta),left+w-11,ty,f-1,mint,'right',w-116)
+    if(!player)p.text(look.held?'星弓':!after?'雾散':look.locks?'机关':shift(delta),left+w-11,ty,f-1,mint,'right',w-116)
   }else if(show){
     p.text(amount,left+pad,ty,f,tint,'left',w-pad-58)
     if(w>=182)p.text(name,left+w-61,ty,13,white,'right',w-143)
@@ -231,7 +247,8 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   c.save()
   c.translate(fx+shake*.42+recoil*foe*.065,fy-bob*(.5+.5*fidget)-joinJump*foe*.13)
   c.rotate(.12*recoil+(m.boss&&m.revenge>=8&&!saved?.048*Math.sin(time*3):0))
-  p.sprite(saved&&m.enemy===1?4:m.enemy,0,0,foe*(1-.23*arrived),false,m.enemy===2||m.enemy===0)
+  const reveal=m.wild||m.pose?fogling(p,ui,foe*(1-.23*arrived),time,t):0
+  if(!m.wild&&(!m.pose||saved))p.sprite(saved&&m.enemy===1?4:m.enemy,0,0,foe*(1-.23*arrived),false,m.enemy===2||m.enemy===0)
   // Mount the light on the moving shell itself, including recoil and landing.
   if(m.boss&&m.area===2)beacon(p,m.area,0,0,foe*(1-.23*arrived),time,saved?4:m.knots)
   c.restore()
@@ -260,7 +277,23 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     p.text(caption,center+(clear?9:0),cy,mobile?14:18,gold)
   }
   if(!m.reef?.current)shroud(p,ui,fx,fy,foe,time,t,true)
-  if(!m.area&&!m.index&&saved&&!m.job)ropeEnd(p,fx+foe*.21,fy-foe*.18,Math.min(1.32,foe/84),time)
+  if(m.wild){
+    c.save();c.translate(fx,fy-bob*(.5+.5*fidget)-joinJump*foe*.13)
+    prisoner(p,ui,foe*(1-.23*arrived),reveal)
+    c.restore()
+  }
+  if(!m.area&&!m.index&&saved&&!m.job&&(!m.owned||m.joined))ropeEnd(p,fx+foe*.21,fy-foe*.18,Math.min(1.32,foe/84),time)
+  if(m.pose&&m.phase==='choose'&&!m.task&&!m.reef?.ready&&m.fog>0&&!attack){
+    const short=h<252||hud>1.15
+    const x=short?w*.505:Math.max(ex-foe*.3,w*.5+50)
+    const y=short?Math.min(ey-14,Math.max(73*hud,ey-foe*.6)):Math.max(68,ey-foe*.96),q=m.pose
+    const counter=!m.duet?.broken&&q.counter&&(!m.route||m.route.saved||m.route.guide===q.counter)&&(!m.reef||m.reef.left)?q.counter:null
+    const r=counter?34:22
+    p.box(x-r,y-12,r*2,24,12,'#100f34ef',counter?gold:'#beb1ea',1.4)
+    if(counter)medal(p,counter,x-21,y,12)
+    p.text(m.duet?.broken?m.duet.label:q.label,x+(counter?10:0),y,14,m.duet?.broken?mint:counter?gold:paper)
+  }
+  if(m.sky&&!m.task&&h>168)sidekick(p,ui,sx,sy,size,t)
   const image=m.player.index===0?(attack&&motion.kind!=='guard'&&t<.42?5:m.phase==='won'?6:0):m.player.index===1?4:m.player.index
   perform(p,ui,image,sx+react*.45,sy-bob*(.5-.5*fidget),size,attack?t:10,motion?.taken??0)
   if(m.player.id==='F04'&&m.pets.crown==='worn')
@@ -279,9 +312,13 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     if(k>.4)spray(p,px,py,foe*.32,(k-.4)/.59,gold,10)
     c.restore()
   }
+  if(m.joined&&motion?.kind==='join'&&t<.82)joinedLight(p,fx,fy-foe*.38,foe,t)
+  const freed=m.wild&&m.fog>0&&!m.joined
+  if(m.canInvite&&m.wild)lifeline(p,fx+(freed?foe*.335:0),fy-foe*(freed?.224:.47),foe*(freed?.247:.51),time)
   if(m.joined||m.phase==='invite'||m.canInvite){
-    p.sprite(3,fx-foe*.21,fy-foe*.65+Math.sin(time*2.5)*4,Math.max(35,foe*.37),true)
-    if(m.canInvite)p.button('friend','邀请'+m.stage.enemy,ex-foe*.43,ey-foe*.87,foe*.86,foe*.87)
+    if(freed)p.icon('heart',fx+foe*.17,fy-foe*.4,Math.max(18,foe*.15),'#ff8199')
+    else p.sprite(3,fx-foe*.21,fy-foe*.65+Math.sin(time*2.5)*4,Math.max(35,foe*.37),true)
+    if(m.canInvite)p.button('friend','捕捉'+m.stage.enemy,ex-foe*.43,ey-foe*.87,foe*.86,foe*.87)
   }
   if(m.helper&&m.round<=2&&!m.meeting&&h>179){
     const g=m.helper,used=m.round===2,v=used&&attack?clamp(t/.6,0,1):0
@@ -313,7 +350,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     if(t>.26&&t<.98){
       const v=(t-.32)/.59
       const event=m.reef?.ready
-      const feedback=m.reef?.finish?'雾散了！':m.reef?.scene??(event==='ferry'?'破浪！':event?'解开了！':motion.damage?'消雾 '+motion.damage:'绳扣卡住')
+      const feedback=m.reef?.finish?'雾散了！':m.reef?.scene??(event==='ferry'?'破浪！':event?'解开了！':motion.damage?(m.wild?(magic?'重击！':'−'):'消雾 ')+motion.damage:'绳扣卡住')
       if(!m.reef?.current)p.text(feedback,ex,ey-foe*(.68+v*.25),mobile?23:36,'#fff197','center',w*.45,900,ink)
     }
     if(t>.62&&motion.taken)p.text('−'+motion.taken,sx,sy-size*.95-(t-.62)*34,mobile?23:34,'#ff9e81','center',90,900,ink)
@@ -328,7 +365,21 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     const span=sw/zoom
     p.pane(cx-sw/2,Math.min(top,h-54*zoom),zoom,span,54,()=>stats(p,span/2,0,span,player,ui,true))
   }
+  if(m.pose&&!m.task&&m.phase==='choose'&&h>176){
+    const duo=m.pairReady??m.pairWon
+    if(duo!==undefined){
+      const x=sx,y=Math.min(sy-13,h-54*zoom-14)
+      p.box(x-42,y-12,84,24,12,ink,m.pairReady!==undefined?gold:mint,1.6)
+      medal(p,bonds[duo].icon,x-30,y,11)
+      p.text(bonds[duo].name+(m.pairReady!==undefined?'!':' ✓'),x+10,y,14,gold,'center',57)
+    }
+  }
   meter(sx,sy+5,true)
+  if(m.wild&&!m.task&&!m.meeting&&h>184&&(!m.pose||m.pairReady===undefined&&m.pairWon===undefined||m.phase!=='choose')){
+    const g=m.player.growth,cx=sx-sw*.5+24,cy=Math.min(sy-9,h-54*zoom-12)
+    p.box(cx-23,cy-11,46,22,10,ink,g.earned?gold:mint,1.3)
+    p.text('Lv.'+g.level,cx,cy,14,g.earned?gold:paper)
+  }
   if(!m.joined)meter(ex,ey+5,false)
   else p.icon('heart',ex,ey+21,32,'#ff9197')
   // Read back a committed turn, including when animation is off or after reload.
@@ -336,7 +387,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   if(m.reef&&last&&!m.task&&m.phase==='choose'&&ry+12<=h){
     const cleared=(m.lastMoves.at(-2)?.fog??m.stage.initialFog)-last.fog
     const goal=last.exposed,stroke=lastCrossing(m)
-    const effect=seal&&goal?({anchor:'锚已扣紧',ferry:'船已过桥',bridge:'桥已落下',rope:'桥绳拉好'} as Record<string,string>)[goal]??'已完成':
+    const effect=m.duet?.at===m.round-2&&m.duet?.broken?m.duet.label+(goal?' · '+labels[goal]:'！'):seal&&goal?({anchor:'锚已扣紧',ferry:'船已过桥',bridge:'桥已落下',rope:'桥绳拉好'} as Record<string,string>)[goal]??'已完成':
       stroke?stroke.effect:
       goal?'可'+labels[goal]:cleared?'雾 −'+cleared:'雾没变'
     const changed=seal||!last.rescue&&cleared||last.rescue?.event&&last.rescue.event!=='偏航'
@@ -373,6 +424,27 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     c.save();c.globalAlpha*=Math.sin(q*Math.PI)
     const x=ex-foe*.29,y=ey-foe*.29-22*q
     p.icon('check',x-24,y,21,mint);p.text('+1',x+5,y,24,gold,'center',50,900,ink);c.restore()
+  }
+  if(m.duet&&ui.fx&&!ui.reduced&&!m.task&&(ui.fx.win||!!motion)){
+    const d=m.duet,k=clamp((now-ui.fx.start-110)/680,0,1)
+    if(k>0&&k<1&&(d.combo&&ui.fx.win||d.broken&&d.at===m.round-2)){
+      const col=d.combo?gold:mint
+      c.save();c.globalAlpha*=Math.sin(k*Math.PI)
+      if(d.combo){
+        for(const dir of [-1,1]){
+          const sx=w*.5+dir*Math.min(63,w*.14),sy=h-26
+          const v=Math.min(1,k*1.7),cx=sx+(fx-sx)*v,cy=sy+(fy-sy)*v-46*Math.sin(v*Math.PI)
+          c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo((sx+cx)/2,(sy+cy)*.5-65*v*v,cx,cy)
+          c.strokeStyle=dir<0?mint:gold;c.lineWidth=3;c.stroke()
+          glow(p,cx,cy,29,col,.89);p.star(cx,cy,11,white)
+        }
+      }
+      for(let j=0;j<9;j++){
+        const q=j*tau/9+1.3*k,r=foe*(.31+.5*k)
+        p.star(fx+Math.sin(q)*r,fy+Math.cos(q)*r,4+4*(j%2),j%2?col:paper)
+      }
+      c.restore()
+    }
   }
   if(ui.fx?.win&&!ui.reduced)celebration(p,w,h,(now-ui.fx.start-260)/1310,islandLight[m.area],m.boss)
   c.globalAlpha=1

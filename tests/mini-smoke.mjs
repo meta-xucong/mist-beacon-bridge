@@ -132,7 +132,7 @@ try{
     }
     const edited=editDraft(draft,key)
     draft=edited??''
-    state=await touch(item.x+item.w/2,item.y+item.h/2+58,edited===undefined?++rev:rev,edited!==undefined?145:state.activity.node.startsWith('1-')?385:key.startsWith('option-')||key==='submitDraft'?350:240)
+    state=await touch(item.x+item.w/2,item.y+item.h/2+58,edited===undefined?++rev:rev,key==='shoot-star'?680:edited!==undefined?145:state.activity.node.startsWith('1-')?385:key.startsWith('option-')||key==='submitDraft'?350:240)
     await pages(state)
     if(key==='claim'&&state.growth.clears.length===24)await pages(state,'homecoming')
   }
@@ -145,7 +145,8 @@ try{
       assert.ok(r)
       assert.notEqual(m.phase,'lost')
       if(i===6&&r.ready==='ferry'){await p.reload();await p.waitForTimeout(710)}
-      if(m.task)await solveIssued(action,question(m.task.id),state.activity.issued)
+      if(m.bow?.held)await action('shoot-star')
+      else if(m.task)await solveIssued(action,question(m.task.id),state.activity.issued)
       else await action(r.ready?'secure-'+r.ready:r.left?r.hint:'charge')
     }
     assert.equal(state.activity.phase,'won')
@@ -195,6 +196,7 @@ try{
       const a=state.activity
       if(a.phase==='won')break
       if(a.phase==='lost'){await action('again');continue}
+      if(a.volley?.held){await action('shoot-star');continue}
       if(knotNeeded(a)){
         if(letterPending(a)){await action('carry-letter');continue}
         await action('knot-'+lands[area].order[a.knots])

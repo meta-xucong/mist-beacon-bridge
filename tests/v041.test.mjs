@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {play,voyage14} from './seas-fixtures.mjs'
-import {allQuestions,courses,question} from '../src/domain/content.ts'
+import {practiced} from '../src/domain/study.ts'
+import {allQuestions,courses,question,campaign} from '../src/domain/content.ts'
 import {command,initial} from '../src/domain/model.ts'
 import {apply,valid} from '../src/domain/game.ts'
 import {deskFor,deskValue,canWrite,playCard,keyLimits} from '../src/domain/desks.ts'
@@ -129,13 +130,30 @@ test('V0.41 伪造方式、旧题号与错误历史无效，旧档原选项可�
 test('V0.41 两张新守塔题保留两主题复核，不增发同组证据',personal,()=>{
   for(const [book,card,stage] of [['physics_8b_rjb','H41_distance','2-6'],['biology_bx1_rjb','H41_enzyme','1-6']]){
     const seen=[]
-    voyage14('F02',true,()=>{},true,book,s=>{
+    const check=s=>{
       const i=s.activity.issued
       if(i.item!==card)return
       seen.push(i.issue)
       assert.deepEqual([s.activity.node,i.purpose,i.wasNew,s.activity.review],[stage,'tower',false,true])
       assert.ok(s.study.history.some(r=>r.evidenceId===i.evidenceId&&r.done&&r.id!==card))
-    })
+    }
+    if(book==='physics_8b_rjb'){
+      // The two-topic fixture needs two topics actually practiced. Use ordinary
+      // light attacks in the first three bays. A fast duet is covered separately.
+      const g=play(initial('island'))
+      g.act('start');g.act('adopt',{family:'F02'})
+      g.act('settings',{key:'chooseBook',point:book,option:'keep'})
+      for(const [i,d] of campaign.slice(0,12).entries()){
+        if(i===6)g.act('travel',{area:1})
+        g.act('sail',{node:d.node});g.act('land')
+        if(i>=6&&i<=8)while(g.state.activity.fog){
+          g.act('attack',{skill:'light'});if(g.state.activity.issued)g.pick()
+        }
+        if(i===11)assert.equal(practiced(g.state).length,2)
+        g.fight(s=>{if(s.activity.issued)check(s)},true)
+        g.act('claim')
+      }
+    }else voyage14('F02',true,()=>{},true,book,check,s=>['1-2','1-3'].includes(s.activity.node)&&s.activity.fog?'steady':undefined)
     assert.equal(seen.length,1)
   }
 })

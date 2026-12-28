@@ -1,5 +1,8 @@
 import {achieved as festivalCups} from '../domain/festival.ts'
 import {knownSkills} from '../domain/sigils.ts'
+import {bowView,lights,wing,reserve} from '../domain/starBow.ts'
+import {scaleBook} from '../domain/scales.ts'
+import {duet} from '../domain/encounter.ts'
 import {optionsFor} from '../domain/actionPreview.ts'
 import {apparatus,type Sketch} from '../domain/manipulatives.ts'
 import {prerequisiteFor} from '../domain/school.ts'
@@ -16,8 +19,10 @@ import {familyReport} from '../domain/family-report.ts'
 import {coach} from '../domain/coaching.ts'
 import {home,courses,campaign,region,supply,cardsFor,lands,maxForm,rankOf,stage,profiles,question,family,pointName,rules,type Profile,type Skill} from '../domain/content.ts'
 import {mission,missions,unlocked,goalMet,nextTactic} from '../domain/rescue.ts'
+import {keepsakes} from '../domain/tides.ts'
 import {emptyRoute,goldFleet,crowned} from '../domain/homeward.ts'
 import {towerArts,linkAtSea} from '../domain/tactics.ts'
+import {progress} from '../domain/partnerLevel.ts'
 import {canInvite} from '../domain/game.ts'
 import {knotNeeded} from '../domain/voyage.ts'
 import {bookOf,type Path} from '../domain/footprints.ts'
@@ -31,9 +36,11 @@ import type {Game} from '../domain/model.ts'
 
 export const spriteIndex:Record<string,number>={F01:2,F02:0,F03:3,F04:1,F05:16,F06:19,F07:22,F08:25,F09:28,F10:31}
 import type {CupState} from '../platform/cup.ts'
-export type Panel='lapCheck'|'arcade'|'cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
+import {stance,starOf,hasTag,firstTag} from '../domain/encounter.ts'
+export type Panel='tideRoom'|'coatRoom'|'bannerBook'|'starBench'|'starNest'|'starEgg'|'lapCheck'|'arcade'|'cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
 export type Motion={start:number;kind:Skill|'join'|'wrong'|'change';damage:number;taken:number;heal:number}
 export interface Frame {
+  archer?:string; fishing?:'paw'|'star'; popped?:number
   choosingSkill?:boolean
   bringGuest?:boolean
   copies?:import('../platform/archive.ts').Copy[]
@@ -91,6 +98,18 @@ export interface Frame {
   challenge?:import('../domain/homeward.ts').Pennant
   lab?:{turn:number;f:number;tool:number;j?:number;current?:boolean;seal?:import('../domain/sigils.ts').Seal}
   tideTeam?:boolean
+  sailRoute?:boolean
+  sailWish?:number
+  polished?:number
+  whaleBook?:boolean
+  tideWon?:boolean
+  tideHigh?:boolean
+  tideGift?:number
+  tideReset?:boolean
+  newCoat?:number
+  showRoute?:boolean
+  skyRoute?:boolean
+  sailFresh?:number[]
   duo?:{tool:number;f:number;j:number}
   gained?:number
   waveDrill?:'light'|'guard'
@@ -132,7 +151,7 @@ export function present(s:Game) {
   const d=stage(a.node),ix=campaign.indexOf(d),t=s.voyage,g=s.growth,script=story[ix]
   const area=t?.area??0,land=a.sea?.coast&&area===3?{...lands[area],order:orderFor(a)}:lands[area],island=region(area),school=t?.school??{}
   const total=g.clears.length
-  const member=(id:string)=>person(id,g.families[id])
+  const member=(id:string)=>({...person(id,g.families[id]),growth:progress(s,id)})
   const helper=debutId(a.id),offer=t?.screen==='story'?guest(s):undefined
   const stats=report(s)
   const reef=a.reef?inspect(a):undefined
@@ -174,6 +193,12 @@ export function present(s:Game) {
     eligible.find(q=>q.target)??eligible.find(q=>!q.stars)??eligible.find(q=>q.tasks.includes('transfer'))??eligible[0]
   const card=school.card,lesson=card?question(card.item):null,summary=school.result?question(school.result):null
   return {
+    bow:bowView(s),glints:[0,1,2,3,4].map(k=>lights(s,k)),aura:(a.reef??a.sea)?.wing,
+    pose:stance(a,revenge,a.active),sky:starOf(a)??(a.reef??a.sea)?.wing?.id,tagged:hasTag(turns),pairReady:firstTag(turns,a.active),
+    pairWon:turns.length>1?firstTag(turns.slice(0,-1),turns.at(-1)!.active):undefined,
+    surprise:a.outcome&&pets.nest?.eggs[+a.node[0]]?.run===a.id?+a.node[0]:0,
+    wild:!!(t&&!a.mission&&!boss&&(d.invite||a.reef?.hunt)),
+    currentPower:(a.reef??a.sea)?.power?.[a.active]??0,
     options:screen==='fight'&&a.phase==='choose'?optionsFor(a,reef):[],
     guest:offer?{...offer,actor:member(offer.pet)}:undefined,
     helper:helper?{...debut(helper,a.node),actor:member(helper)}:undefined,
@@ -182,7 +207,8 @@ export function present(s:Game) {
     swaps:screen==='fight'&&a.phase==='choose'&&a.party.length>1?
       a.party.map(active=>optionsFor(active===a.active?a:{...a,active,swapped:true})):[],
     skills:knownSkills(s),
-    cove:t?.cove??emptyCove(),homeward:t?.homeward??emptyRoute(),tideCrown:!!t?.homeward&&crowned(t.homeward),goldFleet:goldFleet(t?.cove),
+    collection:keepsakes(s),tides:t?.tides,
+    cove:t?.cove??emptyCove(),homeward:{...t?.homeward??emptyRoute(),wing:wing(s)},tideCrown:!!t?.homeward&&crowned(t.homeward),goldFleet:goldFleet(t?.cove),
     links:a.party.map(id=>linkAtSea(a,id)),link:linkAtSea(a,a.active),
     blocks:turns.filter((z,i)=>z.skill==='guard'&&z.incoming>=8&&turns[i-1]?.skill!=='guard').length,
     paired:paired(a),echo:echoReady(a),night:t?.night,
@@ -221,7 +247,7 @@ export function present(s:Game) {
     lighting,knots:a.knots??0,review:a.review,best:t?.best??{},last:t?.last,evolved:t?.evolved?member(t.evolved):null,
     ownedItems:g.purchased,roster,squad:g.squad.map(member),suspended:t?.suspended,
     isVoyage:!!t,enemy:person(d.family,family(d.family).forms.indexOf(d.enemy)+1).index,
-    leveled:a.reward&&rank>a.rank,phase:a.phase,player:member(a.active),hp:a.health,maxHp:a.limit,fog:a.fog,energy:a.energy,
+    leveled:a.reward&&rank>a.rank,phase:a.phase,player:member(a.active),hp:a.health,maxHp:a.limit,fog:a.volley&&reef?.ready&&!a.fog?reserve(a):a.fog,energy:a.energy,
     round:a.roundsDone+1,mode:s.mode,canInvite:invite,
     canSwap:a.party.length>1&&!a.swapped,swapped:a.swapped,party:a.party.map(member),afterWin:!!a.outcome,
     reward:a.reward,joined:a.joined,atPort:a.joined&&!s.growth.squad.includes(d.family),owned:!!g.families[d.family],win:a.outcome,
@@ -230,7 +256,7 @@ export function present(s:Game) {
     task:!i||!q?null:{issue:i.issue,work:i.work,again:i.purpose==='tower'&&q.revision===1&&s.study.history.some(h=>h.id===q.id&&h.issue!==i.issue),kit:apparatus(q),format:i.work?'number':q.format,reasons:q.reasons,rejected:i.eliminated,ref:q.ref,prompt:q.prompt,id:q.id,choices:i.work?[]:i.optionOrder.map(key=>({key,label:q.choices.find(c=>c.id===key)!.label,
       removed:i.eliminated.includes(key)})),skill:i.skill,purpose:i.purpose,hintLevel:i.hintLevel,first:i.first,
       hint:coach(q,i.hintLevel),explanation:!q.ref&&i.hintLevel>1?q.explanation:''},
-    stats, xp:s.growth.xp,shells:s.growth.shells,aid:bonus(g.failures[d.node]||0),
+    scales:scaleBook(s),duet:duet(a),stats, xp:s.growth.xp,shells:s.growth.shells,aid:bonus(g.failures[d.node]||0),
     mail:s.dateHold?'请核对设备日期，复习已暂停':remaining.map(([key,m])=>pointName(key)+'  '+m.step+'/3  ·  '+m.due?.slice(5).replace('-','月')+'日').join('    '),
     stars:s.selection.points.map(p=>({point:pointName(p),count:s.study.stars[p]||0})),
     moves:turns.map(t=>t.skill[0]).join(''),artReady:a.balance===5,partner:tip?.partner?member(tip.partner):undefined,

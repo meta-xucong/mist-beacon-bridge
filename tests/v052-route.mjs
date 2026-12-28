@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {board,emptyRun,stars,pearlAt,surge,fire,codeOf} from '../src/domain/homeward.ts'
+import {wing} from '../src/domain/starBow.ts'
 import {tideChoices} from '../src/ui/portGuide.ts'
 
 // One visible decision at a time. No path solver, relic, seal or salvaged ward.
@@ -11,7 +12,7 @@ export async function cross({p,read,pic,hit,final,log}){
     await hit('port-'+i)
     const crew=Object.keys(final.growth.families).map(codeOf)
     const home=(await read()).voyage.homeward??{ports:{},nets:['','']}
-    let b=board(i,emptyRun(home)),f=codeOf(final.growth.squad[0]),forks=0
+    let b=board(i,emptyRun(home,false,wing(final))),f=codeOf(final.growth.squad[0]),forks=0
     const record=async()=>(await read()).voyage.homeward.ports[i].run
     while(!b.end){
       const [save,dive]=tideChoices(b,b.step?b.previous:f,crew)
@@ -23,7 +24,7 @@ export async function cross({p,read,pic,hit,final,log}){
         f=choice.f;tool=choice.tool;j=choice.j
         forks++
       }else{
-        if(b.ward&&pearlAt(b)>=0)j=pearlAt(b)
+        if((b.ward||b.wing?.art==='ward'&&!b.flew)&&pearlAt(b)>=0)j=pearlAt(b)
         await hit('crystal-'+b.step+'-'+j,302)
       }
       b=fire(b,f,j,tool)
@@ -32,7 +33,7 @@ export async function cross({p,read,pic,hit,final,log}){
     }
     assert.ok(b.won&&b.hearts===3&&!b.link)
     assert.equal(forks,i===4||i===10?2:1)
-    log('tidal',{i,step:b.step,hearts:b.hearts,pearls:b.pearls,stars:stars(b),log:(await record()).log})
+    log('tidal',{i,wing:b.wing,flew:b.flew,step:b.step,hearts:b.hearts,pearls:b.pearls,stars:stars(b),log:(await record()).log})
     console.log('FORK',i,b.step,b.hearts,b.pearls,stars(b))
     await pic('two-won-'+i)
     await hit('close')

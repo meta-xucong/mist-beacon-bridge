@@ -1,3 +1,4 @@
+import {encounterEffect} from './encounter.ts'
 import {currentEffect} from './currents.ts'
 import {debutId,debut} from './debut.ts'
 import {stage,type Skill} from './content.ts'
@@ -7,7 +8,8 @@ export type Training={style:Style;level:number}
 export type Loadout=Record<string,Training>
 export type Context={
   id?:string
-  sea?:{link?:22;forms?:Record<string,number>;signal?:number;coast?:true}
+  reef?:{wing?:import('./starBow.ts').Wing;sync?:55;sky?:number;power?:Record<string,number>}
+  sea?:{wing?:import('./starBow.ts').Wing;sync?:55;sky?:number;power?:Record<string,number>;link?:22;forms?:Record<string,number>;signal?:number;coast?:true}
   node?:string;energy?:number;balance?:number;fog?:number;startFog?:number
   turns?:{skill:Skill;active:string}[];training?:Loadout
 }
@@ -64,16 +66,28 @@ export function linkAtSea(c:Context,id:string){
   if(name)return {skill,name:overflow?'星击':name,area,overflow,value:overflow?4:[0,0,4,3,1][area]}
 }
 // Forecast, resolution and save replay all use the same immutable opening loadout.
-export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=false){
+export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=false,wave?:number){
   const turns=c.turns??[],n=turns.length,prev=turns[n-1],guard=skill==='guard',big=skill==='burst'
   const info={...base,tech:''}
-  if(c.balance!==5||!c.node||guard&&prev?.skill==='guard')return info
+  if(c.balance!==5||!c.node)return info
   const d=stage(c.node),heavy=d.intent[n%d.intent.length]>=8
+  if(guard&&prev?.skill==='guard'){
+    if(c.sea)info.tech=encounterEffect(info,c,active,skill,wave??d.intent[n%d.intent.length])
+    return info
+  }
   const swap=!!prev&&prev.active!==active
   const bonus=(label:string,damage=0,shield=0,heal=0)=>{
     info.tech+=(info.tech?' · ':'')+label
     info.damage+=damage;info.shield+=shield;info.heal+=heal
   }
+  const wing=(c.reef??c.sea)?.wing
+  if(wing&&d.type==='守塔'&&n<=wing.level){
+    if(wing.art==='ward')bonus('星盾',0,3)
+    else if(reef){bonus('星火',0,0,2);info.energy++}
+    else bonus('星火',3)
+  }
+  const growth=(c.reef??c.sea)?.power?.[active]
+  if(big&&growth)bonus('强击',growth)
   const helper=!n&&debutId(c.id)
   if(helper){
     const a=debut(helper,c.node)
@@ -104,6 +118,8 @@ export function tactics(base:Effect,c:Context,active:string,skill:Skill,reef=fal
       bonus(t.name)
     }
   }
+  const event=encounterEffect(info,c,active,skill,wave??d.intent[n%d.intent.length])
+  if(event)bonus(event)
   const perk=c.training?.[active]
   if(!perk)return info
   if(perk.style==='support'){

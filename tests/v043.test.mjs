@@ -1,3 +1,4 @@
+import {priceOf} from '../src/domain/outfits.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fleet,album} from './v039-crew.mjs'
@@ -129,7 +130,7 @@ test('十二轮满星后凑齐全部船饰与船迹，封顶后仍可玩，可�
     assert.equal(book(g).wear,action)
     g.no('festival',{key:'buy',action})
   }
-  assert.equal(g.state.growth.shells,0)
+  assert.equal(g.state.growth.shells,75-priceOf(g.state,'whale'))
   g.act('festival',{key:'off',action:2})
   g.no('festival',{key:'off',action:2})
   g.act('festival',{key:'wear',action:1})
@@ -147,7 +148,7 @@ test('十二轮满星后凑齐全部船饰与船迹，封顶后仍可玩，可�
     g.no('festival',{key:'refund',action})
     g.no('festival',{key:'wear',action})
   }
-  assert.equal(g.state.growth.shells,prices.reduce((x,y)=>x+y,0))
+  assert.equal(g.state.growth.shells,75-priceOf(g.state,'whale')+prices.reduce((x,y)=>x+y,0))
   assert.equal(book(g).wear,undefined)
   for(const {id:key} of wardrobe)g.act('refund',{key})
   assert.equal(g.state.growth.shells,540)

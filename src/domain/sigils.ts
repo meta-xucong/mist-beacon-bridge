@@ -5,10 +5,10 @@ import {passage} from './seas.ts'
 // Numeric slots are the original relics and trained skills.
 export const marks='ABCDEFGHIJKL'
 // Lowercase is a tide decision. It can never stand for a learned link.
-export const readTool=(letter:string)=>letter==='m'?22:letter==='n'?23:letter>='A'&&letter<='L'?letter.charCodeAt(0)-55:Number(letter)
-export const markOf=(tool:number)=>tool===22?'m':tool===23?'n':marks[tool-10]
+export const readTool=(letter:string)=>letter==='o'?24:letter==='p'?25:letter==='m'?22:letter==='n'?23:letter>='A'&&letter<='L'?letter.charCodeAt(0)-55:Number(letter)
+export const markOf=(tool:number)=>tool===24?'o':tool===25?'p':tool===22?'m':tool===23?'n':marks[tool-10]
 export const sigils=['破甲','回镜','飞火','护心','裂山','月返','流星火','星愈','追潮','双钳','逐珠','风暴']
-export const method=(n:number)=>n===22?'护船':n===23?'侧击':sigils[n-10]
+export const method=(n:number)=>n===24?'护帆':n===25?'借潮':n===22?'护船':n===23?'侧击':sigils[n-10]
 export const seals=['rush','rescue'] as const
 export type Seal=typeof seals[number]
 export const prize=(i:number,k:Seal)=>(i===4?18:20)+Number(k==='rescue')

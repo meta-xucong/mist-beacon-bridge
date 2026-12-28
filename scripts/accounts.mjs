@@ -15,7 +15,7 @@ assert.equal(createHash('sha256').update(parent).digest('hex'),'221d1547029803ac
 const {bank,images}=edition(parent)
 const js=ui.outputFiles[0].text
 const source=await readFile('src/accounts/worker.js','utf8')
-const id=createHash('sha256').update(js+css+source+bank.version+'0.52.1').digest('hex').slice(0,16)
+const id=createHash('sha256').update(js+css+source+bank.version+'0.60.0').digest('hex').slice(0,16)
 const sw=source.replace('EDITION',JSON.stringify(id))
 const service=await build({stdin:{contents:'import {listen} from "./server/account-site.mjs";await listen(CLIENT,STYLE,WORKER)',resolveDir:process.cwd()},
   platform:'node',format:'esm',target:'node24',bundle:true,write:false,charset:'utf8',minify:true,

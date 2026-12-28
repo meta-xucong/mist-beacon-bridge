@@ -1,13 +1,17 @@
 import {deskValue,canWrite} from './desks.ts'
+import {outfitBow,drawBow,shoot} from './starBow.ts'
+import {bank} from './scales.ts'
 import {logFleet} from './seas.ts'
 import {canRetarget,debutId,embark} from './debut.ts'
-import {exposed,lamp,objects,strike,tide,touch} from './reef.ts'
+import {setOut,findStar} from './encounter.ts'
+import {freezePower,markVictory} from './partnerLevel.ts'
+import {exposed,finisher,finishingPartner,lamp,objects,strike,tide,touch} from './reef.ts'
 import {lapSuffix,validRotation} from './model.ts'
 import {response,validInput,helpLimit} from './response.ts'
 import {courses,stage,adventure,profiles,rankOf,rules,clone,question,profileID,family,start,points} from './content.ts'
 import {settleBook,useCourse,actions,assignSubject,lessonAction,validSchool} from './school.ts'
 import {playTurn,errand,echoReady,paired,award,loadout,mission,taskHP,team} from './rescue.ts'
-import {greetings,canGreet,meeting,settlePets,remember} from './companions.ts'
+import {canGreet,meeting,settlePets,remember} from './companions.ts'
 import {canMoor} from './reef.ts'
 import {voyage,validVoyage,trophy,knotNeeded} from './voyage.ts'
 import {settleRecord} from './records.ts'
@@ -18,7 +22,7 @@ import type {Game,Command,Issued} from './model.ts'
 
 export function canInvite(s:Game) {
   const a=s.activity,node=stage(a.node)
-  return (!a.reef||!tide(a).object)&&!a.mission&&(!s.voyage||s.voyage.screen==='fight') && node.invite && !s.growth.families[node.family] && a.health>0 &&
+  return !a.volley?.held&&(!a.reef||!tide(a).object)&&!a.mission&&(!s.voyage||s.voyage.screen==='fight') && (node.invite||!!(a.reef?.hunt&&a.phase==='won'&&receipt(s))) && !s.growth.families[node.family] && a.health>0 &&
     ((a.phase==='choose' && lowFog(a.fog,node.initialFog) && !a.issued) ||
     (a.phase==='won' && a.outcome==='clear' && !a.afterInvite)) && !!(a.pausedInvite||receipt(s)||invitation(s))
 }
@@ -27,6 +31,8 @@ function win(s:Game,join:boolean) {
   const a=s.activity, g=s.growth,node=stage(a.node)
   if(!a.outcome){
     remember(s)
+    markVictory(s)
+    findStar(s)
     advanceBook(s)
     a.outcome=join?'invite':'clear'
     a.reward=!g.clears.includes(node.node)
@@ -38,6 +44,7 @@ function win(s:Game,join:boolean) {
       g.shells+=node.shells
     }
     if(a.sea)logFleet(s)
+    bank(s)
     if(a.mission)award(s)
     else g.failures[node.node]=0
   }
@@ -70,7 +77,8 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
     const step=pinCourseStep(s)
     if(step)s.activity.courseStep=step
     s.activity.balance=5
-    if(!task&&node.invite&&s.voyage.school?.library&&(!restart||prev.friendStart))
+    const hunt=!task&&id==='1-1'&&!!(s.voyage.pets&&s.voyage.school?.library)&&(!restart||!!prev.reef?.hunt)
+    if(hunt||!task&&node.invite&&s.voyage.school?.library&&(!restart||prev.friendStart))
       s.activity.friendStart=pending?.issue??s.nextIssue
     // An unfinished invitation may coexist with a locked attack card. The
     // familiar card stays parked until the new fight meets the fog limit.
@@ -89,6 +97,7 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
       const r=s.activity.reef={forms,start:pending?.issue??s.nextIssue,bulbs:[]} as NonNullable<Game['activity']['reef']>
       if(!restart||prev.reef?.edition){
         r.edition=11
+        if(hunt)r.hunt=true
         if(id==='1-6'){
           r.pattern=prev.node===id&&(restart||prev.phase==='lost'&&s.voyage.screen==='fight')&&prev.reef?.pattern||'A'
           if(s.voyage.pets&&g.clears.includes(id)){
@@ -131,6 +140,9 @@ function begin(s:Game,restart:boolean,id=s.activity.node,quest?:string) {
       if(task.pet&&(!restart||errand(prev)))s.activity.id+='/work32/'+task.id
       if(!restart||paired(prev))s.activity.id+='/pair14'
     }
+    freezePower(s)
+    setOut(s,restart?prev:undefined)
+    outfitBow(s)
     const helper=debutId(prev.id)
     if(helper&&prev.node===id&&(restart||prev.phase==='lost'&&s.voyage.screen==='fight'))
       s.activity.id=embark(s.activity.id,helper)
@@ -151,7 +163,7 @@ function stroke(s:Game,skill:Skill,i?:Issued){
   const proof=!a.mission&&!paired(a)?{}:i?{independent:i.first==='right',issue:i.issue,item:i.item}:{echo:true as const}
   a.turns?.push({active:a.active,skill,...proof,incoming:move.forecast,health:a.health,fog:a.fog})
   a.swapped=false
-  if(!a.fog)win(s,false)
+  if(!a.fog&&!drawBow(a))win(s,false)
   else if(!a.health){
     a.phase='lost'
     settleRecord(s)
@@ -173,7 +185,8 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
   settlePets(s)
   if(meeting(s)&&!['befriend','cancelInvite','resume','harbor','settings','restart'].includes(c.type))return reject('INVALID_PHASE')
   recordDay(s,day)
-  const battleOps=['befriend','moor','charge','secure','begin','restart','switch','attack','invite','cancelInvite','hint','pick','retarget']
+  if(a.volley?.held&&s.voyage?.screen==='fight'&&!['shoot','restart','harbor','settings'].includes(c.type))return reject('INVALID_PHASE')
+  const battleOps=['shoot','befriend','moor','charge','secure','begin','restart','switch','attack','invite','cancelInvite','hint','pick','retarget']
   if(actions.includes(c.type)){
     if(!lessonAction(s,c))return reject('INVALID_LESSON')
     if(c.type==='stopCheck'&&a.issued?.purpose==='diagnostic'&&a.issued.skill&&s.voyage?.screen==='fight'){
@@ -201,13 +214,24 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       if(a.outcome || a.phase==='lost')return reject('INVALID_PHASE')
       begin(s,true,a.node,a.mission)
       break
+    case 'shoot': {
+      if(!shoot(s,v))return reject('INVALID_PHASE')
+      const net=a.volley!.shot!.net
+      if(net){
+        const h=receipt(s)!
+        ;(s.study.bonds??=[]).push({method:'receipt',item:h.id,issue:h.issue!,run:a.id,family:node.family})
+      }
+      win(s,false)
+      if(net)win(s,true)
+      break
+    }
     case 'moor':
       if(!canMoor(a))return reject('INVALID_PHASE')
       a.reef!.moor=a.roundsDone
       break
     case 'secure':
       if(!a.reef||a.phase!=='choose'||a.issued||v.option!=='float'&&!exposed(a)||!touch(a,v.key,v.option))return reject('INVALID_PHASE')
-      if(!a.fog)win(s,false)
+      if(!a.fog&&!drawBow(a,prev.activity.fog))win(s,false)
       break
     case 'charge': {
       if(!a.reef||a.phase!=='choose'||exposed(a)||lamp(a))return reject('INVALID_PHASE')
@@ -225,7 +249,7 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       break
     }
     case 'switch':
-      if(a.reef&&(exposed(a)||a.issued||!lamp(a)))return reject('INVALID_PHASE')
+      if(a.reef&&(exposed(a)||a.issued||!lamp(a)&&v.family!==finishingPartner(a)))return reject('INVALID_PHASE')
       if(a.phase!=='choose'||a.swapped||!v.family||v.family===a.active||!a.party.includes(v.family))return reject('INVALID_PHASE')
       a.active=v.family
       a.swapped=true
@@ -243,9 +267,9 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       if(a.phase!=='choose'||!v.skill||!['light','guard','burst'].includes(v.skill))return reject('INVALID_PHASE')
       if(v.skill==='burst'&&a.energy<rules.burstEnergy)return reject('INSUFFICIENT_ENERGY')
       if(a.reef){
-        if(a.issued||exposed(a)||lamp(a)<=0)return reject('INVALID_PHASE')
+        if(a.issued||exposed(a)||lamp(a)<=0&&!(v.skill==='burst'&&finisher(a)))return reject('INVALID_PHASE')
         strike(a,v.skill)
-        if(!a.fog&&!exposed(a))win(s,false)
+        if(!a.fog&&!exposed(a)&&!drawBow(a))win(s,false)
         else if(!a.health){
           a.phase='lost'
           g.failures[node.node]=(g.failures[node.node]||0)+1
@@ -271,7 +295,7 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       if(!canInvite(s))return reject('INVALID_PHASE')
       if(c.type==='befriend'){
         const step=meeting(s)
-        if(!step||v.family!==step.id||v.key!==greetings[step.id][step.step])return reject('INVALID_PHASE')
+        if(!step||v.family!==step.id||v.key!==step.key||Object.keys(v).length!==2)return reject('INVALID_PHASE')
         a.contact!.push(v.key!)
         if(meeting(s))break
       }else if(canGreet(s)&&!a.contact){
@@ -395,7 +419,7 @@ export function valid(s:Game):boolean {
       }
     }
     if(a.friendStart!==undefined){
-      if(!node.invite||a.mission||!Number.isSafeInteger(a.friendStart)||a.friendStart<1||a.friendStart>s.nextIssue||
+      if(!node.invite&&!a.reef?.hunt||a.mission||!Number.isSafeInteger(a.friendStart)||a.friendStart<1||a.friendStart>s.nextIssue||
         !!a.joined!==!!s.study.bonds?.some(b=>b.family===node.family&&b.run===a.id))return false
       const saved=a.pausedInvite??(a.phase==='invite'?i:null)
       if(saved){

@@ -7,7 +7,8 @@ import {equipped,atSeaPath} from './domain/tandem.ts'
 import {habitat,isVisitor,nextSite} from './domain/wild.ts'
 import {openDuo,partners} from './ui/duo.ts'
 import {markOf,seals,prize} from './domain/sigils.ts'
-import {canLink} from './domain/homeward.ts'
+import {course,tide} from './domain/tides.ts'
+import {canLink,convoyGoal} from './domain/homeward.ts'
 import {helped} from './ui/harborLife.ts'
 import {shoreTasks} from './domain/companions.ts'
 import {frames} from './ui/tale.ts'
@@ -29,7 +30,7 @@ import {memory,today,type Saves} from './platform/save.ts'
 import {type Frame,present,type Panel} from './ui/model.ts'
 import {Paint,type Images} from './ui/paint.ts'
 import {rehearsal} from './ui/challenge.ts'
-import {example,nextPort,relayOptions,tideChoices} from './ui/portGuide.ts'
+import {example,nextPort,relayOptions,sailingChoices} from './ui/portGuide.ts'
 import {pullDistance,releasePull} from './ui/pull.ts'
 import {mistLeft} from './ui/mist.ts'
 import {animated,carry,PaintClock} from './ui/pacing.ts'
@@ -111,7 +112,8 @@ export function createApp(host:Host) {
   function refresh(){dirty=true;ui.pressed='';ui.hover='';ui.busy=false}
   function show(panel:Panel){
     if(ui.panel!==panel){
-      ui.retryLog=undefined
+      ui.retryLog=undefined;ui.sailFresh=undefined;ui.tideReset=undefined;ui.newCoat=undefined
+      if(!['homeward','breakers','bannerBook','sandbox'].includes(panel)){ui.sailWish=undefined;ui.sailRoute=false}
       ui.wildPhoto=undefined
       if(panel!=='toolTest'&&ui.panel!=='toolTest')ui.tideTeam=false
       ui.duo=undefined;ui.gained=undefined;ui.waveDrill=undefined
@@ -241,7 +243,7 @@ export function createApp(host:Host) {
     if(old.task?.issue!==next.activity.issued?.issue||old.lesson?.issue!==next.voyage?.school?.card?.issue||type==='reset'||type==='restart'){ui.sketch=undefined;ui.slide=undefined;ui.draft='';ui.bead=undefined;ui.keyDesk=undefined;ui.retryDraft=false;ui.dissect=undefined}
     if(['buy','equip','conduct','refund','harbor','shop'].includes(type)){ui.dress=undefined;ui.refund=false}
     if(!['story','fight'].includes(next.voyage?.screen??'')||type==='sail'||type==='restart')ui.sailing=undefined
-    if(type==='claim'&&old.reward&&!old.boss)ui.earnedGem=old.cleared
+    if(type==='claim'&&!old.boss&&(old.sea?old.sea.boats===2&&(old.reward||old.scales.gain===(old.duet?.combo?2:1)):old.reward))ui.earnedGem=old.index+1
     else ui.earnedGem=undefined
     if(type!=='switch'&&type!=='charge'&&type!=='pick'&&type!=='hint')ui.compass=false
     ui.missed=undefined;ui.replay=false;ui.demoAt=undefined
@@ -249,6 +251,7 @@ export function createApp(host:Host) {
     setState(next)
     ui.grown=type==='evolve'&&ui.model.screen==='crew'?prior.focus:undefined
     const m=ui.model,now=Date.now()
+    if(!m.bow?.held||type==='resume'){ui.archer=undefined;ui.fishing=undefined;ui.popped=undefined}
     if(type==='attack'||type==='secure')ui.tails=carry(prior,m,now)
     if(type==='settings'&&['shelves','contents','family'].includes(panel)){
       home()
@@ -263,6 +266,32 @@ export function createApp(host:Host) {
       show('arcade')
     }else if(type==='garland'&&panel==='flowers'){
       show(panel)
+    }else if(type==='tide'){
+      show(panel)
+      ui.tideReset=false
+      const i=+ui.focus,row=m.tides?.ports?.[i],last=row?.last
+      const prev=old.tides?.ports?.[i],retry=prev?.polish
+      const op=move?.kind==='turn'?move.command.args.key:''
+      if(op==='polish'||op==='reset')ui.tab=codeOf(m.squad[0].id)
+      if(row?.polish){
+        ui.tideWon=false;ui.polished=undefined;ui.tideGift=undefined
+      }else if(retry&&op==='strike'){
+        ui.tideWon=true
+        ui.polished=tide(i,retry)!.kind
+        ui.tideGift=m.collection.unlock>old.collection.unlock?m.collection.unlock-1:undefined
+      }else if(panel==='tideRoom'&&prior.tideWon&&last?.q===prev?.last?.q){
+        ui.tideWon=true
+      }else{
+        ui.tideWon=panel==='tideRoom'&&!!last&&!row?.live&&!!last.log&&
+          (last.q!==old.tides?.ports?.[i]?.last?.q)
+        ui.tideGift=m.collection.unlock>old.collection.unlock?m.collection.unlock-1:undefined
+      }
+      if(!prior.tideWon)ui.tideHigh=!!ui.tideWon&&Object.entries(row?.best??{}).some(([k,r])=>{
+        const before=old.tides?.ports?.[i]?.best?.[+k]
+        return r.q!==before?.q||r.log!==before?.log
+      })
+      const active=row?.polish??row?.live,b=active&&tide(i,active)
+      tone(panel==='coatRoom'?'join':ui.tideWon?'win':b?.end?'wrong':b?.hits?'chime':'guard')
     }else if(type==='festival'){
       const r=m.homeward.festival?.run,b=r&&raceBoard(r.chart,r.weapon,r.line)
       ui.festivalAsk=false;ui.festivalAim=undefined;ui.demoAt=now
@@ -294,6 +323,7 @@ export function createApp(host:Host) {
       const i=Number(ui.focus),run=m.homeward.ports[i]?.run
       const newSeal=seals.find(k=>m.homeward.ports[i]?.[k]&&!old.homeward.ports[i]?.[k])
       ui.gained=newSeal?prize(i,newSeal):undefined
+      ui.newCoat=i<4&&m.collection.badges[i].level>old.collection.badges[i].level?i:undefined
       if(panel==='salvage'){
         ui.aimLamp=2;ui.lightFrom=0
         const spot=netView(m.homeward,i===1?0:1,m.lap)
@@ -301,10 +331,22 @@ export function createApp(host:Host) {
       }
       else{
         const b=run&&board(i,run)
+        const atlas=m.homeward.banners
+        if(ui.sailRoute&&b?.won&&convoyGoal(m.homeward,m.roster.length)?.i!==i){
+          ui.sailWish=undefined;ui.sailRoute=false
+        }
+        ui.sailFresh=b?.won&&atlas?[0,1].filter(k=>{
+          const r=atlas.ports[2*i+k]
+          return r&&r.log!==old.homeward.banners?.ports[2*i+k]?.log
+        }):undefined
         ui.tideTip=run&&b?.won&&!old.homeward.ports[i]?.best&&!ui.challenge?
           example(i,run,m.total,b.hearts<3?1:2,m.roster.map(v=>codeOf(v.id))):undefined
         ui.tab=run?.log?Number(run.log.at(-3))*10:!ui.challenge&&equipped(m.homeward)?equipped(m.homeward)!.lead*10:ui.tab-ui.tab%10
-        tone(ui.gained?'join':!b?'bubble':b.won?'win':b.end?'wrong':b.turn?'guard':'grow')
+        if(!run&&!ui.challenge&&ui.sailWish===ui.tab/10){
+          const other=m.roster.find(a=>codeOf(a.id)!==ui.sailWish)
+          if(other)ui.tab=codeOf(other.id)*10
+        }
+        tone(ui.gained||ui.sailFresh?.length?'join':!b?'bubble':b.won?'win':b.end?'wrong':b.turn?'guard':'grow')
       }
       show(panel)
     }else if(type==='cove'){
@@ -344,6 +386,11 @@ export function createApp(host:Host) {
       }
       if(type==='tag'){close();notice('帮助方向已记录')}
       if(type==='pin')tone('join')
+    }else if(type==='exchange'&&panel==='starBench'){
+      close()
+    }else if(type==='starPet'||type==='starArt'||type==='exchange'&&panel==='starNest'){
+      show(panel)
+      if(type==='starPet'){ui.fx={type,start:now};tone('join')}
     }else if(type==='leaveLesson'){
       if(panel==='confirmEnd'||panel==='bookmark'||old.library?.id!==m.library?.id)home()
       else if(ui.stack.length)close()
@@ -370,7 +417,7 @@ export function createApp(host:Host) {
       const port=Number(ui.focus),log=m.homeward.ports[port]?.run
       const sea=log&&board(port,log)
       if(sea&&(sea.end||!sea.turn))gate=now+275
-      if(log&&/[A-Lmn]$/.test(log.log))gate=now+275
+      if(log&&/[A-Lmnop]$/.test(log.log))gate=now+275
     }
     const len=(a:typeof m)=>panel==='twins'?a.homeward.sky?.twins?.line.length??0:a.homeward.sky?.line.length??0
     if(!ui.reduced&&(type!=='soar'||len(m)===len(old)+1)){
@@ -401,6 +448,12 @@ export function createApp(host:Host) {
       tone(m.pets.drill===ui.focus?'bubble':'join')
       go('rehearsal',ui.focus,ui.tab)
     }
+    if(type==='starArt')tone('relay')
+    if(type==='shoot'){
+      tone(m.joined?'join':'burst')
+      ui.motion={kind:m.joined?'join':'burst',start:now+(ui.reduced?0:400),damage:old.fog,taken:0,heal:0}
+      gate=now+(ui.reduced?120:492)
+    }
     if(type==='signal'){tone('relay');ui.demoAt=now;ui.missed=undefined}
     if(type==='moor'){tone('guard');ui.demoAt=now}
     if(type==='befriend'&&!m.joined){tone(m.meeting?'bubble':'join');ui.demoAt=now}
@@ -428,6 +481,7 @@ export function createApp(host:Host) {
     if((type==='charge'||type==='attack')&&ui.model.task?.purpose==='mail')notice('这是一封伙伴来信')
   }
   async function send(type:Operation,args:Args={},afterSave?:()=>void){
+    if(type==='land')args={...args,option:'bow'}
     if(type==='expedition'&&args.key==='cast'&&args.action===0&&ui.challenge)
       args={...args,key:'trialCast'}
     const cmd=command(state,type,args),day=today()
@@ -662,6 +716,106 @@ export function createApp(host:Host) {
       go(id as Panel);return
     }
     const m=ui.model
+    if(id==='coatRoom'){
+      ui.showRoute=false;ui.skyRoute=false;ui.whaleBook=false
+      return go('coatRoom','',Math.max(0,ui.newCoat??m.collection.badge))
+    }
+    if(id==='nightChart'&&m.collection.stars&&m.screen!=='shop'){
+      if(ui.panel==='tideRoom')close()
+      if(ui.panel==='coatRoom'){ui.showRoute=false;ui.skyRoute=true;ui.whaleBook=false;tone('chime');refresh()}
+      return
+    }
+    if(id.startsWith('ride-')){
+      const i=+id.slice(5),row=m.tides?.ports?.[i],r=row?.polish??row?.live
+      if(!m.collection.rows[i]?.open||m.screen==='shop')return
+      const f=r?.log?+r.log.at(-2)!:codeOf(m.squad[0].id)
+      ui.polished=undefined
+      ui.tideWon=false;ui.tideHigh=false;ui.tideGift=undefined
+      if(ui.panel==='tideRoom'){ui.focus=String(i);ui.tab=f;return}
+      return go('tideRoom',String(i),f)
+    }
+    if(ui.panel==='coatRoom'){
+      if(id==='back'||id==='close'){
+        if(ui.whaleBook){ui.whaleBook=false;return}
+        if(ui.skyRoute){ui.skyRoute=false;return}
+        if(ui.showRoute){ui.showRoute=false;return}
+        return close()
+      }
+      if(id==='chartTides'){ui.showRoute=true;return}
+      if(ui.skyRoute&&m.collection.stars?.race){
+        if(id==='whaleBook'){ui.whaleBook=!ui.whaleBook;tone('chime');return}
+        if(ui.whaleBook&&id.startsWith('escort-')){
+          const k=+id.at(-1)!
+          if(k!==m.collection.stars.escort)return send('tide',{key:'escort',area:k})
+          return
+        }
+      }
+      if(id.startsWith('pattern-')&&ui.skyRoute){
+        const k=+id.slice(8)
+        if(m.collection.stars?.wear!==k)return send('tide',{key:'constellation',area:k})
+        return
+      }
+      if(id.startsWith('coat-')||id.startsWith('stream-')){
+        const k=Number(id.at(-1)),medal=id.startsWith('coat-')
+        ui.tab=k+(medal?0:4)
+        if(medal?m.collection.badges[k].level&&m.tides?.badge!==k:k<m.collection.unlock&&m.tides?.wake!==k)
+          return send('tide',{area:k,key:medal?'badge':'wake'})
+      }
+      return
+    }
+    if(ui.panel==='tideRoom'){
+      const area=+ui.focus,row=m.tides?.ports?.[area],r=course(area,row)
+      const action=r.log.length/2,attempt=r.q
+      if(id==='back'||id==='close'){
+        if(ui.tideReset){ui.tideReset=false;return}
+        if(row?.polish)return send('tide',{area,key:'leavePolish',action,attempt},close)
+        return close()
+      }
+      if(id.startsWith('polish-')){
+        const k=+id.at(-1)!,last=row?.last
+        const target=ui.tideWon&&last&&tide(area,last)?.kind===k?last:row?.best?.[k]
+        if(target)return send('tide',{area,key:'polish',attempt:target.q,action:target.log.length/2})
+        return
+      }
+      if(id==='wearNew'&&ui.tideWon&&ui.tideGift!==undefined)return send('tide',{key:'wake',area:ui.tideGift})
+      if(id==='redoTide'){ui.tideReset=true;return}
+      if(id==='stayTide'){ui.tideReset=false;return}
+      if(id==='resetTide'&&(ui.tideReset||tide(area,r)?.end))
+        return send('tide',{area,key:'reset',attempt,action})
+      if(id.startsWith('rider-')){ui.tab=Number(id.at(-1));tone('relay');return}
+      if(id.startsWith('strike-'+attempt+'-'+action+'-'+ui.tab+'-'))
+        return send('tide',{area,key:'strike',action,attempt,family:familyId(ui.tab),option:id.slice(-1)})
+      return
+    }
+    if(m.bow?.held&&ui.panel==='play'){
+      const b=m.bow,family=ui.archer??m.player.id,action=m.round-1
+      if(id.startsWith('archer-')){ui.archer=id.slice(7);tone('relay');return}
+      if(id==='unhook'){ui.fishing=undefined;return}
+      if(id==='shoot-paw'||id==='shoot-star'){
+        const key=id==='shoot-paw'?'paw':'star'
+        if(b.net&&key==='paw'){
+          ui.fishing=key;ui.popped=0;tone('bubble');return
+        }
+        return send('shoot',{family,key,action})
+      }
+      if(id.startsWith('bubble-')&&ui.fishing){
+        const area=Number(id.at(-1))
+        if(area!==b.lane){ui.popped=(ui.popped??0)|(1<<area);tone('bubble');return}
+        return send('shoot',{family,key:ui.fishing,action,area})
+      }
+    }
+    if(id.startsWith('starArt-')&&ui.panel==='starEgg')
+      return send('starArt',{area:+ui.focus,key:id.slice(8),action:m.glints[+ui.focus].level})
+    if(id==='returnStars'&&ui.panel==='starEgg')return close()
+    if(id==='starNest'&&m.screen==='crew')return go('starNest')
+    if(id.startsWith('starEgg-'))return go('starEgg',id.slice(8))
+    if(ui.panel==='starEgg'&&id.startsWith('starOrb-'))return send('starPet',{area:+ui.focus,key:'touch',action:+id.slice(8)})
+    if(ui.panel==='starEgg'&&id.startsWith('starTouch-'))return send('starPet',{area:+ui.focus,key:'touch',action:+id.slice(10)})
+    if(ui.panel==='starEgg'&&id.startsWith('follow-'))return send('starPet',{area:+ui.focus,key:'follow',action:+id.slice(7)})
+    if(ui.panel==='starNest'&&id.startsWith('bench-'))return go('starBench',id.slice(6))
+    if(ui.panel==='starBench'&&id.startsWith('place-')&&m.squad.slice(1).some(v=>v.id===ui.focus)&&!m.squad.some(v=>v.id===id.slice(6)))
+      return send('exchange',{family:id.slice(6),key:ui.focus})
+    if(ui.panel==='starNest'&&id.startsWith('captain-'))return send('exchange',{family:id.slice(8),key:m.squad[0].id})
     if(id==='arcade')return openGames(ui.panel==='detail'?2:m.screen==='crew'||!m.total?1:0)
     if(id==='sky'&&ui.panel==='pennants')return playGame(id)
     if(id==='cupDoor'&&ui.panel==='fair'&&ui.cupMode)return playGame(id)
@@ -951,15 +1105,34 @@ export function createApp(host:Host) {
       }
       return
     }
+    if(ui.panel==='bannerBook'&&id.startsWith('aimSail-')){
+      const k=Number(id.slice(8))
+      if(m.roster.some(x=>codeOf(x.id)===k)){
+        ui.sailRoute=false;ui.sailWish=ui.sailWish===k?undefined:k
+        tone('relay');close()
+      }
+      return
+    }
     if(ui.panel==='homeward'){
+      if(id==='convoy'){
+        const g=convoyGoal(m.homeward,m.roster.length)
+        if(!g)return
+        ui.sailWish=g.f;ui.sailRoute=true;ui.tab=Number(g.i>=5)
+        id='port-'+g.i
+      }else if(id.startsWith('port-')&&ui.sailRoute){
+        ui.sailRoute=false;ui.sailWish=undefined
+      }
+      if(id==='bannerBook')return go('bannerBook','',ui.tab)
       if(id==='tideMap'||id==='rescueMap'){ui.tab=Number(id==='tideMap');refresh();tone('bubble');return}
       if(id.startsWith('port-')){
         const area=Number(id.slice(5))
         if(!openPort(m.homeward,m.total,m.goldFleet,area))return
         const r=m.homeward.ports[area]?.run
-        const f=r?Number(r.log.at(-3)):equipped(m.homeward)?.lead??codeOf(m.squad[0].id)
+        let f=r?Number(r.log.at(-3)):equipped(m.homeward)?.lead??codeOf(m.squad[0].id)
+        if(!r&&ui.sailWish===f&&m.roster.length>1)f=codeOf(m.roster.find(a=>codeOf(a.id)!==f)!.id)
         ui.challenge=undefined
         go('breakers',String(area),10*f)
+        if(ui.sailRoute&&r&&board(area,r)?.end)return send('expedition',{area,action:r.log.length/3,key:'retry'})
         if(!r?.log.length&&!m.homeward.ports[area]?.best)startChapter('sea-'+area)
         return
       }
@@ -1085,9 +1258,9 @@ export function createApp(host:Host) {
       }
       if(id==='teamTide'||id==='foldTide'){ui.tideTeam=id==='teamTide';refresh();return}
       if(id==='retryPort'){ui.tideTeam=false;ui.tideReview=undefined;return send('expedition',{area,key:'retry',action})}
-      if(id.startsWith('fork-')&&!ui.tideTeam&&!ui.challenge&&!gear&&run){
+      if(id.startsWith('baton-')&&!ui.tideTeam&&!ui.challenge&&!gear&&run){
         const b=board(area,run)
-        const move=b&&!trackingDuo(ui,b,gear)&&tideChoices(b,Math.floor(ui.tab/10),m.roster.map(x=>codeOf(x.id))).find(a=>a.id===id)
+        const move=b&&!trackingDuo(ui,b,gear)&&sailingChoices(b,Math.floor(ui.tab/10),m.roster.map(x=>codeOf(x.id)),m.homeward,ui.sailWish).find(a=>a.id===id)
         if(move)return send('expedition',{area,key:'cast',action,family:familyId(move.f),option:''+move.j+markOf(move.tool)})
         return
       }
@@ -1244,6 +1417,7 @@ export function createApp(host:Host) {
       return go('reunion',id.slice(8),ui.tab)
     }
     if(id==='playMemory'){ui.reunionStep=0;ui.missed=undefined;return}
+    if(id==='haulPet'&&m.meeting?.key==='cast')id='pet-cast'
     if(id.startsWith('pet-')&&ui.panel==='reunion'){
       const index=ui.reunionStep??0
       if(greetings[ui.focus][index]!==id.slice(4)){ui.missed=id.slice(4);tone('wrong');return}
@@ -1252,7 +1426,7 @@ export function createApp(host:Host) {
     }
     if(id.startsWith('pet-')){
       const key=id.slice(4),family=m.meeting?.id??ui.focus
-      const expected=m.meeting?greetings[family][m.meeting.step]:drills[family][Number(m.pets.drill===family)]
+      const expected=m.meeting?m.meeting.key:drills[family][Number(m.pets.drill===family)]
       if(key!==expected){ui.missed=key;tone('wrong');return}
       return send(m.meeting?'befriend':'rehearse',{family,key})
     }
@@ -1474,7 +1648,7 @@ export function createApp(host:Host) {
       try{await send('secure',{key:id.slice(7)})}finally{ui.tension=undefined}
       return
     }
-    if(id==='friend')return send('invite')
+    if(id==='friend'||id==='catchMeter')return send('invite')
     if((id==='drill-light'||id==='drill-guard')&&m.phase==='lost'&&m.missedCrest){
       ui.waveDrill=id==='drill-guard'?'guard':'light'
       tone(ui.waveDrill==='guard'?'guard':'wrong')
@@ -1538,7 +1712,7 @@ export function createApp(host:Host) {
     if(!clock.paint(now,force||dirty,animated(ui,now)))return
     if(ui.tails?.length)ui.tails=ui.tails.filter(v=>!ui.reduced&&now-v.at<370)
     view.lean=clock.lean||!!ui.model.task||ui.reduced
-    const interactive=['cup','fair','arena','paints','partners','wild','compare','field','recap','shore','toolTest','freight','sky','wings','twinBook','twins','ledger','pennants','sandbox','homeward','breakers','salvage','cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
+    const interactive=['starBench','starNest','starEgg','cup','fair','arena','paints','partners','wild','compare','field','recap','shore','toolTest','freight','sky','wings','twinBook','twins','ledger','pennants','sandbox','homeward','bannerBook','coatRoom','tideRoom','breakers','salvage','cove','charms','courses','races','postcard','river','discovery','trial','rehearsal','reunion','flowers','roots','transform'].includes(ui.panel)||ui.panel==='photo'&&!!ui.woven&&now-(ui.demoAt??0)<2050
     const playing=interactive||['play','lesson','weekly','guide'].includes(ui.panel)
     if(playing&&!ui.busy)active+=Math.min(200,elapsed)
     if(!ui.busy&&!ui.rest&&active>=ui.model.minutes*60000&&playing){

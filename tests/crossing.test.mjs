@@ -310,7 +310,7 @@ test('榕根 · 只有已通关后的普通重战，重载、稳一次、再漂�
 })
 test('老档 · 封存旧资格，晚到者不继承，旧重战不添榕根，新开局才有',()=>{
  const old=step(step(start('F01',false,6),'harbor'),'sail',{node:'1-6'})
- delete old.voyage.pets;delete old.activity.reef.root;delete old.activity.reef.relay
+ delete old.voyage.scales;delete old.voyage.pets;delete old.activity.reef.root;delete old.activity.reef.relay
  old.activity.id=old.activity.id.replace('/pets12/root/c13','')
  assert.ok(valid(old))
  const resumed=step(reload(old),'land')

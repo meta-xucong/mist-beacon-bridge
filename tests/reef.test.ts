@@ -159,7 +159,13 @@ test('V0.10 接力只换一次，桥板二选一，旧机关与跳步均拒绝',
 test('V0.10 进化对实战预览生效，委托前就能用四种本领',()=>{
   for(const starter of rules.starters){
     let s=start(starter)
-    for(const d of island.slice(0,3))s=step(fight(enter(s,d.node),'pull',true),'claim')
+    for(const d of island.slice(0,3)){
+      // Let the crab earn its own stamp so the joint test can still
+      // measure afterburn before the last few points of fog run out.
+      if(starter==='F03'&&d.node==='1-3')
+        s=step(step(step(s,'crew'),'lead',{family:'F04'}),'harbor')
+      s=step(fight(enter(s,d.node),'pull',true),'claim')
+    }
     for(const family of [starter,'F04']){
       let prep=step(s,'crew')
       if(prep.growth.squad[0]!==family)prep=step(prep,'lead',{family})

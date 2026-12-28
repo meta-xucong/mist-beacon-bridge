@@ -16,6 +16,8 @@ export const shoreTasks:Record<string,string>={F05:'ripple',F08:'kindle'}
 export const familiar=(id:string)=>Object.hasOwn(drills,id)
 export type Memory={kind:'harbor'|'legacy'}|{kind:'fight';node:string;act:'清雾'|'挡浪'|'救船'}
 export interface Companions {
+  nest?:import('./encounter.ts').StarNest
+  wins?:import('./partnerLevel.ts').Victories
   guest?:string
   drill?:string
   at:number
@@ -78,9 +80,12 @@ export function visit(s:Game,c:Command){
   }
   return true
 }
+export function gestures(a:Game['activity']){
+  return a.reef?.hunt?['ring','cast']:greetings[stage(a.node).family]
+}
 export function meeting(s:Game){
   const a=s.activity,id=stage(a.node).family
-  if(a.contact&&a.contact.length<greetings[id]?.length)return {id,step:a.contact.length}
+  if(a.contact&&a.contact.length<gestures(a)?.length)return {id,step:a.contact.length,key:gestures(a)[a.contact.length]}
 }
 export const canGreet=(s:Game)=>!!s.voyage?.pets&&!s.activity.mission&&
   (familiar(stage(s.activity.node).family)||!!s.activity.sea&&Object.hasOwn(greetings,stage(s.activity.node).family))
@@ -111,12 +116,13 @@ export function validPets(s:Game){
   }
   if(Object.keys(g.families).some(id=>familiar(id)&&g.families[id]>1&&!p.memories[id]))return false
   if(a.contact!==undefined){
-    const keys=greetings[d.family]
-    if(!d.invite||!canGreet(s)||!Array.isArray(a.contact)||a.contact.length>keys.length||
+    const keys=gestures(a)
+    if(a.reef?.hunt&&(a.phase!=='won'||a.outcome!=='clear'||(a.contact?.length===keys.length)!==!!a.joined))return false
+    if(!d.invite&&!a.reef?.hunt||!canGreet(s)||!Array.isArray(a.contact)||a.contact.length>keys.length||
       a.contact.some((k,i)=>keys[i]!==k))return false
     if(meeting(s)&&(!(v.suspended||v.screen==='fight')||a.issued||!a.health||g.families[d.family]||
       !(a.phase==='choose'&&lowFog(a.fog,d.initialFog)||a.phase==='won'&&a.outcome==='clear')))return false
   }
-  if(a.id.includes('/pets12')&&canGreet(s)&&(a.phase==='invite'||a.pausedInvite||a.joined)&&(!a.contact||meeting(s)))return false
+  if(a.id.includes('/pets12')&&canGreet(s)&&(a.phase==='invite'||a.pausedInvite||a.joined&&!a.volley?.shot?.net)&&(!a.contact||meeting(s)))return false
   return true
 }

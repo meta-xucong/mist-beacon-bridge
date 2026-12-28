@@ -1,3 +1,6 @@
+import {rainbowGem} from './whaleScale.ts'
+import {pairing,bonds} from '../domain/encounter.ts'
+import {medal} from './fieldArt.ts'
 import {pennant,cargo,tendril} from './tale.ts'
 import {arch,clasp,hanger} from './transfer.ts'
 import {shipWake,reflection} from './coast.ts'
@@ -663,7 +666,7 @@ function recipe(p:Paint,u:Frame,x:number,y:number){
 export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   const m=u.model,r=m.reef!,t=u.reduced?0:Date.now()*.001
   const W=Math.min(640,w-20),x=(w-W)/2,mid=w/2,cy=y+35
-  const hint=!!u.compass||!!r.current?.drift||m.total===0&&m.round===1||m.total===1&&m.index===1&&m.round===1||m.aid>0&&m.round<4||(r.current?r.current.stalls>=2:r.n>=5&&!!r.object)
+  const hint=!!r.hunt&&m.round<=2||!!u.compass||!!r.current?.drift||m.total===0&&m.round===1||m.total===1&&m.index===1&&m.round===1||m.aid>0&&m.round<4||(r.current?r.current.stalls>=2:r.n>=5&&!!r.object)
   const cx=x+W-24
   if(!r.ready){
     const off=p.button('compass','看一招',cx-24,cy-24,48,48)
@@ -696,7 +699,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     const H=h-87,top=y+68
     for(let j=0;j<(final?1:2);j++){
       const xx=final?mid:x+W2/2+j*(W2+10)
-      const title=final?labels[r.ready]:r.ready==='rope'?j?'稳稳拉':'用力拉':j?'扶稳':'用力'
+      const title=!j&&m.duet?.broken&&(r.pull?.held||r.pull?.fog===m.fog)?labels[r.ready]+'合击':final?labels[r.ready]:r.ready==='rope'?j?'稳稳拉':'用力拉':j?'扶稳':'用力'
       const yy=top+p.button((j?'steady-':'lift-')+r.ready,title,xx-W2/2,top,W2,H)
       tablet(p,xx-W2/2,yy,W2,H,j?'#24887d':'#24699f',j?'#0d5356':'#123969',j?mint:gold,!j)
       if(!j&&!final){
@@ -747,7 +750,9 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   }
   else crestWave(p,waveX,cy-6,23,t)
   p.text(r.current?.drift?'拉回船':fork?'选航线':(r.heavy?'大浪 ':'浪 ')+r.hit,waveX,cy+15,14,r.heavy?'#ffbc95':paper)
-  p.text(r.left?'剩 '+r.left+' 招':'灯灭了',x+117,cy+17,13,r.left?gold:'#a3c2d3')
+  const closer=r.closer?m.party.find(v=>v.id===r.closer):undefined
+  const charged=r.finisher||!!closer
+  p.text(r.left?'剩 '+r.left+' 招':charged?'满能量':'灯灭了',x+117,cy+17,13,r.left||charged?gold:'#a3c2d3')
   const crew=m.party.filter(a=>a.id!==m.player.id)
   if(r.left&&crew.length){
     crew.forEach((v,j)=>{
@@ -755,6 +760,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       const off=p.button('swap-'+v.id,'换上'+v.name,xx-24,cy-24,48,48,m.swapped)
       p.circle(xx,cy+off,21,'#24616b',m.swapped?'#456b7c':mint,1.7)
       p.sprite(v.index,xx,cy+off+17,37)
+      if(m.pose&&!m.swapped&&!m.tagged&&m.round>1)medal(p,bonds[pairing(m.player.id,v.id)].icon,xx+14,cy+12,10)
       const pass=r.passes[v.id]
       if(!m.swapped&&(pass||v.id===r.partner)){
         const n=pass?['light','guard','burst'].indexOf(pass):v.id==='F04'?1:0
@@ -762,7 +768,10 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
         p.circle(xx-14,cy-13,12,night,gold,2)
         emblem(p,v.id,n,xx-14,cy-2,23)
       }
-      if(!m.swapped)p.icon('swap',xx+14,cy+14,15,gold)
+      if(!m.swapped&&m.bow&&!m.tagged&&m.round>1&&!m.scales.rainbow.includes(m.stage.node)){
+        rainbowGem(p,xx+14,cy-12,9)
+      }
+      if(!m.swapped&&(!m.pose||m.tagged||m.round===1))p.icon('swap',xx+14,cy+14,15,gold)
     })
   }else if(!r.current&&r.object==='rope'&&r.left&&r.heavy){
     const X=cx-82
@@ -775,6 +784,27 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   const top=y+66,bottom=y+h-14,H=bottom-top
   if(!r.left){
     flameSlot(p,x+104,cy-9,false,.88);flameSlot(p,x+130,cy-9,false,.88)
+    if(charged){
+      const more=Math.max(84,W*.28),gap=9,span=W-more-gap,L=x+more+gap,fx=L+span*.5
+      const ty=top+p.button('charge','再点灯，保留大招',x,top,more,H)
+      tablet(p,x,ty,more,H,'#245874',night,'#5b9ab1')
+      cabin(p,x+more/2,ty+H*.36,.66,false,t)
+      p.text('再点灯',x+more/2,ty+H*.75,16,paper)
+      const title=closer?'换上'+closer.name+'，接力大招能打掉最后的雾':m.player.burst+'，满能量直接击破雾怪'
+      const yy=top+p.button(closer?'swap-'+closer.id:'burst',title,L,top,span,H)
+      tablet(p,L,yy,span,H,closer?'#188478':'#ee9332',closer?'#103f5b':'#932f31',gold,true)
+      const R=Math.min(H*.32,span*.152),mx=L+span*.21,my=yy+H*.5
+      glow(p,mx,my,R*1.55,'#ffda72',.87)
+      if(closer)p.sprite(closer.index,mx,my+R,R*2)
+      else emblem(p,m.player.id,2,mx,my+R,R*2)
+      ring(p,mx,my,R,2)
+      for(let j=0;j<7;j++)p.star(mx+Math.cos(t*2+j*6.28/7)*R*1.14,my+Math.sin(t*2+j*6.28/7)*R*1.14,3+j%3,gold)
+      p.text(closer?'换上'+closer.name:m.player.burst,fx+span*.14,yy+H*.36,22,white,'center',span*.58,900,ink)
+      p.icon(closer?'swap':'bolt',fx-span*.01,yy+H*.68,20,gold)
+      p.text(closer?'接力破雾':'一击破雾',fx+span*.18,yy+H*.68,16,'#fff5bb','center',span*.47)
+      if(!m.total||hint||closer)finger(p,mx+R*.62,my+R*.5,t)
+      return
+    }
     if(m.energy>0){
       // Preserve the charged move in its normal column. Both halves only open the lamp.
       const tile=(W-16)/3,l=x+W-tile,mx=l+tile/2,bw=W-tile-8
@@ -878,12 +908,19 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     p.c.globalAlpha=off?.53:1
     emblem(p,m.player.id,j,mx,Y+size+4,size);p.c.globalAlpha=1
     p.text(title,mx,Y+H*.65,Math.min(18,H*.16),off?'#a1b9cf':white,'center',B-9,800,ink)
-    if(j===2)ring(p,mx,Y+size/2+4,size*.51,m.energy)
+    if(j===2){
+      ring(p,mx,Y+size/2+4,size*.51,m.energy)
+      if(m.currentPower){
+        p.box(l+B-34,Y+4,31,19,8,night,gold)
+        p.text('+'+m.currentPower,l+B-19,Y+13,13,gold)
+      }
+    }
     const ey=Y+H*.846
     if(!result)p.text(locked,mx,ey,14,'#c6d7e1')
     else{
       const hp=result.health-m.hp,danger=!!result.rescue?.drift||!result.health
-      const scene=result.object?'可'+labels[result.object]:r.current?eventName(m,result):''
+      const scene=result.duet?.combo||result.duet?.broken&&!m.duet?.broken&&result.object?eventName(m,result):
+        result.object?'可'+labels[result.object]:result.held?'星弓出击':r.current?eventName(m,result):''
       if(scene){
         const gain=delta>0?' +'+delta:''
         p.text(scene+gain,mx,ey,15,danger?'#ffc1ad':result.object||delta?gold:mint,'center',B-7)
@@ -910,6 +947,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       p.circle(l+15,Y+14,11,night,gold,2)
       p.icon('swap',l+15,Y+14,16,gold)
     }
+    if(!off&&!m.duet?.broken&&m.pose?.counter===id)medal(p,id,l+16,Y+(result?.object&&result.health!==m.hp||jewel&&!delta?38:16),12)
     if(lit&&(hint||r.current&&!m.all&&!u.reduced&&Math.sin(t*3)>.36))finger(p,mx+10,Y+H*.3,t)
     if(j===1&&(!a.shield||r.last==='guard'))p.line([mx-16,Y+9,mx+17,Y+size+4],'#ff8777',4)
   })

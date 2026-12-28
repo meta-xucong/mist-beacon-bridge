@@ -4,6 +4,7 @@ import {glow,flare} from './shine.ts'
 import {braid,crestWave} from './rigging.ts'
 import {shipWake} from './coast.ts'
 import {evidence} from './storyArt.ts'
+import {fogling} from './fogling.ts'
 import {bridgeLoad,clasp,arch,hanger} from './transfer.ts'
 import {breaker} from './weather.ts'
 import type {Frame} from './model.ts'
@@ -15,6 +16,7 @@ export function shipment(a:number,i:number){
 const light=['#ffca5b','#60edff','#ff8c46','#cda4ff']
 export const rescues=['点灯救小蟹','挡浪拉绳','取回铜扣','捞起绳头','敲钟报信','帮巨蟹撑桥']
 export function objective(m:Model){
+  if(m.reef?.hunt&&m.owned)return '守住码头'
   return !m.area?rescues[m.index]:m.boss?['','扶正航标','点燃窑炉','接起星光'][m.area]:m.story.repair
 }
 export function arrival(m:Model){
@@ -285,14 +287,22 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
     }
     span(p,broken,road,t,showEnemy&&n>=4)
     artPart(p,'house',137,98,49)
-    p.sprite(m.player.index,road?120:-134,116,46)
+    // Only the pet at the loose end of the rope is holding it.
+    const atRope=showEnemy&&m.wild&&(n>0&&n<4||!broken)&&m.player.id===m.stage.family
+    if(!atRope)p.sprite(m.player.index,road?120:-134,116,46)
     if(road)p.icon('heart',106,72,18,'#ff8884')
     if(broken)artPart(p,'veil',-112+Math.sin(t)*17,135,134,41)
     if(showEnemy){
       if(n===0){
-        evidence(p,0,0,0,94,1.03,t)
+        if(m.reef?.hunt){
+          c.save()
+          c.translate(m.owned?0:20,m.owned?121:88)
+          fogling(p,{model:m,reduced:!t,motion:null},m.owned?104:78,t,1)
+          c.restore()
+        }
+        if(!m.reef?.hunt||!m.owned)evidence(p,0,0,m.reef?.hunt?-17:0,m.reef?.hunt?107:94,m.reef?.hunt?.84:1.03,t)
       }else if(n<4){
-        p.sprite(m.enemy,-40,139+Math.sin(t*2)*2,72,false,m.enemy===0)
+        p.sprite(atRope?m.player.index:m.enemy,-40,139+Math.sin(t*2)*2,72,false,m.enemy===0)
         evidence(p,0,n,38,103,.9,t)
       }else if(n===4){
         evidence(p,0,4,0,105,.84,t)

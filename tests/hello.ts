@@ -11,7 +11,7 @@ export function hello(s:Game,step:Step){
   const family=stage(s.activity.node).family
   const met=s.activity.contact
   s=step(s,'invite')
-  if(!met&&s.activity.contact)for(const key of gestures[family])s=step(s,'befriend',{family,key})
+  if(!met&&s.activity.contact)for(const key of s.activity.reef?.hunt?['ring','cast']:gestures[family])s=step(s,'befriend',{family,key})
   return s
 }
 export function greet(read:()=>Game,step:(op:Operation,args?:Args)=>void){
@@ -23,5 +23,5 @@ export function train(s:Game,step:Step,family:string){
 }
 export async function friendly(read:()=>Promise<Game>,hit:(id:string)=>Promise<void>){
   const a=(await read()).activity
-  if(a.contact?.length===0)for(const key of gestures[stage(a.node).family])await hit('pet-'+key)
+  if(a.contact?.length===0)for(const key of a.reef?.hunt?['ring','cast']:gestures[stage(a.node).family])await hit('pet-'+key)
 }

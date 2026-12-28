@@ -17,7 +17,7 @@ export function sighting(s:Game,id:string){
   const found=t.fieldbook?.tracks[id]??'',ready=g.clears.length>=6*(island+1)
   const bond=s.study.bonds?.find(b=>b.family===id)
   const met=bond?.run.slice(s.profile.length+1).split('/')[0]
-  const first=campaign.find(d=>d.node===met&&d.invite&&d.family===id)?.node
+  const first=campaign.find(d=>d.node===met&&(d.invite||met==='1-1')&&d.family===id)?.node
   const open=!site.needClear||g.clears.includes(site.needClear)
   const next=found.length===2&&(!owned||!ready)?
     (!owned?open?site:undefined:campaign[g.clears.length])?.node:undefined

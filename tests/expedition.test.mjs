@@ -385,7 +385,7 @@ test('0.5 · 开局、通关后切换 47 册，求助或订正走完整条主线
 })
 
 test('结伴 · 取消和读档保留首错，撤题可退出，不再发首胜',()=>{
- start();clear(campaign[0])
+ start();clear(campaign[0],'ok',false)
  sail(campaign[1])
  while(s.activity.phase!=='won'){
    const a=s.activity
@@ -417,7 +417,7 @@ test('结伴 · 取消和读档保留首错，撤题可退出，不再发首胜'
 })
 test('结伴 · 无独立正确熟题时只关联本场凭据，保留订正',()=>{
  start()
- clear(campaign[0],'help')
+ clear(campaign[0],'help',false)
  clear(campaign[1],'wrong')
  const b=s.study.bonds.at(-1)
  assert.equal(b.method,'receipt')
@@ -458,7 +458,7 @@ test('结伴 · 全册只剩一个可用组，独立正确也不连问，撤题�
 })
 
 test('V0.12 低雾邀请首错在直接重开和暂退重开时都绑定原题',()=>{
-  start(courses[0].id,'F03');clear(campaign[0]);sail(campaign[1])
+  start(courses[0].id,'F03');clear(campaign[0],'ok',false);sail(campaign[1])
   const bridge=()=>{
     for(const skill of ['guard','light','light']){
       if(!lamp(s.activity)){step('charge');step('pick',{option:question(s.activity.issued.item).answer})}

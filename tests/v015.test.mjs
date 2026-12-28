@@ -102,6 +102,7 @@ test('旧 sea14 在途关保留一题一招，下一场启用双桨',()=>{
   sail(g,'2-1')
   const a=g.state.activity
   a.id=a.id.replace('/wake24/link22/sea15','/sea14')
+  delete a.sea.sync
   delete a.sea.link
   delete a.sea.forms
   g.act('attack',{skill:'light'});g.reload();g.pick()

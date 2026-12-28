@@ -1,12 +1,25 @@
 {
   "name": "mist-beacon-bridge",
-  "version": "0.52.1",
+  "version": "0.60.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "test:v060": "node --test tests/v058.test.mjs tests/v059.test.mjs tests/v060.test.mjs && node tests/v060-ui.mjs --v060 && node tests/v060-verdict.mjs --v060",
+    "test:v060:history": "node tests/v058-ui.mjs --v060 && node tests/v058-awards.mjs --v060 && node tests/v059-ui.mjs --v060",
+    "campaign:v060": "node tests/full.mjs --personal --homeward --island-routes --v060 --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v060 --desktop --escort",
+    "test:v059": "node --test tests/v058.test.mjs tests/v059.test.mjs && node tests/v058-ui.mjs --v059 && node tests/v058-awards.mjs --v059 && node tests/v059-ui.mjs --v059",
+    "campaign:v059": "node tests/full.mjs --personal --homeward --island-routes --v059 --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v059 --desktop --escort",
+    "test:v058": "node --test tests/v058.test.mjs && node tests/v058-ui.mjs --v058 && node tests/v058-awards.mjs --v058",
+    "campaign:v058": "node tests/full.mjs --personal --homeward --island-routes --v058 --adaptive && node tests/full.mjs --personal --homeward --island-routes --v058 --desktop --escort",
+    "test:v057": "node --test tests/v057.test.mjs tests/v057-balance.test.mjs && node tests/v057-ui.mjs --v057 && node tests/v056-ui.mjs --v057",
+    "campaign:v057": "node tests/full.mjs --personal --homeward --island-routes --v057 --adaptive && node tests/full.mjs --personal --homeward --island-routes --v057 --desktop --escort",
+    "test:v055": "node --test tests/v055.test.mjs && node tests/v055-ui.mjs --personal --v055",
+    "campaign:v055": "node tests/full.mjs --personal --homeward --island-routes --v055 --adaptive",
+    "test:v053": "node --test tests/v053.test.mjs && node tests/v053-ui.mjs current --personal && node tests/v053-ui.mjs relay --personal --relay",
+    "campaign:v053": "node tests/full.mjs --personal --homeward --island-routes --v053 --adaptive",
     "test:v0521": "node --test tests/v0521.test.mjs && node tests/v0521-ui.mjs",
     "campaign:v0521": "node tests/full.mjs --personal --homeward --island-routes --v0521 --adaptive",
     "test:v052": "node --test tests/v052.test.mjs && node tests/v052-ui.mjs",

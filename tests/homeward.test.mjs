@@ -194,7 +194,7 @@ test('后三岛擅长招式只在真实换宠后触发，预览和出招、双�
     const a=g.state.activity,m=present(g.state),pre=m[skill]
     assert.equal(m.link.area,area)
     assert.ok(pre.tech.includes(m.link.name))
-    const old=values(skill,id,a.rank,stage(node).element,{...a,sea:{forms:a.sea.forms}})
+    const old=values(skill,id,a.rank,stage(node).element,{...a,sea:{forms:a.sea.forms,sky:a.sea.sky}})
     assert.ok(area===3?pre.heal===old.heal+3&&pre.shield===old.shield+3:pre.damage===old.damage+4)
     g.act('attack',{skill});g.reload()
     assert.equal(g.state.activity.fog,Math.max(0,a.fog-pre.damage))

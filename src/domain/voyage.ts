@@ -1,5 +1,6 @@
 import {compete,shellDelta,validFestival} from './festival.ts'
 import {explore} from './wild.ts'
+import {rideTide,validTides,type Tides} from './tides.ts'
 import {expedition,soar,validHomeward,type Homeward} from './homeward.ts'
 import {voyageCove,validCove,type Cove} from './cove.ts'
 import {followTrail,validTrails,type Trails} from './trails.ts'
@@ -10,7 +11,9 @@ import {validReef} from './reef.ts'
 import {embark,guest} from './debut.ts'
 import {configure,trainPath} from './tandem.ts'
 import {isPath,followPrint,validBook,sighting,type Fieldbook} from './footprints.ts'
-import {tailor,wardrobe,outfit} from './outfits.ts'
+import {validScales,type Scales} from './scales.ts'
+import {validBow,teach,outfitBow,type Lights,type Wing} from './starBow.ts'
+import {tailor,wardrobe,outfit,priceOf} from './outfits.ts'
 import {family,campaign,island,rankOf,rules,stage,lands,home,maxForm} from './content.ts'
 import {paired,mission,replay,team,unlocked,validRescue,type Rescue} from './rescue.ts'
 import {bonus,lowFog} from './battle.ts'
@@ -21,9 +24,14 @@ import type {LocalRecord} from './records.ts'
 export type Screen='title'|'starter'|'map'|'story'|'fight'|'finish'|'crew'|'evolved'|'shop'
 export interface Voyage {
   homeward?:Homeward
+  tides?:Tides
   cove?:Cove
   trails?:Trails
   fleet?:Fleet
+  scales?:Scales
+  starBow?:true
+  lights?:Lights
+  arts?:Record<number,Wing['art']>
   pets?:Companions
   rescue?:Rescue
   area?:number
@@ -58,9 +66,12 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
   const free=!t.suspended
   if(t.pets&&p==='crew'&&(v.type==='harbor'||v.type==='evolve'))delete t.pets.drill
   switch(v.type){
+    case 'starArt':return teach(s,v.args)
+    case 'starPet':return handleStar(s,v.args)
     case 'soar':return soar(s,v.args)
     case 'explore':return explore(s,v.args)
     case 'festival':return compete(s,v.args)
+    case 'tide':return rideTide(s,v.args)
     case 'expedition':return expedition(s,v.args)
     case 'cove':return voyageCove(s,v.args)
     case 'trace':
@@ -139,9 +150,10 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       break
     }
     case 'land':
-      if(p!=='story')return false
+      if(p!=='story'||v.args.option!==undefined&&v.args.option!=='bow'||Object.keys(v.args).some(k=>!['key','family','option'].includes(k)))return false
+      if(v.args.option==='bow'){t.starBow=true;outfitBow(s)}
       if(id!==undefined){
-        if(!id||id!==guest(s)?.pet||Object.keys(v.args).length!==(key===undefined?1:2))return false
+        if(!id||id!==guest(s)?.pet)return false
         a.id=embark(a.id,id)
       }
       if(key==='coast'&&a.sea&&area===3){
@@ -251,23 +263,25 @@ function matchesRun(s:Game){
     if(!validReef(s))return false
   }else{
     const state=replay(a)
-    if(!state||state.fog!==a.fog||state.health!==a.health||state.energy!==a.energy||state.roundsDone!==a.roundsDone)return false
+    if(!state||state.fog!==(a.volley?.held?0:a.fog)||state.health!==a.health||state.energy!==a.energy||state.roundsDone!==a.roundsDone)return false
   }
   if(a.phase==='invite'&&(!d.invite||g.families[d.family]||a.fog&&!lowFog(a.fog,d.initialFog)))return false
   if(a.outcome){
     if(!g.clears.includes(d.node)||!a.roundsDone||!t.last||t.last.source!=='offline'||![version,'voyage-0.14.0/'+rules.version,'voyage-0.13.0/'+rules.version,'voyage-0.12.0/'+rules.version,'voyage-0.11.0/'+rules.version,'voyage-0.10.1/'+rules.version,'voyage-0.10.0/'+rules.version,'voyage-0.9.0/'+rules.version,'voyage-0.8.0/'+rules.version,'voyage-0.7.0/'+rules.version,'voyage-0.6.0/'+rules.version,'voyage-0.5.0/'+rules.version,'voyage-0.4.0/'+rules.version,'voyage-0.3.0/'+rules.version,'harbor-0.2.0/'+rules.version].includes(t.last.ruleVersion)||
-      t.last.mission!==a.mission||t.last.runId!==a.id||t.last.stageId!==a.node||t.last.outcome!==a.outcome||t.last.firstClear!==a.reward||
+      JSON.stringify(t.last.shot)!==JSON.stringify(a.volley?.shot)||t.last.mission!==a.mission||t.last.runId!==a.id||t.last.stageId!==a.node||t.last.outcome!==a.outcome||t.last.firstClear!==a.reward||
       JSON.stringify(t.last.turns)!==JSON.stringify(played)||a.reward&&g.clears[g.clears.length-1]!==d.node)return false
     if(a.outcome==='invite'?(!a.joined||!lowFog(a.fog,d.initialFog)):a.outcome!=='clear'||a.fog!==0)return false
-    if(a.joined&&(!d.invite||!g.families[d.family]))return false
+    if(a.joined&&(!d.invite&&!a.reef?.hunt||!g.families[d.family]))return false
   }else if(a.reward||a.joined)return false
   return true
 }
 
+import {handleStar,validNest} from './encounter.ts'
+import {validGrowth} from './partnerLevel.ts'
 export function validVoyage(s:Game){
   const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
   const done=campaign.slice(0,n),area=t.area??0
-  if(!validBook(s)||!validPets(s)||!validFleet(s)||!validTrails(s)||!validCove(s)||!validHomeward(s)||!validFestival(s))return false
+  if(!validBook(s)||!validPets(s)||!validGrowth(s)||!validNest(s)||!validBow(s)||!validFleet(s)||!validScales(s)||!validTrails(s)||!validCove(s)||!validHomeward(s)||!validTides(s)||!validFestival(s))return false
   if(t.oldBridgeBest!==undefined&&(!Number.isSafeInteger(t.oldBridgeBest)||t.oldBridgeBest<1||!t.crossings))return false
   if(t.guide!==undefined&&(t.guide!=='flag'&&t.guide!=='star'||!g.purchased.includes(t.guide)))return false
   if(t.crossings||t.docking||t.beforeDock){
@@ -296,13 +310,15 @@ export function validVoyage(s:Game){
     typeof t.suspended!=='boolean'||(t.suspended&&p!=='map')||n>campaign.length ||
     done.some((d,i)=>g.clears[i]!==d.node||g.awards[i]!==trophy(d.node))||g.awards.length!==n||
     g.xp!==done.reduce((v,d)=>v+d.xp,0)||new Set(g.purchased).size!==g.purchased.length||
-    g.shells!==shellDelta(t.homeward?.festival)+done.reduce((v,d)=>v+d.shells,0)-g.purchased.reduce((v,k)=>v+outfit(k)!.price,0)||
+    g.shells!==2*Object.keys(t.scales??{}).filter(k=>k.endsWith('*')).length+shellDelta(t.homeward?.festival)+done.reduce((v,d)=>v+d.shells,0)-g.purchased.reduce((v,k)=>v+priceOf(s,k),0)||
     g.shells<0||n<6&&(g.purchased.length||['shop','finish'].includes(p)))return false
   if(!t.starter)return ['title','starter'].includes(p)&&!t.suspended&&!n&&!Object.keys(g.families).length&&!g.squad.length&&
     a.node==='1-1'&&a.phase==='choose'&&!a.issued
   const ids=Object.keys(g.families)
+  const dock=s.study.bonds?.find(b=>b.family==='F04'&&b.run.startsWith(s.profile+'/1-1/'))
+  if(dock&&(dock.method!=='receipt'||!g.clears.includes('1-1')||!dock.run.endsWith('/pets12/dawn15/r11-shore')))return false
   if(!rules.starters.includes(t.starter)||!ids.includes(t.starter)||['title','starter'].includes(p)||
-    ids.some(id=>(id!==t.starter&&!done.some(d=>d.invite&&d.family===id))||![1,2,3].includes(g.families[id])||g.families[id]>maxForm(g.xp))||
+    ids.some(id=>(id!==t.starter&&!(id==='F04'&&dock)&&!done.some(d=>d.invite&&d.family===id))||![1,2,3].includes(g.families[id])||g.families[id]>maxForm(g.xp))||
     g.squad.length!==Math.min(ids.length,rules.maxTeam)||new Set(g.squad).size!==g.squad.length||g.squad.some(id=>!ids.includes(id))||
     (p==='evolved'&&(!t.evolved||!(g.families[t.evolved]>=2)))||
     Object.keys(t.best).length!==n||Object.entries(t.best).some(([id,r])=>!g.clears.includes(id)||!Number.isSafeInteger(r)||r<1))return false
