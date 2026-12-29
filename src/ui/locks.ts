@@ -6,6 +6,8 @@ import {token} from './pictures.ts'
 import type {Frame} from './model.ts'
 
 const sea='#0c273f',dim='#62839b',sky='#7eeaff',orange='#ff9653'
+export const mirrors=['月','日','星'] as const
+export function reflected(i:number,offset=0){return (i+offset)%mirrors.length}
 export const marks=['桥','月','火','星']
 export function mark(p:Paint,key:string,x:number,y:number,r:number,col=gold,bg=sea){
   const shape=({'星':'star','桥':'bridge','火':'flame','月':'moon','日':'sun'} as const)[key as '星'|'桥'|'火'|'月'|'日']
@@ -99,7 +101,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
   const keys=mirror?['左','中','右']:fire?['一','二','三']:['月','星','桥','火']
   const stride=(W+10)/keys.length,bw=stride-10,bh=h<230?60:70,by=y+h-bh-16
   const lane=(i:number)=>L+i*stride+bw/2
-  const pos=(i:number)=>lane(mirror?(i+(m.sea?.offset??0))%3:i)
+  const pos=(i:number)=>lane(mirror?reflected(i,m.sea?.offset):i)
   const yy=y+(by-y)*.63
   if(mirror&&m.sea?.available&&!step)return postLetter(p,c,y,W,h,t)
   const title=mirror?'镜中航标':fire?'添火入炉':'四岛星图'
@@ -108,7 +110,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
   const dx=L+W-25,dy=y+34+p.button('showPath','再看一次路线',dx-24,y+10,48,48)
   medallion(p,dx,dy,19,show)
   p.icon('reset',dx,dy,23,white)
-  const shapes=['月','日','星']
+  const shapes=mirrors
   if(mirror){
     if(m.sea){
       const sent=m.sea.boats===2

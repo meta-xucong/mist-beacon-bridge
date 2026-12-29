@@ -1,3 +1,4 @@
+import {passenger} from './signalArt.ts'
 import {routeMark} from './harborLife.ts'
 import {pennant,cargo} from './tale.ts'
 import type {Frame} from './model.ts'
@@ -175,6 +176,7 @@ export function routeWater(p:Paint,u:Frame,w:number,top:number,H:number,now:numb
     sheen(p,q,line,48*size,tilt)
     boat(p,q,y+bob,size,tilt,!i,ready||i?1:.52+.2*step)
     if(!i)cargo(p,r.area,q-10*s,y-5*s+bob,16*s)
+    else passenger(p,q,y+bob,.65*s)
     wash(p,q,line,48*size)
   }
   const q=w-28

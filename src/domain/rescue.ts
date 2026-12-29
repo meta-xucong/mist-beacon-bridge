@@ -96,7 +96,7 @@ export function goalMet(m:Mission,turns:Turn[]){
 }
 
 export const paired=(a:{id:string})=>a.id.endsWith('/pair14')||a.id.endsWith('/sea15')
-export const echoReady=(a:Game['activity'])=>paired(a)&&a.roundsDone%2===1
+export const echoReady=(a:Game['activity'])=>paired(a)&&(a.sea?.sync===71?a.roundsDone>0&&a.roundsDone<4:a.roundsDone%2===1)
 export const taskHP=(rank:number)=>rules.startHp+rules.hpGain*(rank-1)+18
 export function award(s:Game){
   const a=s.activity,t=s.voyage!,m=mission(a.mission)

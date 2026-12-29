@@ -1,7 +1,13 @@
+import {waiting as awaitingStroke} from './ui/flagDeck.ts'
+import {isLead} from './domain/guides.ts'
 import {countTitle} from './ui/pictures.ts'
+import {canListen} from './ui/quiz.ts'
+import {starDuo} from './domain/currentCharts.ts'
+import {firstChart,nextChart,mastered,detour,landing,keepsake,sixCrowns,ringId,nextRing,tryFork,drift,litQuay} from './domain/lanterns.ts'
 import {pendingStar} from './ui/starPets.ts'
 import {trackingDuo,goalFor,lesson as sealPractice,tryHit} from './ui/sealLesson.ts'
 import {nextPrint} from './ui/field.ts'
+import {hasMechanismChoice} from './ui/mechanism.ts'
 import {games,shelves} from './ui/arcade.ts'
 import {chartFor,charts,replay as raceBoard,freshFestival} from './domain/festival.ts'
 import {editPair,openLab,available} from './ui/bond.ts'
@@ -11,14 +17,19 @@ import {openDuo,partners} from './ui/duo.ts'
 import {markOf,seals,prize} from './domain/sigils.ts'
 import {canRace,chart,choices,position,representatives,savedTint} from './domain/voyageReplay.ts'
 import {course,tide} from './domain/tides.ts'
-import {canLink,convoyGoal} from './domain/homeward.ts'
+import {previewRun,lastCaptain,pilotAllowed,canLink,convoyGoal,isBossPort,stars} from './domain/homeward.ts'
 import {helped} from './ui/harborLife.ts'
 import {shoreTasks} from './domain/companions.ts'
 import {frames} from './ui/tale.ts'
 import {cue,currentPage,sequenceFor} from './ui/plot.ts'
 import {chosenPath,practiceAim,trainingSea} from './ui/paths.ts'
+import {wheelOptions} from './ui/changeWatch.ts'
+import {branch as waveBranch,compareWave} from './ui/waveSwap.ts'
 import {power,rebounds,board,trialBest,codeOf,emptyRun,familyId,openPort,gearFor} from './domain/homeward.ts'
 import {netView} from './domain/shoals.ts'
+import {ringView} from './domain/starRing.ts'
+import {ringSeat} from './ui/ringField.ts'
+import {chartCourse} from './domain/skyCourse.ts'
 import {newTwins,twinRun,pairs} from './domain/twins.ts'
 import {freshSky,voyage} from './domain/starlight.ts'
 import {chapters,trail} from './domain/cove.ts'
@@ -45,6 +56,7 @@ import {reconcile} from './domain/updates.ts'
 import {recordDay} from './domain/study.ts'
 import {shelfFor,shelf} from './ui/family.ts'
 import {preferences,inspectPreferences,inspectBook,reasons} from './domain/school.ts'
+import {arrowCue,mechanismCue,oceanCue,shoreCue,storyCue} from './ui/cues.ts'
 import type {Tone} from './platform/chimes.ts'
 export type {Tone}
 import {archive,inspectArchive,type Portable} from './platform/archive.ts'
@@ -53,6 +65,7 @@ export interface Host {
   portable?:Portable
   context:CanvasRenderingContext2D
   images:Images
+  hush?:()=>void
   tone:(name:Tone)=>void
   storage:()=>Promise<Saves>
   account?:{name:string;cloud?:unknown;leave:()=>void}
@@ -107,7 +120,10 @@ export function createApp(host:Host) {
   function updatePlan(){
     ui.checked=inspectPreferences(state,ui.plan!)
     if(!ui.checked.check)ui.plan!.check=false
-    ui.dirtyPlan=true
+    const current=preferences(state),next=ui.plan!
+    const same=(a:string[],b:string[])=>a.length===b.length&&a.every(k=>b.includes(k))
+    ui.dirtyPlan=next.pace!==undefined||next.level!==current.level||next.minutes!==current.minutes||
+      next.check!==current.check||next.permits!==current.permits||!same(next.points,current.points)||!same(next.learned,current.learned)
   }
   function reviewBook(id:string){
     ui.laterExample=false
@@ -115,8 +131,11 @@ export function createApp(host:Host) {
   }
   function refresh(){dirty=true;ui.pressed='';ui.hover='';ui.busy=false}
   function show(panel:Panel){
+    if(panel!=='play'){ui.twinAim=undefined;ui.skySwap=undefined;ui.skyTrial=undefined;ui.skyAtlas=false;ui.skyPage=undefined;ui.skyRing=undefined}
     if(ui.panel!==panel){
-      ui.retryLog=undefined;ui.sailFresh=undefined;ui.tideReset=undefined;ui.newCoat=undefined
+      ui.fold=undefined
+      ui.reviewRow=undefined;ui.mechanismPeek=undefined;ui.lockedShelf=undefined
+      ui.helmRoster=undefined;ui.waveSwap=undefined;ui.waveHint=undefined;ui.retryLog=undefined;ui.sailFresh=undefined;ui.tideReset=undefined;ui.newCoat=undefined
       if(!['homeward','breakers','bannerBook','sandbox'].includes(panel)){ui.sailWish=undefined;ui.sailRoute=false}
       ui.wildPhoto=undefined
       if(panel!=='toolTest'&&ui.panel!=='toolTest')ui.tideTeam=false
@@ -148,7 +167,7 @@ export function createApp(host:Host) {
     ui.tab=prior.tab;ui.focus=prior.focus;show(prior.panel)
   }
   function notice(s:string){ui.toast=s;noticeUntil=Date.now()+1800;dirty=true}
-  function tone(id:Tone){if(!ui.muted)host.tone(id)}
+  function tone(id:Tone){if(!ui.muted&&visible)host.tone(id)}
   // Reading a scene is local to this window. Never issue a gameplay command
   // or replace the active question when a page turns.
   const watched=new Set<string>()
@@ -163,14 +182,20 @@ export function createApp(host:Host) {
     ui.chapter=undefined
   }
   function setState(next:Game){
-    cancel();ui.fx=undefined
+    cancel();ui.fx=undefined;ui.mechanismPeek=undefined;ui.fold=undefined
     ui.choosingSkill=undefined;ui.bringGuest=undefined
     if(state.activity.issued?.issue!==next.activity.issued?.issue)ui.moved=0
-    if(state.activity.issued?.issue!==next.activity.issued?.issue||state.voyage?.school?.card?.issue!==next.voyage?.school?.card?.issue||next.rev===0)ui.marks=[]
+    if(state.activity.issued?.issue!==next.activity.issued?.issue||state.voyage?.school?.card?.issue!==next.voyage?.school?.card?.issue||next.rev===0){
+      ui.marks=[]
+      if(ui.model.task||ui.model.lesson)host.read?.('')
+      ui.voice=!!host.canRead?.()
+    }
     const last=ui.model
     if(state.activity.id!==next.activity.id)watched.clear()
     endChapter()
-    state=next;ui.model=present(state)
+    state=next;ui.model=present(state);ui.twinAim=undefined;ui.skySwap=undefined;ui.skyTrial=undefined;ui.skyAtlas=false;ui.skyPage=undefined;ui.skyRing=undefined
+    ui.helmRoster=undefined
+    if(ui.waveHint?.rev!==state.rev)ui.waveHint=undefined
     startChapter(cue(ui.model))
     if(last.screen!==ui.model.screen||last.lighting!==ui.model.lighting||next.rev===0)ui.since=Date.now()
     ui.toast='';ui.motion=null;ui.tails=undefined;refresh()
@@ -272,10 +297,31 @@ export function createApp(host:Host) {
       show(panel)
       const run=m.lanterns?.live
       const before=old.lanterns?.live?.path
-      ui.lampResult=!!before&&!run
+      ui.lampStatus=landing(old.lanterns,m.lanterns)
+      ui.lampPrevious=ui.lampStatus==='better'?old.lanterns?.best?.[keepsake(m.lanterns!.last!).key]:undefined
+      ui.lampResult=!!ui.lampStatus
+      ui.ringFinish=undefined
+      const active=old.lanterns?.live
+      if(move?.kind==='turn'&&move.command.args.key==='next'){
+        ui.ringCard=nextChart(m.lanterns!)
+        ui.focus=starDuo(ui.ringCard)![0]
+      }
+      if(active?.card!==undefined&&!run){
+        const record=active.card>=6?m.lanterns?.relay?.last:m.lanterns?.night?.last
+        ui.ringCard=active.card
+        ui.focus=active.pilot
+        if(record&&record.card===active.card&&record.pilot===active.pilot&&record.path.slice(0,-1)===active.path&&
+           move?.kind==='turn'&&move.command.args.key==='row'){
+          const prev=old.lanterns?.relay?.rows[record.card%3]
+          const top=record.card>=6?(prev&&detour(prev)):old.lanterns?.night?.album[ringId(record.pilot,record.card)]?.length
+          const steps=record.card>=6?detour(record):record.path.length
+          ui.ringFinish=!drift(record)?.completed?'miss':top===undefined?'first':top>steps?'better':top===steps?'tie':'longer'
+        }
+      }
+      ui.lampReset=false;ui.lampPeek=undefined
       ui.lampUndo=before&&run&&before.length>run.path.length?parseInt(before.slice(-1),12):undefined
       ui.demoAt=now
-      tone(ui.lampResult?'win':run?.path?'chime':'bubble')
+      tone(ui.ringFinish==='first'||ui.ringFinish==='better'||ui.lampStatus==='first'||ui.lampStatus==='better'?'win':run?.path||ui.lampResult?'chime':'bubble')
     }else if(type==='garland'&&panel==='flowers'){
       show(panel)
     }else if(type==='tide'&&panel==='voyageReplay'){
@@ -357,14 +403,15 @@ export function createApp(host:Host) {
           const r=atlas.ports[2*i+k]
           return r&&r.log!==old.homeward.banners?.ports[2*i+k]?.log
         }):undefined
-        ui.tideTip=run&&b?.won&&!old.homeward.ports[i]?.best&&!ui.challenge?
+        ui.tideTip=run&&b?.won&&!ui.challenge&&(!old.homeward.ports[i]?.best||!isBossPort(i)&&stars(b)<3)?
           example(i,run,m.total,b.hearts<3?1:2,m.roster.map(v=>codeOf(v.id))):undefined
-        ui.tab=run?.log?Number(run.log.at(-3))*10:!ui.challenge&&equipped(m.homeward)?equipped(m.homeward)!.lead*10:ui.tab-ui.tab%10
+        if(run?.helm)ui.tideTeam=false
+        ui.tab=run?.log?lastCaptain(run)*10:!ui.challenge&&equipped(m.homeward)?equipped(m.homeward)!.lead*10:ui.tab-ui.tab%10
         if(!run&&!ui.challenge&&ui.sailWish===ui.tab/10){
           const other=m.roster.find(a=>codeOf(a.id)!==ui.sailWish)
           if(other)ui.tab=codeOf(other.id)*10
         }
-        tone(ui.gained||ui.sailFresh?.length?'join':!b?'bubble':b.won?'win':b.end?'wrong':b.turn?'guard':'grow')
+        tone(oceanCue(i,b,run,!!(ui.gained||ui.sailFresh?.length)))
       }
       show(panel)
     }else if(type==='cove'){
@@ -445,8 +492,14 @@ export function createApp(host:Host) {
         energy:(type==='secure'||type==='attack'||type==='pick')&&m.energy>old.energy,miss:type==='pick'&&!!m.task,win:m.phase==='won'&&old.phase!=='won',
         amount:type==='secure'?mistLeft(old)-mistLeft(m):undefined}
     }
-    if(type==='adopt'||type==='sail'||type==='mission')tone('bubble')
-    if(type==='claim'||type==='buy')tone(m.screen==='finish'?'join':'win')
+    if(type==='adopt'||type==='mission')tone('bubble')
+    if(type==='sail')tone('sail')
+    if(type==='buy')tone('chime')
+    if(type==='claim'){
+      const arrival=old.reward&&old.boss&&!old.job
+      tone(!arrival?old.reward?'win':'tap':old.area===3?'home':old.area===0&&m.docking?
+        m.docking.route==='escort'?'convoy':'haven':'ignite')
+    }
     if(type==='giveUp')notice('已回到海图，保留本次学习记录')
     if(type==='lead')notice(m.squad[0].name+'成为领队')
     if(type==='evolve')tone('grow')
@@ -474,7 +527,20 @@ export function createApp(host:Host) {
       gate=now+(ui.reduced?110:350)
     }
     if(type==='shoot'){
-      tone(m.joined?'join':'burst')
+      if(m.bow?.draft&&m.ringOffer){
+        const v=ringView(m.stage.node,m.ringOffer,false,m.bow.draft)
+        ui.archer=undefined
+        tone(!v.hit?'bubble':v.landings.at(-1)==='feather'?'relay':'chime')
+        gate=now+(ui.reduced?125:365)
+        return
+      }
+      if(old.bow?.draft&&m.bow?.shot?.flight===old.bow.draft){
+        ui.fx=undefined
+        tone('chime')
+        gate=now+125
+        return
+      }
+      tone(arrowCue(m))
       // The impact already played on the bow. The returning scene belongs to the rescue.
       ui.tails=undefined
       ui.motion=m.joined?{kind:'join',start:now+(ui.reduced?0:490),damage:0,taken:0,heal:0}:null
@@ -493,23 +559,23 @@ export function createApp(host:Host) {
       if(m.reef&&was.skill){tone('ignite');ui.demoAt=now;gate=now+148;return}
       const kind=was.skill??'join'
       ui.motion={kind,start:now,damage:mistLeft(old)-mistLeft(m),taken:old.hp-m.hp,heal:Math.max(0,m.hp-old.hp)}
-      tone(kind==='light'?'bubble':kind)
-      if(m.phase==='won'&&kind!=='join')setTimeout(()=>{if(state===next&&visible)tone('win')},390)
+      tone(m.phase==='won'?shoreCue(m):kind==='light'?'bubble':kind)
       gate=now+(m.lighting&&!ui.reduced?510:ui.reduced?105:172)
     }
     if(type==='attack'&&(m.reef||old.echo&&!m.task)){
       const kind=m.lastMoves.at(-1)!.skill
       ui.motion={kind,start:now,damage:mistLeft(old)-mistLeft(m),taken:Math.max(0,old.hp-m.hp),heal:Math.max(0,m.hp-old.hp)}
-      tone(m.phase==='won'?'win':m.reef?.current?.relay?'relay':m.reef?.heavy&&!m.reef.ready?'crest':kind==='light'?'bubble':kind)
+      tone(m.phase==='won'?shoreCue(m):m.reef?.current?.relay?'relay':m.reef?.heavy&&!m.reef.ready?'crest':kind==='light'?'bubble':kind)
       gate=now+(m.reef?.ready==='rope'?285:m.lighting&&!ui.reduced?510:ui.reduced?105:172)
     }
-    if(type==='secure'){tone(m.phase==='won'?'win':old.reef?.ready==='bell'?'chime':m.lastMoves.at(-1)?.secured==='steady'?'steady':'haul');ui.demoAt=now;gate=now+146}
+    if(type==='secure'){tone(mechanismCue(m,old));ui.demoAt=now;gate=now+146}
     if((type==='charge'||type==='attack')&&ui.model.task?.purpose==='mail')notice('这是一封伙伴来信')
   }
   async function send(type:Operation,args:Args={},afterSave?:()=>void){
-    if(type==='land')args={...args,option:'coast65'}
+    if(type==='land')args={...args,option:'coast76'}
     if(type==='expedition'&&args.key==='cast'&&args.action===0&&ui.challenge)
       args={...args,key:'trialCast'}
+    else if(type==='expedition'&&args.key==='cast'&&args.action===0)args={...args,key:'portCast'}
     const cmd=command(state,type,args),day=today()
     const result=apply(state,cmd,day)
     if(!result.ok&&type==='knot'){ui.missed=args.key;ui.lastMiss=Date.now();tone('wrong');refresh();return}
@@ -643,9 +709,25 @@ export function createApp(host:Host) {
   async function input(id:string,pull=0,drag?:{from?:number;slot?:number;tool?:number;ratio?:number;issue?:number}){
     if(!ready||!visible||ui.busy||ui.rest||ui.gated||Date.now()<gate)return
     if(!view.buttons.some(b=>b.id===id&&!b.disabled))return
+    // These buttons only change what is drawn. Do not advance a day, send a
+    // command, or let a second tap hit a newly exposed action in this frame.
+    if(['showRoutes','showLoot','showPort','foldBack'].includes(id)){
+      if(id==='foldBack'?!ui.fold:!!ui.fold)return
+      if(id==='showPort'&&ui.panel!=='breakers'||(id==='showRoutes'||id==='showLoot')&&ui.panel!=='play')return
+      ui.fold=id==='foldBack'?undefined:id==='showRoutes'?'routes':id==='showPort'?'port':'loot'
+      gate=Date.now()+145
+      cancel();refresh();tone('tap')
+      return
+    }
+    // The object is a preview when the player still has a decision to make.
+    // It never rolls the study day or spends a turn.
+    if(ui.panel==='play'&&id==='secure-'+ui.model.reef?.ready&&hasMechanismChoice(ui.model.reef)){
+      ui.mechanismPeek=true;dirty=true;tone('tap')
+      return
+    }
     ui.toast='';refresh()
     if(today()!==state.day){recordDay(state,today());ui.model=present(state)}
-    if(!id.startsWith('option-')&&id!=='sound')tone('tap')
+    if(!id.startsWith('option-')&&!id.startsWith('plot-')&&id!=='sound')tone('tap')
     if(id==='changeCast'&&ui.model.queued.length){ui.choosingSkill=true;return}
     if(ui.choosingSkill){
       ui.choosingSkill=undefined
@@ -676,6 +758,7 @@ export function createApp(host:Host) {
       }
       host.read?.('')
       if(id==='plot-exit'){
+        host.hush?.()
         endChapter()
         if(c.manual)return
         if(c.key.startsWith('sea-'))return close()
@@ -689,7 +772,13 @@ export function createApp(host:Host) {
         if(!c.manual)watched.add(c.key)
         ui.chapter=undefined
         ui.since=Date.now()
-      }else ui.chapter={...c,part:i,at:Date.now()}
+        host.hush?.()
+      }else{
+        ui.chapter={...c,part:i,at:Date.now()}
+        const shot=sequenceFor(ui.model,c.key)[i][0]
+        host.hush?.()
+        tone(storyCue(shot))
+      }
       gate=Date.now()+165
       return
     }
@@ -739,7 +828,10 @@ export function createApp(host:Host) {
     if(id==='submitDraft'){ui.retryDraft=true;return send(ui.panel==='lesson'?'lessonPick':'pick',{option:ui.draft})}
     if(id.startsWith('swapTry-')&&ui.panel==='switch'){ui.tab=Number(id.slice(8));return}
     if(['pause','help','switch','journal','records','profiles','restart','manage','collection','original'].includes(id)){
-      go(id as Panel);return
+      const read=id==='original'&&canListen(ui)
+      go(id as Panel)
+      if(read&&!host.read?.(countTitle(ui.model.lesson?.title??ui.model.task?.prompt??'')))ui.voice=false
+      return
     }
     const m=ui.model
     if((id==='tripShelf'||id==='tripDye'||id==='tripGallery')&&m.tides?.atlas&&m.screen!=='shop'&&
@@ -945,17 +1037,44 @@ export function createApp(host:Host) {
       if(b.pending){
         if(id.startsWith('pilot-')){ui.archer=id.slice(6);tone('relay');return}
         if(id==='cast-guard'||id==='cast-chase')
-          return send('intervene',{family:ui.archer??b.pilots[0].id,key:id.slice(5),action})
+          return send('intervene',{family:ui.archer??b.pilots[0].id,key:id.slice(5),action,...m.party.length>1?{option:'pass'}:{}})
+        return
+      }
+      if(m.ringOffer){
+        const v=ringView(m.stage.node,m.ringOffer,false,b.draft??'')
+        const i=ringSeat(ui,v),actor=m.party[i].id
+        const attempt=v.line.length
+        if(id==='plain77'&&!b.draft)return send('shoot',{family:m.player.id,key:'star',action})
+        if(b.draft&&id==='dock78-'+attempt){
+          const d=Number(b.draft.at(-1))
+          return send('shoot',{family:m.party[d>>1].id,key:d%2?'star':'paw',action,option:'dock78',attempt})
+        }
+        if(id.startsWith('archer-')){
+          const slot=m.party.findIndex(q=>id==='archer-'+q.id)
+          if(slot>=0&&!v.used.includes(slot)){ui.archer=m.party[slot].id;refresh();tone('relay')}
+          return
+        }
+        for(const d of [0,1]){
+          if(v.track.size===6&&id==='wind78-'+attempt+'-'+actor+'-'+d)
+            return send('shoot',{family:actor,key:d?'star':'paw',action,option:'fly78',attempt})
+          if(v.track.size===3&&id==='wind77-'+actor+'-'+d)
+            return send('shoot',{family:actor,key:d?'star':'paw',action,option:'ring77'})
+        }
         return
       }
       if(id.startsWith('archer-')){ui.archer=id.slice(7);tone('relay');return}
       if(id==='unhook'){ui.fishing=undefined;return}
+      const joined=b.slots.find(slot=>slot.id===family)?.together
+      if(id==='shoot-pair'&&joined&&!ui.fishing)return send('shoot',{family,key:'star',action})
       if(id==='shoot-paw'||id==='shoot-star'){
+        if(joined||ui.fishing)return
         const key=id==='shoot-paw'?'paw':'star'
         if(b.net&&key==='paw'){
           if(b.move?.safe)return send('shoot',{family,key,action,area:b.lane})
           ui.fishing=key;ui.popped=0;tone('bubble');return
         }
+        if(key==='star'&&family===m.player.id&&b.support)
+          return send('shoot',{family,key,action,option:'watch80',point:b.support})
         return send('shoot',{family,key,action})
       }
       if(id.startsWith('bubble-')&&ui.fishing){
@@ -989,21 +1108,115 @@ export function createApp(host:Host) {
     if(id==='sky'&&ui.panel==='pennants')return playGame(id)
     if(id==='cupDoor'&&ui.panel==='fair'&&ui.cupMode)return playGame(id)
     if(ui.panel==='lampNight'){
-      if(id==='back')return close()
       const book=m.lanterns,trip=book?.live
+      const stamp=trip&&{area:trip.water,option:trip.path,family:trip.pilot,...trip.card!==undefined?{attempt:trip.card}:{}}
+      if(ui.lampGhost){
+        const t=ui.lampGhost,b=drift(t)!,prefix='ghost-'+t.water+'-'+t.path+'-'
+        if(id==='back'||id==='closeGhost'||id==='moorBack-'+t.path)ui.lampGhost=undefined
+        else if(id==='newCrew'&&t.path)t.path=t.path.slice(0,-1)
+        else if(id.startsWith(prefix)){
+          const n=+id.slice(prefix.length)
+          if(b.open.includes(n))t.path+=n.toString(12)
+        }
+        ui.demoAt=Date.now();tone('bubble');return
+      }
+      if(!trip&&book&&sixCrowns(book)&&ui.lampPeek===undefined&&!ui.lampResult){
+        const viewStar=(k:number)=>{
+          ui.relayReview=undefined
+          ui.ringCard=k;ui.focus=book.relay?.rows[k%3]?.pilot??starDuo(k)![0]
+          ui.demoAt=undefined;tone('join')
+        }
+        if(ui.ringFinish){
+          const relay=(ui.ringCard??0)>=6
+          const last=relay?book.relay!.last!:book.night!.last
+          const won=ui.ringFinish!=='miss'
+          if(id==='nightShelf'||id==='back'||id==='ringAgain'){
+            ui.ringFinish=undefined
+            if(relay&&won)return viewStar(id==='ringAgain'&&last.card!%3<2?last.card!+1:last.card!)
+            ui.ringCard=id==='ringAgain'&&won?(last.card!+1)%6:last.card
+            if(id==='ringAgain'&&!won)return send('lantern',{key:'launch',family:last.pilot,area:last.water,attempt:last.card})
+          }
+          return
+        }
+        if(id==='ringBook'&&ui.ringCard===undefined){
+          ui.ringCard=nextRing(book,ui.focus);ui.lampTarget=undefined;ui.demoAt=undefined
+          tone('join');return
+        }
+        if(ui.ringCard!==undefined){
+          if(ui.ringCard>=6){
+            if(ui.relayReview!==undefined){
+              if(id==='back'||id==='leaveAlbum'||id==='leaveTrace')ui.relayReview=undefined
+              else if(id==='nextTrace')ui.relayReview=(ui.relayReview+1)%3
+              if(/^trace-[012]$/.test(id))ui.relayReview=Number(id.at(-1))
+              return
+            }
+            if(id==='bestTide'&&book.relay?.best){ui.relayReview=0;tone('chime');return}
+            if(id==='leaveAlbum'||id==='back'){ui.ringCard=nextRing(book,ui.focus);return}
+            if(/^stage-[012]$/.test(id)){
+              const k=firstChart(book)+Number(id.at(-1))
+              if(k<=nextChart(book))viewStar(k)
+            }
+            if(id==='newTide'&&book.relay?.rows.length===3)return send('lantern',{key:'next',attempt:book.relay.page})
+            if(/^order-[01]$/.test(id)){ui.focus=starDuo(ui.ringCard)![+id.at(-1)!];tone('relay')}
+            if(id==='launchRing')return send('lantern',{key:'launch',family:ui.focus,area:ui.ringCard%3,attempt:ui.ringCard})
+            return
+          }
+          if(id==='relayBook'&&mastered(book))return viewStar(nextChart(book))
+          if(id==='leaveAlbum'||id==='back'){
+            ui.ringCard=undefined;ui.tab=book.last!.water;return
+          }
+          if(id.startsWith('album-')&&m.roster.some(q=>q.id===id.slice(6))){
+            ui.focus=id.slice(6);ui.ringCard=nextRing(book,ui.focus);tone('relay')
+          }
+          if(/^ring-[0-5]$/.test(id)){ui.ringCard=+id.at(-1)!;tone('bubble')}
+          if(id==='launchRing')return send('lantern',{key:'launch',family:ui.focus,area:ui.ringCard%3,attempt:ui.ringCard})
+          return
+        }
+      }
+      if(ui.lampReset){
+        if(id==='back'||id==='rowOn')ui.lampReset=false
+        else if(trip?.path&&id==='dock-'+trip.water+'-'+trip.path)
+          return send('lantern',{key:'dock',...stamp})
+        return
+      }
+      if(ui.lampPeek!==undefined){
+        if(id.startsWith('tryL-')&&litQuay(book).every(Boolean)){
+          const record=book?.best?.[ui.tab*2+ui.lampPeek]
+          if(record){
+            ui.lampGhost=tryFork(record,Number(id.slice(5)))
+            ui.lampUndo=undefined;ui.demoAt=undefined
+          }
+          return
+        }
+        if(id==='aimBank')ui.lampTarget=ui.lampPeek
+        else if(id!=='back'&&id!=='closeTrail')return
+        ui.lampPeek=undefined
+        return
+      }
+      if(id==='back')return close()
+      if(/^bank-[01]$/.test(id)&&!ui.lampResult&&trip?.card===undefined){
+        const bank=Number(id.slice(-1))
+        if(trip)ui.lampTarget=ui.lampTarget===bank?undefined:bank
+        else ui.lampPeek=bank
+        tone('bubble')
+        return
+      }
       if(trip){
-        const stamp={area:trip.water,option:trip.path,family:trip.pilot}
+        if(trip.path&&id==='newCrew'){ui.lampReset=true;return}
         if(id==='moorBack-'+trip.path)return send('lantern',{key:'back',...stamp})
-        const prefix='paddle-'+trip.water+'-'+trip.path+'-'
+        const prefix=(trip.card===undefined?'paddle-':'gate-'+trip.card+'-')+trip.water+'-'+trip.path+'-'
         if(id.startsWith(prefix))return send('lantern',{key:'row',...stamp,action:+id.slice(prefix.length)})
       }else if(ui.lampResult&&book?.last){
         if(id==='lightAgain'||id==='nextLight'){
           ui.focus=book.last.pilot
           ui.tab=(book.last.water+Number(id==='nextLight'))%3
-          ui.lampResult=false;ui.lampUndo=undefined;ui.demoAt=undefined;tone('bubble')
+          const lit=litQuay(book)
+          ui.lampResult=false;ui.lampPrevious=undefined;ui.lampStatus=undefined
+          ui.lampTarget=id==='nextLight'&&lit[0]!==lit[1]?Number(lit[0]):undefined
+          ui.lampUndo=undefined;ui.demoAt=undefined;tone('bubble')
         }
       }else if(id==='readLights'&&book?.last){
-        ui.lampResult=true;ui.demoAt=undefined
+        ui.lampResult=true;ui.lampStatus=undefined;ui.demoAt=undefined
       }else if(id.startsWith('oar-')){
         ui.focus=id.slice(4);tone('relay')
       }else if(id.startsWith('pool-')){
@@ -1014,12 +1227,19 @@ export function createApp(host:Host) {
     if(ui.panel==='arcade'){
       if(id==='lampNight'&&!m.locked&&m.total>=6){
         const {live,last}=m.lanterns??{}
+        ui.ringCard=live?.card;ui.ringFinish=undefined;ui.lampGhost=undefined
+        ui.lampReset=false;ui.lampPeek=undefined;ui.lampTarget=undefined;ui.lampStatus=undefined;ui.lampPrevious=undefined
         ui.lampResult=false;ui.lampUndo=undefined;ui.demoAt=undefined
-        return go('lampNight',live?.pilot??last?.pilot??m.squad[0].id,live?.water??(last?(last.water+1)%3:0))
+        return go('lampNight',live?.pilot??last?.pilot??m.squad[0].id,live?.water??last?.water??0)
+      }
+      if(id==='unlockList-'+ui.tab||id==='foldShelf-'+ui.tab){
+        cancel();ui.lockedShelf=id.startsWith('unlockList-')?ui.tab:undefined
+        dirty=true;gate=Date.now()+125
+        return
       }
       if(id.startsWith('games-')){
         const next=Number(id.slice(6))
-        if(shelves[next]){ui.tab=next;gate=Date.now()+125}
+        if(shelves[next]){cancel();ui.lockedShelf=undefined;ui.tab=next;dirty=true;gate=Date.now()+125}
         return
       }
       if(id==='close'||id==='back')return onScreen(ui.focus==='crew',close)
@@ -1280,8 +1500,8 @@ export function createApp(host:Host) {
       const [,num,kind]=id.split('-'),i=Number(num),run=m.homeward.ports[i]?.run
       if(i>=5&&i<=10&&(kind==='solo'||kind==='bare')){
         const pending=run&&!board(i,run)?.end
-        ui.challenge=kind
-        go('breakers',num,10*(pending?Number(run.log.at(-3)):codeOf(m.squad[0].id)))
+        ui.challenge=pending&&run?.helm?undefined:kind
+        go('breakers',num,10*(pending?lastCaptain(run):codeOf(m.squad[0].id)))
         if(run&&!pending)return send('expedition',{area:i,key:'retry',action:run.log.length/3})
       }
       return
@@ -1334,7 +1554,7 @@ export function createApp(host:Host) {
         const area=Number(id.slice(5))
         if(!openPort(m.homeward,m.total,m.goldFleet,area))return
         const r=m.homeward.ports[area]?.run
-        let f=r?Number(r.log.at(-3)):equipped(m.homeward)?.lead??codeOf(m.squad[0].id)
+        let f=r?lastCaptain(r):equipped(m.homeward)?.lead??codeOf(m.squad[0].id)
         if(!r&&ui.sailWish===f&&m.roster.length>1)f=codeOf(m.roster.find(a=>codeOf(a.id)!==f)!.id)
         ui.challenge=undefined
         go('breakers',String(area),10*f)
@@ -1368,6 +1588,63 @@ export function createApp(host:Host) {
     if(ui.panel==='breakers'){
       const area=Number(ui.focus),run=m.homeward.ports[area]?.run
       const action=run?run.log.length/3:0,gear=drag?.tool??ui.tab%10
+      if(id==='helmTeam'){
+        if(run?.helm&&!ui.duo&&!ui.helmRoster)ui.helmRoster={i:area,log:run.log}
+        return
+      }
+      if(ui.helmRoster&&!ui.duo){
+        const menu=ui.helmRoster
+        if(menu.i!==area||menu.log!==run?.log||id==='back'||id==='close'){
+          ui.helmRoster=undefined;return
+        }
+        if(id.startsWith('bring-'))ui.helmRoster=undefined
+        else if(id!=='duo')return
+      }
+      if(ui.waveSwap){
+        const trial=ui.waveSwap
+        if(state.rev!==trial.rev||trial.before.i!==area||trial.log!==(run?.log??'')||id==='foldWave'||id==='close'||id==='back'){
+          ui.waveSwap=undefined;refresh();return
+        }
+        for(const k of [0,1]){
+          const first=waveBranch(trial,k).first
+          if(id==='undoWave-'+k){trial.next[k]=undefined;refresh();return}
+          if(/^testWave-[01]-[0-2]$/.test(id)&&id.startsWith('testWave-'+k+'-')&&!first.end){
+            const j=Number(id.at(-1))
+            if(first.left[j]){
+              trial.next[k]=trial.next[k]===j?undefined:j
+              tone('relay');refresh()
+            }
+            return
+          }
+          if(!trial.review&&id==='takeWave-'+k+'-'+action&&action===trial.before.step){
+            const {f,j,tool,follow,mate}=waveBranch(trial,k)
+            ui.waveHint=follow===undefined?undefined:{rev:state.rev+1,i:area,log:trial.log+f+j+tool,f:mate,j:follow}
+            ui.waveSwap=undefined
+            return send('expedition',{area,key:'cast',action,family:familyId(f),option:''+j+tool})
+          }
+        }
+        return
+      }
+      if(id.startsWith('guest-')&&run?.charter==='local'||id.startsWith('skipper-')&&run?.helm===1||id.startsWith('pilot-')&&run?.helm===3){
+        const b=board(area,run)
+        const choice=b&&wheelOptions(ui,b,run).find(v=>v.id===id)
+        if(choice)return send('expedition',{area,key:'cast',action,family:familyId(choice.f),option:''+choice.j+(choice.tool===0?'0':markOf(choice.tool))})
+        return
+      }
+      if(id.startsWith('continueWave-')){
+        const hint=ui.waveHint
+        if(!gear&&!ui.challenge&&!ui.tideTeam&&hint&&hint.rev===state.rev&&hint.i===area&&hint.log===run?.log&&
+          id==='continueWave-'+action+'-'+hint.f+'-'+hint.j&&board(area,run)?.left[hint.j]&&m.roster.some(q=>q.id===familyId(hint.f))){
+          return send('expedition',{area,key:'cast',action,family:familyId(hint.f),option:''+hint.j+'0'})
+        }
+        return
+      }
+      if(/^(bring-|relic-|petPower-|teamTide|retryPort)/.test(id))ui.waveHint=undefined
+      if(id.startsWith('weigh-')||id==='compareTurn'){
+        const trial=compareWave(ui,state.rev,id)
+        if(trial){ui.waveSwap=trial;refresh();tone('chime');return}
+        if(id!=='compareTurn')return
+      }
       if(ui.retryLog!==undefined){
         const same=!!run&&ui.retryLog===run.log
         ui.retryLog=undefined
@@ -1403,10 +1680,10 @@ export function createApp(host:Host) {
         return
       }
       if(id==='duo'||ui.duo){
-        const b=board(area,run??emptyRun(m.homeward,!!ui.challenge))!
+        const b=board(area,previewRun(m.homeward,area,m.roster.map(x=>codeOf(x.id)),!!ui.challenge))!
         const d=ui.duo
         if(id==='duo'){
-          if(b.step&&!b.link&&!b.end&&b.edition===33&&!ui.challenge&&m.roster.length>1){
+          if(b.step&&!b.link&&!b.end&&b.edition===33&&!ui.challenge&&m.roster.length>1&&partners(ui,b).length){
             ui.bouncing=undefined;ui.duo=openDuo(ui,b);tone('relay')
           }
           return
@@ -1473,20 +1750,32 @@ export function createApp(host:Host) {
       if(id==='retryPort'){ui.tideTeam=false;ui.tideReview=undefined;return send('expedition',{area,key:'retry',action})}
       if(id.startsWith('baton-')&&!ui.tideTeam&&!ui.challenge&&!gear&&run){
         const b=board(area,run)
-        const move=b&&!trackingDuo(ui,b,gear)&&sailingChoices(b,Math.floor(ui.tab/10),m.roster.map(x=>codeOf(x.id)),m.homeward,ui.sailWish).find(a=>a.id===id)
+        const move=b&&!trackingDuo(ui,b,gear)&&sailingChoices(b,Math.floor(ui.tab/10),m.roster.map(x=>codeOf(x.id)).filter(n=>pilotAllowed(b,run,n)),m.homeward,ui.sailWish).find(a=>a.id===id)
         if(move)return send('expedition',{area,key:'cast',action,family:familyId(move.f),option:''+move.j+markOf(move.tool)})
         return
       }
       if(id.startsWith('assist-')||id.startsWith('shadow-assist-')){
         const selected=id.replace(/^shadow-/,'')
-        const b=board(area,run??emptyRun(m.homeward,!!ui.challenge))
-        const move=b&&!trackingDuo(ui,b,gear)&&relayOptions(b,Math.floor(ui.tab/10),gear,m.roster.map(x=>codeOf(x.id)),!!ui.challenge).find(a=>a.id===selected)
+        const b=board(area,previewRun(m.homeward,area,m.roster.map(x=>codeOf(x.id)),!!ui.challenge))
+        const move=b&&!trackingDuo(ui,b,gear)&&relayOptions(b,Math.floor(ui.tab/10),gear,m.roster.map(x=>codeOf(x.id)).filter(n=>pilotAllowed(b,run,n)),!!ui.challenge).find(a=>a.id===selected)
         if(move)return send('expedition',{area,key:'cast',action,family:familyId(move.f),option:''+move.j+gear})
+        return
+      }
+      if(!run&&!ui.challenge&&id.startsWith('helmFirst-'+area+'-')){
+        const f=Number(id.split('-').at(-1)),team=m.roster.map(a=>codeOf(a.id))
+        const first=board(area,previewRun(m.homeward,area,team))
+        if(first&&isLead(first,f)&&team.includes(f)){
+          ui.bouncing=undefined;ui.tideTeam=false;ui.tab=f*10;refresh();tone('relay')
+        }
         return
       }
       if(id.startsWith('bring-')){
         const f=Number(id.slice(6))
-        if(m.roster.some(a=>a.id===familyId(f))){ui.bouncing=undefined;ui.tab=f*10+(gear>=5?0:gear);refresh();tone('relay')}
+        if(m.roster.some(a=>a.id===familyId(f))){
+          const wheel=run?.helm&&run.log.at(-3)===String(f)
+          if(wheel)ui.tideTeam=false
+          ui.bouncing=undefined;ui.tab=f*10+(gear>=5||wheel?0:gear);refresh();tone('relay')
+        }
         return
       }
       if(id.startsWith('relic-')){
@@ -1499,7 +1788,7 @@ export function createApp(host:Host) {
         if(gear>=7){
           const from=ui.bouncing
           if(from===undefined){ui.bouncing=j;tone('chime');return}
-          const pos=rebounds(board(area,run??emptyRun(m.homeward,!!ui.challenge))!,from,gear).indexOf(j)
+          const pos=rebounds(board(area,previewRun(m.homeward,area,m.roster.map(x=>codeOf(x.id)),!!ui.challenge))!,from,gear).indexOf(j)
           if(pos<0){ui.bouncing=undefined;return}
           return send('expedition',{area,key:'cast',action,family,option:''+from+(gear+pos)})
         }
@@ -1600,6 +1889,7 @@ export function createApp(host:Host) {
         ui.missed=key;ui.lastMiss=Date.now();tone('wrong');return
       }
     }
+    if(id==='raceAgain'&&m.again74)return send('claim',{node:m.stage.node,key:'race74',option:state.activity.id})
     if(id==='firstMate'&&m.joined)return send('claim',{family:m.stage.family,node:m.stage.node})
     if(id==='crew'&&ui.grown&&m.screen==='crew'){ui.grown=undefined;ui.fx=undefined;return}
     if(id.startsWith('samplePath-'))id='sample-'+id.slice(11)
@@ -1684,6 +1974,7 @@ export function createApp(host:Host) {
     if(id==='stageScope'){scopeBefore=undefined;return close()}
     if(id==='applyPlan')return send('settings',{key:'configure',preferences:ui.plan})
     if(id==='restoreRange'){
+      if(ui.panel==='family')ui.tab=1
       ui.plan!.points=m.details.map(a=>a.id);ui.plan!.level=3
       return updatePlan()
     }
@@ -1692,7 +1983,12 @@ export function createApp(host:Host) {
     }
     if(id==='unqueue')return send('settings',{key:'unqueue'})
     if(id==='go-family'){startPlan();return go('family')}
-    if(id.startsWith('page-')||id.startsWith('prev-')){ui.grown=undefined;ui.dress=undefined;ui.refund=false;ui.tab=Number(id.slice(5));return}
+    if(ui.panel==='trail'&&/^review-[0-2]$/.test(id)){
+      const row=Number(id.slice(7))
+      ui.reviewRow=ui.reviewRow===row?undefined:row
+      return
+    }
+    if(id.startsWith('page-')||id.startsWith('prev-')){ui.reviewRow=undefined;ui.grown=undefined;ui.dress=undefined;ui.refund=false;ui.tab=Number(id.slice(5));return}
     if(id==='stay-training'){host.pref('training-v07','1');return home()}
     if(id==='keep-book')return send('settings',{key:'enroll',point:m.boardingBook?.id??'demo',option:'keep'})
     if(id.startsWith('placement-'))return go('placement',id.slice(10))
@@ -1755,6 +2051,7 @@ export function createApp(host:Host) {
         return go('copies')
       }
       startPlan()
+      ui.tab=0
       show(ui.focus==='library'?'shelves':'family')
       return
     }
@@ -1802,6 +2099,12 @@ export function createApp(host:Host) {
       const key=a.tasks.includes('mail')?'mail':a.blocked&&a.tasks.includes('practice')?'practice':a.needs&&a.tasks.includes('remedy')?'remedy':a.tasks.includes('transfer')?'transfer':a.tasks.includes('practice')?'practice':a.tasks[0]
       return send('lesson',{point:a.id,key})
     }
+    if(ui.panel==='trends'&&id==='reportPractice'){
+      const point=m.trends.next?.point
+      if(point&&!m.locked&&!m.hold&&m.screen==='map'&&m.details.some(t=>t.id===point&&t.allowed&&t.tasks.includes('practice')))
+        return send('lesson',{point,key:'practice'})
+      return
+    }
     if(id.startsWith('trail-'))return go('trail',id.slice(6))
     if(id.startsWith('learn-'))return send('lesson',{point:id==='learn-retry'?m.follow:ui.focus,key:id.slice(6)})
     if(id==='leaveLesson'||id==='lessonHint')return send(id)
@@ -1824,6 +2127,43 @@ export function createApp(host:Host) {
       return send('conduct',{key})
     }
     if(id==='night')return send('sail',{node:'1-6',option:'night'})
+    if(m.skyPort&&m.screen==='story'&&ui.panel==='play'){
+      if(id==='skyWind'&&m.skyPort.sail.laps>=6){
+        ui.skyRing='now';ui.skyPage=undefined;ui.skyTrial=undefined;ui.skySwap=undefined;refresh();tone('chime');return
+      }
+      if(id==='skyHistory'&&ui.skyRing&&m.skyPort.sail.ring?.last){
+        ui.skyRing=ui.skyRing==='now'?'last':'now';refresh();tone('tap');return
+      }
+      if(id==='skyBack'&&ui.skyRing){ui.skyRing=undefined;refresh();tone('tap');return}
+      if(id==='skyTrial'||id==='skyUndo'||id==='skyOne'||id==='skyTwo'){
+        const last=ui.skyTrial
+        const path=id==='skyTrial'?'':last===undefined?undefined:id==='skyUndo'?last.slice(0,-1):last+(id==='skyOne'?1:2)
+        if(path!==undefined&&chartCourse(m.skyPort.course,path)){
+          ui.skySwap=undefined;ui.skyAtlas=false;ui.skyPage=undefined;ui.skyRing=undefined;ui.skyTrial=path;refresh();tone('tap')
+        }
+        return
+      }
+      if(id.startsWith('skyPage-')&&ui.skyAtlas){
+        const page=Number(id.slice(8))
+        if(Number.isInteger(page)&&page>=0&&page*3<(m.skyPort.sail.sky?.album.length??0)){
+          ui.skyPage=page;refresh();tone('chime')
+        }
+        return
+      }
+      if(id==='skyBack'&&ui.skyPage!==undefined){ui.skyPage=undefined;refresh();tone('tap');return}
+      if(id==='skyBack'||id==='skyBook'){
+        ui.skySwap=undefined;ui.skyTrial=undefined;ui.skyPage=undefined;ui.skyAtlas=id==='skyBook';refresh();tone('tap');return
+      }
+      if(id.startsWith('skySeat-')||id.startsWith('skyJoin-')){
+        const pet=id.slice(8),swap=ui.skySwap
+        if(!m.roster.some(v=>v.id===pet))return
+        const seat=m.party.some(v=>v.id===pet)
+        if(seat!==id.startsWith('skySeat-'))return
+        if(swap&&seat!==m.party.some(v=>v.id===swap))
+          return send('exchange',{node:m.stage.node,option:'sky76',key:seat?pet:swap,family:seat?swap:pet})
+        ui.skySwap=swap===pet?undefined:pet;refresh();tone('tap');return
+      }
+    }
     if(id==='bringGuest'&&m.guest){ui.bringGuest=!ui.bringGuest;return}
     if(id==='landGuest'&&m.guest)return send('land',{family:m.guest.pet})
     if(id==='land-coast'||id==='land'&&ui.bringGuest)return send('land',{
@@ -1861,6 +2201,7 @@ export function createApp(host:Host) {
     if(id.startsWith('steady-'))return send('secure',{key:id.slice(7),option:'steady'})
     if(id.startsWith('lift-'))return send('secure',{key:id.slice(5)})
     if(id.startsWith('secure-')){
+      if(hasMechanismChoice(m.reef))return
       ui.tension=pull
       try{await send('secure',{key:id.slice(7)})}finally{ui.tension=undefined}
       return
@@ -1895,12 +2236,43 @@ export function createApp(host:Host) {
     if(['start','land','giveUp','claim','resume','harbor','crew','shop','ending'].includes(id))return send(id as Operation)
     if(id.startsWith('mode-'))return open(id.slice(5) as Profile)
     if(id.startsWith('option-'))return send('pick',{option:id.slice(7)})
+    if(m.lines?.twin&&m.reply&&ui.panel==='play'&&id.startsWith('twin75-')){
+      const aim=ui.twinAim
+      const slot=m.lines.paths.find(x=>id==='twin75-'+m.player.id+'-'+(aim??'x')+'-'+x.start)
+      if(!slot)return
+      if(aim===undefined||aim===slot.start){
+        ui.twinAim=aim===undefined?slot.start:undefined
+        tone('relay')
+        return
+      }
+      return send('attack',{key:'twin75',action:2,family:m.player.id,option:String(aim)+slot.start})
+    }
+    if(id.startsWith('prism73-')&&ui.panel==='play'&&m.reply&&m.lines&&!m.lines.twin){
+      const lane=m.lines.paths.find(x=>id==='prism73-'+m.player.id+'-'+x.start)
+      if(lane)return send('attack',{key:'prism73',action:2,family:m.player.id,option:String(lane.start)})
+      return
+    }
+    if(id.startsWith('read71-')&&ui.panel==='play'&&m.reply){
+      const pick=m.options.find(q=>id==='read71-'+(m.round-1)+'-'+m.player.id+'-'+q.skill)
+      if(pick)return send('attack',{key:'read71',action:m.round-1,family:m.player.id,skill:pick.skill})
+      return
+    }
+    if(id.startsWith('lead70-')&&ui.panel==='play'){
+      const hand=m.openings.find(v=>v.id===id)
+      if(hand)return send('attack',{key:'pair70',action:state.activity.roundsDone,family:hand.second?hand.mate:hand.lead,skill:hand.second?hand.reply:hand.skill})
+      return
+    }
+    if(id.startsWith('entry74-')&&ui.panel==='play'&&m.race&&m.sea&&m.canSwap){
+      const family=id.slice(8)
+      if(m.formation&&family!==m.player.id&&m.party.some(q=>q.id===family)&&awaitingStroke(m,family))return send('switch',{family})
+      return
+    }
     if(id.startsWith('quickCrew-')&&ui.panel==='play'&&m.crew&&m.canSwap)return send('switch',{family:id.slice(10)})
     if(id.startsWith('swap-'))return send('switch',{family:id.slice(5)})
     if(['light','guard','burst'].includes(id))return send('attack',{skill:id as Skill})
     switch(id){
       case 'sound':
-        ui.muted=!ui.muted;host.pref('muted',ui.muted?'1':'0');tone('tap')
+        ui.muted=!ui.muted;if(ui.muted){host.hush?.();host.read?.('')}host.pref('muted',ui.muted?'1':'0');tone('tap')
         if(ui.panel==='play')notice(ui.muted?'声音已关闭':'声音已开启')
         break
       case 'motion': ui.reduced=!ui.reduced;host.pref('reduced',ui.reduced?'1':'0');break
@@ -1976,7 +2348,7 @@ export function createApp(host:Host) {
   }
   function pulling(key?:string){
     return (key==='secure-rope'||key==='secure-bubble'||key==='secure-anchor'||key==='secure-bridge')&&
-      ui.panel==='play'&&key==='secure-'+ui.model.reef?.ready
+      ui.panel==='play'&&!hasMechanismChoice(ui.model.reef)&&key==='secure-'+ui.model.reef?.ready
   }
   function move(x:number,y:number) {
     if(origin?.key?.startsWith('rail-')){
@@ -2061,16 +2433,16 @@ export function createApp(host:Host) {
       }
       else if(key==='Enter'&&task)void input('submitDraft')
       else if(key==='Enter'&&ui.panel==='play'){
-        const primary=view.buttons.find(b=>!b.disabled&&(b.id==='charge'||b.id.startsWith('secure-')))
+        const primary=view.buttons.find(b=>!b.disabled&&(b.id==='charge'||b.id.startsWith('secure-')&&!hasMechanismChoice(ui.model.reef)))
         if(primary)void input(primary.id)
       }
       else if(key==='Backspace'&&task)void input('erase')
-      else if(key==='Escape')void input(['close','back','leavePet','lessonPause','pause'].find(id=>view.buttons.some(b=>b.id===id))??'')
+      else if(key==='Escape')void input(['foldBack','close','back','leavePet','lessonPause','pause'].find(id=>view.buttons.some(b=>b.id===id))??'')
       else if(/^[1234]$/.test(key)&&ui.panel==='lesson')void input('studyPick-'+'ABCD'[+key-1])
       else if(/^[123]$/.test(key)&&ui.panel==='weekly'&&ui.week?.match?.phase==='ask')void input('move-'+'ABC'[+key-1])
       else if(/^[1234]$/.test(key))void input(ui.model.task?'option-'+'ABCD'[+key-1]:['light','guard','burst','invite'][+key-1])
     },
-    hide(){visible=false;cancel();ui.tails=undefined;clock.reset();if(ui.chapter||ui.panel==='original'||ui.panel==='recap')host.read?.('');pausedAt=Date.now()},
+    hide(){visible=false;host.hush?.();cancel();ui.tails=undefined;clock.reset();if(ui.chapter||ui.model.task||ui.model.lesson||ui.panel==='original'||ui.panel==='recap')host.read?.('');pausedAt=Date.now()},
     resume(){visible=true;lastFrame=Date.now();if(pausedAt&&Date.now()-pausedAt>1200&&ui.panel==='play'&&!ui.busy)go('pause');draw(true)}
   }
 }

@@ -3,7 +3,7 @@ import type {Game} from './model.ts'
 import {after,validDate} from './study.ts'
 
 interface Trace {
-  day:string;done?:string;prompt:string;first:'right'|'wrong'|'help';support?:number;recovered:boolean
+  id:string;point:string;evidence:string;day:string;done?:string;prompt:string;first:'right'|'wrong'|'help';support?:number;recovered:boolean
 }
 function period(day:string){
   return {day,right:0,wrong:0,help:0,done:0,corrected:0,repeat:0}
@@ -22,17 +22,26 @@ export function familyReport(s:Game,points:Point[]){
     return q
   }
   const needs=new Map<string,number>()
+  const seen=new Set<number>()
+  const candidates:Trace[]=[]
   for(const row of s.study.history){
     if(row.kind==='invite'||row.kind==='diagnostic'||row.first==='none'||!row.day||!validDate(row.day)||row.day>s.day)continue
     const q=visible(row.id)
-    if(!q)continue
+    if(!q||row.revision!==undefined&&row.revision!==q.revision||
+      row.evidenceId!==undefined&&row.evidenceId!==q.evidenceId)continue
+    if(row.issue!==undefined){
+      if(seen.has(row.issue))continue
+      seen.add(row.issue)
+    }
     if(span<7)span=Math.max(span,7-Math.max(0,days.slice(7).findIndex(d=>d.day===row.day)))
     const start=calendar.get(row.day),end=row.done&&row.done>=row.day&&row.done<=s.day&&validDate(row.done)?row.done:undefined
     const done=calendar.get(end??'')
-    const trace:Trace={day:row.day,done:end,prompt:q.prompt,first:row.first,support:row.support,recovered:false}
+    const trace:Trace={id:q.id,point:q.point,evidence:q.evidenceId,day:row.day,done:end,prompt:q.prompt,first:row.first,
+      support:row.support&&[1,2,3].includes(row.support)?row.support:undefined,recovered:false}
     if(row.day>=days[7].day||end&&end>=days[7].day){
       const log=traces.get(q.point)??[]
       log.push(trace);traces.set(q.point,log)
+      if(s.selection.points.includes(q.point))candidates.push(trace)
     }
     if(start){start[row.first]++;if(row.repeat)start.repeat++}
     if(row.kind==='verify'&&row.passed&&end&&end>=days[7].day)checks++
@@ -70,5 +79,14 @@ export function familyReport(s:Game,points:Point[]){
   const focus=Array.from(needs).filter(([id])=>s.selection.points.includes(id)).sort((a,b)=>b[1]-a[1])[0]
   const bonds=(s.study.bonds??[]).filter(b=>visible(b.item))
   for(const rows of traces.values())rows.reverse()
-  return {span,traces,cards:bonds.filter(b=>b.method==='card').length,receipts:bonds.filter(b=>b.method==='receipt').length,recent,checks,support,byTopic,now:sum(recent),before:sum(days.slice(0,7)),recovered:recovered.size,focus:focus?.[0],trouble:focus?.[1]??0}
+  // Keep weekly totals historical. Only a later independent success retires a need.
+  const latest=new Map<string,Trace>()
+  for(const row of candidates){
+    const previous=latest.get(row.evidence)
+    if(previous&&previous.day===row.day&&previous.first!=='right'&&row.first==='right')continue
+    latest.set(row.evidence,row)
+  }
+  const priority=(row:Trace)=>row.first==='right'?(row.recovered?1:0):row.done?2:3
+  const next=Array.from(latest.values()).reverse().sort((a,b)=>priority(b)-priority(a)||b.day.localeCompare(a.day))[0]
+  return {span,traces,next,cards:bonds.filter(b=>b.method==='card').length,receipts:bonds.filter(b=>b.method==='receipt').length,recent,checks,support,byTopic,now:sum(recent),before:sum(days.slice(0,7)),recovered:recovered.size,focus:focus?.[0],trouble:focus?.[1]??0}
 }

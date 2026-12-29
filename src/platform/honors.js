@@ -125,7 +125,7 @@ export function createHonors(images,space,session=()=>({}),post,alive=()=>true){
         table.transaction.addEventListener('complete',()=>{
           if(!active())return
           adopt(d)
-          flash(items,after.voyage?.screen==='fight'&&after.activity?.phase==='won')
+          flash(items,after.voyage?.screen==='map'||after.voyage?.screen==='fight'&&after.activity?.phase==='won')
           if(d.queue.length)schedule(420)
         })
       }catch{table.transaction.abort()}

@@ -7,7 +7,7 @@ import type {Game} from './model.ts'
 // for the animation, including after a reload or a second, post-win invite.
 export type Victories=Record<string,Record<string,string>>
 export type Power=Record<string,number>
-const milestones=[1,3,6,10]
+export const milestones=[1,3,6,10]
 export const powerAt=(n:number)=>milestones.filter(k=>k<=n).length
 export function progress(s:Game,id:string){
   const book=s.voyage?.pets?.wins?.[id]

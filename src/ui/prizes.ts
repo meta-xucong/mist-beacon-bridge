@@ -79,8 +79,15 @@ export function treasure(p:Paint,u:Frame,w:number,y:number,title:string,record:s
   const elapsed=!u.reduced&&u.fx?.win?unit((p.time*1000-u.fx.start)/1390):1
   const width=min(596,w-24),margin=(w-width)/2
   const side=min(147,width*.345),room=width-side-8,x=margin+side+room/2
-  openChest(p,m.medalArt,margin+side*.5,y+111,min(side/128,.87),elapsed,p.time,islandLight[m.area])
+  const full=u.fold==='loot'
+  openChest(p,m.medalArt,margin+side*.5+(full?6:0),y+111,min((side-(full?22:0))/128,full?.72:.87),elapsed,p.time,islandLight[m.area])
   p.text(title,x,y+35,w<420?20:25,gold,'center',room,900)
+  if(u.fold!=='loot'){
+    const skill=m.skills.includes(14+m.area)?14+m.area:10+m.area
+    relic(p,skill,x-room*.36,y+77,44)
+    p.text('合击「'+method(skill)+'」',x+22,y+77,19,mint,'center',room*.72)
+    return
+  }
   p.text(record,x,y+65,w<420?14:17,paper,'center',room)
   p.text('+'+m.stage.xp+' 经验   +'+m.stage.shells+' 灯贝',x,y+95,w<420?16:19,mint,'center',room)
   const skill=m.skills.includes(14+m.area)?14+m.area:10+m.area

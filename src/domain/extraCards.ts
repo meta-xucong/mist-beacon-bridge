@@ -120,7 +120,7 @@ function towerCards(courses:Course[]):Question[]{
         {prompt:'同一反应有两条路径。加入合适的酶，反应更容易沿哪条路径进行？',
         format:'match',choices:['能垒较低','能垒较高','两条一样'].map((label,i)=>({id:'ABC'[i],label})),
         reasons:['酶使反应放热更多','酶给反应提供能量','酶降低反应活化能'],answer:'AC',
-        hint:'起点相同，山峰离起点越近，越容易跨过。',explanation:'酶降低活化能，提供能垒较低的反应路径，不改变反应热。'}}
+        hint:'起点相同，山峰离起点越近，越容易跨过。',explanation:'酶降低反应活化能，提供能垒较低的反应路径，不改变反应热。'}}
     ] as Question[]
   })
 }

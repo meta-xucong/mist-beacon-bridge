@@ -85,7 +85,8 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
       pair('sound',u.muted?'声音  关':'声音  开','motion',u.reduced?'动效  弱':'动效  开',y+157,false)
       if(m.isVoyage){
         if(fighting&&!m.afterWin){
-          pair('harbor','先回港',m.phase==='lost'?'again':'restart',m.phase==='lost'?'再试一次':'重开本场',y+220,false)
+          if(m.bow?.draft)all('harbor','先回港',y+220)
+          else pair('harbor','先回港',m.phase==='lost'?'again':'restart',m.phase==='lost'?'再试一次':'重开本场',y+220,false)
         }else words(m.land.number+'  ·  '+m.land.name,y+242,gold)
         if(m.hasLibrary&&(fighting||m.screen==='story'||m.screen==='map'))pair('go-permit','家长设置','books','换教材',y+283,false)
         else all('go-permit','家长设置',y+283)
@@ -112,13 +113,13 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
       }
       const y=header(m.isVoyage?'冒险指南':'怎么救出苔帽蟹？',453)
       const lights=m.screen==='map'&&!m.suspended?m.isVoyage&&m.area===0:!!m.reef
-      const rows=lights?[['点灯','答对一题，点灯出两招。'],['挡浪','有大浪时用盾，连用要歇一下。'],['满环开大','轻击和挡大浪都能蓄力。'],['救援','点发光的物件，收尾时可以结伴。']]:[['轻击蓄能','消雾并积攒 1 格能量。'],['守击防护',m.isVoyage?'通常挡 8，连续守击失去防护。':'少消 3 点雾，抵挡 8 点反击。'],['两格开大','大招更强，泡盔獭还能回 4 体力。'],['邀请结伴',m.isVoyage?'野外雾剩三成或清零可邀请。':'剩雾不超过 7 时，答熟题邀请。']]
+      const rows=m.duel&&m.screen==='fight'?[['接力','答对一题，伙伴就能连招。'],['拆招','盾挡火，剑截击，闪电破甲。'],['双箭','换上双剑标记的伙伴拆招。'],['救援','点发光的机关，最后拉弓。']]:lights?[['点灯','答对一题，点灯出两招。'],['挡浪','有大浪时用盾，连用要歇一下。'],['满环开大','轻击和挡大浪都能蓄力。'],['救援','点发光的物件，收尾时可以结伴。']]:[['轻击蓄能','消雾并积攒 1 格能量。'],['守击防护',m.isVoyage?'通常挡 8，连续守击失去防护。':'少消 3 点雾，抵挡 8 点反击。'],['两格开大','大招更强，泡盔獭还能回 4 体力。'],['邀请结伴',m.isVoyage?'野外雾剩三成或清零可邀请。':'剩雾不超过 7 时，答熟题邀请。']]
       rows.forEach(([s,t],i)=>{
         p.sprite(i,L+23,y+i*59+47,46,true)
         p.text(s,L+57,y+i*59+11,17,gold,'left')
         p.text(t,L+57,y+i*59+35,15,white,'left',B-57)
       })
-      words(lights?'点问号，看一招。':'答错可以订正，选对才出招。',y+254,mint,15)
+      words(m.duel&&m.screen==='fight'?'漏接了也能追击。':lights?'点问号，看一招。':'答错可以订正，选对才出招。',y+254,mint,15)
       all('back','明白了',y+291,true)
       break
     }
@@ -333,7 +334,8 @@ function quickPanel(p:Paint,u:Frame,w:number,h:number){
   if(m.isVoyage){
     cells.push(['go-permit','家长设置'])
     if(m.hasLibrary&&['story','map','fight'].includes(m.screen))cells.push(['books','换教材'])
-    if(m.screen==='fight'&&!m.afterWin)cells.push(['harbor','先回港'],m.phase==='lost'?['again','再试一次']:['restart','重开本场'])
+    if(m.screen==='fight'&&m.bow?.draft)cells.push(['harbor','先回港'])
+    else if(m.screen==='fight'&&!m.afterWin)cells.push(['harbor','先回港'],m.phase==='lost'?['again','再试一次']:['restart','重开本场'])
     if(m.lap>(u.minLap??1))cells.push(['prevLap','上一轮'])
     if(m.lap<(u.furthest??1))cells.push(['nextLap','下一轮'])
     else if(m.canReplay)cells.push(['newLap','再玩一遍'])
@@ -402,7 +404,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
     p.box(0,0,w,h,0,'rgba(1,17,35,.66)')
     if(ui.panel==='starBench'||ui.panel==='starNest'||ui.panel==='starEgg')starsPanel(p,ui,w,h,now)
     else if(['flowers','rehearsal','roots','reunion'].includes(ui.panel))encounter(p,ui,w,h,now)
-    else if(w>=960&&w/h>=1.42&&['shelves','contents','placement','family','trends','report','trail','permit','study','lesson','challenge','scope','copies'].includes(ui.panel)){
+    else if(h>=530&&w>=960&&w/h>=1.42&&['shelves','contents','placement','family','trends','report','trail','permit','study','lesson','challenge','scope','copies'].includes(ui.panel)){
       const height=ui.panel==='shelves'||ui.panel==='lesson'&&ui.model.lesson?.kit?400:530
       const k=h/height,d=ui.blockDrag,s=ui.slide
       const frame={...ui,blockDrag:d&&{...d,x:d.x/k,y:d.y/k},slide:s&&{...s,x:s.x/k,y:s.y/k}}
@@ -413,7 +415,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
     }else panel(p,ui,w,h,now)
   }
   if(ui.choosingSkill&&ui.model.queued.length&&ui.panel==='play'&&!page)changeCast(p,ui,w,h)
-  if(p.time&&ui.pressed&&!ui.busy){
+  if(p.time&&ui.pressed&&!ui.busy&&!ui.model.task&&!ui.model.lesson&&!page){
     const b=p.buttons.find(a=>a.id===ui.pressed&&!a.disabled)
     if(b&&b.w>=48&&b.h>=38&&!ui.tension){
       for(const dir of [-1,1])flare(p,b.x+b.w*.5+dir*(b.w/2-6),b.y+6,6,'#ffce49')

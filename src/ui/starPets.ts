@@ -131,6 +131,17 @@ export function nestDoor(p:Paint,u:Frame,x:number,y:number){
 export function offerStar(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,k=m.surprise,egg=m.pets.nest?.eggs[k]
   if(!egg||egg.step===2||m.phase!=='won'||m.familiar&&!m.joined)return
+  // A quiet badge beside the new friend. Its hit area stays large on short screens.
+  const size=h<260?42:52,radius=size/2
+  for(const [x,y] of [[w*.86,h*.38],[w*.81,h*.62],[w*.57,h*.28],[w*.16,h*.4]]){
+    if(p.buttons.some(b=>b.x<x+radius&&b.x+b.w>x-radius&&b.y<y+radius&&b.y+b.h>y-radius))continue
+    const cy=y+p.button('starEgg-'+k,egg.step?'星伴结伴':'发现星蛋，孵化',x-radius,y-radius,size,size)
+    p.circle(x,cy,radius-2,'#092c45',gold,1.7)
+    if(egg.step)familiar(p,x,cy,radius*.75,k)
+    else crystal(p,x,cy,radius*.69,k)
+    p.star(x+radius*.68,cy-radius*.68,6,gold)
+    return
+  }
   const r=h<300?29:37
   for(const [x,y] of [[w*.43,h*.48],[w*.42,h*.62],[w*.5,h*.47],[w*.18,h*.4],[w*.35,h*.4]]){
     if(p.buttons.some(b=>b.x<x+r&&b.x+b.w>x-r&&b.y<y+r+12&&b.y+b.h>y-r))continue

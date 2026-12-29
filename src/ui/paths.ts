@@ -34,12 +34,17 @@ export function pathKeys(p:Paint,u:Frame,l:number,y:number,b:number,form:number)
   const width=(b-8)/2
   for(const [i,path] of (['guard','chase'] as const).entries()){
     const name=i?'追浪':'护航',active=chosenPath(u)===path,x=l+i*(width+8)
-    const yy=y+p.button('path-'+path,name,x,y,width,51)
+    const early=u.model.total<24,preview=opening(path,3)
+    const yy=y+p.button('path-'+path,name+(early?(i?'，首浪蓄满':'，首浪挡浪并蓄一格'):''),x,y,width,51)
     tablet(p,x,yy,width,51,active?'#237e81':'#13415e',ink,active?gold:'#5a879d',active)
     sigil(p,path,x+25,yy+25,30,form)
     const test=u.panel==='trial'&&form>=2?u.practiceShot:undefined
-    p.text(name,x+width*.55,yy+(test?15:25),17,active?gold:paper)
-    if(test){
+    p.text(name,x+width*.55,yy+(test||early?14:25),17,active?gold:paper)
+    if(early){
+      const mid=x+width*.57
+      if(preview.shield)p.icon('shield',mid-13,yy+36,18,mint)
+      for(let k=0;k<preview.energy;k++)p.icon('bolt',mid+8-19*k,yy+36,18,gold)
+    }else if(test){
       const board=trainingSea()
       const result=aim(board,codeOf(u.focus),test.j,practiceAim(path,form,test.j,test.far).tool)
       const hits=result.damage.reduce((s,v)=>s+v,0)
@@ -83,31 +88,39 @@ export function schoolAtSea(p:Paint,u:Frame,w:number,h:number,now:number){
   const a=shot&&aim(btl,f,shot.j,shot.tool)
   const q=u.reduced?1:clamp((now-(u.demoAt??0))/540,0,1)
   const early=u.model.total<24,route=form===1?nativePath(id):way
-  p.heading=pet.name+(early?' · 首浪轻击，'+(route==='guard'?'挡浪，蓄力 1':'蓄满，可开大招'):' · 海上试招')
+  p.heading=pet.name+(early?' · 左护航右追浪，同一股浪，当前首浪轻击，'+(route==='guard'?'挡浪，蓄力 1':'蓄满，可开大招'):' · 海上试招')
   panel(p,l-15,side?(h-278)/2:y,side?2*b+48:b+30,side?278:514)
   p.text(early?pet.name+' · 首浪轻击':p.heading,x,y+27,19,gold)
   p.box(l,y+50,b,184,14,p.grad(y+50,184,'#245c8e','#1e8593','#082541'),'#629bad')
   if(early){
-    const water=3,move=opening(route,water),safe=!!move.shield
-    const actor=x-b*.25,wind=x+b*.24,z=y+145
-    p.box(l+12,y+62,b-24,25,12,ink)
-    p.icon('heart',l+27,y+75,18,'#ff9587')
-    p.text(safe?'30 / 30':'27 / 30',l+67,y+75,14,paper)
-    for(const s of [0,1]){
-      const cx=l+b-28-s*23
-      p.circle(cx,y+74,10,s<move.energy?'#a55b22':ink,gold)
-      if(s<move.energy)p.icon('bolt',cx,y+74,15,gold)
+    // The trial uses ONE wave, one charge baseline and the same pet in
+    // both panes. The real battle reads its own tide, passives and caps.
+    const water=3
+    for(const [i,path] of (['guard','chase'] as const).entries()){
+      const move=opening(path,water),on=route===path,safe=!!move.shield
+      const cx=x+(i?1:-1)*b*.245,half=b*.238,actor=cx-half*.43
+      const tint=safe?mint:gold
+      p.box(cx-half,y+54,half*2,176,13,p.grad(y+54,176,on?'#215c7e':'#143552','#071f36'),on?tint:'#447990',on?2:1)
+      const ty=y+73
+      p.icon('heart',cx-half+14,ty,15,'#ff948a')
+      p.text(String(30-(water-move.shield)),cx-half+37,ty,15,paper)
+      for(const j of [0,1]){
+        const X=cx+half-14-j*21
+        p.circle(X,ty,9,j<move.energy?'#94601f':ink,gold)
+        if(j<move.energy)p.icon('bolt',X,ty,14,gold)
+      }
+      const z=y+148,wind=cx+half*(.72-.4*q)
+      p.sprite(pet.index,actor+Math.sin(q*Math.PI)*6,z+23,Math.min(77,half*1.04))
+      breaker(p,wind,z+4,Math.min(30,half*.38),p.time)
+      p.text('3',wind,y+107,15,white)
+      stream(p,actor+5,z-3,wind,z,q,-21,gold,3)
+      if(safe)artPart(p,'shield',cx,z-4,33)
+      else for(const d of [-1,1])p.icon('bolt',cx+d*7,z-6,21,gold)
+      if(on)p.icon('check',cx-half+15,y+102,16,mint)
+      p.box(cx-half+5,y+185,half*2-10,38,11,ink)
+      p.icon(safe?'shield':'heart',cx-27,y+204,19,safe?mint:'#ff988d')
+      p.text(safe?'挡 3':'−3',cx+10,y+204,17,safe?mint:'#ffb18b')
     }
-    p.sprite(pet.index,actor+Math.sin(q*Math.PI)*14,z+36,81)
-    breaker(p,wind+22-q*22,z+9,37,p.time)
-    p.text('3',wind+24,y+108,17,white)
-    stream(p,actor+17,z-2,wind,z,q,-24,gold,4)
-    if(safe)artPart(p,'shield',x,z,48)
-    else for(const d of [-1,1])p.icon('bolt',x+d*10,z,29,gold)
-    p.box(l+8,y+191,b-16,35,12,ink)
-    p.text(safe?'挡住 3':'体力 −3',x-b*.255,y+209,15,safe?mint:'#ffad93')
-    p.icon('go',x,y+209,18,paper)
-    p.text(safe?'蓄力 1':'大招就绪',x+b*.24,y+209,15,gold)
   }else{
   const xs=[0,1,2].map(j=>l+(j+.5)*b/3)
   p.sprite(pet.index,x,y+130,81)

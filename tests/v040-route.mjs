@@ -1,3 +1,4 @@
+import {routeVersion} from './route-version.mjs'
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
 import {board,emptyRun,surge,pearlAt,aim,stars} from '../src/domain/homeward.ts'
@@ -65,6 +66,7 @@ export async function wildJourney({p,read,hit,reload,folder,snap}){
       const v=(await read()).voyage.homeward,b=board(i,v.ports[i]?.run??emptyRun(v))
       assert.equal(b.friend,id)
       if(b.end){last=b;break}
+      if((routeVersion>=71)&&b.step===2)await hit(await p.locator('[data-action^="bring-"]:enabled').first().getAttribute('data-action',{timeout:2000}))
       if(!k)await pic('wild-sail-'+id)
       const hot=surge(b)
       let j=hot
@@ -76,7 +78,13 @@ export async function wildJourney({p,read,hit,reload,folder,snap}){
         await hit('duo');await hit('duoMove-20');await hit('duoAim-'+j)
         await pic('wild-duo')
         await hit('duoCast-'+b.step,530)
-      }else await hit('crystal-'+b.step+'-'+j,400)
+      }else{
+          if(((routeVersion>=71)||process.argv.includes('--v070'))&&b.turn===(b.wave?0:1)){
+            const id=await p.locator('[data-action^="bring-"]:enabled').first().getAttribute('data-action',{timeout:1500})
+            await hit(id,220)
+          }
+          await hit('crystal-'+b.step+'-'+j,400)
+      }
       const after=(await read()).voyage.homeward.ports[i].run
       const next=board(i,after)
       assert.equal(next.step,b.step+1)

@@ -3,7 +3,8 @@ import {perfect} from './v043-route.mjs'
 import {habitat,species} from '../src/domain/wild.ts'
 import {cue,sequenceFor} from '../src/ui/plot.ts'
 import {letterPending} from '../src/domain/seas.ts'
-import {board,emptyRun,surge} from '../src/domain/homeward.ts'
+import {wheelOptions} from '../src/ui/changeWatch.ts'
+import {board,codeOf,previewRun,lastCaptain,surge} from '../src/domain/homeward.ts'
 import {solveIssued} from './answer-ui.mjs'
 import {editDraft} from '../src/ui/draft.ts'
 import {readFileSync} from 'node:fs'
@@ -123,8 +124,13 @@ try{
   let keyDesk
   const action=async key=>{
     render(layout,{keyDesk,draft,panel:'play',tab:0,grown:state===evolved?'F02':undefined,model:present(state),motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+    if(key.startsWith('secure-')&&layout.buttons.some(v=>v.id==='lift-'+key.slice(7)&&!v.disabled))key='lift-'+key.slice(7)
+    if(['light','burst','guard'].includes(key)){
+      const choices=layout.buttons.filter(v=>!v.disabled&&v.id.startsWith('read71-'))
+      if(choices.length)key=(choices.find(v=>v.id.endsWith('-'+key))??choices[0]).id
+    }
     const item=layout.buttons.find(b=>b.id===key&&!b.disabled)
-    assert.ok(item,key+' '+state.activity.node)
+    assert.ok(item,key+' '+state.activity.node+' '+layout.buttons.filter(b=>!b.disabled).map(b=>b.id))
     if(key==='keyDesk'){
       keyDesk=state.activity.issued.issue
       await touch(item.x+item.w/2,item.y+item.h/2+58,rev,210)
@@ -150,7 +156,7 @@ try{
       else await action(r.ready?'secure-'+r.ready:r.left?r.hint:'charge')
     }
     assert.equal(state.activity.phase,'won')
-    state=await press(276,770)
+    await action('claim')
     if(i===6)await pages(state,'harbor-lights')
     assert.equal(state.growth.clears.length,i)
     assert.equal(state.voyage.screen,i===6?'finish':'map')
@@ -159,9 +165,18 @@ try{
   const preview=new Paint(new Proxy({}, {get:()=>()=>({addColorStop(){}})}),{})
   const pressOn=async(key,panel='play',area=0,writes=false)=>{
     const model=present(await read())
+    const run=panel==='breakers'?model.homeward.ports[area]?.run:null
+    const selected=run?.log?lastCaptain(run):model.squad?.length?codeOf(model.squad[0].id):1
     // The victory panel chooses its return action from the previous screen.
     const stack=panel==='play'?[]:[{panel:panel==='breakers'?'homeward':'play',tab:Number(area>=5)}]
-    render(preview,{panel,stack,tab:['wild','fair','paints'].includes(panel)?area:panel==='homeward'?Number(area>=5):panel==='breakers'?10:0,focus:String(area),model,motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+    render(preview,{panel,stack,tab:['wild','fair','paints'].includes(panel)?area:panel==='homeward'?Number(area>=5):panel==='breakers'?10*selected:0,focus:String(area),model,motion:null,reduced:true,hover:'',pressed:''},390,762,Date.now())
+    if(panel==='breakers'&&key.startsWith('crystal-')&&run){
+      const b=board(area,run)
+      const options=wheelOptions({model,tab:selected*10},b,run)
+      const visible=options.filter(a=>preview.buttons.some(item=>item.id===a.id&&!item.disabled))
+      if(visible.length)key=visible.sort((a,b)=>b.hit.hearts-a.hit.hearts||Number(b.j===surgeAt())-Number(a.j===surgeAt())||b.hit.total-a.hit.total)[0].id
+      function surgeAt(){return surge(b)}
+    }
     const button=preview.buttons.find(b=>b.id===key&&!b.disabled)
     assert.ok(button,key+' on '+model.screen+'/'+panel+' among '+preview.buttons.filter(b=>!b.disabled).map(b=>b.id))
     const s=await touch(button.x+button.w/2,button.y+button.h/2+58,writes?++rev:rev,275)
@@ -216,16 +231,21 @@ try{
   await p.reload()
   await p.waitForTimeout(800)
   assert.equal((await read()).voyage.screen,'finish')
+  if(process.argv.includes('--checkpoint')){
+    const {writeFileSync}=await import('node:fs')
+    writeFileSync('artifacts/v100/mini-before-sea.json',JSON.stringify(await p.evaluate(()=>({...localStorage}))))
+  }
   await pressOn('go-homeward','play',0,true)
   for(let i=0;i<11;i++){
     if(i===5)await pressOn('tideMap','homeward')
     await pressOn('port-'+i,'homeward',i)
     for(let n=0;n<33;n++){
-      const v=(await read()).voyage.homeward,s=board(i,v.ports[i]?.run??emptyRun(v))
+      const g=await read(),v=g.voyage.homeward,s=board(i,previewRun(v,i,Object.keys(g.growth.families).map(codeOf),false))
       if(s.end){assert.ok(s.won&&s.hearts===3);break}
       await pressOn('crystal-'+s.step+'-'+surge(s),'breakers',i,true)
     }
     assert.ok((await read()).voyage.homeward.ports[i].best)
+    console.log('WX PORT',i,(await read()).voyage.homeward.ports[i].run.log)
     if(i===4)await shot(p,'wx-tide-boss')
     await pressOn('close','breakers',i)
   }
@@ -274,7 +294,7 @@ try{
     console.log('PASS 微信适配层模拟单宠双潮赛、出手前预览、两种武器三星和流萤尾迹')
   }
   await pressOn('close','homeward')
-  console.log('PASS 微信适配层模拟逆潮十一场、单宠、无工具、跨页续战')
+  console.log('PASS 微信适配层模拟逆潮十一场、换舵、领航、跨页续战')
   const final=rev
   await pressOn('newLap');rev=-1;state=await pressOn('startLap','lapCheck',0,true)
   assert.equal(state.voyage.screen,'starter')

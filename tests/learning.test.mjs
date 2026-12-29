@@ -88,6 +88,7 @@ test('0.7 · 149 个主题、894 个题族、862 道交互卡、447 步图例、
     for(const prior of prev){
       const q=structuredClone(prior)
       clarify(q)
+      if(q.ref.recipe==='collinear'&&q.prompt.startsWith('('))q.prompt='向量'+q.prompt.replace('与','与向量')
       const figure=aid(q)
       if(figure)q.ref.aid=figure
       assert.deepEqual(question(prior.id),q,prior.id)

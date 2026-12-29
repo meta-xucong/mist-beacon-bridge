@@ -1,6 +1,8 @@
+import {talentAtSea} from '../domain/tactics.ts'
 import {pathKeys,pathPreview} from './paths.ts'
 import {personalResult,type Weekly} from '../platform/week.ts'
 import {harborBadge,helped} from './harborLife.ts'
+import {relic} from './tideArt.ts'
 import {artPart,panel,medallion,tablet} from './atelier.ts'
 import {breaker,cloud} from './weather.ts'
 import {emblem} from './emblem.ts'
@@ -8,13 +10,13 @@ import {adorn} from './discovery.ts'
 import {age,stream,glow,corona,spray,celebration,islandLight} from './shine.ts'
 import {mark,marks} from './locks.ts'
 import {crown,footprint} from './keepsakes.ts'
-import {figure} from './figure.ts'
 import {bookSample} from './model.ts'
-import {countTitle,drawPicture,picture,lamps,token} from './pictures.ts'
+import {drawPicture,lamps,token} from './pictures.ts'
 import {familyPanel} from './family.ts'
 import {guidePage} from './guide.ts'
 import {dispatch} from './missions.ts'
-import {answers,paragraph,handsOn,helpLabel,originalTask} from './quiz.ts'
+import {coach} from '../domain/coaching.ts'
+import {answers,paragraph,handsOn,helpLabel,originalTask,zoomLabel} from './quiz.ts'
 import {Paint,gold,paper,white,mint,ink} from './paint.ts'
 import {type Frame,person} from './model.ts'
 import {displaySource,courses,lands,campaign,families,points,question} from '../domain/content.ts'
@@ -65,11 +67,18 @@ const jobs=[
 ]
 const tips=['先读完题目，圈出问的是哪一个量。','用珠子摆出数量，再看每一部分。','先找已知条件，再看问题。','做完一步，把用过的数划掉。','把得到的答案放回题里试一试。','慢慢读一遍，不用抢时间。']
 export function extra(p:Paint,u:Frame,w:number,h:number){
-  const m=u.model,W=Math.min(490,w-18),x=(w-W)/2,L=x+18,B=W-36,c=w/2,Y=(h-512)/2
+  const m=u.model,split=h===400&&(u.panel==='trends'||u.panel==='trail'||u.panel==='lesson'&&!!m.summary)
+  const W=Math.min(split?864:490,w-18),x=(w-W)/2,B=split?(W-62)/2:W-36
+  let L=x+18,c=split?L+B/2:w/2,Y=split?8:(h-512)/2
+  const second=(top:number)=>{
+    if(!split)return
+    L=x+W-18-B;c=L+B/2;Y=top
+  }
   const title=(s:string,exit='close')=>{
     p.heading=s||'双题复验'
-    panel(p,x,Y,W,512)
-    if(s.length*21>W-112)paragraph(p,s,c,Y+34,W-105,54,paper,19)
+    panel(p,x,Y,W,split?384:512)
+    if(split)p.line([w/2,Y+30,w/2,Y+355],'#39637a',1)
+    if(s.length*21>(split?B:W-112))paragraph(p,s,c,Y+34,split?B:W-105,54,paper,19)
     else p.text(s,c,Y+35,22,paper,'center',W-112)
     p.line([L,Y+66,L+B,Y+66],'#4e7d89')
     if(exit){
@@ -86,7 +95,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
   }
   const cur=m.details.find(q=>q.id===u.focus)??m.details[0]
   const week=u.week,run=week?.match
-  const locked=!!m.suspended||m.screen!=='map'
+  const locked=!!m.locked||!!m.suspended||m.screen!=='map'
   if(familyPanel(p,u,w,h)||dispatch(p,u,w,h))return true
   switch(u.panel){
     case 'lapCheck':{
@@ -134,7 +143,10 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         if(off)p.icon('lock',cx,y+36,24,paper)
         if(i===1&&mail)p.icon('post',left+span-30,y+21,25,gold)
       })
-      if(m.total>=6)btn('go-homeward','第二章 · 逆潮归航',211,false,locked)
+      if(m.total>=6){
+        btn('go-homeward',m.total<24?'外海救援':'第二章 · 逆潮归航',211,false,locked)
+        if(m.total<24)relic(p,1,L+B/2-64,Y+235,33)
+      }
       else btn('journal','航行手帐',211)
       const links:[string,string,boolean?][]=[['collection','我的收藏']]
       if(u.honor)links.push(['adventureBoard',u.shipAccount?'冒险榜':'我的成绩'])
@@ -372,18 +384,12 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     }
     case 'original':{
       const raw=m.lesson?.title??m.task?.prompt??''
-      const pic=picture(raw),t=countTitle(raw)
-      const aid=pic?.kind==='groups'?undefined:(m.lesson??m.task)?.ref?.aid
       if(h<530){
         const W=Math.min(w-20,900),l=c-W/2,top=(h-284)/2
-        const show=!!(aid||pic),textW=show?W*.55:W-48,figureW=W-textW-53
         p.heading='原题'
         panel(p,l,top,W,284)
         p.text(p.heading,c,top+27,21,gold)
-        paragraph(p,t,l+24+textW/2,top+130,textW,168,white,24)
-        const fx=l+W-20-figureW/2
-        if(aid)figure(p,aid,fx,top+130,figureW,136)
-        else if(pic)drawPicture(p,u,pic,fx-figureW/2,top+64,figureW,132)
+        originalTask(p,u,raw,'',0,l+20,top+47,W-40,162)
         const read=u.voice&&!u.muted
         if(read)p.pill('listen','听原题',l+20,top+217,W*.38,50)
         const b=read?W*.55:W-40
@@ -391,10 +397,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         return true
       }
       title('原题')
-      paragraph(p,t,c,Y+155,B,156,white,23)
-      if(aid)figure(p,aid,c,Y+303,B,112)
-      else if(pic)drawPicture(p,u,pic,L,Y+244,B,127)
-      else p.sprite(m.player.index,c,Y+355,108)
+      originalTask(p,u,raw,'',0,L,Y+79,B,287)
       if(u.voice&&!u.muted)btn('listen','听原题',382)
       btn('back','继续',443,true)
       break
@@ -422,26 +425,47 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       title('伙伴进化')
       const next=person(a.id,a.form+1)
       pathPreview(p,u,c,Y+102,a.form+1)
-      const size=Math.min(140,B*.44)
-      p.sprite(a.index,L+B*.22,Y+275,size*.84)
+      const size=Math.min(136,B*.355)
+      p.sprite(a.index,L+B*.196,Y+268,size*.94)
       p.icon('go',c,Y+201,28,gold)
-      p.circle(L+B*.77,Y+209,size*.50,'#2f6873',gold,2)
-      p.sprite(next.index,L+B*.77,Y+275,size)
+      const talent=talentAtSea(a.id,a.form+1),prev=talentAtSea(a.id,a.form)
+      const ico=talent.key==='shield'?'shield':talent.key==='energy'?'bolt':talent.key==='heal'?'heart':'fog'
+      // The first island uses its reef burst scale. Later islands use
+      // the species' actual sea talent, independently of the chosen path.
+      const reef=m.area===0&&m.total<6
+      const titleSkill=reef?'大招':talent.name
+      p.box(c-41,Y+218,82,50,15,ink,'#83cfdf',1.3)
+      p.text(titleSkill,c,Y+231,14,gold)
+      p.icon(reef?'fog':ico,c-23,Y+251,17,mint)
+      p.text(reef?'+2':'+'+(talent.value-prev.value),c+9,Y+251,16,mint)
+      p.circle(L+B*.804,Y+209,size*.50,'#2f6873',gold,2)
+      p.sprite(next.index,L+B*.804,Y+268,size)
       if(a.id==='F04'&&m.pets.crown==='worn'){
-        crown(p,L+B*.22,Y+275,size*.84)
-        crown(p,L+B*.77,Y+275,size)
+        crown(p,L+B*.196,Y+268,size*.94)
+        crown(p,L+B*.804,Y+268,size)
       }
-      p.text(a.name,L+B*.22,Y+285,15,white)
-      p.text(next.name,L+B*.77,Y+285,15,gold)
+      p.text(a.name,L+B*.196,Y+285,15,white)
+      p.text(next.name,L+B*.804,Y+285,15,gold)
       pathKeys(p,u,L,Y+301,B,a.form+1)
       btn('grow-'+a.id,'进化',362,true)
       btn('back','返回',429)
       break
     }
     case 'permit':{
+      const protect=u.focus==='reset'||u.focus==='take'
+      if(h===400){
+        p.heading='请家长确认'
+        panel(p,c-299,25,598,350)
+        p.sprite(13,c-177,241,132)
+        p.text(p.heading,c+65,74,21,paper)
+        p.text(protect?u.focus==='reset'?'再次确认清档':'接管后原页面将停止写入':'请选择算式的结果',c+65,116,16,mint)
+        p.text(protect?'16 × 5 − 7':'17 × 6 − 8',c+65,170,28,gold)
+        ;(protect?['73','83','63']:['84','94','104']).forEach((n,i)=>p.pill('adult-'+n,n,c-106+115*i,213,106,55,false,20))
+        p.pill('back','返回',c-106,294,336,49)
+        break
+      }
       title('请家长确认')
       p.sprite(13,c,Y+197,120)
-      const protect=u.focus==='reset'||u.focus==='take'
       msg(protect?u.focus==='reset'?'请家长再次确认清档':'接管后原页面将停止写入':'请选择算式的结果',245)
       msg(protect?'16 × 5 − 7':'17 × 6 − 8',318,gold,26)
       ;(protect?['73','83','63']:['84','94','104']).forEach((n,i)=>p.pill('adult-'+n,n,L+i*(B+9)/3,Y+356,(B-18)/3,57,false,20))
@@ -488,7 +512,8 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     }
     case 'trail':{
       const target=m.details.find(d=>d.id===u.focus)
-      const rows=m.trends.traces.get(u.focus)??[]
+      const next=m.trends.next,log=m.trends.traces.get(u.focus)??[]
+      const rows=next&&next.point===u.focus?[next,...log.filter(a=>a!==next)]:log
       title(target?.name??'作答轨迹')
       msg('作答轨迹   '+(u.tab+1)+' / '+Math.max(1,Math.ceil(rows.length/3)),91,mint,16)
       rows.slice(u.tab*3,u.tab*3+3).forEach((row,j)=>{
@@ -496,10 +521,16 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         const status=row.recovered?'隔日独立答对':row.first==='right'?'独立答对':row.first==='help'?'先求助':'首答错'
         const helped=row.support?' · '+['','线索','方法','讲解'][row.support]:''
         const done=row.done&&row.first!=='right'?' · '+row.done.slice(5)+(row.first==='wrong'?' 订正':' 完成'):''
-        msg(row.day.slice(5)+'   '+status+helped+done,top+6,row.first==='right'?mint:gold,14)
-        paragraph(p,row.prompt,c,Y+top+44,B,50,white,16)
+        const q=question(row.id)
+        const open=u.reviewRow===j&&!!q&&!!row.done
+        const ty=Y+top+(q&&row.done?p.button('review-'+j,open?'收起方法':'看方法 · '+row.prompt,L,Y+top-9,B,78):0)
+        p.box(L,ty-9,B,77,10,open?'#165358':'#0b3049',open?mint:'#305875')
+        p.text(row.day.slice(5)+'   '+status+helped+done,c,ty+7,14,row.first==='right'?mint:gold,'center',B-12)
+        paragraph(p,open?'方法 · '+coach(q,2):row.prompt,c-8,ty+42,B-36,46,open?paper:white,16)
+        if(row.done)p.text(open?'↶':'›',L+B-14,ty+40,19,mint)
       })
       if(!rows.length)msg('本周还没有作答',201)
+      second(-211)
       const ok=target?.allowed&&target.tasks.includes('practice')
       btn('learn-practice',locked?'回海图再练':ok?'练一道同类题':'本范围暂无练习',368,true,locked||!ok)
       if(rows.length>3)pages(Math.ceil(rows.length/3),434)
@@ -508,47 +539,58 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     }
     case 'trends':{
       title(m.trends.span?'学习报告 · '+m.trends.span+' 天':'学习报告')
-      const {recent,now,before,recovered,focus,trouble}=m.trends
-      const target=m.details.find(a=>a.id===focus&&a.allowed)??m.pickToday
+      const {recent,now,before,recovered,next}=m.trends
+      const target=next?m.details.find(a=>a.id===next.point&&a.allowed):undefined
       const rate=(v:typeof now)=>v.independent?v.right+' / '+v.independent:'暂无首答'
       msg((m.library?.title??'内部体验题')+'   ·   '+recent[7-(m.trends.span||1)].day.slice(5)+' 至 '+m.day.slice(5),87,mint,14)
       if(!u.tab){
-        const peak=Math.max(1,...recent.map(v=>v.right+v.wrong+v.help))
-        const cell=B/7
+        const breakdown=[['独立答对',now.right,mint],['先答错',now.wrong,'#ff977c'],['先求助',now.help,gold]] as const
+        const total=now.right+now.wrong+now.help
+        let left=L
+        breakdown.forEach(([label,n,color],i)=>{
+          const x=L+B*(i+.5)/3
+          p.text(String(n),x,Y+130,26,color,'center',B/3-8)
+          p.text(label,x,Y+160,15,paper,'center',B/3-5)
+          const span=total?B*n/total:0
+          if(n)p.box(left,Y+182,span,6,2,color)
+          left+=span
+        })
+        msg(now.active?'完成 '+now.done+' 题    ·    订正 '+now.corrected+' 题    ·    隔日答对 '+recovered+' 组':'这七天还没有作答',212,paper,15)
+        second(-151)
+        if(m.hold)btn('go-calendar','核对日期',267,true)
+        else if(next&&target){
+          const label=next.recovered?'隔日已答对':next.first==='right'?'独立答对':!next.done?'还没做完':next.first==='wrong'?'已订正':'借助提示完成'
+          const top=Y+235+p.button('trail-'+target.id,label+' · '+next.prompt+' · 看过程',L,Y+235,B,128)
+          p.box(L,top,B,128,14,'#10384e','#59a5ad')
+          p.text(label,L+14,top+21,16,next.first==='right'?mint:gold,'left',B*.55)
+          p.text('看过程  ›',L+B-14,top+21,15,mint,'right',B*.39)
+          paragraph(p,next.prompt,c,top+65,B-24,57,white,18)
+          p.text(target.name,c,top+107,14,paper,'center',B-26)
+        }else if(now.active)msg('这周的记录在其他主题里',293)
+        else p.icon('book',c,Y+285,59,mint)
+        half('page-1','查看进展  ›',381)
+        half('go-report','逐主题详情',381,true)
+      }else if(u.tab===1){
+        const peak=Math.max(1,...recent.map(v=>v.right+v.wrong+v.help)),cell=B/7
         recent.forEach((v,i)=>{
           const x=L+cell*(i+.5),width=Math.min(30,cell*.62)
-          let top=Y+203
+          let top=Y+190
           p.box(x-width/2,top-2,width,2,1,'#436379')
           for(const [k,color] of [['right',mint],['wrong','#ff977c'],['help',gold]] as const){
-            const h=v[k]*67/peak
+            const h=v[k]*61/peak
             if(h)p.box(x-width/2,top-h,width,h,Math.min(3,h/2),color)
             top-=h
           }
           const count=v.right+v.wrong+v.help
-          if(count)p.text(String(count),x,top-13,14,white,'center',cell-2)
-          p.text(v.day.slice(5).replace('-','/'),x,Y+217,12,i===6?gold:paper,'center',cell-3)
+          if(count)p.text(String(count),x,top-12,14,white,'center',cell-2)
+          p.text(v.day.slice(5).replace('-','/'),x,Y+204,12,i===6?gold:paper,'center',cell-3)
         })
-        ;['首答对 '+now.right,'首答错 '+now.wrong,'先求助 '+now.help].forEach((s,i)=>p.text(s,L+B*(i+.5)/3,Y+245,14,[mint,'#ff977c',gold][i],'center',B/3-3))
-        msg(now.active?'练了 '+now.active+' 天   ·   完成 '+now.done+' 题   ·   订正 '+now.corrected+' 题':'本周还没有练习',277,paper,15)
-        if(m.hold)btn('go-calendar','核对日期',304,true)
-        else if(now.active&&target){
-          const label=focus?'首错或求助 '+trouble+' 次':'独立答对 '+rate(now)
-          const top=Y+300+p.button('trail-'+target.id,target.name+' · '+label,L,Y+300,B,66)
-          p.box(L,top,B,66,13,'#104354','#6edcca')
-          paragraph(p,target.name,L+(B-40)*.5+6,top+22,B-48,36,paper,17)
-          p.text(label,L+(B-40)*.5+6,top+47,15,mint)
-          p.icon('go',L+B-24,top+33,20,gold)
-        }
-        half('page-1','查看进展  ›',381)
-        half('go-report','逐主题详情',381,true)
-      }else if(u.tab===1){
-        msg('本册学习进展',125,gold,20)
-        msg('新题组  '+now.fresh+'     旧题组  '+now.repeat+'     先求助  '+now.help,163)
-        msg('完成  '+now.done+'     其中首错后订正  '+now.corrected,196)
-        msg('隔日答对 '+recovered+' 组     复验通过 '+m.trends.checks+' 轮',233,gold,16)
-        paragraph(p,'隔日答对只计曾首错或求助的基础题。复验每轮须同日独立答对两道旧题。',c,Y+275,B,57,paper,15)
-        msg('本周首答 '+rate(now)+'     前周 '+rate(before),320,mint,14)
+        ;['独立答对','先答错','先求助'].forEach((s,i)=>p.text(s,L+B*(i+.5)/3,Y+229,14,[mint,'#ff977c',gold][i]))
+        msg('独立首答对    本周 '+rate(now)+'    前周 '+rate(before),259,mint,14)
+        msg('练了 '+now.active+' 天    新题组 '+now.fresh+'    旧题组 '+now.repeat,288)
+        msg('隔日答对 '+recovered+' 组     复验通过 '+m.trends.checks+' 轮',319,gold,16)
         if(m.library)msg('本册结伴   熟题 '+m.trends.cards+'    免重问 '+m.trends.receipts,349,paper,14)
+        second(-226)
         half('page-0','‹  七天概况',381)
         if(m.library)half('page-2','帮助明细  ›',381,true)
         else half('go-report','逐主题详情',381,true)
@@ -573,12 +615,14 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         })
         if(!rows.length)msg('这七天没有记录到手动求助。',237,mint,15)
         paragraph(p,'每次作答按首答日计一次。答错后自动出现的提示和旧档未记录的步骤不计。',c,Y+348,B,50,paper,14)
+        second(-226)
         half('page-0','‹  七天概况',381)
         half('go-report','逐主题详情',381,true)
       }
-      half('go-mistakes','错题与求助',441,false,false,locked)
-      if(target)half('study-'+target.id,now.active&&!u.tab?'练这一项':'试一道',441,true,true,locked)
-      else half('go-scope','开放练习',441,true,true,locked)
+      if(m.mistakes.length)half('go-mistakes','错题与求助',441,false,false,locked)
+      if(target?.tasks.includes('practice'))half(u.tab?'study-'+target.id:'reportPractice',u.tab?'查看主题':'练一道',441,true,true,locked||!!m.hold)
+      else if(m.mistakes.length)half('back','返回',441,true,true)
+      else btn('back','返回',441)
       break
     }
     case 'report':{
@@ -713,18 +757,20 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     }
     case 'lesson':{
       const q=m.lesson,a=m.summary
-      if(h===400&&q?.kit&&!q.expired){
+      if(h===400&&q&&!q.expired){
         p.heading='港口短练'
         const width=w-40,left=20,side=Math.min(260,width*.4),board=width-side-18,r=left+board+18
         panel(p,4,6,w-8,388)
-        p.text(p.heading,left+board/2,38,19,gold)
+        if(q.kind==='verify')lamps(p,left+board/2,35,m.details.find(d=>d.id===q.point)?.transfer??0,q.part)
+        else p.text(p.heading,left+board/2,38,19,gold)
         p.line([left+board+9,31,left+board+9,368],'#427187',1)
-        originalTask(p,u,q.title,q.hint,q.level,left,58,board,310)
+        if(q.format==='single')originalTask(p,u,q.title,q.hint,q.level,left,58,board,310)
         const span=(side-6)/2
-        p.pill('original','放大',r,31,span,52,false,16)
+        p.pill('original',zoomLabel(u),r,31,span,52,false,16)
         p.pill('lessonHint',helpLabel(q.level),r+span+6,31,span,52,false,16,q.level===3)
         const options=q.choices.map(v=>({key:v.id,label:v.label,removed:q.removed.includes(v.id)}))
-        answers(p,'studyPick-',options,r,99,side,199,true)
+        if(q.format==='single')answers(p,'studyPick-',options,r,99,side,199,q.choices.length<=3)
+        else handsOn(p,u,q,r,83,side,232,false,{x:left,y:60,w:board,h:304})
         if(q.level)p.pill('lessonGuide','例题',r,315,span,52,false,16)
         p.pill('lessonPause','暂存',q.level?r+span+6:r,315,q.level?span:side,52,false,16)
         break
@@ -749,7 +795,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
           answers(p,'studyPick-',options,L,Y+395-high,B,high)
         }
         const cell=(B-12)/3
-        p.pill('original','放大',L,Y+411,cell,48,false,15)
+        p.pill('original',zoomLabel(u),L,Y+411,cell,48,false,15)
         p.pill('lessonHint',q.ref?helpLabel(q.level):q.level?'看讲解':'提示',L+cell+6,Y+411,cell,48,false,15,q.level===(q.ref?3:2))
         p.pill('lessonPause','暂存',L+cell*2+12,Y+411,cell,48,false,15)
         if(q.ref&&q.level){
@@ -769,12 +815,13 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
           p.sprite(m.player.index,c,Y+222,141)
           msg(a.title,255,white,23);msg(a.text,302,mint,17)
         }
+        second(-216)
         const follow=m.details.find(d=>d.id===m.follow)
         if(follow?.tasks.includes('retry'))btn('learn-retry','回到'+follow.name+'试一道',363,true)
         else if(a.transfer){
           const summary=m.details.find(d=>d.id===a.point)!
           msg(a.verification?(a.verified?(summary.stars===3?'复验通过，第三颗星点亮了！':'双题通过 1 / 2，隔日再验证。'):'本轮未通过。先独立练对基础题。'):a.repeat?'已完成旧题回练，不增加迁移次数。':summary.stars===3?'第三颗星点亮了！':summary.blocked?'先独立答对基础题，隔日再挑战。':m.hold?'日期待核对，本次未计入迁移。':'新情境已通过 1 / 2，隔日再挑战！',379,gold,15)
-        }else msg('本次记录已保存在航行手帐里。',379,gold,15)
+        }else p.icon('check',c,Y+381,42,mint)
         btn('leaveLesson','收好练习簿',430,!follow?.tasks.includes('retry'))
       }
       break

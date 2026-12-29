@@ -4,6 +4,7 @@ import type {Game} from './model.ts'
 import {nightResult,better,score,recordKey,type Crossing,type Sailing} from './crossing.ts'
 
 export interface Turn {
+  twin?:string
   echo?:true
   rescue?:Crossing
   scene?:string
@@ -26,6 +27,7 @@ export interface LocalRecord {
   mission?:string
   ruleVersion:string
   move?:import('./starBow.ts').Intervention
+  released?:true
   shot?:import('./starBow.ts').Shot
   turns:Turn[]
   outcome:'invite'|'clear'|'lost'
@@ -36,6 +38,7 @@ export function settleRecord(s:Game) {
   if(!t)return
   t.last={...a.volley?.move?{move:a.volley.move}:{},...a.volley?.shot?{shot:a.volley.shot}:{},source:'offline',runId:a.id,stageId:a.node,ruleVersion:version,turns:a.turns!.slice(),
     outcome:a.outcome??'lost',firstClear:!!a.reward}
+  if(a.volley?.released)t.last.released=true
   if(a.reef&&!a.reef.edition)t.last.ruleVersion='voyage-0.10.0/'+rules.version
   if(a.reef?.pattern&&a.outcome){
     if(!t.crossings&&t.best[a.node])t.oldBridgeBest=t.best[a.node]

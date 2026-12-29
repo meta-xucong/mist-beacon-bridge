@@ -1,3 +1,5 @@
+import {starPicker,reefRock,waterMap} from './starPicker.ts'
+import {halo,groupPhoto,album,nightResult} from './ringNight.ts'
 import type {Frame} from './model.ts'
 import {type Paint,clamp,gold,ink,mint,paper,white} from './paint.ts'
 import {panel,tablet} from './atelier.ts'
@@ -7,10 +9,10 @@ import {flagship} from './shipDress.ts'
 import {vessel} from './tale.ts'
 import {flare,glow} from './shine.ts'
 import {bay,festivalMark,riverLamp} from './lampArt.ts'
-import {drift,drifts,keepsake,litQuay,reach,shores,type Water,type Outing} from '../domain/lanterns.ts'
+import {destinations,trailSheet,describe,score,coasts,lampNames as names,medal} from './lightTrail.ts'
+import {drift,drifts,keepsake,sixCrowns,litQuay,reach,shores,shortestCatch,type Water,type Outing} from '../domain/lanterns.ts'
 
 type Mate=Frame['model']['roster'][number]
-const names=['榕树花灯','纸船巡游']
 const color=(m:Mate)=>m.element==='潮'?'#74ddff':m.element==='芽'?mint:'#ff9975'
 const dx=(i:number)=>i%4,dy=(i:number)=>Math.floor(i/4)
 function net(p:Paint,m:Mate,x:number,y:number,r:number){
@@ -20,9 +22,6 @@ function net(p:Paint,m:Mate,x:number,y:number,r:number){
     if(on&&n!==5)p.line([x,y,X,Y],col,2)
     p.circle(X,Y,r*(n===5?.5:on?.43:.27),n===5?white:on?col:'#426078')
   }
-}
-function badge(p:Paint,x:number,y:number,b:Water,r:number){
-  for(let i=0;i<3;i++)riverLamp(p,x+(i-1)*r*2.4,y,r,i<b.total,b.assist&&i===2)
 }
 function card(p:Paint,u:Frame,m:Mate,x:number,y:number,w:number,h:number){
   const on=m.id===u.focus,V=y+p.button('oar-'+m.id,m.name+'，'+m.element+'系'+(on?'，已选':''),x,y,w,h)
@@ -35,7 +34,7 @@ function card(p:Paint,u:Frame,m:Mate,x:number,y:number,w:number,h:number){
 }
 function pick(p:Paint,u:Frame,mate:Mate,x:number,y:number,w:number,h:number){
   const {roster,lanterns:book}=u.model,cols=Math.min(5,roster.length),rows=Math.ceil(roster.length/5)
-  const gap=5,slot=(w+gap)/3,land=clamp(h*.225,58,86),Y=y+h-51
+  const gap=5,slot=(w+gap)/3,land=Math.min(h-101-(44+gap)*rows,clamp(h*.28,70,108)),Y=y+h-51
   const rowH=Math.min(86,(h-101-land)/rows),dx=Math.min((w+gap)/cols,100)
   const start=y+39+(Y-7-land-y-39-rowH*rows)*.5
   net(p,mate,x+23,y+18,9)
@@ -48,23 +47,27 @@ function pick(p:Paint,u:Frame,mate:Mate,x:number,y:number,w:number,h:number){
   })
   for(let k=0;k<3;k++){
     const on=k===u.tab,X=x+k*slot,b=slot-gap
-    const V=Y-7-land+p.button('pool-'+k,'水面 '+(k+1)+(on?'，已选':''),X,Y-7-land,b,land)
+    const pair=coasts.map((_,j)=>book?.best?.[2*k+j]).map(t=>t&&drift(t))
+    const title=pair.map((r,j)=>coasts[j]+(r?(shortestCatch(k,r)?'最短，':'')+describe(r):'未送到')).join('，')
+    const V=Y-7-land+p.button('pool-'+k,'水面 '+(k+1)+(on?'，已选':'')+'，'+title,X,Y-7-land,b,land)
     tablet(p,X,V,b,land,on?'#395485':'#102b52','#061731',on?gold:'#476f91',on)
-    const d=Math.min((land-19)/3.4,(b-16)/4.5),cy=V+land*.375,cx=X+b/2
+    const chart=land*.44,d=Math.min(chart/3.4,(b-16)/4.5),cy=V+chart*.5,cx=X+b/2
     for(let n=0;n<12;n++){
       const ax=cx+(n%4-1.5)*d,ay=cy+(dy(n)-1)*d
       if(drifts[k].includes(n))p.star(ax,ay,d*.46,gold)
       else p.circle(ax,ay,d*.155,'#81a5c2')
     }
-    for(const j of [0,1]){
-      const got=book?.best?.[2*k+j]
-      const tx=cx+(j?1:-1)*b*.195
-      const score=got&&keepsake(got)
-      if(score)for(let n=0;n<3;n++)p.star(tx+(n-1)*9,V+land-11,4.6,n<score.total?gold:'#58758d')
-      else p.circle(tx,V+land-11,2.6,'#65849c')
-    }
+    p.line([X+7,V+chart,X+b-7,V+chart],'#58869b',1)
+    pair.forEach((r,j)=>{
+      const ay=V+chart+(land-chart-3)*(j+.5)/2,R=Math.min(7,b*.056,land*.072)
+      festivalMark(p,X+b*.155,ay,R*1.68,j===0)
+      score(p,X+b*.48,ay,r,R)
+      const won=r&&shortestCatch(k,r)
+      if(won)medal(p,X+b*.728,ay,R)
+      p.text(r?r.steps+'步':'–',X+b*(won?.878:.84),ay,Math.min(14,b*.133),won?gold:r?paper:'#88b0c2')
+    })
   }
-  p.pill('lightLaunch','出船捞灯  ›',x,Y,w,51,true,18)
+  p.pill('lightLaunch',u.lampTarget===undefined?'出船捞灯  ›':'去'+coasts[u.lampTarget]+'送灯  ›',x,Y,w,51,true,18)
 }
 
 function tow(p:Paint,u:Frame,mate:Mate,run:Outing,b:Water,x:number,y:number,w:number,h:number,now:number){
@@ -77,11 +80,15 @@ function tow(p:Paint,u:Frame,mate:Mate,run:Outing,b:Water,x:number,y:number,w:nu
   const inFlight=returning?spots.filter(v=>reach(mate.element,last,v)):b.gains.at(-1)??[]
   const q=1-(1-progress)**3
   const cx=X(last)+(X(b.at)-X(last))*q,cy=Y(last)+(Y(b.at)-Y(last))*q
-  const label=turn?'撤一步':'换伙伴'
-  p.pill('moorBack-'+run.path,label,x+w-85,y,85,44,false,15)
-  badge(p,x+44,y+21,b,12)
-  p.text(turn+' 步',x+w*.5,y+21,17,paper)
-  const command=(n:number)=>'paddle-'+run.water+'-'+run.path+'-'+n
+  const ghost=!!u.lampGhost
+  const label=ghost?'回航迹':turn?'撤一步':b.course?'换图':'换伙伴'
+  const wish=b.course?.side??u.lampTarget,miss=wish!==undefined&&!b.open.some(n=>b.through[n]&(1<<wish))
+  p.pill('moorBack-'+run.path,label,x+w-76,y,76,44,miss,15)
+  if(turn)p.pill('newCrew',ghost?'撤一步':b.course?'换图':'换伙伴',x+w-151,y,70,44,false,14)
+  score(p,x+(b.course?31:37),y+21,b,b.course?8:9.4)
+  if(b.course)halo(p,x+77,y+21,9,b.hoop)
+  p.text(turn+' 步',x+82+(w-232)*.5,y+21,15,paper)
+  const command=(n:number)=>(ghost?'ghost-':b.course?'gate-'+run.card+'-':'paddle-')+run.water+'-'+run.path+'-'+n
   const aim=b.open.find(n=>command(n)===u.pressed||command(n)===u.hover)
   for(let i=0;i<12;i++){
     for(const k of [i+1,i+4]){
@@ -119,14 +126,17 @@ function tow(p:Paint,u:Frame,mate:Mate,run:Outing,b:Water,x:number,y:number,w:nu
   }
   for(let n=0;n<12;n++){
     const x0=X(n),y0=Y(n),dest=shores.indexOf(n),open=b.open.includes(n),lamp=spots.includes(n)
+    if(b.course?.rock===n){reefRock(p,x0,y0,r*1.2);continue}
     const count=dest>=0?0:spots.filter(v=>reach(mate.element,n,v)).length
     const active=aim===n
     const from=b.trail.includes(n)
-    const tint=dest>=0?gold:active?white:mint
+    const mask=b.banks[n],towards=wish!==undefined&&!miss&&open&&(b.through[n]&(1<<wish))!==0
+    const tint=active?white:towards?gold:wish!==undefined&&!miss?'#6d9ba8':dest>=0?gold:mint
     const angle=t*2.9+n
     if(open){
       const label=dest>=0?'送灯到'+names[dest]:['上','中','下'][dy(n)]+'排第'+(dx(n)+1)+'格'+(count?'，捞'+count+'盏':'，划过去')
-      p.button(command(n),label,x0-W/2+2,y0-H/2+2,W-4,H-4)
+      const way=coasts.filter((_,i)=>mask&(1<<i)).join('或')
+      p.button(command(n),dest>=0?label:(b.course?.buoy===n?'过金环，':'')+label+'，通往'+way,x0-W/2+2,y0-H/2+2,W-4,H-4)
       glow(p,x0,y0,r*(1.7+.1*Math.sin(angle)),tint,active?.9:.45)
       p.circle(x0,y0,r+3+Math.sin(angle)*1.1,'#123753',tint,2.4)
     }else if(!from||dest>=0)p.circle(x0,y0,dest>=0?r:lamp?r*.81:6,'#081e3cd9',dest>=0?'#b5906c':'#527c99',1.4)
@@ -141,10 +151,22 @@ function tow(p:Paint,u:Frame,mate:Mate,run:Outing,b:Water,x:number,y:number,w:nu
       p.c.save();p.c.translate(x0,y0);p.c.rotate(Math.atan2(y0-Y(b.at),x0-X(b.at)))
       p.icon('go',0,0,r*.91,mint);p.c.restore()
     }
+    if(b.course?.buoy===n){
+      halo(p,x0,y0,r*1.15,b.hoop)
+      if(b.course.mate&&!b.hoop){
+        const next=u.model.roster.find(q=>q.id===b.course!.mate)!
+        p.sprite(next.index,x0,y0+r*.8,r*1.63)
+      }
+    }
     if(open&&count){
       const a=x0+r*.8,d=y0-r*.67
       p.circle(a,d,11,'#193445',gold,1.5)
       p.text('+'+count,a,d,13,gold)
+    }
+    if(open&&dest<0&&mask!==3){
+      const ax=x0-r*.64,ay=y0+r*.63
+      p.circle(ax,ay,12,ink,tint,1.5)
+      festivalMark(p,ax,ay,10,mask===1)
     }
   }
   if(progress<1)for(const n of inFlight){
@@ -161,28 +183,60 @@ function tow(p:Paint,u:Frame,mate:Mate,run:Outing,b:Water,x:number,y:number,w:nu
 
 function result(p:Paint,u:Frame,run:Outing,b:Water,x:number,y:number,w:number,h:number){
   const best=u.model.lanterns!.best![2*run.water+b.end],record=keepsake(best)
-  const here=best.path===run.path&&run.pilot===best.pilot&&run.star===best.star
-  const c=x+w/2,a=u.model.roster.find(m=>m.id===best.pilot)!
-  const A=y+(h-61)*.15,V=y+(h-61)*.44,B=y+(h-61)*.8
-  festivalMark(p,c-83,A,23,b.end===0)
-  p.text(names[b.end],c,A,22,gold)
-  festivalMark(p,c+83,A,23,b.end===0)
-  badge(p,c-34,V,b,21)
-  p.text(b.steps+' 步',c+71,V,18,paper)
-  if(b.assist)familiar(p,c+21,V-19,15,run.star)
-  p.box(x+3,B-23,w-6,46,14,'#18334f','#457997')
-  p.text(here?'本岸最佳':'我的最佳',x+w*.18,B,15,here?gold:paper)
-  p.sprite(a.index,x+w*.388,B+17,35)
-  badge(p,x+w*.61,B,record,10.5)
-  p.text(record.steps+' 步',x+w*.865,B,15,mint)
-  p.pill('lightAgain','换搭档',x,y+h-50,w*.4-4,50,false,16)
-  p.pill('nextLight','换片水面  ›',x+w*.4+4,y+h-50,w*.6-4,50,true,16)
+  const status=u.lampStatus
+  const ribbon=status==='first'?'首次送达':status==='better'?'新纪录':status==='tie'?'追平最佳':status==='behind'?'这一次':'上次灯会'
+  const c=x+w/2,d=h-58,top=y+d*.12
+  festivalMark(p,c-80,top,21,b.end===0)
+  p.text(names[b.end],c,top,21,gold)
+  festivalMark(p,c+80,top,21,b.end===0)
+  function line(t:Outing,k:Water,cy:number,title:string,current:boolean){
+    const a=u.model.roster.find(m=>m.id===t.pilot)!
+    const high=current&&(status==='better'||status==='first')
+    const r=Math.min(15,w*.04,d*.059)
+    const col=high?gold:current?mint:paper
+    const H=d*.255
+    p.box(x,cy-H/2,w,H,12,high?'#453833':current?'#134059':'#102b44',high?gold:'#49778a',1.5)
+    p.text(title,x+w*.145,cy,16,col,'center',w*.26)
+    p.sprite(a.index,x+w*.337,cy+H*.36,H*.73)
+    score(p,x+w*.599,cy,k,r)
+    if(k.assist)familiar(p,x+w*.599+3.65*r,cy-r*.68,Math.min(r*.87,12),t.star)
+    p.text(k.steps+' 步',x+w*.89,cy,17,col)
+  }
+  line(run,b,y+d*.388,ribbon,true)
+  if(status==='first'){
+    // End the path with the actual destination, not a second copy of the score.
+    const cy=y+d*.70,spacing=Math.min(37,(w-42)/(b.steps+1))
+    const left=c-spacing*(b.steps+1)/2
+    p.line([left,cy,left+spacing*(b.steps+1),cy],'#37687c',1.8)
+    p.sprite(u.model.roster.find(m=>m.id===run.pilot)!.index,left,cy+14,33)
+    for(let j=1;j<=b.steps;j++){
+      const k=b.trail[j],o=b.trail[j-1],X=left+j*spacing
+      p.circle(X,cy,spacing*.39,ink,b.gains[j-1].length?gold:'#5995a9',1.5)
+      p.c.save();p.c.translate(X,cy);p.c.rotate(Math.atan2(dy(k)-dy(o),dx(k)-dx(o)))
+      p.icon('go',0,0,spacing*.59,b.gains[j-1].length?gold:paper);p.c.restore()
+    }
+    festivalMark(p,left+(b.steps+1)*spacing,cy,18,b.end===0)
+  }else if(u.lampPrevious)line(u.lampPrevious,keepsake(u.lampPrevious),y+d*.70,'原最佳',false)
+  else line(best,record,y+d*.70,'最佳',false)
+  // Compare the first differing criterion. An assist never cancels a delivery.
+  const why=b.total!==record.total?'捞灯数':b.caught.length!==record.caught.length?'亲手捞':
+    b.steps!==record.steps?'少划步':undefined
+  const shortest=shortestCatch(run.water,b)
+  if(shortest)medal(p,c-80,y+d*.918,10)
+  const remark=shortest?'亲手三灯 · 最短 '+b.steps+' 步':why==='亲手捞'?'亲手 '+b.caught.length+' 盏  ＜  '+record.caught.length+' 盏':
+    why==='捞灯数'?'带回 '+b.total+' 盏  ＜  '+record.total+' 盏':why==='少划步'?'多划了 '+(b.steps-record.steps)+' 步':
+    b.assist?'亲手 2 盏  ＋  星伴 1 盏':'亲手捞到 '+b.caught.length+' 盏'
+  p.text(remark,c,y+d*.918,15,mint)
+  p.pill('lightAgain','再试这片',x,y+h-50,w*.49-4,50,false,16)
+  const lit=litQuay(u.model.lanterns)
+  p.pill('nextLight',lit[0]===lit[1]?'换片水面  ›':'去'+coasts[lit[0]?1:0]+'  ›',x+w*.49+4,y+h-50,w*.51-4,50,true,16)
 }
 
 export function lampNight(p:Paint,u:Frame,w:number,h:number,now:number){
-  const m=u.model,book=m.lanterns,run=book?.live??(u.lampResult?book?.last:undefined)
+  const m=u.model,book=m.lanterns,run=u.lampGhost??book?.live??(u.ringFinish?((u.ringCard??0)>=6?book?.relay?.last:book?.night?.last):u.lampResult?book?.last:undefined)
+  const inAlbum=u.ringCard!==undefined&&!run
   const b=run&&drift(run),arrived=b&&b.end>=0
-  const mate=m.roster.find(a=>a.id===(run?.pilot??u.focus))??m.squad[0]
+  const mate=m.roster.find(a=>a.id===(b?.hoop&&b.course?.mate?b.course.mate:run?.pilot??u.focus))??m.squad[0]
   const from=run?.bay??m.docking?.route??'old',escort=from==='escort',old=from==='old'
   const star=run?.star??m.pets.nest?.active??0
   const [tree,boats]=litQuay(book)
@@ -191,13 +245,14 @@ export function lampNight(p:Paint,u:Frame,w:number,h:number,now:number){
   const B=side?W*.5:W,T=side?H:clamp(H*.48,308,411),F=side?H:H-T
   const L=(w-W)/2,Y=(h-H)/2,C=L+B/2,t=p.time,c=p.c
   const X=side?L+B:L,A=side?Y:Y+F
-  const label=arrived?b.end?'纸船把灯送到下游啦！':'老榕树开出一树花灯！':run?'沿箭头划船，靠岸送灯':
-    old?'一起把河灯捞回来吧！':escort?'你护送小艇到岸，两岸都亮啦！':'抢渡成功！小艇在左岸，存油点亮了塔。'
-  p.heading='苔桥灯会 · '+mate.name+'，'+label
+  const label=u.lampGhost?'试划 · 不记成绩':b?.course?(arrived?(b.course.mate?'星潮接力':'金环夜航'):b.hoop?'送三灯到'+coasts[b.course.side]:'穿金环，去'+coasts[b.course.side]):u.lampReset?'本趟回到起点，岸灯还在。':u.lampPeek!==undefined?'这趟送去'+coasts[u.lampPeek]+'？':arrived?b.end?'纸船把灯送到下游啦！':'老榕树开出一树花灯！':run?u.lampTarget===undefined?'沿箭头划船，靠岸送灯':b?.open.some(n=>b.banks[n]&(1<<u.lampTarget!))?'去'+coasts[u.lampTarget]+'送灯':'撤一步，换条路':
+    old?'一起把河灯捞回来吧！':escort?'油送到了，桥灯亮啦！':'小艇在左岸，塔用存油点亮了。'
+  p.heading='苔桥灯会 · '+mate.name+'，'+label+(arrived?'，'+describe(b):'')
   c.save();c.translate(L,Y);c.beginPath();c.rect(0,0,B,F);c.clip()
   backdrop(p,10,B,F,.52)
   bay(p,B,F,escort,tree,boats,t)
   const size=Math.min(118,B*.246,F*.295),base=F*.713,mid=B*.5
+  if(!inAlbum){
   if(!old){
     const x=B*(escort?.805:.18),y=base+3
     if(!escort){
@@ -210,15 +265,23 @@ export function lampNight(p:Paint,u:Frame,w:number,h:number,now:number){
   p.circle(mid-size*.28,base-size*.43,size*.22,ink,color(mate),2)
   p.sprite(mate.index,mid-size*.28,base-size*.22,size*.44)
   if(star)familiar(p,mid+size*.56,base-size*.51+Math.sin(t*3)*2,size*.215,star)
-  if(arrived){
+  }
+  if(arrived&&(u.ringFinish==='first'||u.ringFinish==='better'||u.lampStatus==='first'||u.lampStatus==='better')&&!u.reduced&&u.demoAt&&now-u.demoAt<2000){
     for(let i=0;i<25;i++){
       const f=(i*.13+t*.28)%1
       flare(p,(i*31.7%100)*B*.01,F*(.82-f*.59),Math.sin(f*Math.PI)*5,i%2?gold:mint)
     }
   }
   c.restore()
+  if(inAlbum){
+    if(u.ringCard!>=6)return starPicker(p,u,L,Y,B,F,X,A,T,net)
+    groupPhoto(p,u,L,Y,B,F)
+    p.pill('back','‹',L+8,Y+6,46,44,false,23)
+    panel(p,X,A,B,T)
+    return album(p,u,mate,X+13,A+11,B-26,T-23)
+  }
   p.pill('back','‹',L+8,Y+6,46,44,false,23)
-  p.text('苔桥灯会',C,Y+27,21,gold,'center',B-154,850,ink)
+  p.text(b?.course?.mate?'星潮接力':'苔桥灯会',C,Y+27,21,gold,'center',B-154,850,ink)
   for(let i=0;i<2;i++){
     const x=L+B-54+i*30,done=i?boats:tree
     p.circle(x,Y+26,14,ink,done?gold:'#7c91a9')
@@ -227,20 +290,61 @@ export function lampNight(p:Paint,u:Frame,w:number,h:number,now:number){
     festivalMark(p,x,Y+27,11,!i)
     c.restore()
   }
+  if(arrived&&b.course&&run&&!b.completed){
+    waterMap(p,b.course,C,Y+F*.51,Math.min(84,(B-36)/4.4,(F-104)/3.4),run)
+  }else if(!arrived&&b?.course){
+    const y=Y+76,side=b.course.side,possible=b.open.some(n=>b.through[n]&(1<<side))
+    p.box(C-124,y-21,248,42,21,'#03162ce8','#6596b4')
+    halo(p,C-99,y,12,b.hoop)
+    p.icon('go',C-72,y,13,mint)
+    for(let j=0;j<3;j++){
+      const x=C-47+j*23
+      if(j<b.caught.length)riverLamp(p,x,y,9)
+      else {p.circle(x,y,8,'#132a44','#b7daed',1.5);p.circle(x,y,2,'#b7daed')}
+    }
+    p.icon('go',C+23,y,13,mint)
+    festivalMark(p,C+50,y,15,side===0)
+    if(possible)p.text(coasts[side],C+89,y,16,gold)
+    else p.icon('back',C+88,y,21,'#ffa797')
+  }else if(!arrived)destinations(p,u,mate,L,Y,B,F,run,b)
   const speech=Y+F-23
+  if(!run&&!u.lampReset&&u.lampPeek===undefined&&sixCrowns(book)){
+    p.pill('ringBook','金环夜航   ·   搭档合影  ›',L+10,speech-23,B-20,45,true,17)
+    halo(p,L+36,speech,11)
+  }else{
   p.box(L+10,speech-20,B-20,38,17,'#071831df','#618498')
   if(run&&!arrived){
     net(p,mate,L+34,speech,9)
     p.text(mate.name,L+53,speech,15,color(mate),'left',B*.26)
     p.text(label,L+B-21,speech,15,paper,'right',B*.5)
   }else{
-    p.text('禾禾',L+39,speech,15,gold)
-    p.text(label,L+68,speech,15,paper,'left',B-92)
+    if(arrived&&b.course){
+      const crew=b.course.mate?[run!.pilot,b.course.mate]:[run!.pilot]
+      crew.forEach((id,i)=>{
+        const q=m.roster.find(q=>q.id===id)!
+        p.sprite(q.index,L+36+i*55,speech+16,34)
+        if(i===1)halo(p,L+63,speech,8,b.hoop)
+      })
+      p.text(b.caught.length+' / 3',C+5,speech,16,gold)
+      festivalMark(p,L+B-88,speech,12,b.course.side===0)
+      p.text(coasts[b.course.side],L+B-23,speech,15,paper,'right',51)
+    }else{
+      p.text('禾禾',L+39,speech,15,gold)
+      p.text(label,L+68,speech,15,paper,'left',B-92)
+    }
+  }
   }
   panel(p,X,A,B,T)
   const x=X+13,y=A+11,d=B-26,height=T-23
-  if(run&&b){
-    if(arrived)result(p,u,run,b,x,y,d,height)
+  if(u.lampGhost&&b&&run&&arrived){
+    score(p,x+d*.5,y+height*.3,b,17)
+    p.text('试划  ·  '+coasts[b.end]+'   '+b.steps+' 步',x+d*.5,y+height*.5,20,paper)
+    p.pill('newCrew','撤一步',x,y+height-51,d*.45-4,49,false,16)
+    p.pill('closeGhost','回航迹',x+d*.45+4,y+height-51,d*.55-4,49,true,16)
+  }else if(u.lampReset||u.lampPeek!==undefined&&!u.lampGhost)trailSheet(p,u,mate,x,y,d,height,run)
+  else if(run&&b){
+    if(arrived&&b.course)nightResult(p,u,run,b,mate,x,y,d,height)
+    else if(arrived)result(p,u,run,b,x,y,d,height)
     else tow(p,u,mate,run,b,x,y,d,height,now)
   }else pick(p,u,mate,x,y,d,height)
 }

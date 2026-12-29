@@ -1,3 +1,6 @@
+import {scores,flagsReady} from './pennants.ts'
+import {memoryOf} from './feint.ts'
+import {pearlCount,pearlValue} from './prism.ts'
 import {compete,shellDelta,validFestival} from './festival.ts'
 import {explore} from './wild.ts'
 import {rideTide,validTides,type Tides} from './tides.ts'
@@ -35,6 +38,13 @@ export interface Voyage {
   firstStars?:Scales
   relay62?:true
   coast65?:true
+  coast70?:true
+  coast71?:true
+  cross73?:true
+  pennants?:Scales
+  sky76?:true
+  twin75?:true
+  rivals?:Record<string,import('./feint.ts').Memory>
   starBow?:true
   lights?:Lights
   arts?:Record<number,Wing['art']>
@@ -157,8 +167,15 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       break
     }
     case 'land':
-      if(p!=='story'||v.args.option!==undefined&&v.args.option!=='bow'&&v.args.option!=='relay62'&&v.args.option!=='coast65'||Object.keys(v.args).some(k=>!['key','family','option'].includes(k)))return false
-      if(v.args.option==='coast65')t.coast65=true
+      if(p!=='story'||v.args.option!==undefined&&v.args.option!=='bow'&&v.args.option!=='relay62'&&v.args.option!=='coast65'&&v.args.option!=='coast70'&&v.args.option!=='coast71'&&v.args.option!=='coast72'&&v.args.option!=='coast73'&&v.args.option!=='coast74'&&v.args.option!=='coast75'&&v.args.option!=='coast76'||Object.keys(v.args).some(k=>!['key','family','option'].includes(k)))return false
+      if(v.args.option==='coast76')t.sky76=true
+      if(t.sky76||v.args.option==='coast75')t.twin75=true
+      if(t.twin75||v.args.option==='coast74')t.pennants??={}
+      if(t.pennants||v.args.option==='coast73')t.cross73=true
+      if(t.cross73||v.args.option==='coast72')t.rivals??={}
+      if(v.args.option==='coast71'||t.rivals)t.coast71=true
+      if(v.args.option==='coast70'||t.coast71)t.coast70=true
+      if(v.args.option==='coast65'||t.coast70)t.coast65=true
       if(v.args.option==='relay62'||t.coast65)t.relay62=true
       if(v.args.option==='bow'||t.relay62){t.starBow=true;outfitBow(s);launchCrew(s)}
       if(id!==undefined){
@@ -197,6 +214,13 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       break
     case 'claim':
       if(p!=='fight'||a.phase!=='won'||!a.outcome)return false
+      if(key==='race74'){
+        if(v.args.option!==a.id||node!==a.node||Object.keys(v.args).length!==3||!t.pennants||
+          !memoryOf(a)?.tide||a.party.length!==3||!flagsReady(t.scales,a.node)||a.joined)return false
+        begin(a.node)
+        t.screen='story'
+        break
+      }
       if(id!==undefined){
         // A guest can take the lead only on their own recruitment screen.
         if(!a.joined||id!==stage(a.node).family||!g.families[id]||v.args.node!==a.node)return false
@@ -222,6 +246,16 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       t.screen='crew';delete t.evolved
       break
     case 'exchange':{
+      if(v.args.option==='sky76'){
+        const row=t.rivals?.[a.node]?.race
+        if(!free||p!=='story'||!row||scores(row).best<12||!flagsReady(t.scales,a.node)||a.mission||
+           !a.volley||a.roundsDone||a.issued||a.outcome||a.party.length!==3||a.node!==node||
+           Object.keys(v.args).length!==4||typeof id!=='string'||!Object.hasOwn(g.families,id)||
+           g.squad.includes(id)||typeof key!=='string'||!g.squad.includes(key))return false
+        g.squad[g.squad.indexOf(key)]=id
+        begin(a.node)
+        break
+      }
       if(!free||p!=='crew'||!id||!key||key===id||!Object.hasOwn(g.families,id)||!Object.hasOwn(g.families,key))return false
       const i=g.squad.indexOf(id),j=g.squad.indexOf(key)
       if(j<0)return false
@@ -277,7 +311,7 @@ function matchesRun(s:Game){
   if(a.phase==='invite'&&(!d.invite||g.families[d.family]||a.fog&&!lowFog(a.fog,d.initialFog)))return false
   if(a.outcome){
     if(!g.clears.includes(d.node)||!a.roundsDone||!t.last||t.last.source!=='offline'||![version,'voyage-0.14.0/'+rules.version,'voyage-0.13.0/'+rules.version,'voyage-0.12.0/'+rules.version,'voyage-0.11.0/'+rules.version,'voyage-0.10.1/'+rules.version,'voyage-0.10.0/'+rules.version,'voyage-0.9.0/'+rules.version,'voyage-0.8.0/'+rules.version,'voyage-0.7.0/'+rules.version,'voyage-0.6.0/'+rules.version,'voyage-0.5.0/'+rules.version,'voyage-0.4.0/'+rules.version,'voyage-0.3.0/'+rules.version,'harbor-0.2.0/'+rules.version].includes(t.last.ruleVersion)||
-      JSON.stringify(t.last.move)!==JSON.stringify(a.volley?.move)||JSON.stringify(t.last.shot)!==JSON.stringify(a.volley?.shot)||t.last.mission!==a.mission||t.last.runId!==a.id||t.last.stageId!==a.node||t.last.outcome!==a.outcome||t.last.firstClear!==a.reward||
+      t.last.released!==a.volley?.released||JSON.stringify(t.last.move)!==JSON.stringify(a.volley?.move)||JSON.stringify(t.last.shot)!==JSON.stringify(a.volley?.shot)||t.last.mission!==a.mission||t.last.runId!==a.id||t.last.stageId!==a.node||t.last.outcome!==a.outcome||t.last.firstClear!==a.reward||
       JSON.stringify(t.last.turns)!==JSON.stringify(played)||a.reward&&g.clears[g.clears.length-1]!==d.node)return false
     if(a.outcome==='invite'?(!a.joined||!lowFog(a.fog,d.initialFog)):a.outcome!=='clear'||a.fog!==0)return false
     if(a.joined&&(!d.invite&&!a.reef?.hunt||!g.families[d.family]))return false
@@ -290,6 +324,8 @@ import {validGrowth} from './partnerLevel.ts'
 export function validVoyage(s:Game){
   const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
   const done=campaign.slice(0,n),area=t.area??0
+  if(t.coast71!==undefined&&(t.coast71!==true||!t.coast70))return false
+  if(t.coast70!==undefined&&(t.coast70!==true||!t.coast65))return false
   if(t.coast65!==undefined&&(t.coast65!==true||!t.relay62))return false
   if(t.relay62!==undefined&&(t.relay62!==true||!t.starBow))return false
   if(!validBook(s)||!validPets(s)||!validGrowth(s)||!validNest(s)||!validBow(s)||!validFleet(s)||!validScales(s)||!validTrails(s)||!validCove(s)||!validHomeward(s)||!validTides(s)||!validFestival(s)||!validLanterns(s))return false
@@ -321,7 +357,7 @@ export function validVoyage(s:Game){
     typeof t.suspended!=='boolean'||(t.suspended&&p!=='map')||n>campaign.length ||
     done.some((d,i)=>g.clears[i]!==d.node||g.awards[i]!==trophy(d.node))||g.awards.length!==n||
     g.xp!==done.reduce((v,d)=>v+d.xp,0)||new Set(g.purchased).size!==g.purchased.length||
-    g.shells!==2*Object.keys(t.scales??{}).filter(k=>k.endsWith('*')).length+shellDelta(t.homeward?.festival)+done.reduce((v,d)=>v+d.shells,0)-g.purchased.reduce((v,k)=>v+priceOf(s,k),0)||
+    g.shells!==pearlValue*pearlCount(t.scales)+2*Object.keys(t.scales??{}).filter(k=>k.endsWith('*')).length+shellDelta(t.homeward?.festival)+done.reduce((v,d)=>v+d.shells,0)-g.purchased.reduce((v,k)=>v+priceOf(s,k),0)||
     g.shells<0||n<6&&(g.purchased.length||['shop','finish'].includes(p)))return false
   if(!t.starter)return ['title','starter'].includes(p)&&!t.suspended&&!n&&!Object.keys(g.families).length&&!g.squad.length&&
     a.node==='1-1'&&a.phase==='choose'&&!a.issued

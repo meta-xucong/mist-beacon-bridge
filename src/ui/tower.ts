@@ -1,6 +1,7 @@
 import {starCourse} from './beacons.ts'
 import {workSteps} from './errands.ts'
 import {plans} from '../domain/rescue.ts'
+import {raceBand} from './flagDeck.ts'
 import {courseRibbon} from './courseRibbon.ts'
 import {emblem} from './emblem.ts'
 import {Paint,white,ink,mint,paper,gold} from './paint.ts'
@@ -25,6 +26,7 @@ export function tower(p:Paint,u:Frame,c:number,y:number){
   }
   p.box(c-146,y-27,292,54,18,'#081f36','#375d76')
   if(m.work)return workSteps(p,m.job!.id,c,y,290,m.work.at,m.moves)
+  if(m.race&&m.round<=2)return raceBand(p,m,c,y)
   if(m.route)return courseRibbon(p,u,c,y)
   if(m.sea){
     const b=m.sea,dim='#638397',lit=b.boats>1

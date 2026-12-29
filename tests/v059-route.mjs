@@ -13,7 +13,7 @@ export async function starJourney({p,read,hit,folder}){
  const pic=id=>p.screenshot({path:folder+id+'.png',scale:'css'})
  const path=folder+'night.ndjson'
  writeFileSync(path,'')
- const version=process.argv.some(a=>/^--v06[0-7]$/.test(a))
+ const version=process.argv.some(a=>/^--v\d{3}$/.test(a)&&Number(a.slice(3))>=60)
  let visits=0,casts=0,retries=0
  async function visit(i,goal,finisher){
    const state=await read(),port=state.voyage.tides.ports[i],view=keepsakes(state)
@@ -150,7 +150,7 @@ export async function starJourney({p,read,hit,folder}){
      const c=keepsakes(await verify.read()).stars
      assert.ok(c.justWon&&c.comet&&c.wear===5&&c.best.every(Boolean))
      console.log('PASS release copy readback, pinned whale, comet, all eight patterns')
-     if(process.argv.some(a=>/^--v06[67]$/.test(a))){
+     if(process.argv.some(a=>/^--v\d{3}$/.test(a)&&Number(a.slice(3))>=66)){
        const {chart,scoreLine,courseMap,representatives}=await import('../src/domain/voyageReplay.ts')
        const {duetLine}=await import('../src/domain/duet.ts')
        const t=end.voyage.tides,chart9=chart(t,8),route=courseMap(t.atlas,chart9).route

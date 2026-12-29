@@ -202,6 +202,7 @@ const cues:[RegExp,string,string][]=[
 ]
 const negative=/不正确|不属于|错误的是|不符合|不能|不可能|不合理|不成立|不包括|不适合|不变的是/
 const ask=/几|多少|哪|为[？?]|什么|怎样|是否|如何|为什么|能否|怎么|可否/
+import {workedMethod} from './workedMethods.ts'
 export function guidance(q:Question){
   const kit=apparatus(q)
   if(kit?.type==='blocks')return {source:'拼块',look:'每排一样长，不留空。',method:'把长条转个方向，还是同一种。'}
@@ -220,6 +221,8 @@ export function guidance(q:Question){
   if(cue)return {source:'题干',look:cue[1],method:cue[2]}
   const specific=q.ref?.recipe&&recipeMethod(q.ref.book,q.ref.recipe,q.prompt)
   if(specific)return {source:'题型',look,method:specific}
+  const methodStep=workedMethod(q.prompt)
+  if(methodStep)return {source:'题干',look,method:methodStep}
   if(deskFor(q))return {source:'读题',look,method:'把算出的数放回题里，检查单位和条件。'}
   const given=parts.find(s=>s!==target&&s.length<=21&&!ask.test(s))
   const method=neg?'逐个检查，把符合条件的选项先划去。':

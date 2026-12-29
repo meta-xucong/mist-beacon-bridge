@@ -1,7 +1,7 @@
 import {keySkin} from './atelier.ts'
 export const art=['cove','friends','skills','rescue','forms','guardian','isle','scenes','east','west','legend','oceans','horizon','night','lagoon','foundry','enamel','vapour','dockyard','charms','vista'] as const
-export const expansion=(name:string,personal=false)=>personal&&name==='scenes'||['east','west','legend','oceans','horizon','night'].includes(name)
-export const packDir=(name:string,personal=false)=>['lagoon','foundry','enamel','vapour','dockyard','charms','vista'].includes(name)?'craft/':expansion(name,personal)?'expansion/':''
+export const expansion=(name:string)=>['scenes','east','west','legend','oceans','horizon','night'].includes(name)
+export const packDir=(name:string)=>['isle','lagoon','foundry','enamel','vapour','dockyard','charms','vista'].includes(name)?'craft/':expansion(name)?'expansion/':''
 export const landscape=(name:string)=>['lagoon','vista','cove','scenes','isle','oceans','horizon','night'].includes(name)
 export type Images=Record<typeof art[number],CanvasImageSource>
 export type Button={id:string;label:string;x:number;y:number;w:number;h:number;disabled:boolean}
@@ -115,6 +115,10 @@ export class Paint {
     if(name==='play')shape([-6,-10,10,0,-6,10])
     if(name==='go'){l([-9,0,8,0],3);l([1,-7,8,0,1,7],3)}
     if(name==='back'){l([9,0,-8,0],3);l([-1,-7,-8,0,-1,7],3)}
+    if(name==='shield'){
+      shape([-9,-7,0,-10,9,-7,8,3,5,7,0,11,-5,7,-8,3])
+      this.line([-5,-1,-1,3,5,-4],ink,2)
+    }
     if(name==='check')l([-8,0,-2,6,9,-7],3.4)
     if(name==='lock'){this.box(-5,-10,10,13,5,'transparent',color,2.5);this.box(-8,-3,16,13,3,color);this.circle(0,3,1.8,ink)}
     if(name==='camera'){
@@ -165,7 +169,7 @@ export class Paint {
     primary=primary&&!disabled
     keySkin(this,x,y,w,h,primary,!disabled&&this.hover===id,disabled)
     const symbol=disabled?'lock':id==='crew'&&label.startsWith(' ')?'':({
-      start:'play',land:'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship',claim:label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',photo:'camera',journal:'book',shop:'ship',crew:'family',again:'reset',summary:'book',invite:'heart',
+      start:'play',land:label==='出发救小蟹'?'ship':'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship',claim:label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',photo:'camera',journal:'book',shop:'ship',crew:'family',again:'reset',summary:'book',invite:'heart',
       books:'family','go-permit':'family','keep-book':'play','go-weekInfo':'cup','go-study':'book','go-mailbox':'post','go-atlas':'ship',
       'lessonPause':'pause',submitDraft:'check',wipe:'reset',erase:'back',take:'family',retry:'reset',leaveLesson:'check',records:'cup'
     } as Record<string,string>)[id]??(/^(area-|sail-|mode-island|nextPractice|learn-|startAt-)/.test(id)?'play':'')

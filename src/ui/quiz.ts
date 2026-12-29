@@ -21,8 +21,10 @@ declare const WITH_WORKSHOP:boolean
 export function lines(value:string,n:number){
   const result:string[]=[]
   let part='',used=0
-  for(const ch of value){
-    const add=/[ -~]/.test(ch)?.62:1
+  // Wrap a number with its sign, decimal or fraction and adjacent unit.
+  const runs=value.match(/[−-]?\d+(?:\.\d+)?(?:\/\d+)?(?:平方厘米|立方厘米|平方分米|立方分米|平方米|立方米|毫升|千米|厘米|分米|毫米|千克|公斤|分钟|小时|千瓦|℃|°|米|升|克|秒|元|角|%|％|[a-zA-Z]²?)?|./gu)??[]
+  for(const ch of runs){
+    const add=Array.from(ch).reduce((n,c)=>n+(/[ -~]/.test(c)?.62:1),0)
     if(used+add>n&&part&&!/[。，、？）！]/.test(ch)){result.push(part);part='';used=0}
     part+=ch;used+=add
   }
@@ -72,6 +74,16 @@ export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x
   if(kit)return learningBoard(p,u,kit,s,hint,x,y,w,h,paragraph)
   const aid=a?.kind==='groups'?undefined:(u.model.lesson??u.model.task)?.ref?.aid
   const card=(u.model.lesson??u.model.task)?.id
+  if(u.panel==='original'&&card&&!level&&(card.startsWith('H41_')||hasDockSketch(card))){
+    paragraph(p,s,cx,y+h*.30,w,h*.56,white,22)
+    if(card==='H41_enzyme')barriers(p,cx,y+h*.76,w,true)
+    else if(card.startsWith('H41_'))ruler(p,cx,y+h*.76,w)
+    else{
+      const choices=u.model.lesson?.choices??u.model.task!.choices.map(v=>({id:v.key,label:v.label}))
+      dockSketch(p,card,cx,y+h*.76,w,h*.4,u.draft??'',choices)
+    }
+    return
+  }
   if(card?.startsWith('H20_')&&!level){
     paragraph(p,s,cx,y+h*.32,w,h*.6,white,20)
     workbench(p,card,cx,y+h*.76,w,h*.36,'')
@@ -91,7 +103,7 @@ export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x
     const diagram=art>=(aid.startsWith('@')?55:26)
     const title=diagram?need:h-help
     paragraph(p,s,cx,y+title/2,w,title,white,18)
-    if(diagram)figure(p,aid,cx,y+title+art/2+2,w,art)
+    if(diagram)figure(p,aid,cx,y+title+art/2+2,w,art,level)
     if(help)paragraph(p,hint,cx,y+h-help/2,w,help,paper,15)
     return
   }
@@ -115,12 +127,14 @@ export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x
     if(help)paragraph(p,hint,cx,y+h-help/2,w-12,help-5,paper,16)
     return
   }
-  paragraph(p,s,cx,y+(h-help)/2,w,h-help,white,s.length<15?25:20)
+  paragraph(p,s,cx,y+(h-help)/2,w,h-help,white,u.panel==='original'?26:s.length<15?25:20)
   if(help){
     p.box(x,y+h-help,w,help,9,'#08273b')
     paragraph(p,hint,cx,y+h-help/2,w-12,help-4,paper,16)
   }
 }
+export const canListen=(u:Frame)=>!!u.voice&&!u.muted&&/^math_[1-6][ab]_/.test((u.model.lesson??u.model.task)?.ref?.book??'')
+export const zoomLabel=(u:Frame)=>canListen(u)?'放大听':'放大'
 export const numberTools=keyLimits
 export const helpLabel=(level:number)=>['帮帮我','看方法','看答案','已讲解'][level]
 export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:number,short=false,beside?:{x:number;y:number;w:number;h:number}){
@@ -193,11 +207,12 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
     const choice=q.choices.find(a=>a.id===draft[0])
     const t=top+(short?0:4)
     if(!choice){
-      if(!short&&!beside)p.text('①  判断',cx,t+10,16,mint)
+      if(!short&&!beside)p.text('①  判断   →   ②  理由',cx,t+10,15,mint)
       q.choices.forEach(({id,label},j)=>tile('concept-'+id,label,'',x,t+(beside?0:22)+j*51,w,48))
     }else{
       const span=Math.round(w*.32)
       tile('concept-'+choice.id,choice.label,'↶',x,t+8,span,155)
+      p.text('理由  →',x+span/2,t+142,14,gold,'center',span-6)
       q.choices.forEach(({id},j)=>tile('reason-'+id,q.reasons![j],draft[1]===id?'✓':'',x+span+6,t+9+j*52,w-span-6,48))
     }
   }else{
@@ -257,19 +272,19 @@ export function sideQuiz(p:Paint,u:Frame,w:number,h:number){
   }
   tool('hint',helpLabel(t.hintLevel),83,t.hintLevel===3)
   if(t.purpose==='diagnostic')tool('skipCheck','跳过',64)
-  else tool('original','放大',64)
+  else tool('original',zoomLabel(u),64)
   if(!t.skill)tool('cancel','跳过',64)
   if(hand)casting(p,u,61,5,edge-61)
   p.line([12,58,cut-12,58],'#49869c',1)
   const box={x:12,y:64,w:cut-24,h:h-71}
   if(single){
-    const tag=!t.skill?'结伴':m.reef?'点灯得两招':t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
+    const tag=!t.skill?'结伴':m.reef?(m.duel?'点灯接力':'点灯得两招'):t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
     const banner=Math.min(75,Math.max(51,h*.19))
     if(pendingCast(u))casting(p,u,x,banner/2-23,r)
     else{
       if(m.reef&&t.skill)cabin(p,x+23,banner/2,.85,false,0,true)
       else emblem(p,m.player.id,t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+23,banner/2+17,39)
-      p.text(t.ref!.tag+' · '+tag,x+52,banner/2,17,gold,'left',r-56)
+      p.text(tag,x+52,banner/2,17,gold,'left',r-56)
     }
     const rows=t.choices.length<=3
     const height=Math.min(h-banner-8,rows?t.choices.length*82:175)
@@ -296,7 +311,7 @@ export function quizHeight(ui:Frame,w:number,h:number){
 import {jobWord} from './actionGuide.ts'
 export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
   const m=u.model,t=m.task!,ref=t.ref!,width=Math.min(w-26,752),x=(w-width)/2
-  const kind=t.purpose==='diagnostic'?'摸底':m.work&&t.skill?jobWord(m.job!.id,t.skill):m.reef&&t.skill?'点灯得两招':t.purpose==='mail'?'来信':t.purpose==='transfer'?'迁移':t.purpose==='tower'?'守塔':!t.skill?'结伴':
+  const kind=t.purpose==='diagnostic'?'摸底':m.work&&t.skill?jobWord(m.job!.id,t.skill):m.reef&&t.skill?(m.duel?'点灯接力':'点灯得两招'):t.purpose==='mail'?'来信':t.purpose==='transfer'?'迁移':t.purpose==='tower'?'守塔':!t.skill?'结伴':
     ref.rank&&ref.rank<m.area*6||m.limited?'复习':t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
   const short=t.format==='match'&&h<405
   const lr=t.skill?0:75
@@ -306,14 +321,12 @@ export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
     if(m.reef&&t.skill)cabin(p,x+17,y+38,.82,false,0,true)
     else emblem(p,m.player.id,t.skill==='guard'?1:t.skill==='burst'?2:t.skill?0:3,x+17,y+55,38)
     if(width>side+90){
-      const compact=width-side<210
-      if(compact)p.text(ref.tag,x+43,y+26,12,paper,'left',width-side-48)
-      p.text(compact?kind:ref.tag+' · '+kind,x+43,y+(compact?45:37),15,gold,'left',width-side-45)
+      p.text(kind,x+41,y+37,15,gold,'left',width-side-45)
     }
   }
   if(!t.skill)p.pill('cancel','跳过',x+width-68,y+14,68,48,false,14)
   if(t.purpose==='diagnostic')p.pill('skipCheck','跳过',x+width-146,y+14,63,48,false,15)
-  else if(!short||width>=285)p.pill('original','放大',x+width-146-lr,y+14,63,48,false,15)
+  else if(!short||width>=285)p.pill('original',zoomLabel(u),x+width-146-lr,y+14,63,48,false,15)
   p.pill('hint',helpLabel(t.hintLevel),x+width-76-lr,y+14,76,48,false,15,t.hintLevel===3)
   if(t.format!=='single')return handsOn(p,u,{...t,title:t.prompt,removed:t.rejected,
     choices:t.choices.map(c=>({id:c.key,label:c.label}))},x,y+68,width,h-78,short)

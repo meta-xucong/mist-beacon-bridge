@@ -1,3 +1,4 @@
+import {sight} from './signalArt.ts'
 import {artPart} from './atelier.ts'
 import {type Paint,gold,paper,white,mint,ink,clamp} from './paint.ts'
 import {age,glow,flare,ring,stream,spray,unit,ease} from './shine.ts'
@@ -44,7 +45,7 @@ function lampY(h:number,night:boolean){
 }
 export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
   const m=u.model,r=m.reef
-  if(!r||r.ready||m.afterWin||m.meeting||m.lighting||!['choose','ask'].includes(m.phase)&&!m.task||!m.task?.skill&&m.task)return
+  if(!r||m.reply||r.ready||m.afterWin||m.meeting||m.lighting||!['choose','ask'].includes(m.phase)&&!m.task||!m.task?.skill&&m.task)return
   if(h<244||r.night!==undefined&&h<350)return
   const t=u.reduced?0:now*.001,open=!!m.task,lit=!open&&!!r.left
   // The belfry already occupies the centre of this painting.
@@ -52,7 +53,7 @@ export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
   const s=clamp(Math.min(h/460,w/420),.72,1.12)
   const k=age(u,'lit',640,now)
   const c=p.c;c.save()
-  if(!open&&!lit&&m.phase==='choose'&&u.panel==='play')p.button('wick','点灯，答对后出两招',x-25,y-26,50,54)
+  if(!open&&!lit&&m.phase==='choose'&&u.panel==='play')p.button('wick',m.duel?'点灯，答对后接力':'点灯，答对后出两招',x-25,y-26,50,54)
   const mount=r.night!==undefined?Math.min(127,h*.30)+47:0
   const zoom=s*(1+Math.sin(k*Math.PI)*.14),pin=y-33*zoom
   p.line([x,mount,x,pin],'#533a2b',3.4)
@@ -62,22 +63,24 @@ export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
     c.strokeStyle='#ffe9aa';c.lineWidth=1.25;c.stroke();c.restore()
   }
   c.translate(x,pin);c.rotate(Math.sin(t*2)*.079);c.translate(0,y-pin)
-  glow(p,0,5*s,58*s,lit?'#ffbd28':'#43e4ff',.82)
+  if(!open&&!lit)sight(p,0,1*s,36*s,'ready',t)
+  else if(lit)glow(p,0,5*s,44*s,'#ffbd28',.56)
   cabin(p,0,0,zoom,lit,t,open)
   if(lit){
-    for(let i=0;i<2;i++)flameSlot(p,(i*2-1)*11,40*s,i<r.left,.76)
+    for(let i=0;i<2;i++)flameSlot(p,(i*2-1)*11,40*s,i<(m.duel?r.left-2:r.left),.76)
     for(let j=0;j<7;j++){
       const a=(t*.59+j*.173)%1
       p.star(s*(19+9*Math.sin(j*37+t*2))*(j%2?1:-1),s*(23-63*a),3*Math.sin(Math.PI*a),paper)
     }
   }
-  if(k<1)spray(p,0,0,74*s,k,gold)
+  if(!open&&lit&&k<1)spray(p,0,0,49*s,k,gold)
   c.restore()
 }
 // Each flame is one action. The circular burst gauge is a separate resource.
 export function fillOars(p:Paint,u:Frame,w:number,y:number,now:number){
   const r=u.model.reef!
-  if(!r.left||r.ready||u.model.task||u.model.phase!=='choose')return
+  if(!r.left||r.ready||u.model.reply||u.model.task||u.model.phase!=='choose')return
+  const flames=u.model.duel?r.left-2:r.left
   const x=(w-Math.min(640,w-20))/2+104
   const k=age(u,'lit',558,now)
   const field=y-Math.round(u.model.index===1||u.model.boss?clamp(Math.min(y-258,y*.318),80,212):clamp(y*.247,80,128))
@@ -93,7 +96,7 @@ export function fillOars(p:Paint,u:Frame,w:number,y:number,now:number){
   }
   for(let j=0;j<2;j++){
     const xx=x+j*26,yy=y+26,q=unit((k-.43-j*.068)*2.06)
-    if(j<r.left){
+    if(j<flames){
       if(q>0&&q<1){
         // Keep the light in the water and out of the player's answer area.
         stream(p,w*.5,fork,xx,yy,1-(1-q)**2,32+j*22,j?mint:gold,2.8,.62)
@@ -101,7 +104,7 @@ export function fillOars(p:Paint,u:Frame,w:number,y:number,now:number){
       glow(p,xx,yy,24+(1-q)*8,'#ffc43a',.55)
       if(k<1&&q>.74)flare(p,xx,yy-8,7*(1-k)*2.8,gold)
     }
-    flameSlot(p,xx,yy,j<r.left,.94)
+    flameSlot(p,xx,yy,j<flames,.94)
   }
 }
 
@@ -126,7 +129,7 @@ export function braid(p:Paint,x:number,y:number,X:number,Y:number,dip:number,lit
 }
 export function grip(p:Paint,x:number,y:number,s:number,t:number,pull:number,lit:boolean){
   const c=p.c;c.save();c.translate(x,y);c.scale(s,s)
-  if(lit){glow(p,0,0,43,'#ffac33',.9);ring(p,0,0,26+Math.sin(t*4)*2,'#fff3a3',2)}
+  if(lit){glow(p,0,0,35,'#ffac33',.57);ring(p,0,0,26,'#fff3a3',2)}
   p.circle(0,0,19,'#073650','#49271a',3)
   artPart(p,'ring',0,-2.5,48)
   if(!lit)p.circle(0,0,23,'#12355567')

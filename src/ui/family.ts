@@ -17,7 +17,7 @@ export function shelf(group:string,subject?:string){
 }
 
 export function familyPanel(p:Paint,u:Frame,w:number,h:number){
-  const wide=u.panel==='shelves'&&h===400,base=wide?386:516
+  const wide=h===400,base=wide?386:516
   const m=u.model,B=Math.min(w-32,wide?710:440),x=(w-B)/2,c=w/2,y=(h-base)/2
   const title=(text:string)=>{
     p.heading=text
@@ -35,17 +35,14 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
   const draft=u.plan,checked=u.checked
   switch(u.panel){
     case 'shelves':{
-      title('换教材')
+      title('教材与报告')
       const {choices,selected,books:list}=shelf(group,u.subject??(m.scheduled??m.library)?.subject)
       const has=!!m.scheduled
       const filterWidth=wide?Math.min(300,.46*B):B
       p.box(x,y+60,filterWidth,48,12,'#0a3046','#396c80')
-      p.text((m.locked?'本场 ':'当前 ')+old,x+9,y+84,15,paper,'left',filterWidth*(has?.43:.59))
+      p.text((m.locked?'本场 ':'当前 ')+old,x+9,y+84,15,paper,'left',filterWidth*(has?.43:.92))
       if(has){
         p.text((m.locked?'→ 下场 ':'待恢复 ')+m.scheduled!.title,x+filterWidth*.47,y+84,15,gold,'left',filterWidth*.50)
-      }else if(!wide){
-        const down=p.button('go-family','家庭设置与报告',x+filterWidth*.63,y+60,filterWidth*.37,48)
-        p.text('设置与报告 ›',x+filterWidth-9,y+84+down,15,mint,'right',filterWidth*.35)
       }
       const filters=(items:string[][],active:string|undefined,prefix:string,top:number)=>{
         const unit=(filterWidth+5)/items.length
@@ -76,24 +73,31 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
         if(current||pending)p.text(pending?'→':'✓',bx+bw-14,top+24,16,pending?gold:mint)
       })
       const count=(stages.find(a=>a[0]===group)?.[1]??'')+(choices.find(a=>a[0]===selected)?.[1]??'')+'  ·  '+list.length+' 册'
+      // Keep report and settings in the same place with or without a reservation.
+      const footer=(dy:number)=>{
+        const span=(filterWidth+6)/2
+        p.pill('go-trends','七天报告',x,y+dy,span-6,48,false,16,!m.isVoyage)
+        p.pill('go-family','家庭设置',x+span,y+dy,span-6,48,false,16)
+      }
       if(wide){
         p.line([x+offset-7,y+67,x+offset-7,y+358],'#48798e',1)
-        p.text(count,x+filterWidth/2,y+253,16,mint)
-        if(has)p.pill('unqueue','取消换书',x,y+304,(filterWidth-6)/2,51,false,15)
-        p.pill('go-family','设置与报告',x+(has?(filterWidth+6)/2:0),y+304,has?(filterWidth-6)/2:filterWidth,51,false,15)
+        if(has)p.pill('unqueue','取消换书',x,y+235,filterWidth,48,false,16)
+        else p.text(count,x+filterWidth/2,y+253,16,mint)
+        footer(304)
         break
       }
       if(multi)line(count,427)
       if(has){
-        half('unqueue','取消换书',460)
-        half('go-family','设置与报告',460,true)
-      }else line(m.locked?'本场继续用原书，结束后切换':'地图、伙伴和各册记录都会保留',481)
+        const span=(B+5)/3
+        ;['取消换书','七天报告','家庭设置'].forEach((s,i)=>p.pill(['unqueue','go-trends','go-family'][i],s,x+i*span,y+460,span-5,48,false,15,i===1&&!m.isVoyage))
+      }else footer(460)
       break
     }
     case 'contents':{
       const a=courses.find(a=>a.id===u.focus)!,v=u.preview,empty=!v?.count
       title('确认教材')
-      const bw=(B-34)/2
+      const span=wide?(B-12)/2:B
+      const bw=(span-34)/2
       ;[old,a.title].forEach((s,j)=>{
         const bx=x+(bw+34)*j
         p.box(bx,y+65,bw,80,10,j?'#17706e':'#13354a',j?mint:'#4e7183')
@@ -101,26 +105,54 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
         p.text(j?(m.locked?'下场':'换成'):'当前',bx+bw/2,y+86,14,j?mint:'#b2d1e1')
         p.text(s,bx+bw/2,y+120,18,white,'center',bw-22)
       })
-      p.icon('go',c,y+104,24,gold)
+      p.icon('go',x+span/2,y+104,24,gold)
       const later=!!(v?.later&&u.laterExample)
-      if(v?.later){
-        const tab=Math.min(112,(B-94)/2)
-        p.text(v.count+' 道可练',x+2,y+170,14,mint,'left',B-tab*2-11)
-        for(const j of [0,1]){
-          const xx=x+B-(2-j)*tab-(j?0:5),name=j?'后续例题':'当前例题',active=!!j===later
-          const yy=y+147+p.button(j?'example-next':'example-now',name,xx,y+147,tab,44)
-          tablet(p,xx,yy,tab,43,active?'#27878c':'#153755','#112c48',active?mint:'#42718c',active)
-          p.text(name,xx+tab/2,yy+21,15,active?gold:paper)
+      const items=(later?v?.laterChoices:v?.choices)??[]
+      const preview=(later?v?.later:v?.prompt)??'原范围内没有可用题'
+      const dense=items.some(item=>item.length>9)||items.join('').length>30||preview.length>40
+      const example=(x:number,y:number,B:number)=>{
+        const c=x+B/2
+        if(v?.later){
+          const tab=Math.min(112,(B-94)/2)
+          p.text(v.count+' 道可练',x+2,y+170,14,mint,'left',B-tab*2-11)
+          for(const j of [0,1]){
+            const xx=x+B-(2-j)*tab-(j?0:5),name=j?'后续例题':'当前例题',active=!!j===later
+            const yy=y+147+p.button(j?'example-next':'example-now',name,xx,y+147,tab,44)
+            tablet(p,xx,yy,tab,43,active?'#27878c':'#153755','#112c48',active?mint:'#42718c',active)
+            p.text(name,xx+tab/2,yy+21,15,active?gold:paper)
+          }
+        }else p.text('例题   ·   '+(v?.count??0)+' 道可练基础题',c,y+171,15,mint)
+        const height=dense?148:102,rows=dense&&items.length>2?2:1
+        const strip=items.length?(dense?rows*46:38):0,header=height-strip
+        p.box(x,y+194,B,height,12,'#092739','#367488')
+        paragraph(p,preview,c,y+194+header/2,B-18,header-6,paper,18)
+        if(strip){
+          const cols=Math.ceil(items.length/rows),unit=(B-12)/cols
+          items.forEach((item,i)=>{
+            const left=x+6+i%cols*unit,top=y+194+header+Math.floor(i/cols)*strip/rows
+            if(i%cols)p.line([left,top+3,left,top+strip/rows-6],'#396079',1)
+            paragraph(p,item,left+unit/2,top+strip/rows/2-2,unit-6,strip/rows-3,mint,15)
+          })
         }
-      }else line('例题   ·   '+(v?.count??0)+' 道可练基础题',171,mint)
-      p.box(x,y+194,B,102,12,'#092739','#367488')
-      paragraph(p,(later?v?.later:v?.prompt)??'原范围内没有可用题',c,y+245,B-18,88,paper,19)
-      if(empty||u.resetRange)row('restoreBook',u.resetRange?'✓ 已选全册及全部难度':'恢复本册全部主题和难度',306)
-      else row('placement-'+a.id,(!u.option||u.option==='keep'?'继续学习':'调整起点')+'  ·  第 '+v!.step+' 站 · '+['基础','应用','变式','综合'][Math.floor((v!.step-1)/6)]+'   ›',306)
-      line(m.locked?'本场继续用原书，结束后切换':'各册进度分开保存，地图不变',379,paper)
-      half('back','‹  重选',403)
-      half('select-'+a.id,m.locked?'下场换书':'应用这本',403,true,true,empty||m.locked&&a.id===m.library?.id&&u.option==='keep'&&!u.resetRange)
-      line('K12-KGraph · Hao Liang 等 · CC BY-NC-SA 4.0',481,'#a4c4ce',12)
+      }
+      if(wide)example(x+span+12,y-86,span)
+      else example(x,y,B)
+      const note=m.locked?'本场继续用原书，结束后切换':'各册进度分开保存，地图不变'
+      if(wide){
+        const change=empty||u.resetRange
+        p.pill(change?'restoreBook':'placement-'+a.id,change?(u.resetRange?'✓ 全册主题和难度':'恢复全册范围'):'第 '+v!.step+' 站   ·   调整起点  ›',x,y+162,span,48)
+        p.text(note,x+span/2,y+245,15,paper,'center',span-10)
+        half('back','‹  重选',276)
+      }else{
+        const pick=dense?348:306
+        if(empty||u.resetRange)row('restoreBook',u.resetRange?'✓ 已选全册及全部难度':'恢复本册全部主题和难度',pick)
+        else row('placement-'+a.id,(!u.option||u.option==='keep'?'继续学习':'调整起点')+'  ·  第 '+v!.step+' 站 · '+['基础','应用','变式','综合'][Math.floor((v!.step-1)/6)]+'   ›',pick)
+        if(!dense)line(note,379,paper)
+        half('back','‹  重选',403)
+      }
+      const booked=m.locked&&m.waiting?.id===a.id&&m.waiting.option===u.option&&m.waiting.restore===!!u.resetRange
+      half('select-'+a.id,booked?'已预约':m.locked?'下场换书':'应用这本',wide?276:403,true,true,empty||booked||m.locked&&a.id===m.library?.id&&u.option==='keep'&&!u.resetRange)
+      line('K12-KGraph · Hao Liang 等 · CC BY-NC-SA 4.0',wide?353:481,'#a4c4ce',12)
       break
     }
     case 'placement':
@@ -132,36 +164,58 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
       line('只调这本书的选题难度，地图不动',112)
       ;['基础起步','实际应用','变式练习','综合挑战'].forEach((label,i)=>{
         const n=1+6*i
-        row((pick?'startAt-':'pace-')+n,'★'.repeat(i+1)+'     '+label,143+60*i,false)
+        const id=(pick?'startAt-':'pace-')+n,word='★'.repeat(i+1)+'     '+label
+        if(wide)half(id,word,140+60*Math.floor(i/2),!!(i%2))
+        else row(id,word,143+60*i,false)
       })
-      if(pick)row('startAt-keep','按这本书原来的进度',385)
-      row('back','返回',450)
+      if(pick)row('startAt-keep','按这本书原来的进度',wide?258:385)
+      row('back','返回',wide?317:450)
       break
     }
     case 'family':{
-      title('家庭区')
       const no=m.locked||m.screen!=='map'
-      line(old+(m.scheduled?' → '+m.scheduled.title:''),78,gold,17)
-      if(m.hasLibrary){
-        half('books','换教材',100,false,!no&&!u.dirtyPlan,no&&!m.locked||!!u.dirtyPlan)
-        half('go-scope','学习范围',100,true,false,no)
-      }else row('go-scope','学习范围',100,false,no)
-      half('go-trends','七天报告',156,false,false,!m.isVoyage)
-      half('go-report','主题与来源',156,true)
-      half('set-level','难度上限 '+['','基础','应用','全部'][draft?.level??m.difficulty],212,false,false,no)
-      half('set-rest','每次 '+(draft?.minutes??m.minutes)+' 分钟',212,true,false,no)
-      half('set-check','摸底  '+(draft?.check?'✓':'关'),268,false,false,no||!checked?.check&&!draft?.check)
-      half('set-permits','塔顶谜题 '+(draft?.permits?'✓':'关'),268,true,false,no)
-      half('go-pace','起点 · '+['基础','应用','变式','综合'][Math.floor(((draft?.pace??m.pace)-1)/6)],324,false,false,no||!m.library)
-      half('manage','档案管理',324,true)
-      if(m.hold)half('go-calendar','核对日期',380,false,false,m.screen!=='map')
-      else p.text('休息 '+rules.study.breakSeconds/60+' 分钟',x+B*.24,y+404,15,mint)
-      if(no&&m.suspended)half('resume','回原题',380,true,true)
-      else p.text((checked?.count??0)+' 道可练',x+B*.76,y+404,15,checked?.count?mint:gold)
-      if(no)row('home',m.suspended?'回到海图':'返回本场',450,!m.suspended)
-      else if(!checked?.count)row('restoreRange','恢复全册主题和难度',450,true)
-      else if(u.dirtyPlan)row('applyPlan','保存并返回游戏',450,true)
-      else row('home','回到海图',450,!m.hasLibrary)
+      const advanced=u.tab===1
+      title(advanced?'练习设置':'家庭区')
+      line(old+(m.scheduled?' → '+m.scheduled.title:''),84,gold,17)
+      if(wide){
+        if(!advanced){
+          if(m.hasLibrary)half('books',m.scheduled?'查看预约':'换教材',112,false,true,no&&!m.locked)
+          half('go-trends','七天报告',112,true,false,!m.isVoyage)
+          half('page-1','练习设置',170,false,false,no)
+          half('go-report','主题与来源',170,true)
+          half('manage','档案管理',228)
+          if(m.hold)half('go-calendar','核对日期',228,true,true,m.screen!=='map')
+          else if(no&&m.suspended)half('resume','回原题',228,true,true)
+          else if(!no&&!checked?.count)half('restoreRange','恢复全册主题和难度',228,true,true)
+          else p.text((checked?.count??0)+' 道可练',x+B*.75,y+252,15,mint)
+          row('home',no&&!m.suspended?'返回本场':'回到海图',308,true)
+          break
+        }
+      }
+      if(!advanced){
+        if(m.hasLibrary)row('books',m.scheduled?'查看预约':'换教材',116,true,no&&!m.locked)
+        half('go-trends','七天报告',177,false,!m.hasLibrary,!m.isVoyage)
+        half('go-report','主题与来源',177,true)
+        row('page-1','练习设置',239,false,no)
+        row('manage','档案管理',301)
+        if(m.hold)row('go-calendar','核对日期',365,true,m.screen!=='map')
+        else if(no&&m.suspended)row('resume','回原题',365,true)
+        else if(!no&&!checked?.count)row('restoreRange','恢复全册主题和难度',365,true)
+        else if(!no)line((checked?.count??0)+' 道可练    ·    每次 '+(draft?.minutes??m.minutes)+' 分钟',388)
+        row('home',no&&!m.suspended?'返回本场':'回到海图',441,true)
+        break
+      }
+      row('go-scope','学习范围   ·   '+(draft?.points.length??0)+' 个主题',wide?105:116,false,no)
+      line((checked?.count??0)+' 道可练',wide?319:189,checked?.count?mint:gold)
+      half('set-level','难度上限 '+['','基础','应用','全部'][draft?.level??m.difficulty],wide?157:212,false,false,no)
+      half('set-rest','每次 '+(draft?.minutes??m.minutes)+' 分钟',wide?157:212,true,false,no)
+      half('set-check','摸底  '+(draft?.check?'✓':'关'),wide?209:268,false,false,no||!checked?.check&&!draft?.check)
+      half('set-permits','塔顶谜题 '+(draft?.permits?'✓':'关'),wide?209:268,true,false,no)
+      half('go-pace','起点 · '+['基础','应用','变式','综合'][Math.floor(((draft?.pace??m.pace)-1)/6)],wide?261:324,false,false,no||!m.library)
+      p.text('休息 '+rules.study.breakSeconds/60+' 分钟',x+B*.76,y+(wide?285:348),15,mint)
+      if(!checked?.count)row('restoreRange','恢复全册主题和难度',wide?332:394,true)
+      else if(u.dirtyPlan)row('applyPlan','保存并返回游戏',wide?332:394,true)
+      else row('page-0','‹  家庭区',wide?332:394)
       break
     }
     case 'manage':
@@ -207,10 +261,16 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
       line('开放练习                         已经学过',82)
       m.details.forEach((a,i)=>{
         const selected=draft?.points.includes(a.id),known=draft?.learned.includes(a.id)
-        const t=104+i*63
+        const t=wide?99+i*52:104+i*63
         half('scope-'+a.id,(selected?'✓ ':'＋ ')+a.name,t,false,false,selected&&draft?.points.length===1)
         half('know-'+a.id,known?'✓  已学过':'○  未标记',t,true,false,!selected)
       })
+      if(wide){
+        line('可练 '+(checked?.count??0)+' 道',318)
+        half('back','取消',332)
+        half(checked?.count?'stageScope':'restoreRange',checked?.count?'完成选择':'恢复全册主题和难度',332,true,true)
+        break
+      }
       line('可练 '+(checked?.count??0)+' 道  ·  至少保留一个主题',376)
       if(!checked?.count)row('restoreRange','恢复全册主题和难度',401,true)
       else row('stageScope','完成选择',401,true)

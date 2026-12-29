@@ -5,7 +5,7 @@ import {launch,page,tap,errors,personal,shot,status} from './browser.mjs'
 import {boardRead} from './voyage-state.mjs'
 import {installLibrary,question} from '../src/domain/content.ts'
 import {present} from '../src/ui/model.ts'
-import {solve} from './answer-ui.mjs'
+import {solveIssued} from './answer-ui.mjs'
 
 assert.ok(personal)
 installLibrary(JSON.parse(fs.readFileSync('.local-bank/bank.json','utf8')))
@@ -18,7 +18,7 @@ const el=id=>p.locator('[data-action="'+id+'"]')
 const snap=id=>shot(p,name+id)
 const hit=async(id,ms=310)=>{
   await tap(p,id,ms)
-  const issue=await p.locator('button:enabled').evaluateAll(bs=>bs.filter(b=>{
+  const issue=await p.locator('button[data-action]:enabled').evaluateAll(bs=>bs.filter(b=>{
     const r=b.getBoundingClientRect()
     return !r.width||r.left<-.1||r.top<-.1||r.right>innerWidth+.1||r.bottom>innerHeight+.1||document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)!==b
   }).map(b=>b.dataset.action))
@@ -36,7 +36,7 @@ async function fresh(width,height,reduce=true){
 }
 async function correct(){
   const q=question((await read()).activity.issued.item)
-  await solve(hit,q)
+  await solveIssued(hit,q,(await read()).activity.issued)
 }
 const book='math_2a_rjb',old='math_1a_rjb'
 const change=async(id)=>go('books','adult-94','readcourse-'+id,'select-'+id)
@@ -95,14 +95,14 @@ try{
   assert.equal(changed.voyage.school.steps[book],2)
   assert.equal(changed.growth.clears.length,1)
   console.log('PASS 四点换书、真实二上题、回港排队、模拟写满回滚、重试、重载、撤销、原题与原册结算')
-  await go('hub','go-permit','adult-94','go-scope')
+  await go('hub','go-permit','adult-94','page-1','go-scope')
   const points=changed.selection.points
   for(const pt of points.slice(1))await hit('scope-'+pt)
   assert.ok(await el('scope-'+points[0]).isDisabled())
   await snap('09-scope')
   await go('stageScope','set-rest','close','home')
   assert.equal((await read()).rev,changed.rev)
-  await go('books','adult-94','go-family','go-scope','scope-'+points.at(-1),'stageScope','set-rest','applyPlan')
+  await go('books','adult-94','go-family','page-1','go-scope','scope-'+points.at(-1),'stageScope','set-rest','applyPlan')
   assert.equal((await read()).voyage.school.rest,5)
   assert.equal((await read()).selection.points.length,points.length-1)
   await go('hub','go-study')
@@ -122,6 +122,8 @@ try{
   console.log('PASS 最后主题保护、取消无写入、一次应用、暂存与明确放弃、删除二次验证')
   await ctx.close()
 
+  // Isolate the pre-rework combat path from the family persistence tests.
+  if(!process.argv.includes('--family')){
   const play=await fresh(390,844)
   await hit('dest-1-1')
   await snap('00-story')
@@ -224,6 +226,7 @@ try{
   assert.equal((await read()).voyage.school.library,old)
   console.log('PASS 开启动效、未开放任务回主线、离线周赛直接回船')
   await animated.close()
+  }
   const oldPath='.local-bank/base07/雾海灯塔队-个人题库.html'
   if(fs.existsSync(oldPath)){
     const legacy=await browser.newContext({hasTouch:true,reducedMotion:'reduce',isMobile:true})

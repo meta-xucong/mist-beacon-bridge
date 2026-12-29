@@ -117,10 +117,13 @@ export function installLibrary(lib:Library){
   }
   const extra=(typeof WITH_WORKSHOP==='undefined'||WITH_WORKSHOP)&&lib.version==='personal-1.7.3-5'?extras(lib.courses):[]
   if(extra.some(q=>!soundFormat(q))||!unique([...lib.items,...extra].map(q=>q.id)))throw Error('自编练习异常')
-  for(const c of lib.courses)shelves.set(c.id,[...lib.items,...extra].filter(q=>q.ref?.book===c.id))
+  // Two points would always be collinear. These exercises compare vector components.
+  const installed=[...lib.items,...extra].map(q=>q.ref?.recipe==='collinear'&&/^\(\d+,\d+\)与\(\d+,y\)共线/.test(q.prompt)
+    ?{...q,prompt:'向量'+q.prompt.replace('与','与向量')}:q)
+  for(const c of lib.courses)shelves.set(c.id,installed.filter(q=>q.ref?.book===c.id))
   courses.push(...lib.courses)
   points.push(...pts)
-  for(const q of [...lib.items,...extra]){allQuestions.push(q);index.set(q.id,q)}
+  for(const q of installed){allQuestions.push(q);index.set(q.id,q)}
 }
 declare const PERSONAL_BANK:Compact|undefined
 if(typeof PERSONAL_BANK!=='undefined')installLibrary(expand(PERSONAL_BANK))

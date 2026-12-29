@@ -1,7 +1,7 @@
 import {board} from '../domain/homeward.ts'
 import {activation} from './activation.ts'
 import {arrival} from '../ui/tale.ts'
-import {notes as pitches} from './chimes.ts'
+import {synth,sampleRate} from './chimes.ts'
 import {currentPage} from '../ui/plot.ts'
 import type {Frame} from '../ui/model.ts'
 import {fullMist} from '../ui/mist.ts'
@@ -36,22 +36,45 @@ const prompt=document.getElementById('status')!
 const ctx=canvas.getContext('2d',{alpha:false})!
 let sound:AudioContext|undefined
 function unlock(){
-  try {sound??=new AudioContext();if(sound.state==='suspended')void sound.resume()}catch{}
+  try {sound??=new AudioContext();if(sound.state==='suspended')void sound.resume().catch(()=>{})}catch{}
 }
 
+const wav=new Map<Tone,AudioBuffer>()
+let playing:{node:AudioBufferSourceNode;volume:GainNode;name:Tone}|undefined
+function hush(){
+  const prior=playing
+  playing=undefined
+  if(!prior||!sound)return
+  const t=sound.currentTime
+  try{
+    prior.volume.gain.cancelScheduledValues(t)
+    prior.volume.gain.setValueAtTime(prior.volume.gain.value,t)
+    prior.volume.gain.linearRampToValueAtTime(0,t+.009)
+    prior.node.stop(t+.011)
+  }catch{prior.node.disconnect()}
+}
 function tone(name:Tone){
-  if(!sound)return
-  const audio=sound
-  pitches[name].forEach((f,j)=>{
-    const t=audio.currentTime+j*(name==='win'||name==='join'?.111:.067),len=name==='tap'?.09:.31
-    const osc=audio.createOscillator(),g=audio.createGain()
-    osc.type=name==='haul'||j%2?'triangle':'sine'
-    osc.frequency.setValueAtTime(f,t)
-    if(name==='haul')osc.frequency.exponentialRampToValueAtTime(f*.7,t+.084)
-    if(name==='bubble')osc.frequency.exponentialRampToValueAtTime(f*1.6,t+.102)
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.075,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len)
-    osc.connect(g).connect(audio.destination);osc.start(t);osc.stop(t+len+.01)
-  })
+  const a=sound
+  if(!a||document.hidden||a.state==='closed'||name==='tap'&&playing)return
+  try{
+    hush()
+    let buffer=wav.get(name)
+    if(!buffer){
+      const pcm=synth(name)
+      buffer=a.createBuffer(1,pcm.length,sampleRate)
+      buffer.getChannelData(0).set(pcm)
+      wav.set(name,buffer)
+    }
+    const node=a.createBufferSource(),volume=a.createGain()
+    node.buffer=buffer
+    node.connect(volume).connect(a.destination)
+    node.onended=()=>{
+      if(playing?.node===node)playing=undefined
+      node.disconnect();volume.disconnect()
+    }
+    node.start()
+    playing={node,volume,name}
+  }catch{/* The visual cue is sufficient when Web Audio is unavailable. */}
 }
 async function play(){
   const images={} as Images
@@ -204,10 +227,12 @@ async function play(){
     const sailing=phone&&u.panel==='breakers'&&!seaEnded&&!u.sealLesson&&!u.duo&&!u.tideReview&&!currentPage(u)
     const split=sailing||u.panel==='field'||u.panel==='breakers'&&(u.sealLesson||u.duo||seaEnded&&(!u.tideReview||!!u.tideReview.routes))
     const compactPanel=phone&&['lampNight','lapCheck','original','voyageReplay','crewStories','trial','homeward','bannerBook','coatRoom','tideRoom'].includes(u.panel)
-    const side=phone&&(compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade','starNest','starEgg','starBench'].includes(u.panel)||u.panel==='play'&&(
+    const family=phone&&(['permit','shelves','contents','family','scope','placement','pace','trends','trail'].includes(u.panel)||
+      u.panel==='lesson'&&(!!m.summary||!!m.lesson&&!m.lesson.expired&&!m.lesson.id.startsWith('H26_')))
+    const side=phone&&(family||compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade','starNest','starEgg','starBench'].includes(u.panel)||u.panel==='play'&&(
       ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'&&!(m.task?.kit&&height<315)&&!m.task?.id.startsWith('H26_')))
     const tall=!side&&height<530
-    const key=sailing?'sail':compactPanel?'panel':side?'side':tall?'long':'classic'
+    const key=family?'family':sailing?'sail':compactPanel?'panel':side?'side':tall?'long':'classic'
     const page=tall?[u.panel,m.screen,u.tab,m.stage.node].join('/'):''
     if(lastPage!==page){wrap.scrollTop=0;lastPage=page}
     const view=currentPage(u)?'plot':m.meeting?'pet':u.panel==='play'?m.screen:u.panel
@@ -215,12 +240,12 @@ async function play(){
     if(shape!==key){
       shape=key
       const k=Math.min(1,width/640,height/(sailing?340:compactPanel?294:221))
-      const v=side?{w:Math.round(width/k),h:Math.min(529,Math.round(height/k))}
+      const v=family?{w:Math.max(640,Math.round(400*width/height)),h:400}:side?{w:Math.round(width/k),h:Math.min(529,Math.round(height/k))}
         :tall?{w:Math.max(320,Math.min(444,Math.round(width))),h:570}
         :viewport(width,height)
       vw=v.w;vh=v.h
       const unit=tall?Math.min(1,width/vw):Math.min(width/vw,height/vh)
-      wrap.dataset.layout=sailing||compactPanel?'side':key
+      wrap.dataset.layout=family||sailing||compactPanel?'side':key
       root.style.width=vw*unit+'px';root.style.height=vh*unit+'px'
       const px=Math.min(compact?2:2.5,devicePixelRatio*unit)
       canvas.width=Math.round(vw*px);canvas.height=Math.round(vh*px)
@@ -244,13 +269,14 @@ async function play(){
   more.id='moreDeck';more.hidden=true;more.onclick=step
   wrap.appendChild(more)
   wrap.addEventListener('scroll',syncScroll,{passive:true})
-  const app=createApp({fit,images,context:ctx,tone,account:identity,honor,storage:()=>cloud?Promise.resolve(cloud.store):indexed(space,identity?.allowed,honor),portable:cloud?undefined:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const app=createApp({fit,images,context:ctx,tone,hush,account:identity,honor,storage:()=>cloud?Promise.resolve(cloud.store):indexed(space,identity?.allowed,honor),portable:cloud?undefined:files,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
     cup:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:room?browserCup(room):undefined,
     cupMode:room?onDevice?'home':'local':undefined,
     canRead:()=>!!voice(),
     read:speech?text=>{
       speech.cancel()
       if(!text)return true
+      hush()
       const local=voice()
       if(!local)return false
       const utterance=new SpeechSynthesisUtterance(text.replace(/[＋+]/g,'加').replace(/[−－]/g,'减').replace(/×/g,'乘').replace(/÷/g,'除以').replace(/[＝=]/g,'等于'))

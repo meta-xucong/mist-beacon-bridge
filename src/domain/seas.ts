@@ -6,7 +6,7 @@ import {chain} from './tactics.ts'
 import {replay} from './rescue.ts'
 
 type Battle=Game['activity']
-export type Passage={wing?:import('./starBow.ts').Wing;sync?:55|62;crew?:import('./relay.ts').Crew;sky?:number;power?:import('./partnerLevel.ts').Power;link?:22;coast?:true;signal?:number;carry?:number;forms?:Record<string,number>}
+export type Passage={rival?:import('./feint.ts').Memory;wing?:import('./starBow.ts').Wing;sync?:55|62|70|71;crew?:import('./relay.ts').Crew;sky?:number;power?:import('./partnerLevel.ts').Power;link?:22;coast?:true;signal?:number;carry?:number;forms?:Record<string,number>}
 type Log=Pick<Battle,'id'|'node'|'turns'|'rank'|'party'|'balance'|'training'|'limit'|'sea'>
 export type Fleet=Record<string,Log>
 export const gifts=['榕根','映月','引火','织星路']
@@ -75,7 +75,8 @@ function funded(s:Game,l:Log){
       l===s.activity&&!s.activity.outcome&&(s.voyage!.suspended||['story','fight'].includes(s.voyage!.screen))&&forms[k]!==s.growth.families[k]))return false
   let prev=0
   for(const [n,z] of l.turns!.entries()){
-    if(n%2){
+    if(l.sea?.sync===71&&n>=4)return false
+    if(l.sea?.sync===71?n>0:n%2){
       if(z.echo!==true||z.issue!==undefined||z.item!==undefined||z.independent!==undefined)return false
       continue
     }

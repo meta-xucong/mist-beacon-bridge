@@ -1,4 +1,8 @@
-import {pickCrew,mark as relayMark} from './relay.ts'
+import {hasMechanismChoice,aimEffect} from './mechanism.ts'
+import {loom} from './starSail.ts'
+import {flagCrew,actionMark,watchMove,pennant as scoreFlag} from './flagDeck.ts'
+import {openingTile} from './firstWatch.ts'
+import {pickCrew,pearlMark,mark as relayMark} from './relay.ts'
 import {rainbowGem} from './whaleScale.ts'
 import {pairing,bonds} from '../domain/encounter.ts'
 import {medal} from './fieldArt.ts'
@@ -18,6 +22,7 @@ import {Paint,clamp,mint,ink,white,paper,gold,tau} from './paint.ts'
 import {finger,paddle} from './pictures.ts'
 import {labels,talents} from '../domain/reef.ts'
 import type {Frame} from './model.ts'
+import {passenger,sight} from './signalArt.ts'
 const night='#092439',oak='#5b3519'
 function ring(p:Paint,x:number,y:number,r:number,energy:number){
   for(let j=0;j<2;j++){
@@ -45,7 +50,7 @@ function sparkToMove(p:Paint,u:Frame,x:number,top:number,b:number,h:number){
 function rope(p:Paint,v:number[]){
   p.line(v,'#48273a',7);p.line(v,'#b87039',5);p.line(v.map((n,j)=>j%2?n-1:n),'#ffdc85',2)
 }
-function skiff(p:Paint,x:number,y:number,t:number,tender=false){
+export function skiff(p:Paint,x:number,y:number,t:number,tender=false){
   const c=p.c;c.save();c.translate(x,y+Math.sin(t*3)*2);c.rotate(.042*Math.cos(t*3))
   // The painted hull meets the same waterline as its wake and reflection.
   c.save();c.translate(0,19);c.scale(1,-.37);c.globalAlpha*=.26
@@ -53,13 +58,7 @@ function skiff(p:Paint,x:number,y:number,t:number,tender=false){
   artPart(p,'boat',0,-11,66)
   pennant(p,3,-53,tender?1:.86,tender,t)
   if(tender)cargo(p,0,-7,-5,19)
-  else for(const d of [-1,1]){
-    const xx=d*8
-    p.box(xx-6,-6,12,11,4,d<0?'#ca4531':'#1c70a0',ink)
-    p.circle(xx,-10,7,'#ffcd93','#603425',1.5)
-    p.box(xx-7,-18,14,5,2,d<0?'#ca4531':'#1c70a0',gold)
-    for(const sx of [-2,2])p.circle(xx+sx,-10,1.1,ink)
-  }
+  else passenger(p,0,0,1)
   p.line([-28,16,-9,18,12,18,24,16],'#fffbdbab',1.7);c.restore()
 }
 function planks(p:Paint,x:number,y:number,w:number,angle:number,side=1){
@@ -258,7 +257,28 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     const place=Math.min(54,(w/2-bend)*.51),home=R+place
     const large=h>=118
     // A waiting passenger and the destination remain visible even without motion.
-    if(large&&!(open&&key==='rope')&&!(m.stage.node==='1-2'&&(m.afterWin||m.phase==='invite'||m.player.id==='F04'))){
+    const supporter=m.stage.node==='1-2'&&m.helper?.pet==='F04'&&!won&&!open&&!closed
+    if(supporter&&m.helper){
+      const active=m.round>1,first=active&&m.round===2
+      const v=first&&!u.reduced?age(u,'attack',560,now):1
+      const size=Math.min(54,h*.39),dx=X-bend*.79+Math.min(bend*.24,18)*(active?1:0)
+      const dy=deckY-5-(first?Math.sin(v*Math.PI)*size*.3:0)
+      braid(p,dx,dy-3,X-12,Y,4,true,t)
+      glow(p,dx,dy-size*.38,size*.68,active?mint:gold,.6)
+      if(m.player.id==='F04')emblem(p,'F04',0,dx,dy,size*.68)
+      else p.sprite(m.helper.actor.index,dx,dy,size)
+      if(first&&v<1){
+        const bx=dx+(X-dx)*v,by=dy-9+(Y-dy)*v-18*Math.sin(v*Math.PI)
+        glow(p,bx,by,25,gold);artPart(p,'shield',bx,by,28)
+      }
+      if(m.round<=2){
+        const cy=dy-size*.88,rad=Math.min(14,size*.34)
+        p.circle(dx,cy,rad,night,active?mint:gold,1.6)
+        artPart(p,'shield',dx,cy,rad*1.45)
+        if(active)p.icon('check',dx+rad,cy-6,15,mint)
+      }
+    }
+    if(large&&!supporter&&!(open&&key==='rope')&&!(m.stage.node==='1-2'&&(m.afterWin||m.phase==='invite'||m.player.id==='F04'))){
       const gate=home+Math.min(18,place*.38)
       pier(p,Math.min(w-23,gate),deckY-19,closed,t,Math.min(54,place*1.06))
       const foot=L-place+(home-27-(L-place))*travel
@@ -521,6 +541,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     if(r.scene==='传火')p.sprite(2,X-56,Y+16,34,true)
   }
   if(key&&(!z||open)){
+    const choice=hasMechanismChoice(r)
     const physical=['rope','bubble','anchor','bridge'].includes(key)
     const by=Y-3+(physical?tug*22*S:0)
     if(open)glow(p,X,by,59*S,'#ffc932',.8)
@@ -533,16 +554,18 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     }
     if(open){
       const extra=z?'，修桥进度加一'+(key==='bridge'?'':'，下招护盾 +2'):''
-      const off=p.button('secure-'+key,labels[key]+extra,X-39,Y-36,78,72)
+      const off=p.button('secure-'+key,labels[key]+(choice?'，查看两种效果':extra),X-39,Y-36,78,72)
       if(tug>0){
         p.circle(X,by,40*S,'#a3ffeb38',mint,3)
         p.icon('check',X+34*S,by-22*S,23,white)
       }
-      p.circle(X,by+off,35*S+3*Math.sin(t*5),'#ffd15036','#fff29a',3)
-      for(let j=0;j<8;j++)p.star(X+42*S*Math.cos(t+j*tau/8),by+33*S*Math.sin(t+j*tau/8),4+j%3,gold)
+      sight(p,X,by+off,35*S,'ready',t)
     }
     c.save();c.translate(X,by+(r.float==='bubble'?-9:0));c.scale(S,S)
-    if(!open&&key!=='rope')p.circle(0,0,28,'#073751cf','#80e0eb',1.5)
+    if(!open&&key!=='rope'){
+      p.circle(0,0,28,'#073751cf')
+      sight(p,0,0,31,'wait',t)
+    }
     if(z?.cover){
       const size=36+Math.sin(t*4)*2
       p.circle(0,0,size,'#f993463b','#ff873d',5)
@@ -581,21 +604,38 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       }
     }else if(key==='rope'||key==='anchor'||key==='bubble'){
       if(key==='rope'&&open){
-        if(m.player.id!=='F04')p.sprite(1,-47,24,55)
-        else artPart(p,'shield',-46,3,32)
-        braid(p,-28,11,0,-6,5,true,t)
-        if(m.fog){artPart(p,'shield',43,8,32);crestWave(p,52,25,19,t)}
+        const crab=m.helper?.pet==='F04'?m.helper:undefined
+        braid(p,-49,9,0,-6,5,true,t)
+        if(m.player.id==='F04')emblem(p,'F04',0,-47,17,33)
+        else if(crab||!m.owned)p.sprite(crab?.actor.index??1,-47,24,55)
+        if(crab&&m.round===2){
+          const v=age(u,'attack',560,now)
+          const dx=47-18*Math.sin(v*Math.PI)
+          artPart(p,'shield',dx,-2,34)
+          p.icon('check',dx+12,-13,16,mint)
+        }
+        if(m.fog)crestWave(p,52,25,19,t)
       }
       if(key==='anchor')artPart(p,'anchor',0,1,51)
       if(key==='bubble')artPart(p,'bubble',0,0,62)
       grip(p,0,2,1,t,tug,open)
     }else prop(p,key,0,0,t)
-    if(z&&open&&key!=='bridge'){
+    if(z&&open&&!choice&&key!=='bridge'){
       p.circle(-30,23,13,night,gold,1.8)
       artPart(p,'shield',-30,23,19)
     }
     c.restore()
-    if(open&&!tug)finger(p,X+19,Y+6+(physical?Math.sin(t*3)*7:0),t)
+    if(open&&choice){
+      const aimed=aimEffect(u)
+      for(const dir of [-1,1]){
+        const mark=dir<0?r.pull:r.steady
+        const tint=dir<0?gold:mint,lit=aimed?aimed===mark:u.mechanismPeek
+        const arc=[X+dir*23*S,by+20*S,X+dir*42*S,by+31*S,X+dir*68*S,by+31*S]
+        p.line(arc,night,6);p.line(arc,tint,lit?4:2)
+        p.circle(X+dir*68*S,by+31*S,lit?6:4,lit?white:tint,tint,2)
+      }
+    }
+    if(open&&!choice&&!tug)finger(p,X+19,Y+6+(physical?Math.sin(t*3)*7:0),t)
   }
   const planned=focusMove(u),next=planned?.rescue
   if(planned&&key&&(planned.object||next?.event||planned.skill==='guard'&&r.heavy)){
@@ -697,6 +737,19 @@ function recipe(p:Paint,u:Frame,x:number,y:number){
   })
   p.icon('go',x+b/2-17,y,17,gold)
 }
+function linkEffect(p:Paint,u:Frame,mid:number,y:number,x:number,top:number,side:number){
+  const tint=side?mint:gold,aim=aimEffect(u),r=u.model.reef!
+  const active=aim?aim===(side?r.steady:r.pull):u.mechanismPeek
+  const path=[mid,y+50,mid,y+55,x,y+55,x,top+3]
+  p.line(path,night,7)
+  p.line(path,tint,active?4:2)
+  if(active){
+    const v=u.reduced?1:(Date.now()/720)%1
+    const px=mid+(x-mid)*Math.min(1,v*1.25),py=y+55+Math.max(0,v*5-4)*(top-y-52)
+    glow(p,px,py,13,tint,.9);p.star(px,py,6,white)
+  }
+  p.circle(x,top+3,active?6:4,active?white:tint,tint,1)
+}
 export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   const m=u.model,r=m.reef!,t=u.reduced?0:Date.now()*.001
   const W=Math.min(640,w-20),x=(w-W)/2,mid=w/2,cy=y+35
@@ -712,74 +765,94 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   }
   if(r.ready){
     if(r.current)return lockChoice(p,u,x,y,W,h,t)
-    const final=r.finish||r.ready==='bridge'||(!r.visitor?.choice&&!r.steady?.health&&!r.steady?.energy)
+    const final=!hasMechanismChoice(r)
     const W2=final?Math.min(r.ready==='rope'?190:330,r.ready==='rope'?W*.62:W):W/2-5
     const pullable=['rope','bubble','anchor','bridge'].includes(r.ready)
-    if(pullable){
+    if(final&&pullable){
       for(const side of [-1,1]){
         const a=mid+side*(final?81:62)
         p.line([a-6,cy-5,a,cy+1,a+6,cy-5],mint,3)
         p.line([a-6,cy+2,a,cy+8,a+6,cy+2],gold,3)
       }
     }
-    if(final){
-      if(r.ready==='bridge')planks(p,mid-55,cy,39,0)
-      else cloud(p,mid-34,cy,17)
-      p.icon('check',mid-24,cy+7,17,mint)
+    if(final&&!r.finish&&r.ready!=='bridge'){
+      cloud(p,mid-22,cy,16)
+      if(r.pull?.fog)p.text('−'+r.pull.fog,mid+16,cy,21,white)
+      else p.icon('check',mid+15,cy,20,mint)
+    }else if(final){
+      // The action finishes a rescue. A heart here used to promise healing
+      // even when neither health nor charge had changed.
+      const key=r.ready
+      if(key==='bridge')planks(p,mid-55,cy,39,0)
+      else if(key==='rope'){
+        braid(p,mid-60,cy+2,mid-40,cy-4,4,true,t)
+        braid(p,mid-31,cy+3,mid-17,cy-1,4,true,t)
+      }else{
+        const ctx=p.c
+        ctx.save();ctx.translate(mid-36,cy);ctx.scale(.51,.51);prop(p,key,0,0,t);ctx.restore()
+      }
       p.icon('go',mid,cy,19,paper)
-      if(r.ready==='bridge')p.sprite(m.player.index,mid+34,cy+19,39)
-      else p.icon('heart',mid+34,cy,28,'#ff8ba5')
+      if(key==='rope'){
+        planks(p,mid+16,cy+3,43,0)
+        braid(p,mid+16,cy-7,mid+57,cy-7,3,true,t)
+        p.circle(mid+36,cy-7,5,oak,gold,2)
+      }else if(key==='bridge')p.sprite(m.player.index,mid+34,cy+19,39)
+      else cloud(p,mid+34,cy,15)
+      medal(p,'check',mid+57,cy-9,11)
     }else p.text(labels[r.ready],mid,cy,22,gold)
     const H=h-87,top=y+68
     for(let j=0;j<(final?1:2);j++){
       const xx=final?mid:x+W2/2+j*(W2+10)
       const title=!j&&m.duet?.broken&&(r.pull?.held||r.pull?.fog===m.fog)?labels[r.ready]+'合击':final?labels[r.ready]:r.ready==='rope'?j?'稳稳拉':'用力拉':j?'扶稳':'用力'
       const gain=j?r.steady:r.pull
-      const benefit=gain?('，消雾 '+gain.fog+(gain.energy?'，蓄力加 '+gain.energy:gain.health?'，回复 '+gain.health:'')):''
+      const benefit=gain?(gain.fog?'，消雾 '+gain.fog:'')+(gain.energy?'，蓄力加 '+gain.energy:gain.health?'，回复 '+gain.health:''):''
       const yy=top+p.button((j?'steady-':'lift-')+r.ready,title+benefit,xx-W2/2,top,W2,H)
-      tablet(p,xx-W2/2,yy,W2,H,j?'#24887d':'#24699f',j?'#0d5356':'#123969',j?mint:gold,!j)
-      if(!j&&!final){
-        const xx0=xx-W2*.36,yy0=yy+H*.48
-        if(pullable)grip(p,xx0,yy0,Math.min(.61,W2/320),t,0,true)
-        else{
-          const s=Math.min(.59,W2/320)
-          p.c.save();p.c.translate(xx0,yy0);p.c.scale(s,s)
-          prop(p,r.ready!,0,0,t);p.c.restore()
+      const lit=aimEffect(u)===gain&&!!gain
+      tablet(p,xx-W2/2,yy,W2,H,j?'#24887d':'#24699f',j?'#0d5356':'#123969',j?mint:gold,lit||!!u.mechanismPeek&&!aimEffect(u))
+      if(!final){
+        linkEffect(p,u,mid,y,xx,yy,j)
+        const both=!!(gain?.fog&&(gain.energy||gain.health)),gap=Math.min(36,W2*.22)
+        const iy=yy+H*.37,tx=both?xx-gap:xx
+        if(gain?.fog){
+          cloud(p,tx-19,iy,15)
+          p.text('−'+gain.fog,tx+13,iy,19,white,'center',36)
         }
-      }
-      if(j&&!final&&r.ready==='rope')grip(p,xx-W2*.36,yy+H*.48,Math.min(.55,W2/340),t,0,true)
-      if(j&&r.steady?.energy){
-        glow(p,xx-23,yy+H*.37,23,gold,.8)
-        ring(p,xx-23,yy+H*.37,14,m.energy+r.steady.energy)
-        p.icon('bolt',xx-23,yy+H*.37,18,gold)
-      }
-      else if(j)p.icon('heart',xx-23,yy+H*.37,29,'#ff999a')
-      else if(final){
+        if(gain?.energy||gain?.health){
+          const ax=both?xx+gap:xx
+          if(gain.energy){
+            ring(p,ax-19,iy,13,m.energy+gain.energy)
+            p.icon('bolt',ax-19,iy,17,gold)
+          }else p.icon('heart',ax-19,iy,25,'#ff999a')
+          p.text('+'+(gain.energy||gain.health),ax+13,iy,19,white,'center',36)
+        }
+        if(!gain?.fog&&!gain?.health&&!gain?.energy)p.icon('check',xx,iy,24,mint)
+        const guest=r.visitor?.choice===(j?'steady':'pull')
+        if(guest&&r.visitor){
+          const face=xx+W2*.32
+          glow(p,face,yy+H*.75,21,gold)
+          p.sprite(({F05:16,F08:25,F10:31} as Record<string,number>)[r.visitor.guest],face,yy+H*.75+14,32)
+          p.star(face+11,yy+H*.75-12,5,paper)
+        }
+        p.text(title,xx-(guest?16:0),yy+H*.74,19,lit?gold:white,'center',W2-(guest?56:16))
+      }else{
+        const mx=xx-44,my=yy+H*.5
         if(r.ready==='bridge'){
-          const mx=xx-44,my=yy+H*.5
           planks(p,mx-23,my,46,0)
           p.line([mx-8,my-18,mx,my-9,mx+8,my-18],gold,4)
-        }else if(pullable)grip(p,xx-44,yy+H*.50,.8,t,0,true)
-        else prop(p,r.ready!,xx-44,yy+H*.5,t)
+        }else if(pullable)grip(p,mx,my,.8,t,0,true)
+        else prop(p,r.ready!,mx,my,t)
+        p.text(title,xx+24,my,r.ready==='rope'?22:21,gold,'center',W2-64)
       }
-      else cloud(p,xx-22,yy+H*.37,18)
-      if(!final){
-        if(r.visitor?.choice===(j?'steady':'pull')){
-          const face=xx+W2*.35
-          glow(p,face,yy+H*.75,26,gold)
-          p.sprite(({F05:16,F08:25,F10:31} as Record<string,number>)[r.visitor.guest],face,yy+H*.75+15,35)
-          p.star(face+11,yy+H*.75-15,5,paper)
-        }
-        p.text(j?'+'+(r.steady?.health||r.steady?.energy||0):'−'+r.pull!.fog,xx+22,yy+H*.37,20,j?mint:gold)
-        p.text(j&&r.steady?.energy?(pullable?'拉绳蓄力':'扶稳蓄力'):title,xx,yy+H*.74,17,white,'center',W2-12)
-      }else p.text(title,xx+24,yy+H*.5,r.ready==='rope'?22:21,gold)
     }
     return
   }
   const fork=r.object==='ferry'&&r.current&&!r.current.route
   // The wave belongs to the scene. The two lights count moves, not damage.
-  const waveX=x+36
-  if(r.current?.drift)artPart(p,'boat',waveX,cy-9,32)
+  const badges=!!m.formation&&r.left>0&&m.round<3
+  const weaving=badges&&m.race?.weave
+  const waveX=weaving?x+42:badges?x+24:x+36
+  if(weaving)loom(p,waveX,cy-8,25,weaving.board.filled)
+  else if(r.current?.drift)artPart(p,'boat',waveX,cy-9,32)
   else if(fork)artPart(p,'wheel',waveX,cy-8,30)
   else if(r.heavy){
     if(r.current){
@@ -792,51 +865,65 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   p.text(r.current?.drift?'拉回船':fork?'选航线':(r.heavy?'大浪 ':'浪 ')+r.hit,waveX,cy+15,14,r.heavy?'#ffbc95':paper)
   const closer=r.closer?m.party.find(v=>v.id===r.closer):undefined
   const charged=r.finisher||!!closer
-  p.text(r.left?'剩 '+r.left+' 招':charged?'满能量':'灯灭了',x+117,cy+17,13,r.left||charged?gold:'#a3c2d3')
+  if(!badges&&(r.left||charged))p.text(r.left?(m.duel?(m.round===1?'起手':'接棒'):'剩 '+r.left+' 招'):'满能量',x+117,cy+17,13,gold)
   const crew=m.party.filter(a=>a.id!==m.player.id)
   const showWave=r.hunt&&r.left===2&&!crew.length&&r.last!=='guard'&&m.fog>r.moves.guard.damage
-  if(showWave){
-    // Shield now -> no shield on the next wave. The forecast is from reef.tide.
-    const a=x+151,b=cx-26,y0=cy-23,d=b-a
-    p.box(a,y0,d,46,12,'#062339','#437791')
-    artPart(p,'shield',a+d*.16,cy+1,26)
-    p.icon('go',a+d*.33,cy,14,paper)
-    const R=r.next>=8,center=a+d*.68
-    if(R)breaker(p,center-10,cy-8,13,t)
-    else crestWave(p,center-10,cy-8,14,t)
-    p.text(''+r.next,center+9,cy-9,15,R?'#ffb792':paper)
-    p.text('盾歇',center,cy+10,13,'#ffb792')
-  }else if(r.left&&crew.length){
-    crew.forEach((v,j)=>{
-      const xx=cx-51*(crew.length-j)
-      if(m.crew){pickCrew(p,m,v,xx,cy,'swap-'+v.id);return}
-      const off=p.button('swap-'+v.id,'换上'+v.name,xx-24,cy-24,48,48,m.swapped)
-      p.circle(xx,cy+off,21,'#24616b',m.swapped?'#456b7c':mint,1.7)
-      p.sprite(v.index,xx,cy+off+17,37)
-      if(m.pose&&!m.swapped&&!m.tagged&&m.round>1)medal(p,bonds[pairing(m.player.id,v.id)].icon,xx+14,cy+12,10)
-      const pass=r.passes[v.id]
-      if(!m.swapped&&(pass||v.id===r.partner)){
-        const n=pass?['light','guard','burst'].indexOf(pass):v.id==='F04'?1:0
-        p.circle(xx,cy,23,'transparent',gold,3)
-        p.circle(xx-14,cy-13,12,night,gold,2)
-        emblem(p,v.id,n,xx-14,cy-2,23)
-      }
-      if(!m.swapped&&m.bow&&!m.tagged&&m.round>1&&!m.scales.rainbow.includes(m.stage.node)){
-        rainbowGem(p,xx+14,cy-12,9)
-      }
-      if(!m.swapped&&(!m.pose||m.tagged||m.round===1))p.icon('swap',xx+14,cy+14,15,gold)
-    })
-  }else if(!r.current&&r.object==='rope'&&r.left&&r.heavy){
-    const X=cx-82
-    emblem(p,m.player.id,1,X-26,cy+16,33)
-    p.icon('go',X,cy,14,gold);artPart(p,'ring',X+25,cy,25)
-  }else if(!r.current&&r.object&&r.left)recipe(p,u,r.left?cx-80:mid,cy)
-  if(r.left){
-    fillOars(p,u,w,y,Date.now())
+  if(badges){
+    const step=Math.min(58,(W-136)/3),l=cx-26-step*3,k=(x+51+l)/2
+    flagCrew(p,m,l,cy,step,true)
+    if(weaving){
+      if(l-x>128)scoreFlag(p,k+13,cy,13,m.race!.tier,weaving.start)
+    }else if(m.race){
+      scoreFlag(p,k,cy-9,12,m.race.tier)
+      p.text('★'+m.race.current,k,cy+15,14,gold,'center',l-x-52)
+    }else{
+      flameSlot(p,k-9,cy-9,true,.73)
+      flameSlot(p,k+9,cy-9,r.left>1,.73)
+      p.text(m.round===1?'起手':'接棒',k,cy+15,14,gold)
+    }
+  }else{
+    if(showWave){
+      // Shield now -> no shield on the next wave. The forecast is from reef.tide.
+      const a=x+151,b=cx-26,y0=cy-23,d=b-a
+      p.box(a,y0,d,46,12,'#062339','#437791')
+      artPart(p,'shield',a+d*.16,cy+1,26)
+      p.icon('go',a+d*.33,cy,14,paper)
+      const R=r.next>=8,center=a+d*.68
+      if(R)breaker(p,center-10,cy-8,13,t)
+      else crestWave(p,center-10,cy-8,14,t)
+      p.text(''+r.next,center+9,cy-9,15,R?'#ffb792':paper)
+      p.text('盾歇',center,cy+10,13,'#ffb792')
+    }else if(r.left&&crew.length){
+      crew.forEach((v,j)=>{
+        const xx=cx-51*(crew.length-j)
+        if(m.crew){pickCrew(p,m,v,xx,cy,'swap-'+v.id);return}
+        const off=p.button('swap-'+v.id,'换上'+v.name,xx-24,cy-24,48,48,m.swapped)
+        p.circle(xx,cy+off,21,'#24616b',m.swapped?'#456b7c':mint,1.7)
+        p.sprite(v.index,xx,cy+off+17,37)
+        if(m.pose&&!m.swapped&&!m.tagged&&m.round>1)medal(p,bonds[pairing(m.player.id,v.id)].icon,xx+14,cy+12,10)
+        const pass=r.passes[v.id]
+        if(!m.swapped&&(pass||v.id===r.partner)){
+          const n=pass?['light','guard','burst'].indexOf(pass):v.id==='F04'?1:0
+          p.circle(xx,cy,23,'transparent',gold,3)
+          p.circle(xx-14,cy-13,12,night,gold,2)
+          emblem(p,v.id,n,xx-14,cy-2,23)
+        }
+        if(!m.swapped&&m.bow&&!m.tagged&&m.round>1&&!m.scales.rainbow.includes(m.stage.node)){
+          rainbowGem(p,xx+14,cy-12,9)
+        }
+        if(!m.swapped&&(!m.pose||m.tagged||m.round===1))p.icon('swap',xx+14,cy+14,15,gold)
+      })
+    }else if(!r.current&&r.object==='rope'&&r.left&&r.heavy){
+      const X=cx-82
+      emblem(p,m.player.id,1,X-26,cy+16,33)
+      p.icon('go',X,cy,14,gold);artPart(p,'ring',X+25,cy,25)
+    }else if(!r.current&&r.object&&r.left)recipe(p,u,r.left?cx-80:mid,cy)
+    if(r.left){
+      fillOars(p,u,w,y,Date.now())
+    }
   }
   const top=y+66,bottom=y+h-14,H=bottom-top
   if(!r.left){
-    flameSlot(p,x+104,cy-9,false,.88);flameSlot(p,x+130,cy-9,false,.88)
     if(charged){
       const more=Math.max(84,W*.28),gap=9,span=W-more-gap,L=x+more+gap,fx=L+span*.5
       const ty=top+p.button('charge','再点灯，保留大招',x,top,more,H)
@@ -861,7 +948,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     if(m.energy>0){
       // Preserve the charged move in its normal column. Both halves only open the lamp.
       const tile=(W-16)/3,l=x+W-tile,mx=l+tile/2,bw=W-tile-8
-      const off=p.button('charge',m.energy===2?'大招已满，答题点灯补两招':'答题点灯补两招，保留蓄力',x,top,W,H)
+      const off=p.button('charge',m.duel?'点灯接力':m.energy===2?'大招已满，答题点灯补两招':'答题点灯补两招，保留蓄力',x,top,W,H)
       const y0=top+off,yy=y0+H*.48,full=m.energy===2
       const sz=Math.min(57,H*.47),center=y0+sz*.5+4
       keySkin(p,x,y0,bw,H,true,p.hover==='charge')
@@ -888,7 +975,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     }
     const B=Math.min(330,W-6),hh=Math.min(83,H-4),l=mid-B/2
     const base=top+H/2-hh/2
-    const oy=base+p.button('charge','点灯，答对后出两招',l,base,B,hh)
+    const oy=base+p.button('charge',m.duel?'点灯，答对后接力':'点灯，答对后出两招',l,base,B,hh)
     const yy=oy+hh/2
     keySkin(p,l,oy,B,hh,true,p.hover==='charge')
     const lampX=mid-94
@@ -896,7 +983,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     p.circle(lampX,yy,28,'#083252','#fffcc2',2)
     cabin(p,lampX,yy+4,.8,false,t)
     p.text('点灯',mid-32,yy-10,21,oak)
-    p.text('答对出两招',mid-32,yy+14,13,oak)
+    p.text(m.duel?'答对接力':'答对出两招',mid-32,yy+14,13,oak)
     const q=mid+17
     p.circle(q,yy,16,'#12576a',paper,1.6);p.icon('book',q,yy,20,white)
     p.icon('go',mid+43,yy,16,oak)
@@ -937,19 +1024,52 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   if(r.current&&r.object==='ferry'&&!r.current.route)return routes(p,u,x,top,W,H,t)
   const B=(W-16)/3,colors=[['#397fb2','#12487d','#81deff'],['#238e83','#105561','#82ffe3'],['#d2552f','#772332','#ffcb7c']]
   const moves=['light','guard','burst'] as const
+  if(m.openings[0]?.route){
+    // Two aligned rows on phones. On a short landscape deck use one
+    // wider row, still with a dedicated blue and gold position.
+    const compact=H<96,base=compact?W*.47:W
+    const skills=m.options.filter(o=>o.skill!=='burst'||m.energy>=2)
+    const span=(base-5*(skills.length-1))/skills.length,rh=compact?H:Math.max(42,H*.43)
+    skills.forEach((o,i)=>{
+      const id=o.skill,j=moves.indexOf(id),off=id==='guard'&&r.last==='guard',l=x+i*(span+5)
+      const Y=top+p.button(id,describeMove(m,o),l,top,span,rh,off)
+      tablet(p,l,Y,span,rh,colors[j][0],colors[j][1],colors[j][2],false,off)
+      const sz=Math.min(rh*.68,32,span*.36)
+      const icon=span>98?l+sz*.68:l+span/2
+      emblem(p,m.player.id,j,icon,Y+rh/2+sz*.45,sz)
+      if(span>98){
+        p.text(moveName(m,id),l+span*.62,Y+rh*.31,15,white,'center',span*.62)
+        p.text('−'+r.moves[id].damage+'  ♥ '+(o.health<m.hp?'−'+(m.hp-o.health):'✓'),l+span*.62,Y+rh*.72,13,paper,'center',span*.62)
+      }
+      if(off)p.line([icon-11,Y+rh*.24,icon+11,Y+rh*.76],'#ff9272',3)
+    })
+    const dx=compact?base+6:0,dy=compact?0:rh+5,w=(W-dx-6)*.5
+    m.openings.forEach((v,i)=>openingTile(p,u,i,x+dx+(v.route==='gold'?w+6:0),top+dy,w,H-dy))
+    return
+  }
   moves.forEach((id,j)=>{
     const a=r.moves[id],l=x+j*(B+8),mx=l+B/2
     const delta=advance(m,id)
     const off=j===2&&m.energy<2||j===1&&r.last==='guard'
-    const lit=!off&&(m.tricks[m.player.id]?.relay?m.tricks[m.player.id]?.skill===id:r.hint===id&&(hint||!!r.current))
+    if(off&&(j===2||m.energy>=2)){
+      if(H>=94&&m.openings.length>=2&&!m.openings[0].second){
+        const row=(H-4)*.5
+        openingTile(p,u,0,l,top,B,row)
+        openingTile(p,u,1,l,top+row+4,B,row)
+        return
+      }
+      if(openingTile(p,u,0,l,top,B,H))return
+    }
+    const guiding=badges&&m.onTrack
+    const lit=guiding?!off&&watchMove(m,id):!off&&(m.tricks[m.player.id]?.relay?m.tricks[m.player.id]?.skill===id:r.hint===id&&(hint||!!r.current))
     const jewel=!off&&(delta>0||a.rescue?.relay||a.scene==='传火'||a.scene==='压绳')
-    const trick=m.tricks[m.player.id]
+    const trick=guiding?undefined:m.tricks[m.player.id]
     const focus=trick&&trick.skill===id&&!off
     const title=focus&&trick.relay?trick.name:moveName(m,id)
     const result=m.options.find(o=>o.skill===id)
     const locked=j===1?'盾歇一招':'蓄力 '+m.energy+'/2'
     const warning=j===1&&showWave&&result?'，下一浪 '+r.next+'，盾歇一招':''
-    const Y=top+p.button(id,result?describeMove(m,result)+warning:title+'，'+locked,l,top,B,H,off)
+    const Y=top+p.button(id,result?describeMove(m,result)+warning+(result.bonus?'，可合击带贝':''):title+'，'+locked,l,top,B,H,off)
     const [from,to,rim]=off?['#35506b','#19334d','#678699']:colors[j]
     tablet(p,l,Y,B,H,from,to,lit||jewel?gold:rim,!!(lit||jewel),off)
     const size=Math.min(H*.47,57)
@@ -993,7 +1113,9 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
         else p.icon('heart',mx+8,ey,14,hp<0?'#ff8d87':mint)
         p.text(shield?'挡住':hp?shift(hp):'安全',mx+26,ey,13,hp<0?'#ffb699':mint,'center',B*.29)
       }
-      if(result.energy>m.energy){
+      if(!off&&actionMark(p,m,id,l+B-15,Y+15)){/* paired with the portrait */}
+      else if(result.bonus&&!off)pearlMark(p,l+B-15,Y+15,12)
+      else if(result.energy>m.energy){
         p.box(l+B-39,Y+4,36,20,10,night,'#bb8b4f')
         p.icon('bolt',l+B-30,Y+14,14,gold)
         p.text('+'+(result.energy-m.energy),l+B-15,Y+14,12,gold)
@@ -1006,7 +1128,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     if(focus){
       if(trick.relay&&!m.scales.rainbow.includes(m.stage.node))rainbowGem(p,l+16,Y+16,11)
       else relayMark(p,l+16,Y+16,trick.path==='guard',11)
-    }else if(!off&&!trick?.relay&&!m.duet?.broken&&m.pose?.counter===id)medal(p,id,l+16,Y+(result?.object&&result.health!==m.hp||jewel&&!delta?38:16),12)
+    }else if(!guiding&&!off&&!trick?.relay&&!m.duet?.broken&&m.pose?.counter===id)medal(p,id,l+16,Y+(result?.object&&result.health!==m.hp||jewel&&!delta?38:16),12)
     if(lit&&(hint||r.current&&!m.all&&!u.reduced&&Math.sin(t*3)>.36))finger(p,mx+10,Y+H*.3,t)
     if(j===1&&showWave&&!off){
       const x0=l+B-17
@@ -1019,17 +1141,37 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
   sparkToMove(p,u,x,top,B,H)
 }
 
+// Use the same destination silhouette on the choice and on shore.
+// Stock oil always lights the tower. Only the tender supplies the pier.
+export function shoreLights(p:Paint,x:number,y:number,size:number,oil:boolean,t:number){
+  const c=p.c
+  c.save();c.translate(x,y);c.scale(size,size)
+  p.line([-23,11,22,11],ink,5)
+  p.line([-23,10,22,10],gold,1.7)
+  p.line([7,10,10,-9,17,-9,20,10],'#fff4ce',1,true)
+  p.line([8,5,19,0], '#de5443',4)
+  p.box(8,-16,11,8,2,'#ffce52',night,1)
+  p.line([5,-16,13,-23,22,-16],'#f5624a',1,true)
+  glow(p,13,-12,16,gold,.75)
+  p.circle(13,-12,3,white)
+  for(const X of [-17,-4]){
+    p.line([X,10,X,0],oak,3)
+    p.box(X-4,-5,8,10,3,oil?gold:night,oil?white:'#7fa0bc',1.3)
+    if(oil){glow(p,X,0,10,gold,.8);flare(p,X,-1,4+Math.sin(t),white)}
+  }
+  c.restore()
+}
 function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
   const m=u.model,r=m.reef!,b=(w-10)/2
   for(const fast of [false,true]){
     const id=fast?'burst':'light',off=fast&&m.energy<2,l=x+(fast?b+10:0),cx=l+b/2
     const title=fast?'抢渡 · 小艇留岸':'护送 · 两船同行',want=r.target===(fast?'fast':'escort')
-    const dy=p.button(id,title+(fast?'，抢渡需要满蓄力':'，护送小艇需挡大浪'),l,y,b,h,off),Y=y+dy
+    const dy=p.button(id,title+(fast?'，抢渡需要满蓄力，灯塔亮':'，护送小艇需挡大浪，岸灯和灯塔亮'),l,y,b,h,off),Y=y+dy
     const c=p.c
     tablet(p,l,Y,b,h,off?'#344e63':fast?'#a6482a':'#13797d',off?night:fast?'#5a2432':'#09395d',want?gold:fast?'#ffb673':mint,want||!off&&!fast&&!r.target,off)
     c.save();c.globalAlpha*=off?.42:1
-    const z=Math.min(h/133,b/181,.95)
-    c.translate(cx,Y+h*.346);c.scale(z,z)
+    const z=Math.min(h/136,b/206,1.1)
+    c.translate(cx-20*z,Y+h*.365);c.scale(z,z)
     if(!fast){
       braid(p,-25,12,9,6,4,true,t)
       c.save();c.translate(-35,12);c.scale(.59,.59);skiff(p,0,0,t,true);c.restore()
@@ -1039,7 +1181,9 @@ function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
       c.save();c.translate(-44,9);c.scale(.48,.48);skiff(p,0,0,t,true);c.restore()
       for(let j=0;j<3;j++)p.line([-24+j*4,-10+j*8,4,-10+j*8],paper,1.6)
     }
-    c.scale(.86,.86);skiff(p,37,4,t)
+    c.save();c.scale(.75,.75);skiff(p,34,5,t);c.restore()
+    p.icon('go',57,0,16,paper)
+    shoreLights(p,88,2,.92,!fast,t)
     c.restore()
     const sign=fast?2:0
     emblem(p,m.player.id,sign,l+21,Y+33,27)
@@ -1048,10 +1192,6 @@ function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
     p.text(title,cx,Y+h*.645,17,off?'#b1c2cc':white,'center',b-13)
     if(off){p.text('蓄力 '+m.energy+'/2',cx,Y+h*.85,14,paper);continue}
     const base=Y+h*.85,accent=fast?gold:mint
-    const lamp=l+b-(want?39:17)
-    p.circle(lamp,Y+17,12,night,fast?'#8994a0':gold,1.4)
-    cabin(p,lamp,Y+19,.33,!fast,t)
-    if(!fast)flare(p,lamp,Y+15,6,gold)
     if(fast)p.text('客船先走',cx-25,base,14,accent)
     else{
       p.text('下招',cx-40,base,14,accent)
@@ -1064,48 +1204,57 @@ function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
 }
 function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
   const m=u.model,r=m.reef!,key=r.ready!,bonus=r.steady
-  const one=key==='bridge'||(!r.visitor?.choice&&!bonus?.health&&!bonus?.energy)
+  const one=!hasMechanismChoice(r)
   const width=one?Math.min(w,342):(w-10)/2,mid=x+w/2
-  const title=key==='anchor'?'扣锚撑桥':key==='bridge'?'落桥回家':r.current?.route==='fast'?'客船先过':'两船同过'
-  const cy=y+34,H=h-84
+  const title=key==='anchor'?'扣锚撑桥':key==='bridge'?'落桥回家':'开船'
+  const cy=y+34,compact=one&&key!=='ferry',top=y+(compact?22:65),H=h-(compact?44:84)
   const part=key==='bridge'?'bridge':key==='anchor'?'anchor':'wheel'
-  artPart(p,part,mid-94,cy,30)
-  p.text(title,mid-30,cy,20,gold)
-  p.icon('go',mid+29,cy,16,paper)
-  p.icon('check',mid+55,cy,19,mint);p.text('+1',mid+84,cy,19,gold)
+  if(key==='ferry'){
+    // The route has already been chosen. Keep the two flags on the same course.
+    const fast=r.current?.route==='fast'
+    for(const j of [0,1]){
+      const bx=mid-121+j*38
+      p.c.save();p.c.translate(bx,cy+5);p.c.scale(.46,.46)
+      skiff(p,0,0,t,!j)
+      p.c.restore()
+      if(!j&&fast){
+        p.line([bx-16,cy+11,bx+13,cy+11],gold,3)
+        p.line([bx-16,cy+14,bx-16,cy-2],'#deb684',4)
+      }else p.line([bx-14,cy+12,bx+10,cy+12,bx+13,cy+9],mint,2)
+    }
+  }else if(!one)artPart(p,part,mid-53,cy,30)
+  if(!compact)p.text(title,key==='ferry'?mid+21:mid+18,cy,20,gold)
   for(let j=0;j<(one?1:2);j++){
     const cx=one?mid:x+width/2+j*(width+10),l=cx-width*.5
     const gain=bonus?.health||bonus?.energy||0
     const label=one?title:j?!gain?'扶稳':bonus?.health?'回血':'蓄力':'下招'
     const id=(j?'steady-':'lift-')+key
     const guest=r.visitor?.choice===(j?'steady':'pull')
-    const Y=y+65+p.button(id,title+'，推进一格'+(one?'':'，'+(j?label+(gain?' +'+gain:''):'下招护盾 +2')),l,y+65,width,H)
-    tablet(p,l,Y,width,H,j?'#167d75':'#24699f',j?'#083e47':'#103457',j?mint:gold,guest||!j)
+    const route=key==='ferry'?(r.current?.route==='fast'?'客船先过，':'两船同过，'):''
+    const Y=top+p.button(id,route+title+'，推进一格'+(one?key==='bridge'?'':'，下招护盾 +2':'，'+(j?label+(gain?' +'+gain:''):'下招护盾 +2')),l,top,width,H)
+    tablet(p,l,Y,width,H,j?'#167d75':'#24699f',j?'#083e47':'#103457',j?mint:gold,guest||one||!!u.mechanismPeek&&!aimEffect(u)||aimEffect(u)===(j?bonus:r.pull))
     if(one){
       artPart(p,part,cx-50,Y+H*.51,44)
-      p.text(title,cx+28,Y+H*.5,22,white)
-      for(const d of [-1,1]){
-        const X=cx+d*width*.37,yy=Y+H*.5+Math.sin(t*5)*3
-        p.line([X-7,yy-4,X,yy+4,X+7,yy-4],gold,3)
+      p.text(title,cx+24,Y+H*(key==='bridge'?.5:.38),22,white)
+      if(key!=='bridge'){
+        artPart(p,'shield',cx,Y+H*.73,23)
+        p.text('+2',cx+25,Y+H*.73,17,gold)
       }
+
       continue
     }
-    // One mechanism, two effects. The gold path matches the shield on the physical grip.
-    const yy=Y+H*.37,benefit=Y+H*.75
-    const points=[mid,y+51,mid,y+55,cx,y+55,cx,Y+4]
-    p.line(points,night,5);p.line(points,j?mint:gold,2)
-    p.circle(cx,Y+3,4,j?mint:gold)
-    const radius=Math.min(H*.24,28)
-    glow(p,cx,yy,radius*1.7,j?mint:gold,.4)
-    const icon=cx-Math.min(37,width*.24),tint=j?mint:gold
-    braid(p,cx,Y+3,icon,yy-9,4,true,t)
-    artPart(p,part,icon,yy,radius*1.68)
-    p.text(key==='anchor'?'扣锚':'开船',cx+17,yy,20,white)
-    p.box(cx-49,benefit-14,98,28,14,night,tint)
-    if(!j)artPart(p,'shield',cx-34,benefit,21)
-    else if(bonus?.health)p.icon('heart',cx-34,benefit,18,'#ff928d')
-    else if(bonus?.energy)ring(p,cx-34,benefit,10,m.energy+1)
-    p.text(label+(j&&!gain?'':' +'+(j?gain:2)),cx+9,benefit,15,tint,'center',68,800,night)
+    linkEffect(p,u,mid,y,cx,Y,j)
+    const yy=Y+H*.38,benefit=Y+H*.75
+    const radius=Math.min(H*.26,30),tint=j?mint:gold
+    const icon=cx-(guest?14:0)
+    glow(p,icon,yy,radius*1.6,tint,.55)
+    if(!j)artPart(p,'shield',icon,yy,radius*1.82)
+    else if(bonus?.health)p.icon('heart',icon,yy,radius*1.54,'#ff928d')
+    else if(bonus?.energy){ring(p,icon,yy,radius*.69,m.energy+1);p.icon('bolt',icon,yy,radius,gold)}
+    else p.icon('check',icon,yy,radius,mint)
+    const effect=j?label:'下招盾'
+    p.box(cx-54,benefit-14,108,28,14,night,tint)
+    p.text(effect+(j&&!gain?'':' +'+(j?gain:2)),cx,benefit,16,tint,'center',95,800,night)
     if(guest){
       const face=cx+width*.34
       glow(p,face,yy,27,gold)

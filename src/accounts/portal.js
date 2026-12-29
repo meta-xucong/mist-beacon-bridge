@@ -262,6 +262,8 @@ function gate(images,resolve,tools){
     const leave=cloud?sea.leave:restart
     const honor=service()
     if(cloud)cloud.honor=honor
+    // The guest's local voyage must survive a disconnected reload too.
+    if(!s)void cacheShell()
     if(s&&!s.cloud&&session.remember&&!session.cold){rememberPass(session,null);void cacheShell()}
     resolve({space:s?'-ship-'+s.id:'',name:s?.name||'本机冒险',cloud,honor,leave,allowed:()=>!blocked&&playing})
   }
@@ -664,7 +666,8 @@ function gate(images,resolve,tools){
     }catch(e){
       if(old!==session.tag||busy)return
       if(e.message==='STALE'){forgetPass();return restart()}
-      if(old&&(session.cold&&offlinePass()?.ship.id===session.ship.id||localPass()||sea.canStay())){
+      const pass=session.cold&&offlinePass()
+      if(old&&(pass&&pass.ship.id===session.ship.id&&pass.slot===session.slot||localPass()||sea.canStay())){
         root.style.visibility='';wrap.style.visibility='';lastCheck=Date.now()
       }else if(old)lock('暂时连不上')
       else {root.style.visibility='';wrap.style.visibility=''}

@@ -1,10 +1,18 @@
+import {watchReward} from '../domain/mentoring.ts'
+import {admitsFlight,ownedSky,liftStar,target as skyGoal,actor as skyActor} from '../domain/voyageStars.ts'
+import {chartSail,emptySail,twinHits,type Sail} from '../domain/starSail.ts'
+import {formation as assignWatch,watch,linedUp,matches,flagsReady,scores,racePoints,freshFlags} from '../domain/pennants.ts'
+import {patternFor,memoryOf} from '../domain/feint.ts'
+import {canRechoose,caughtPearl,circuit,crossOn,freePair,sweep} from '../domain/prism.ts'
 import {achieved as festivalCups} from '../domain/festival.ts'
 import {knownSkills} from '../domain/sigils.ts'
-import {bowView,lights,wing,reserve} from '../domain/starBow.ts'
+import {ringOffer,bowView,lights,wing,reserve} from '../domain/starBow.ts'
 import {moments} from '../domain/moments.ts'
-import {intercept,crewOf,nextTrick} from '../domain/relay.ts'
+import {finishers,inDuel,reaction} from '../domain/duel.ts'
+import {intercept,crewOf,nextTrick,nativePath} from '../domain/relay.ts'
 import {scaleBook} from '../domain/scales.ts'
 import {duet} from '../domain/encounter.ts'
+import {openings} from '../domain/firstWatch.ts'
 import {optionsFor} from '../domain/actionPreview.ts'
 import {apparatus,type Sketch} from '../domain/manipulatives.ts'
 import {prerequisiteFor} from '../domain/school.ts'
@@ -73,6 +81,8 @@ export interface Frame {
   cloud?:boolean
   honor?:boolean
   honorWear?:number
+  mechanismPeek?:boolean
+  lockedShelf?:number
   cupMode?:'home'|'local'|'file';cup?:CupState
   model:ReturnType<typeof present>
   panel:Panel
@@ -109,6 +119,17 @@ export interface Frame {
   scout?:string
   challenge?:import('../domain/homeward.ts').Pennant
   lab?:{turn:number;f:number;tool:number;j?:number;current?:boolean;seal?:import('../domain/sigils.ts').Seal}
+  // Optional local views never enter a save, a replay or the action log.
+  fold?:'routes'|'loot'|'port'
+  helmRoster?:{i:number;log:string}
+  waveHint?:{rev:number;i:number;log:string;f:number;j:number}
+  twinAim?:number
+  skyTrial?:string
+  skySwap?:string
+  skyAtlas?:boolean
+  skyPage?:number
+  skyRing?:'now'|'last'
+  waveSwap?:import('./waveSwap.ts').Comparison
   tideTeam?:boolean
   sailRoute?:boolean
   sailWish?:number
@@ -116,7 +137,16 @@ export interface Frame {
   whaleBook?:boolean
   voyageBrowse?:{from?:number;goal?:number}
   lampResult?:boolean
+  ringCard?:number
+  relayReview?:number
+  ringFinish?:'first'|'better'|'tie'|'longer'|'miss'
+  lampGhost?:import('../domain/lanterns.ts').Outing
   lampUndo?:number
+  lampTarget?:number
+  lampPeek?:number
+  lampReset?:boolean
+  lampStatus?:ReturnType<typeof import('../domain/lanterns.ts').landing>
+  lampPrevious?:import('../domain/lanterns.ts').Outing
   voyagePage?:number
   voyageGoal?:number
   voyageView?:'choose'|'board'|'detail'|'tints'|'gallery'
@@ -151,6 +181,7 @@ export interface Frame {
   subject?:string
   option?:string
   resetRange?:boolean
+  reviewRow?:number
   preview?:ReturnType<typeof import('../domain/school.ts').inspectBook>
   laterExample?:boolean
   plan?:import('../domain/school.ts').Preferences
@@ -218,23 +249,82 @@ export function present(s:Game) {
   const suggestion=eligible.find(q=>q.tasks.includes('mail'))??eligible.find(q=>q.needs&&q.tasks.includes('remedy'))??
     eligible.find(q=>q.target)??eligible.find(q=>!q.stars)??eligible.find(q=>q.tasks.includes('transfer'))??eligible[0]
   const card=school.card,lesson=card?question(card.item):null,summary=school.result?question(school.result):null
+  const formation=watch(a),previous=memoryOf(a)?.race
+  const brief=screen==='story'&&a.volley&&a.party.length===3&&!a.mission&&/^(1-[345]|[234]-[1-5])$/.test(a.node)
+    ?assignWatch(a.node,a.party,t?.rivals?.[a.node]?.wins??0):undefined
+  const onTrack=!!formation&&(!turns.length||turns.length===1&&matches(formation,turns[0])||
+    turns.length>=2&&linedUp(formation,turns))
+  const incomingPair=patternFor(a),rival=memoryOf(a)
+  const settled=a.outcome?t?.rivals?.[a.node]?.race:undefined
+  const draft=rival?.twin&&previous&&scores(previous).best>=12?previous.sail??emptySail():undefined
+  const starPaths=Object.fromEntries(roster.map(p=>[p.id,t?.fieldbook?.paths[p.id]??nativePath(p.id)]))
+  const port=brief&&t?.rivals?.[a.node]?.race
+  const portStart=port&&scores(port).best>=12&&admitsFlight(port.sail)?port.sail??emptySail():undefined
+  const previewStars=(sail:Sail,f:NonNullable<typeof brief>,book:string,rig:{forms?:Record<string,number>;crew?:Record<string,string>})=>({
+    aim:skyGoal(a.node,sail,book),
+    blue:liftStar(sail,f,rig,false),gold:liftStar(sail,f,rig,true),
+    stars:[...sail.sky?.stars??''].map(skyActor)
+  })
+  const skyPort=brief&&portStart?{
+    course:{node:a.node,party:a.party,book:ownedSky(g.families),start:portStart,
+      rig:{crew:starPaths,forms:g.families},wins:t!.rivals![a.node].wins},
+    sail:portStart,board:chartSail(a.node,portStart)!,paths:starPaths,
+    ...previewStars(portStart,brief,ownedSky(g.families),{crew:starPaths,forms:g.families})
+  }:undefined
+  const weave=draft&&{
+    sky:rival?.orbit&&formation?previewStars(draft,formation,rival.orbit,(a.reef??a.sea)!):undefined,
+    start:draft,now:settled?.sail??draft,board:chartSail(a.node,draft)!,
+    done:!!settled?.sail&&settled.sail.laps>draft.laps
+  }
+  const twin=turns[2]?.twin&&rival?twinHits(a.node,rival.wins,turns[2].twin):undefined
+  const race=previous&&formation?{
+    protected:a.volley?.shot?.support==='flag',weave,shots:twin&&[twin.first===incomingPair?.skill,twin.second===incomingPair?.echo],
+    prior:scores(previous),...scores(settled??previous),
+    gold:!!turns[0]&&formation.gold===turns[0].active,
+    recover:onTrack&&turns.length===3&&turns[0].active!==formation.gold&&
+      turns[2].active===formation.back&&turns[2].skill!==incomingPair?.skill,
+    gain:racePoints(a,incomingPair?.skill,incomingPair?.echo),tail:(settled??previous).tail,
+    number:previous.legs+1
+  }:undefined
+  const again74=!!(formation&&t&&a.outcome&&!a.joined&&flagsReady(t.scales,a.node))
+  const flags:Record<string,ReturnType<typeof scores>&{sail?:Sail}>={}
+  if(t)for(const [node,row] of Object.entries(t.rivals??{})){
+    if(flagsReady(t.scales,node))flags[node]={...scores(row.race??freshFlags()),...row.race?.sail?{sail:row.race.sail}:{}}
+  }
+  const canPreview=screen==='fight'&&a.phase==='choose'
+  const canEarn=turns.length===1&&crossOn(a)&&!t?.scales?.[a.node+'~']
+  const previews=(active:string)=>{
+    const acting=active===a.active
+    return optionsFor(acting?a:{...a,active,swapped:true},acting?reef:undefined).map(move=>({...move,
+      bonus:canEarn&&move.health>0&&freePair(a,[...turns,{skill:move.skill,active}])}))
+  }
+  const options=canPreview?previews(a.active):[]
   return {
+    watchReward:a.roundsDone===2?watchReward(s,true):undefined,
+    formation,brief,skyPort,onTrack,firstHand:turns[0]?.active,race,flags,again74,
+    duel:inDuel(a),rival:(a.reef??a.sea)?.rival,
+    crossed:crossOn(a),lines:a.roundsDone===2?circuit(a,a.active):undefined,
+    freeShot:!t?.scales?.[a.node+'~']&&sweep(a),
+    freePair:!t?.scales?.[a.node+'~']&&freePair(a),
+    gathering:!t?.scales?.[a.node+'~']&&caughtPearl(a),
+    finishers:a.roundsDone===2?finishers(a).filter(active=>
+      !a.sea||duet(a,{active,skill:reaction(a)!.skill})?.combo):[],
+    reply:screen==='fight'&&a.phase==='choose'&&!a.issued&&!a.volley?.held&&!reef?.ready&&a.fog>0?reaction(a):undefined,
     lanterns:t?.lanterns,
     moments:screen==='crew'||screen==='shop'?moments(s):[],
-    crew:crewOf(a),intercept:intercept(a),tricks,
-    bow:bowView(s),glints:[0,1,2,3,4].map(k=>lights(s,k)),aura:(a.reef??a.sea)?.wing,
+    openings:screen==='fight'?openings(a).sort((l,r)=>Number(l.route==='gold')-Number(r.route==='gold')):[],crew:crewOf(a),intercept:intercept(a),tricks,
+    ringOffer:ringOffer(s),bow:bowView(s),glints:[0,1,2,3,4].map(k=>lights(s,k)),aura:(a.reef??a.sea)?.wing,
     pose:pose&&special?.relay?{...pose,label:special.name,counter:special.skill}:pose,sky:starOf(a)??(a.reef??a.sea)?.wing?.id,tagged:hasTag(turns),pairReady:firstTag(turns,a.active),
     pairWon:turns.length>1?firstTag(turns.slice(0,-1),turns.at(-1)!.active):undefined,
     surprise:a.outcome&&pets.nest?.eggs[+a.node[0]]?.run===a.id?+a.node[0]:0,
     wild:!!(t&&!a.mission&&!boss&&(d.invite||a.reef?.hunt)),
     currentPower:(a.reef??a.sea)?.power?.[a.active]??0,
-    options:screen==='fight'&&a.phase==='choose'?optionsFor(a,reef):[],
+    options,
     guest:offer?{...offer,actor:member(offer.pet)}:undefined,
     helper:helper?{...debut(helper,a.node),actor:member(helper)}:undefined,
     queued:canRetarget(a)?castOptions:[],
     castOutcome:castOptions.find(o=>o.skill===a.issued?.skill),
-    swaps:screen==='fight'&&a.phase==='choose'&&a.party.length>1?
-      a.party.map(active=>optionsFor(active===a.active?a:{...a,active,swapped:true})):[],
+    swaps:canPreview&&a.party.length>1?a.party.map(active=>active===a.active?options:previews(active)):[],
     skills:knownSkills(s),
     collection:keepsakes(s),tides:t?.tides,
     cove:t?.cove??emptyCove(),homeward:{...t?.homeward??emptyRoute(),wing:wing(s)},tideCrown:!!t?.homeward&&crowned(t.homeward),goldFleet:goldFleet(t?.cove),
@@ -278,11 +368,11 @@ export function present(s:Game) {
     isVoyage:!!t,enemy:person(d.family,family(d.family).forms.indexOf(d.enemy)+1).index,
     leveled:a.reward&&rank>a.rank,phase:a.phase,player:member(a.active),hp:a.health,maxHp:a.limit,fog:a.volley&&reef?.ready&&!a.fog?reserve(a):a.fog,energy:a.energy,
     round:a.roundsDone+1,mode:s.mode,canInvite:invite,
-    canSwap:a.party.length>1&&!a.swapped,swapped:a.swapped,party:a.party.map(member),afterWin:!!a.outcome,
+    canSwap:a.party.length>1&&(!a.swapped||canRechoose(a)),swapped:a.swapped,party:a.party.map(member),afterWin:!!a.outcome,
     reward:a.reward,joined:a.joined,atPort:a.joined&&!s.growth.squad.includes(d.family),owned:!!g.families[d.family],win:a.outcome,
     light:forecast('light'),guard:forecast('guard'),burst:forecast('burst'),
     subject:a.subject,pending:!!a.issued, 
-    task:!i||!q?null:{issue:i.issue,work:i.work,again:i.purpose==='tower'&&q.revision===1&&s.study.history.some(h=>h.id===q.id&&h.issue!==i.issue),kit:apparatus(q),format:i.work?'number':q.format,reasons:q.reasons,rejected:i.eliminated,ref:q.ref,prompt:q.prompt,id:q.id,choices:i.work?[]:i.optionOrder.map(key=>({key,label:q.choices.find(c=>c.id===key)!.label,
+    task:!i||!q?null:{issue:i.issue,work:i.work,again:i.purpose==='tower'&&q.revision===1&&s.study.history.some(h=>h.id===q.id&&h.issue!==i.issue),kit:apparatus(q),format:i.work?'number':q.format,reasons:q.reasons&&i.optionOrder.map(key=>q.reasons![q.choices.findIndex(c=>c.id===key)]),rejected:i.eliminated,ref:q.ref,prompt:q.prompt,id:q.id,choices:i.work?[]:i.optionOrder.map(key=>({key,label:q.choices.find(c=>c.id===key)!.label,
       removed:i.eliminated.includes(key)})),skill:i.skill,purpose:i.purpose,hintLevel:i.hintLevel,first:i.first,
       hint:coach(q,i.hintLevel),explanation:!q.ref&&i.hintLevel>1?q.explanation:''},
     scales:scaleBook(s),duet:duet(a),stats, xp:s.growth.xp,shells:s.growth.shells,aid:bonus(g.failures[d.node]||0),

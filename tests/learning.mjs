@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {personal,errors,launch,page,shot,tap} from './browser.mjs'
-import {solve} from './answer-ui.mjs'
+import {solve,solveIssued} from './answer-ui.mjs'
 import {boardRead} from './voyage-state.mjs'
 import {question,installLibrary} from '../src/domain/content.ts'
 assert.ok(personal)
@@ -24,7 +24,7 @@ const build=async id=>{
   await go('hub','go-study','study-'+id)
   for(let i=0;i<4;i++){
     await hit('learn-practice')
-    await solve(hit,await card(),true)
+    await solveIssued(hit,await card(),(await read()).voyage.school.card,true)
     await hit('leaveLesson')
   }
   assert.equal((await read()).study.stars[id],2)
@@ -72,14 +72,14 @@ try{
   assert.equal(saved.study.history.at(-1).support,3)
   await reload()
   assert.equal((await read()).voyage.school.card.hintLevel,3)
-  await solve(hit,await card(),true)
+  await solveIssued(hit,await card(),(await read()).voyage.school.card,true)
   await go('leaveLesson','hub','go-permit','adult-94','go-trends')
   await snap('report')
   await hit('trail-Kmath_1a_rjb_3')
   await shot(p,'v013-trail')
   await hit('learn-practice')
   assert.equal((await card()).point,'Kmath_1a_rjb_3')
-  await solve(hit,await card(),true)
+  await solveIssued(hit,await card(),(await read()).voyage.school.card,true)
   await hit('leaveLesson')
   await reload()
   await go('hub','go-permit','adult-94','go-trends')

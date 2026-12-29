@@ -1,4 +1,4 @@
-import {acknowledge,allSlots,cacheShell,decode,editSlot,ensure,forgetPass,journal,nonce,offlinePass,oldShips,readSlot,rememberPass,stamp} from './depot.js'
+import {acknowledge,allSlots,cacheShell,decode,editSlot,ensure,forgetPass,journal,nonce,needsAttention,offlinePass,oldShips,readSlot,rememberPass,stamp} from './depot.js'
 import {devices} from '../domain/identity.mjs'
 
 export const messages={
@@ -39,7 +39,7 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
   const download=(body,name)=>tools.files.download(body,'灯塔队-'+name+'-'+Date.now()+'.json')
   const family=()=>`<div class="row">${link('login','家长换船')}${link('leave','退出这台')}</div>`
   const imports=()=>`<div class="pair">${btn('seaOld','本机进度')}${btn('seaFile','导入备份')}</div>`
-  const active=()=>drafts.filter(d=>d.pending.length)
+  const active=()=>drafts.filter(needsAttention)
   const saved=d=>decode(tools,d)
   function intact(d){
     try{saved(d);return true}catch{return false}
@@ -71,9 +71,13 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     if(key==='STALE_WRITER')lock('另一页已接船')
     else restart()
   }
+  const localPermit=()=>{
+    const pass=offlinePass()
+    return !!(session().remember&&pass?.ship.id===id()&&pass.slot===selected)
+  }
   function lost(){
     if(!available())return
-    if(!session().remember||offlinePass()?.ship.id!==id())return lock('暂时连不上')
+    if(!localPermit())return lock('暂时连不上')
     disconnected=true
     journey?.offline()
   }
@@ -92,7 +96,7 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     setInterval(()=>{
       if(!available()||document.hidden)return
       if(Date.now()-lastBeat>=20000&&!journey.away){lastBeat=Date.now();void journey.sync()}
-      if(journey.away&&!offlinePass())lock('请联网再登船')
+      if(journey.away&&!localPermit())lock('请联网再登船')
     },2000)
   }
   async function refresh(){
@@ -113,11 +117,13 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
   function held(d){
     try{return !!localStorage.getItem('mist-hold-'+id()+'-'+d.id)}catch{return false}
   }
-  const diverged=(r,d)=>d?.pending.length&&(!intact(d)||held(d)||!r||d.rev!==r.rev||d.term!==r.term)
+  const diverged=(r,d)=>needsAttention(d)&&(!intact(d)||held(d)||!r||d.rev!==r.rev||d.term!==r.term)
   async function lobby(){
     if(session().cold){
       const d=await readSlot(id(),session().slot)
-      ensure(d,'STORAGE')
+      if(!d||!intact(d))return show('cold',title('本机航程')+row('这台设备的进度需要检查','请联网查看','device'+deviceType())+
+        btn('reload','重新连接','go')+link('seaExit','退出这台'))
+      pending=d
       const s=tools.logbook(saved(d))
       return show('cold',title('本机航程')+hero(session().ship.icon,'离线 · '+s.node,session().ship.name)+route(s)+
         btn('seaCold',icon('play',23)+'继续冒险','go')+btn('reload','重新联网')+link('seaExit','退出这台'))
@@ -240,8 +246,10 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     if(k==='seaExit'){forgetPass();return lock('本机已锁定')}
     if(k==='seaCold'){
       const pass=offlinePass()
-      ensure(pass?.ship.id===id(),'STALE')
-      return launch({id:pass.slot},await readSlot(id(),pass.slot))
+      ensure(pass?.ship.id===id()&&pass.slot===session().slot&&pending?.id===pass.slot,'STALE')
+      // The card describes the version we showed. journal() compares it
+      // again inside the transaction that takes ownership.
+      return launch({id:pass.slot},pending)
     }
     if(k==='seaLocal'){
       forgetPass()
@@ -282,7 +290,7 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     if(k==='seaBoth')return both()
     if(k==='seaSave'){
       if(!intact(pending))return download(JSON.stringify({kind:'mist-damaged',catalog:pending.catalog,
-        mode:pending.mode,save:pending.save}),'本机损坏副本')
+        mode:pending.mode,save:pending.save,record:pending.damaged?pending.raw:pending}),'本机损坏副本')
       return download(tools.archive(saved(pending)),'本机待上传')
     }
     if(k==='seaDiscard')return show('clear',title('移除本机进度？','seaHome')+localCard(pending)+
@@ -292,13 +300,13 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
   return {lobby,act,admin,deletion,get target(){return plan},
     get running(){return !!journey},
     canStay(){
-      if(!journey||!session().remember||offlinePass()?.ship.id!==id())return false
+      if(!journey||!localPermit())return false
       lost()
       return true
     },
     verify(r){
       if(!journey)return
-      if(!r.ship?.cloud)return invalidate('DISABLED')
+      if(!r.ship?.cloud||r.ship.id!==id())return invalidate('DISABLED')
       rememberPass(r,selected)
       if(disconnected||journey.away){disconnected=false;void journey.resume()}
     },

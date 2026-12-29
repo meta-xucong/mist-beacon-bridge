@@ -232,7 +232,10 @@ export function inspectBook(s:Game,id:string,option='keep',restore=false){
   const later=pool.filter(q=>!q.mailOrder&&!q.ref?.aid&&q.prompt!==sample?.prompt&&
     (q.ref?.rank??0)>start&&q.difficulty>=(sample?.difficulty??1))
     .sort((a,b)=>b.difficulty-a.difficulty||(b.ref?.rank??0)-(a.ref?.rank??0)||a.prompt.length-b.prompt.length)[0]
-  return {count:pool.length,step,prompt:sample?.prompt,source:sample?.ref?.raw,later:later?.prompt}
+  // Preview only public conditions. Never issue a question or expose answer codes.
+  const options=(q:typeof sample|undefined)=>q&&q.format!=='number'?q.choices.map(a=>a.label):[]
+  return {count:pool.length,step,prompt:sample?.prompt,source:sample?.ref?.raw,later:later?.prompt,
+    choices:options(sample),laterChoices:options(later),aid:sample?.ref?.aid}
 }
 export const bookLocked=(s:Game)=>{
   const t=s.voyage,d=t?.school
@@ -261,6 +264,7 @@ export function lessonAction(s:Game,c:Command){
     if(!t.starter||!option||!placement(option)||typeof restore!=='boolean'||!inspectBook(s,point,option,restore)?.count)return false
     if(bookLocked(s)){
       if(d.library===point&&option==='keep'&&!restore)return false
+      if(d.pending?.id===point&&d.pending.option===option&&d.pending.restore===restore)return false
       d.pending={id:point,option,restore}
       return true
     }

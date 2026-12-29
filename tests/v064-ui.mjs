@@ -37,7 +37,7 @@ try{
    assert.deepEqual((await read()).activity,first.activity)
    console.log('V0.63 to V0.64 pending shot preserved')
  }else await load(first)
- assert.match(await p.title(),/0\.67\.0/)
+ assert.match(await p.title(),/0\.73\.0/)
  await capture('partner')
  const choose=async id=>{await hit('archer-'+id);return btn('shoot-paw').getAttribute('aria-label')}
  const firstLabel=await choose('F02')

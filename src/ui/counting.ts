@@ -31,7 +31,12 @@ export function countDesk(p:Paint,axis:boolean,signed:boolean,draft:string,last:
       p.text(draft,px,line-24,17,ink,'center',27)
     }else{
       // No pointer before the first choice. The centre tick is a legal answer.
-      p.text(last?'再选一次':'点一个数',c,line-26,15,mint)
+      if(last)p.text('再选一次',c,line-26,15,mint)
+      else{
+        p.line([c-30,line-22,c+30,line-22,c+23,line-29],mint,2)
+        p.line([c-23,line-29,c-30,line-22,c-23,line-15],mint,2)
+        p.circle(c,line-22,6,white,mint)
+      }
     }
   }else{
     const width=w-44,step=width/10
@@ -55,9 +60,9 @@ export function countDesk(p:Paint,axis:boolean,signed:boolean,draft:string,last:
     p.text(draft,c+4,y+104,25,repeat?coral:a,'left')
   }else{
     const col=repeat?coral:a
-    p.box(c-31,y+86,62,35,9,'#041828',active?col:'#5a8095',active?2:1)
+    p.box(c-31,y+86,62,35,9,'#041828',active?col:'#bfd2d7',2)
     if(active)p.text(draft,c,y+103,23,col)
-    else for(let i=-1;i<=1;i++)p.circle(c+i*10,y+104,2.5,'#749bad')
+    else p.text('?',c,y+103,23,paper)
     if(axis&&active){
       // Join the selected tick to the socket without covering the tick labels.
       const z=12+(signed?12:0),dx=(w-36)/z
@@ -65,15 +70,20 @@ export function countDesk(p:Paint,axis:boolean,signed:boolean,draft:string,last:
       p.line([X,y+76,X,y+80,c,y+80,c,y+86],col,1.75)
     }
   }
-  p.pill('keyDesk','键盘',x+w-64,y+82,62,42,false,15)
+  p.pill('keyDesk','键盘',x+w-64,y+85,62,42,false,15)
   const l=(w-12)*.205,t=y+131
   p.pill(axis?'sea-minus':'sea-down','−',x,t,l,48,false,24,active&&n===(axis&&signed?-12:0))
   const left=x+l+4,on=active&&n===0
   const z=t+p.button('sea-zero',on?'已选 0':'选 0',left,t,l,48)
-  p.box(left,z+3,l,44,11,'#061729')
-  p.box(left,z,l,43,11,on?'#147976':'#184864',on?mint:'#669caa',on?2:1)
-  p.text('0',left+l/2,z+21,22,white)
-  if(on)p.icon('check',left+l-11,z+11,13,mint)
+  // A key that sends zero to the answer slot, never a prefilled answer.
+  tablet(p,left,z,l,46,on?'#147976':'#23678a','#10364f',on?mint:'#90c3dc',on)
+  p.text('0',left+l*.38,z+22,22,white)
+  const X=left+l*.73,Z=z+22
+  if(on)p.icon('check',X,Z,15,mint)
+  else{
+    p.line([X-5,Z+5,X+5,Z-5],paper,2)
+    p.line([X-3,Z-5,X+5,Z-5,X+5,Z+3],paper,2)
+  }
   p.pill(axis?'sea-plus':'sea-up','＋',x+l*2+8,t,l,48,false,21,active&&n===(axis?12:99))
   p.pill('submitDraft',repeat?'改一改':'提交',x+l*3+12,t,w-l*3-12,48,active&&!repeat,17,!active||repeat)
 }

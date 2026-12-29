@@ -18,7 +18,9 @@ export function rememberPass(session,slot){
 export function offlinePass(){
   try{
     const p=JSON.parse(localStorage.getItem(badge))
-    if(validId(p?.ship?.id)&&(p.ship.cloud?validId(p.slot):p.slot===null)&&p.at<=Date.now()&&p.until>Date.now()&&p.until-p.at<=hours)
+    const now=Date.now()
+    if(validId(p?.ship?.id)&&(p.ship.cloud?validId(p.slot):p.slot===null)&&
+      Number.isSafeInteger(p.at)&&Number.isSafeInteger(p.until)&&p.at<=now&&p.until>now&&p.until-p.at<=hours)
       return {...p,cold:true,role:'player',tag:'offline',remember:true}
   }catch{}
 }
@@ -38,8 +40,13 @@ function database(pid){
   return new Promise((ok,no)=>{
     const r=indexedDB.open('mist-harbor-demo-v1'+(pid?'-ship-'+pid:''),1)
     r.onupgradeneeded=()=>r.result.createObjectStore(store)
-    r.onsuccess=()=>ok(r.result)
-    r.onerror=r.onblocked=()=>no(Error('STORAGE'))
+    let failed=false
+    r.onsuccess=()=>{
+      if(failed){r.result.close();return}
+      r.result.onversionchange=()=>r.result.close()
+      ok(r.result)
+    }
+    r.onerror=r.onblocked=()=>{failed=true;no(Error('STORAGE'))}
   })
 }
 async function records(pid,action){
@@ -61,15 +68,27 @@ async function records(pid,action){
   }finally{db.close()}
 }
 const key=id=>{ensure(validId(id));return prefix+id}
-export const readSlot=(pid,id)=>records(pid,(t,run)=>run(t.get(key(id)),x=>x))
-export const allSlots=pid=>records(pid,(t,run)=>run(t.getAll(IDBKeyRange.bound(prefix,prefix+'\uffff')),r=>r))
+// Preserve a damaged row under its actual key. A corrupt id in its body
+// must never direct a read or a discard to a different slot.
+function atSlot(id,r){
+  if(r===undefined)return
+  return r?.id===id&&Array.isArray(r.pending)?r:{id,damaged:true,raw:r}
+}
+export const readSlot=(pid,id)=>records(pid,(t,run)=>run(t.get(key(id)),x=>atSlot(id,x)))
+export const allSlots=pid=>records(pid,(t,run)=>{
+  const range=IDBKeyRange.bound(prefix,prefix+'\uffff')
+  const keys=t.getAllKeys(range)
+  run(t.getAll(range),rows=>rows.map((r,i)=>atSlot(keys.result[i].slice(prefix.length),r)))
+})
 export const editSlot=(pid,id,fn)=>records(pid,(t,run)=>run(t.get(key(id)),(old,table)=>{
-  const r=fn(old,table)
+  const r=fn(atSlot(id,old),table)
   if(r===null)table.delete(key(id))
   else table.put(r,key(id))
   return r
 }))
-export const stamp=r=>r?[r.owner,r.rev,r.term,r.fork,r.pending.length,r.save?.sum].join('/'):''
+export const stamp=r=>r?.damaged?'damaged/'+JSON.stringify(r.raw):
+  r?[r.id,r.owner,r.rev,r.term,r.fork,r.pending?.length,r.pending?.[0]?.rid,r.save?.sum].join('/'):''
+export const needsAttention=r=>!!r&&(r.damaged||!Array.isArray(r.pending)||r.pending.length>0)
 export async function oldShips(pid,tools){
   const list=[]
   await records(pid,(t,run)=>run(t.getAllKeys(),keys=>{
@@ -85,13 +104,17 @@ export async function oldShips(pid,tools){
   return list.sort((a,b)=>b.game.day.localeCompare(a.game.day)||b.game.rev-a.game.rev)
 }
 export function decode(tools,r){
-  const g=tools.read(r?.save,r?.mode)
-  ensure(g&&r.catalog===tools.catalog()&&(!r.pending.length||r.pending.at(-1).sum===r.save.sum),'BAD_SAVE')
+  ensure(validId(r?.id)&&!r.damaged&&Number.isSafeInteger(r.rev)&&r.rev>=0&&
+    Number.isSafeInteger(r.term)&&r.term>=0&&Array.isArray(r.pending),'BAD_SAVE')
+  const g=tools.read(r.save,r.mode)
+  ensure(g&&r.catalog===tools.catalog()&&(!r.pending.length||
+    validId(r.fork)&&r.pending.at(-1)?.sum===r.save.sum&&r.pending.every(q=>
+      validId(q?.rid)&&Number.isSafeInteger(q.sum)&&typeof q.move?.kind==='string')),'BAD_SAVE')
   return g
 }
 // The first operation may already have committed when its HTTP response was lost.
 export async function acknowledge(pid,record,api,allowed){
-  if(!record?.pending.length)return record
+  if(!record?.pending?.length)return record
   const rid=record.pending[0].rid
   const ack=await api('receipt',{slot:record.id,rid})
   if(!ack.rev)return record
@@ -107,7 +130,7 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
   const first=claim?tools.inspect(claim.body):undefined
   const local=await editSlot(pid,id,old=>{
     ensure(allowed()&&stamp(old)===stamp(expected))
-    if(!claim||old?.pending.length){
+    if(!claim||needsAttention(old)){
       decode(tools,old)
       if(claim){
         ensure(old.rev===claim.rev)
@@ -119,7 +142,7 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
     return {id,owner,mode:first.mode,save:tools.pack(first),catalog:tools.catalog(),pending:[],rev:claim.rev,term:claim.term}
   })
   const start=decode(tools,local)
-  let live=true,away=!claim,pumping,again=false,until=0
+  let live=true,away=!claim,pumping,again=false,until=0,connection=0
   const current=r=>live&&allowed()&&r?.owner===owner
   const check=r=>ensure(current(r),'STALE_WRITER')
   async function drain(){
@@ -168,7 +191,10 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
     return pumping
   }
   async function resume(){
-    if(!live||!away||pumping||!allowed())return
+    if(!live||!away||!allowed())return
+    const ticket=connection
+    if(pumping)await pumping
+    if(!live||!away||pumping||!allowed()||ticket!==connection)return
     pumping=(async()=>{
       let r=await readSlot(pid,id)
       check(r)
@@ -183,8 +209,10 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
           return now
         })
       }
+      if(ticket!==connection||!live||!allowed())return
       const result=await api('open',{slot:id,term:r.term,base:r.rev,take:false})
       await editSlot(pid,id,now=>{check(now);ensure(now.rev===result.rev);now.term=result.term;return now})
+      if(ticket!==connection||!live||!allowed())return
       away=false
       until=Date.now()+20000
     })().catch(fail).finally(()=>{pumping=undefined;void sync()})
@@ -222,7 +250,7 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
       void sync()
     }
   },sync,resume,get away(){return away},
-  offline(){away=true;report('local')},
+  offline(){connection++;away=true;report('local')},
   async leave(){
     await Promise.race([sync()||Promise.resolve(),new Promise(done=>setTimeout(done,2200))])
     if(!away&&live&&allowed()){

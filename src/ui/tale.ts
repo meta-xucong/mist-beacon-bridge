@@ -82,9 +82,9 @@ export function cargo(p:Paint,a:number,x:number,y:number,size:number){
   }
   c.restore()
 }
-export function vessel(p:Paint,x:number,y:number,a:number,small:boolean,t:number,scale:number,ashore=false){
+export function vessel(p:Paint,x:number,y:number,a:number,small:boolean,t:number,scale:number,ashore=false,moored=false){
   const c=p.c;c.save();c.translate(x,y+Math.sin(t*2+(small?1:0))*1.6);c.scale(scale,scale)
-  shipWake(p,0,0,86,t,.46)
+  if(!moored)shipWake(p,0,0,86,t,.46)
   c.save();c.scale(1,-.29);c.globalAlpha*=.28;artPart(p,'boat',0,-41,100);c.restore()
   c.rotate(Math.sin(t*2)*.024)
   artPart(p,'boat',0,-41,100)

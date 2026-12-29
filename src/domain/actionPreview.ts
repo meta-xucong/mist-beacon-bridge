@@ -38,7 +38,7 @@ export function optionsFor(a:Battle,reef=a.reef?inspect(a):undefined){
   return skills.flatMap<Preview>(skill=>{
     if(reef?.finisher&&skill!=='burst')return []
     if(reef?.winch&&skill===(reef.current?.drift?'guard':'light'))return []
-    if(skill==='burst'&&a.energy<2||skill==='guard'&&(fork||(reef||work)&&steps.at(-1)?.skill==='guard'))return []
+    if(skill==='burst'&&a.energy<2||skill==='guard'&&!(a.reef?.sync===71&&a.roundsDone>=2)&&(fork||(reef||work)&&steps.at(-1)?.skill==='guard'))return []
     if(reef){
       const r=reef.moves[skill]
       const turn={active:a.active,skill,incoming:r.incoming,fog:r.fog,health:r.health,exposed:r.target}

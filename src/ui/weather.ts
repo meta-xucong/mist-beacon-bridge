@@ -91,7 +91,6 @@ export function shroud(p:Paint,u:Frame,x:number,y:number,s:number,t:number,phase
       const a=t*.48+j*tau/6
       flare(p,x+Math.cos(a)*s*.50,cy+Math.sin(a)*s*.43,s*(.025+.012*Math.sin(5*t+j)),j%2?gold:mint)
     }
-    if(m.reef?.finish)p.icon('heart',x-s*.32,cy-s*.29,s*.19,'#ff7391')
   }
 }
 

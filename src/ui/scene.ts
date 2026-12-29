@@ -1,3 +1,4 @@
+import {aimEffect} from './mechanism.ts'
 import {beasts,bonds} from '../domain/encounter.ts'
 import {sidekick} from './starPets.ts'
 import {medal} from './fieldArt.ts'
@@ -10,6 +11,7 @@ import {workSite} from './errands.ts'
 import {itinerary,mistGauge} from './crossingView.ts'
 import {tablet,medallion,artPart} from './atelier.ts'
 import {cloud,shroud} from './weather.ts'
+import {threat} from './counterDeck.ts'
 import {labels} from '../domain/reef.ts'
 import {perform,bellResponse} from './poses.ts'
 import {channelHeight} from './courseRibbon.ts'
@@ -27,6 +29,7 @@ import {flourish} from './effects.ts'
 import {backdrop} from './harbor.ts'
 import type {Frame} from './model.ts'
 
+import {sight} from './signalArt.ts'
 function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow:boolean) {
   const m=ui.model,c=p.c
   const h=narrow?53:64
@@ -44,16 +47,15 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
       p.button('catchMeter','捕捉'+m.stage.enemy,left,y,w,h)
     }else{
       p.icon('check',x-38,cy,20,mint)
-      p.text('雾怪退散',x+11,cy,15,mint,'center',w-42)
+      p.text(m.bow?.released?'回大海了':'雾怪退散',x+11,cy,15,mint,'center',w-42)
     }
     return
   }
   if(!player&&r?.finish&&r.ready){
-    cloud(p,x-40,ty,15)
-    p.icon('check',x-28,ty+4,18,mint)
-    p.text(m.bow?'星弓待发':'雾散了',x+13,ty,f,mint,'center',w*.5)
-    p.text(labels[r.ready],x,y+h*.75,f,gold)
-    for(const side of [-1,1])p.line([x+side*33-5,y+h*.70,x+side*33,y+h*.80,x+side*33+5,y+h*.70],gold,2)
+    const at=y+h*.5
+    cloud(p,x-40,at,15)
+    p.icon('check',x-28,at+4,18,mint)
+    p.text(m.bow?'星弓待发':'雾散了',x+13,at,f,mint,'center',w*.5)
     return
   }
   if(!player&&z&&r){
@@ -62,9 +64,10 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
   }
   if(player)p.icon('heart',left+17,ty,narrow?15:19,'#ff8976')
   else cloud(p,left+16,ty,narrow?11:14)
-  const look=focusMove(ui),show=player&&m.options.length>0
+  const look=focusMove(ui),show=player&&!m.reply&&m.options.length>0
   const pad=narrow?27:32,space=w-pad-15
-  const after=look?(player?look.health:look.fog):val
+  const effect=aimEffect(ui)
+  const after=effect?val+(player?effect.health:-effect.fog):look?(player?look.health:look.fog):val
   const delta=after-val
   if(show){
     p.button('compare','试招，'+m.player.name+'，体力 '+val+'，只看效果，不消耗回合',left,y,w,h)
@@ -75,11 +78,11 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
   const amount=val+'/'+max,numberWidth=Math.min(space*.46,f*(amount.length*.65))
   const name=player?m.player.name:m.job?m.stage.enemy:m.lighting?['','对镜','添火','接星'][m.area]:m.pose?beasts[m.pose.kind]:m.wild?foes[m.area]:'海雾'
   const tint=player?'#a4ffe1':'#e3d3ff'
-  if(look){
+  if(look||effect&&delta){
     p.text(String(val),left+pad,ty,f,white,'left')
     p.icon('go',left+pad+29,ty,14,gold)
     p.text(String(after),left+pad+41,ty,f,player&&delta<0?'#ffb29b':gold,'left')
-    if(!player)p.text(look.held?'星弓':!after?'雾散':look.locks?'机关':shift(delta),left+w-11,ty,f-1,mint,'right',w-116)
+    if(!player)p.text(look?.held?'星弓':!after?'雾散':look?.locks?'机关':shift(delta),left+w-11,ty,f-1,mint,'right',w-116)
   }else if(show){
     p.text(amount,left+pad,ty,f,tint,'left',w-pad-58)
     if(w>=182)p.text(name,left+w-61,ty,13,white,'right',w-143)
@@ -95,21 +98,26 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
     for(let j=1;j<6;j++)p.box(left+12+bar*j/6,by,1.5,bh,0,ink)
     c.globalAlpha=1
   }
-  if(look&&delta){
+  if((look||effect)&&delta){
     const a=left+12+bar*Math.min(after,val)/max,b=bar*Math.abs(delta)/max
     const tx=left+12+bar*after/max
     p.box(a,by,b,bh,2,player&&delta<0?'#f18777':'#ffda78')
     p.line([tx,by-4,tx,by+bh+3],white,2)
   }
+  if(player&&z&&!r.ready&&m.phase==='choose'&&m.lastMoves.at(-1)?.secured==='pull'){
+    p.circle(left+17,ty,12,ink,gold)
+    artPart(p,'shield',left+17,ty,21)
+  }
   if(player&&z&&r.ready&&r.ready!=='bridge'){
     const focus=ui.pressed||ui.hover
     const lift=focus==='lift-'+r.ready,recover=focus==='steady-'+r.ready
     const delta=recover?r.steady?.health??0:0
-    if(delta)p.box(left+12+bar*val/max,by,bar*delta/max,bh,3,'#ffb5bc',paper,1)
-    if(lift||delta){
+    const charge=recover&&r.steady?.energy
+    if(lift||delta||charge){
       const q=left+17
       p.circle(q,ty,12,ink,lift?gold:mint)
       if(lift)artPart(p,'shield',q,ty,21)
+      else if(charge)p.icon('bolt',q,ty,20,gold)
       else p.icon('heart',q,ty,17,'#ff8597')
     }
   }
@@ -251,7 +259,11 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   c.translate(fx+shake*.42+recoil*foe*.065,fy-bob*(.5+.5*fidget)-joinJump*foe*.13)
   c.rotate(.12*recoil+(m.boss&&m.revenge>=8&&!saved?.048*Math.sin(time*3):0))
   const reveal=m.wild||m.pose?fogling(p,ui,foe*(1-.23*arrived),time,t):0
-  if(!m.reef?.current&&!m.wild&&(!m.pose||saved&&(!rescueHit||reveal>.35)))p.sprite(saved&&m.enemy===1?4:m.enemy,0,0,foe*(1-.23*arrived),false,m.enemy===2||m.enemy===0)
+  if(m.stage.node==='1-2'&&m.reef?.finish&&!m.fog&&m.reef.ready){
+    const b=foe*.46
+    artPart(p,'cord',0,-b,b*1.3)
+    p.icon('go',0,-b*.34,b*.44,mint)
+  }else if(!m.reef?.current&&!m.wild&&(!m.pose||saved&&(!rescueHit||reveal>.35)))p.sprite(saved&&m.enemy===1?4:m.enemy,0,0,foe*(1-.23*arrived),false,m.enemy===2||m.enemy===0)
   // Mount the light on the moving shell itself, including recoil and landing.
   if(m.boss&&m.area===2)beacon(p,m.area,0,0,foe*(1-.23*arrived),time,saved?4:m.knots)
   c.restore()
@@ -281,7 +293,17 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     c.restore()
   }
   if((!rescueHit||reveal>.6)&&!m.area&&!m.index&&saved&&!m.job&&(!m.owned||m.joined))ropeEnd(p,fx+foe*.21,fy-foe*.18,Math.min(1.32,foe/84),time)
-  if(m.pose&&m.phase==='choose'&&!m.task&&!m.reef?.ready&&m.fog>0&&!attack){
+  // Large evolved partners reach into the path of the numbered projectiles.
+  let frontThreat:(()=>void)|undefined
+  if(m.reply&&!attack){
+    const r=Math.min(44,Math.max(23,h*.135),w*.088)
+    const extra=m.reply.echo&&!m.reply.again
+    const span=extra?Math.min(r,Math.max(15,(h-60*hud)/3.7)):r
+    const offset=extra?span*1.65:r
+    const q=m.reply,x=(sx+ex)/2,y=Math.max(54*hud+offset,Math.min(h-offset-5,ey-foe*.47)),tick=ui.reduced?0:time
+    if(m.lines?.twin)frontThreat=()=>threat(p,q,x,y,span,tick,ui.twinAim===undefined?1:2)
+    else threat(p,q,x,y,span,tick)
+  }else if(m.pose&&m.phase==='choose'&&!m.task&&!m.reef?.ready&&m.fog>0&&!attack){
     const short=h<252||hud>1.15
     const x=short?w*.505:Math.max(ex-foe*.3,w*.5+50)
     const y=short?Math.min(ey-14,Math.max(73*hud,ey-foe*.6)):Math.max(68,ey-foe*.96),q=m.pose
@@ -296,6 +318,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   perform(p,ui,image,sx+react*.45,sy-bob*(.5-.5*fidget),size,attack?t:10,motion?.taken??0)
   if(m.player.id==='F04'&&m.pets.crown==='worn')
     crown(p,sx+jump*size*.19+react,sy-bob*(.5-.5*fidget)-jump*size*.1,size)
+  frontThreat?.()
   if(m.familiar&&m.phase==='invite'){
     const key=({F04:'wedge',F01:'leaf',F02:'fish',F03:'sun'} as Record<string,string>)[m.stage.family]
     if(key)crest(p,fx+foe*.28,fy-foe*.16,foe*.15,key)
@@ -318,7 +341,14 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     else if(!rescueHit||reveal>.6)p.sprite(3,fx-foe*.21,fy-foe*.65+Math.sin(time*2.5)*4,Math.max(35,foe*.37),true)
     if(m.canInvite)p.button('friend','捕捉'+m.stage.enemy,ex-foe*.43,ey-foe*.87,foe*.86,foe*.87)
   }
-  if(m.helper&&m.round<=2&&!m.meeting&&h>179){
+  const guardRope=m.stage.node==='1-2'&&m.helper?.pet==='F04'
+  if(guardRope&&m.phase==='won'&&m.player.id!=='F04'&&m.helper?.actor.growth.earned&&!m.joined){
+    const span=Math.min(size*.61,(ex-sx)*.46),x=sx+size*.59,y=sy-4
+    glow(p,x,y-span*.36,span*.61,gold,.48)
+    p.sprite(m.helper.actor.index,x,y,span)
+    p.star(x+span*.41,y-span*.84,8,gold)
+  }
+  if(m.helper&&m.round<=2&&!m.meeting&&h>179&&!guardRope){
     const g=m.helper,used=m.round===2,v=used&&attack?clamp(t/.6,0,1):0
     const q=Math.sin(v*Math.PI),r=Math.min(62,size*.48)
     const hx=sx+size*.41+q*(ex-sx)*.48,hy=sy-r*.05-q*r
@@ -366,7 +396,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     const span=sw/zoom
     p.pane(cx-sw/2,Math.min(top,h-54*zoom),zoom,span,54,()=>stats(p,span/2,0,span,player,ui,true))
   }
-  if(m.pose&&!m.task&&m.phase==='choose'&&h>176){
+  if(!m.reply&&m.pose&&!m.task&&m.phase==='choose'&&h>176){
     const duo=m.pairReady??m.pairWon
     if(duo!==undefined){
       const x=sx,y=Math.min(sy-13,h-54*zoom-14)
@@ -385,9 +415,9 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   else p.icon('heart',ex,ey+21,32,'#ff9197')
   // Read back a committed turn, including when animation is off or after reload.
   const last=m.lastMoves.at(-1),seal=last?.secured,ry=ey+(mobile?72+(zoom-1)*53:86)
-  if(m.reef&&last&&!m.task&&m.phase==='choose'&&ry+12<=h){
+  if(!m.reply&&!m.reef?.ready&&(m.reef||m.sea&&!m.lighting)&&last&&!m.task&&m.phase==='choose'&&ry+12<=h){
     const cleared=(m.lastMoves.at(-2)?.fog??m.stage.initialFog)-last.fog
-    const goal=last.exposed,stroke=lastCrossing(m)
+    const goal=last.exposed,stroke=m.reef&&lastCrossing(m)
     const effect=m.duet?.at===m.round-2&&m.duet?.broken?m.duet.label+(goal?' · '+labels[goal]:'！'):seal&&goal?({anchor:'锚已扣紧',ferry:'船已过桥',bridge:'桥已落下',rope:'桥绳拉好'} as Record<string,string>)[goal]??'已完成':
       stroke?stroke.effect:
       goal?'可'+labels[goal]:cleared?'雾 −'+cleared:'雾没变'
@@ -397,13 +427,16 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     p.box(left,ry-11,rw,22,11,ink,'#467184')
     if(stroke){
       emblem(p,stroke.actor,stroke.icon,left+13,ry+10,20)
-      p.icon('heart',left+33,ry,14,'#ff928d')
-      if(stroke.hp)p.text(shift(stroke.hp),left+54,ry,14,stroke.hp>0?mint:'#ffab8c','center',27)
-      else p.icon('check',left+52,ry,14,mint)
+      if(stroke.hp){
+        p.icon('heart',left+33,ry,14,'#ff928d')
+        p.text(shift(stroke.hp),left+54,ry,14,stroke.hp>0?mint:'#ffab8c','center',27)
+      }else p.icon(last.skill==='guard'?'shield':'check',left+46,ry,18,mint)
       p.icon('go',left+74,ry,12,color)
       p.text(effect,ex+40,ry,14,color,'center',rw-88)
     }else{
-      p.text('刚才',left+9,ry,12,'#a8c6d7','left')
+      const actor=m.party.find(v=>v.id===last.active)
+      if(actor)p.sprite(actor.index,left+18,ry+11,24)
+      else p.icon('check',left+18,ry,16,mint)
       p.icon('go',left+43,ry,12,color)
       p.text(effect,ex+21,ry,14,color,'center',rw-56)
     }
@@ -420,11 +453,11 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     p.box(w*.06,h-47,w*.88,34,16,'rgba(7,36,54,.84)','#749ca5')
     p.text(s,w/2,h-30,15,paper,'center',w*.84)
   }
-  if(m.reef?.current&&ui.fx?.type==='secure'&&ui.fx.amount&&!ui.reduced){
+  if(m.reef?.current&&!m.task&&ui.fx?.type==='secure'&&ui.fx.amount&&!ui.reduced){
     const q=clamp((now-ui.fx.start)/600,0,1)
     c.save();c.globalAlpha*=Math.sin(q*Math.PI)
     const x=ex-foe*.29,y=ey-foe*.29-22*q
-    p.icon('check',x-24,y,21,mint);p.text('+1',x+5,y,24,gold,'center',50,900,ink);c.restore()
+    sight(p,x,y,19,'done',0);c.restore()
   }
   if(m.duet&&ui.fx&&!ui.reduced&&!m.task&&(ui.fx.win||!!motion)){
     const d=m.duet,k=clamp((now-ui.fx.start-110)/680,0,1)
@@ -450,7 +483,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     }
   }
   // The lifebuoy and heart already celebrate this win. Side bursts look like fresh hits.
-  if(ui.fx?.win&&!ui.reduced&&!rescued)celebration(p,w,h,(now-ui.fx.start-260)/1310,islandLight[m.area],m.boss)
+  if(ui.fx?.win&&!ui.reduced&&!rescued&&!m.task&&ui.panel==='play')celebration(p,w,Math.max(36,h-58),(now-ui.fx.start-260)/1310,islandLight[m.area],m.boss)
   c.globalAlpha=1
   c.restore()
   // Navigation stays in the artwork, outside the play surface.

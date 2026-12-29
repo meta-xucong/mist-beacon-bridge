@@ -1,3 +1,4 @@
+import {impact,inDuel} from './duel.ts'
 import {duet} from './encounter.ts'
 import {tactics,type Context} from './tactics.ts'
 import {rules as r, family, node,stage, type Skill} from './content.ts'
@@ -21,7 +22,8 @@ export function values(skill:Skill, active:string, rank:number, element=node.ele
     shield:big && role==='守'?r.roles.守.shield:skill==='guard'&&!tired?r.guardShield:0,
     energy:r.energyGain[skill]
   },context,active,skill)
-  if(context.sea&&context.fog&&duet(context,{active,skill})?.combo){
+  if(context.sea&&context.fog&&inDuel(context))effect.damage=impact(context,context.fog,skill,effect.damage)
+  else if(context.sea&&context.fog&&duet(context,{active,skill})?.combo){
     effect.damage=Math.max(context.fog,effect.damage)
     effect.tech+=(effect.tech?' · ':'')+'双船合击'
   }

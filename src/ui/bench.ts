@@ -2,25 +2,27 @@ import {trackingDuo} from './sealLesson.ts'
 import {nextPartner,pairName} from '../domain/tandem.ts'
 import {type Paint,ink,mint,paper,gold} from './paint.ts'
 import {artPart,tablet} from './atelier.ts'
-import {affinity,codeOf,familyId,talents,type SeaBoard} from '../domain/homeward.ts'
-import {recentMate,relayOptions} from './portGuide.ts'
+import {pilotAllowed,affinity,codeOf,familyId,talents,type SeaBoard} from '../domain/homeward.ts'
+import {forecast,recentMate,relayOptions} from './portGuide.ts'
 import {balance,crystal,pearl} from './tideFeedback.ts'
 import type {Frame} from './model.ts'
 
 export function bench(p:Paint,u:Frame,b:SeaBoard,log:string,f:number,tool:number,l:number,Y:number,w:number,rail=false,solo=false){
-  const roster=u.model.roster,owned=roster.map(v=>codeOf(v.id))
+  const roster=u.model.roster,owned=roster.map(v=>codeOf(v.id)).filter(id=>pilotAllowed(b,u.model.homeward.ports[b.i]?.run,id))
   const pet=(k:number)=>roster.find(v=>v.id===familyId(k))!
   const next=nextPartner(b)
-  const mate=b.pair&&next!==undefined&&!solo?
+  const mate=b.pair&&next!==undefined&&owned.length===roster.length&&!solo?
     (f!==next?next:f===b.pair.lead?b.pair.mate:b.pair.lead):recentMate(log,f,owned)
-  const opts=solo||trackingDuo(u,b,tool)?[]:relayOptions(b,f,tool,owned,!!u.challenge)
+  const hint=u.waveHint
+  const echo=hint&&!tool&&!u.challenge&&!u.tideTeam&&hint.i===b.i&&hint.log===log&&b.left[hint.j]&&owned.includes(hint.f)
+  const opts=echo?[{f:hint.f,j:hint.j,id:'continueWave-'+b.step+'-'+hint.f+'-'+hint.j,hit:forecast(b,hint.f,hint.j,0)}]:solo||trackingDuo(u,b,tool)?[]:relayOptions(b,f,tool,owned,!!u.challenge)
   const count=opts.length
   const top=Y+(rail?431:u.tideTeam?397:386),base=Y+445,side=Math.max(56,w*.2),width=(w-side-12)/2
   for(let k=0;k<count;k++){
     const {j,f:id,hit,id:cmd}=opts[k],hero=pet(id)
     const bw=count===1?w:(w-6)/2,x=l+k*(bw+6),c=x+bw/2
     const y=top+p.button(cmd,hero.name+'接力出击，'+hit.label,x,top,bw,52)
-    tablet(p,x,y,bw,52,'#186b70','#102c4c',mint,false)
+    tablet(p,x,y,bw,52,'#186b70','#102c4c',echo?gold:mint,false)
     const q=Math.min(1,(bw-10)/148)
     p.sprite(hero.index,c-51*q,y+46,42)
     const a=c-22*q
@@ -36,7 +38,7 @@ export function bench(p:Paint,u:Frame,b:SeaBoard,log:string,f:number,tool:number
     p.text(String(hit.total),x2+9,y+36,16,paper)
     if(count===1&&w>=300){
       p.icon('swap',x+24,y+26,22,mint)
-      p.text(hit.trick||'接力',x+bw-29,y+26,15,mint)
+      p.text(echo?'接棒':hit.trick||'接力',x+bw-29,y+26,15,mint)
     }
   }
   if(rail){

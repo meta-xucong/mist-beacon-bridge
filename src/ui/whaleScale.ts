@@ -1,3 +1,4 @@
+import {shell} from './seaLights.ts'
 import {type Paint,ink,mint,paper,gold} from './paint.ts'
 import {glow,flare} from './shine.ts'
 import type {Frame} from './model.ts'
@@ -35,7 +36,18 @@ export function spoils(p:Paint,m:Frame['model'],x:number,y:number,width:number){
   const col=d.combo?gold:d.escorted?mint:'#ffd0a1'
   const label=d.combo?d.label+'合击':m.sea?d.escorted?'护航成功':'小艇避风':m.story.repair
   const left=x-width*.5,w=Math.min(324,width)
-  if(s.painted){
+  if(s.treasure&&s.painted){
+    shell(p,x-w*.43,y,12)
+    p.text('+3',x-w*.32,y,16,gold)
+    rainbowGem(p,x-w*.16,y,12)
+    p.text('+2',x-w*.05,y,16,gold)
+    if(g)scaleGem(p,x+w*.10,y,12,true,true)
+    p.text(g?'×'+g+'  '+(s.owned?'返':'抵')+2*g+' 贝':label,x+w*.30,y,15,mint,'center',w*.34)
+  }else if(s.treasure){
+    shell(p,x-w*.42,y,12)
+    p.text('捞贝 +3',x-w*.24,y,16,gold,'center',w*.31)
+    p.text(g?label+'  ×'+g:label,x+w*.20,y,15,mint,'center',w*.52)
+  }else if(s.painted){
     rainbowGem(p,x-w*.42,y,12)
     p.text('接力 +2 贝',x-w*.23,y,15,gold,'center',w*.31)
     if(g){

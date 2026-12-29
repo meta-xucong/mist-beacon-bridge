@@ -1,3 +1,4 @@
+import {isLead,guided} from '../domain/guides.ts'
 import {visitors} from '../domain/wild.ts'
 import {readTool} from '../domain/sigils.ts'
 import {current,fork,isBossPort} from '../domain/homeward.ts'
@@ -22,7 +23,7 @@ export function forecast(b:SeaBoard,f:number,j:number,tool:number){
   const parts=a.damage.map((n,k)=>n?['左','中','右'][k]+n:'').filter(Boolean)
   const label=((tool===22||tool===24)&&!b.ward?'留盾，':'')+(j===surge(b)?'拦浪 ':pearl?'捞珠 ':'')+parts.join('，')+
     (a.trick?'，'+a.trick:'')+(parts.length>1?'，共'+total:'')+(a.release?'，断缆拦浪':'')+(a.sheltered?'，避风':'')+(a.wind?'，顺风':'')+(a.ward?'，用盾':'')+(hearts>0?'，回一心':hearts<0?'，受击一心':a.heal?'，回春抵消受击':'')+(a.help?'，'+visitors[a.help-1]+'助战':'')
-  const shields=tool===22||tool===24?Number(!b.ward):-Number(a.ward)||0
+  const shields=isLead(b,f)||tool===22||tool===24?Number(!b.ward):-Number(a.ward)||0
   return {...a,hearts,shields,pearl,total,label}
 }
 
@@ -62,8 +63,7 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
   // The rerun uses the participants in this log, not pets acquired later.
   if(trial)owned=[...new Set(run.log.match(/.../g)!.map(code=>+code[0]))]
   const needPearl=star===2&&final.pearls<pearlGoal(final)
-  let before=source(i,run.aid,run.edition??22,run.friend,run.pair),bestScore=0
-  if(run.wing)before.wing=run.wing
+  let before=board(i,{...run,log:''})!,bestScore=0
   type Pick={f:number;target:number;tool:number;hit:ReturnType<typeof forecast>;after:SeaBoard}
   type Moment={before:SeaBoard;f:number;actual:Pick}
   type Review=Moment&{steps:number;alternative?:Pick;extra?:Moment;routes?:Pick[]}
@@ -82,6 +82,7 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
     const actors=!owned||challenge==='solo'?[f]:owned.filter(k=>Number.isInteger(k)&&k>=0&&k<=9)
     const tools=before.spent||challenge==='bare'?[0]:[0,...gearFor(i).filter(t=>total>=6*t)]
     for(let j=0;j<3;j++)if(before.left[j])for(const tool of tools)for(const actor of actors){
+      if(run.helm&&!board(i,{...run,log:run.log.slice(0,n)+actor+j+tool},undefined,total))continue
       const alt=take(j,tool,actor)
       if(!alt.after.hearts||!needPearl&&alt.after.hearts<actual.after.hearts||alt.after.pearls<actual.after.pearls)continue
       const gain=star===1?alt.after.hearts-actual.after.hearts:
@@ -134,7 +135,7 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
 export function relayOptions(b:SeaBoard,lead:number,tool:number,owned:number[],challenge=false){
   // The tactical pair replaces the regular quick strikes for just this turn.
   // A player may still switch manually, or equip a relic to get tool assists.
-  if(tool>=5||owned.length<2||b.end||(!tool&&!challenge&&fork(b)))return []
+  if(tool>=5||owned.length<2||!owned.includes(lead)||b.end||(!tool&&!challenge&&fork(b)))return []
   const hot=surge(b),pearl=pearlAt(b)
   const side=b.edition===33?[0,1,2].find(j=>b.left[j]&&j!==hot&&
     owned.some(f=>f!==lead&&aim(b,f,j,tool).trick)):undefined
@@ -169,7 +170,7 @@ export function counterLane(b:SeaBoard){
 export function sailingChoices(b:SeaBoard,lead:number,owned:number[],v:Homeward,wish?:number){
   const lanes=current(b)
   if(!lanes)return []
-  const hands=owned.filter(f=>f!==b.previous)
+  const hands=owned.filter(f=>f!==b.previous&&guided(b,f))
   if(!hands.length)return []
   return [lanes.hot,lanes.side].flatMap((j,side)=>{
     if(j<0)return []

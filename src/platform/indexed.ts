@@ -39,8 +39,8 @@ export async function indexed(space='',allowed=()=>true,honor?:import('./honors.
   }
   function transact<T>(mode:string,fn:(data:Pair|undefined,put:(p:Pair)=>void,table:IDBObjectStore)=>T):Promise<T>{
     return new Promise((resolve,reject)=>{
+      guard()
       const tx=db.transaction('bridge','readwrite')
-        guard()
       const store=tx.objectStore('bridge'),key=courses.length?'personal-v1/'+mode:mode,req=store.get(key)
       let result:T
       req.onsuccess=()=>{
@@ -53,9 +53,12 @@ export async function indexed(space='',allowed=()=>true,honor?:import('./honors.
   }
   return {
     async copies(mode){
+      guard()
       return new Promise((resolve,reject)=>{
         const req=db.transaction('bridge').objectStore('bridge').get(namespace+'copies/'+mode)
-        req.onsuccess=()=>resolve(req.result??[])
+        req.onsuccess=()=>{
+          try{guard();resolve(req.result??[])}catch(e){reject(e)}
+        }
         req.onerror=()=>reject(req.error)
       })
     },

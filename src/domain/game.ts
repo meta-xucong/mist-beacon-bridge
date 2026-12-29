@@ -1,8 +1,12 @@
 import {deskValue,canWrite} from './desks.ts'
-import {outfitBow,drawBow,intervene,shoot} from './starBow.ts'
+import {canRechoose,circuit,crossOn} from './prism.ts'
+import {inDuel} from './duel.ts'
+import {outfitBow,drawBow,intervene,released,shoot} from './starBow.ts'
+import {launchCrew} from './relay.ts'
 import {bank} from './scales.ts'
 import {logFleet} from './seas.ts'
 import {canRetarget,debutId,embark} from './debut.ts'
+import {settleRival} from './feint.ts'
 import {setOut,findStar} from './encounter.ts'
 import {freezePower,markVictory} from './partnerLevel.ts'
 import {exposed,finisher,finishingPartner,lamp,objects,strike,tide,touch} from './reef.ts'
@@ -22,14 +26,15 @@ import type {Game,Command,Issued} from './model.ts'
 
 export function canInvite(s:Game) {
   const a=s.activity,node=stage(a.node)
-  return !a.volley?.held&&(!a.reef||!tide(a).object)&&!a.mission&&(!s.voyage||s.voyage.screen==='fight') && (node.invite||!!(a.reef?.hunt&&a.phase==='won'&&receipt(s))) && !s.growth.families[node.family] && a.health>0 &&
+  return (!inDuel(a)||!!a.outcome)&&!a.volley?.held&&(!a.reef||!tide(a).object)&&!a.mission&&(!s.voyage||s.voyage.screen==='fight') && (node.invite||!!(a.reef?.hunt&&a.phase==='won'&&receipt(s))) && !s.growth.families[node.family] && a.health>0 &&
     ((a.phase==='choose' && lowFog(a.fog,node.initialFog) && !a.issued) ||
-    (a.phase==='won' && a.outcome==='clear' && !a.afterInvite)) && !!(a.pausedInvite||receipt(s)||invitation(s))
+    (a.phase==='won' && a.outcome==='clear' && !a.afterInvite && !released(s))) && !!(a.pausedInvite||receipt(s)||invitation(s))
 }
 
 function win(s:Game,join:boolean) {
   const a=s.activity, g=s.growth,node=stage(a.node)
   if(!a.outcome){
+    settleRival(s)
     remember(s)
     markVictory(s)
     findStar(s)
@@ -171,6 +176,7 @@ function stroke(s:Game,skill:Skill,i?:Issued){
   }else a.phase='choose'
 }
 
+import {openings} from './firstWatch.ts'
 export type Decision={ok:true;state:Game}|{ok:false;reason:string;state:Game}
 export function apply(prev:Game,c:Command,day=prev.day):Decision {
   const reject=(reason:string):Decision=>({ok:false,reason,state:prev})
@@ -200,7 +206,7 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
     if(c.type==='settings'&&['scope','know','level','library','enroll','target'].includes(v.key??'')&&!assignSubject(s))return reject('NO_ELIGIBLE_CONTENT')
   }else if(s.voyage?.school?.card||s.voyage?.school?.result)return reject('PENDING_LESSON')
   else if(!battleOps.includes(c.type)){
-    if((c.type==='sail'||c.type==='mission')&&!assignSubject(s))return reject('NO_ELIGIBLE_CONTENT')
+    if((c.type==='sail'||c.type==='mission'||c.type==='claim'&&v.key==='race74')&&!assignSubject(s))return reject('NO_ELIGIBLE_CONTENT')
     if(!s.voyage||!voyage(c,s,(id,quest)=>begin(s,false,id,quest)))return reject('INVALID_PHASE')
     if(c.type==='adopt'&&s.mode==='island'&&courses.length&&!s.voyage.school?.confirmed&&!s.voyage.school?.library&&!useCourse(s,courses[0].id))return reject('INVALID_STATE')
   }else if(s.voyage&&(s.voyage.screen!=='fight'||(knotNeeded(a)&&c.type!=='restart'))){
@@ -209,9 +215,11 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
     case 'begin':
       if((s.voyage&&a.phase!=='lost')||v.node!==node.node || !['won','lost'].includes(a.phase))return reject('INVALID_PHASE')
       begin(s,false,a.node,a.mission)
+      // Retrying a defeat bypasses the story's land command.
+      if(s.voyage)launchCrew(s)
       break
     case 'restart':
-      if(a.outcome || a.phase==='lost')return reject('INVALID_PHASE')
+      if(a.outcome||a.volley?.draft||a.phase==='lost')return reject('INVALID_PHASE')
       begin(s,true,a.node,a.mission)
       break
     case 'intervene':
@@ -219,6 +227,7 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       break
     case 'shoot': {
       if(!shoot(s,v))return reject('INVALID_PHASE')
+      if(a.volley?.draft)break
       const net=a.volley!.shot!.net
       if(net){
         const h=receipt(s)!
@@ -253,9 +262,9 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
     }
     case 'switch':
       if(a.reef&&(exposed(a)||a.issued||!lamp(a)&&v.family!==finishingPartner(a)))return reject('INVALID_PHASE')
-      if(a.phase!=='choose'||a.swapped||!v.family||v.family===a.active||!a.party.includes(v.family))return reject('INVALID_PHASE')
+      if(a.phase!=='choose'||a.swapped&&!canRechoose(a)||!v.family||v.family===a.active||!a.party.includes(v.family))return reject('INVALID_PHASE')
       a.active=v.family
-      a.swapped=true
+      a.swapped=!canRechoose(a)||v.family!==(a.turns!.at(-1)?.active??a.party[0])
       break
     case 'retarget': {
       const i=a.issued
@@ -267,11 +276,33 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
       break
     }
     case 'attack': {
-      if(a.phase!=='choose'||!v.skill||!['light','guard','burst'].includes(v.skill))return reject('INVALID_PHASE')
-      if(v.skill==='burst'&&a.energy<rules.burstEnergy)return reject('INSUFFICIENT_ENERGY')
+      let move=v,twin:string|undefined
+      if(inDuel(a)&&a.roundsDone>=2){
+        if(v.action!==a.roundsDone||v.family!==a.active||Object.keys(v).length!==4||a.roundsDone>=4)return reject('INVALID_PHASE')
+        const line=a.roundsDone===2&&circuit(a,a.active)
+        if(line&&line.twin){
+          if(v.key!=='twin75'||typeof v.option!=='string'||v.option.length!==2||
+            !/^[0-2]{2}$/.test(v.option)||v.option[0]===v.option[1])return reject('INVALID_PHASE')
+          twin=v.option
+          move={...v,skill:line.paths[+twin[0]].skill}
+        }else if(line){
+          if(v.key!=='prism73'||typeof v.option!=='string'||!/^([0-2])$/.test(v.option))return reject('INVALID_PHASE')
+          const path=line.paths[+v.option]
+          if(!path)return reject('INVALID_PHASE')
+          move={...v,skill:path.skill}
+        }else if(v.key!=='read71'||crossOn(a)&&a.roundsDone===3&&v.skill!=='light')return reject('INVALID_PHASE')
+      }else if(v.key==='pair70'){
+        if(v.action!==a.roundsDone||Object.keys(v).length!==4||!v.family||
+          !openings(a).some(x=>(x.second?x.reply:x.skill)===v.skill&&(x.second?x.mate:x.lead)===v.family))return reject('INVALID_PHASE')
+        if(a.active!==v.family){a.active=v.family;a.swapped=true}
+      }else if(v.family!==undefined||v.key!==undefined)return reject('INVALID_PHASE')
+      const skill=move.skill
+      if(a.phase!=='choose'||!skill||!['light','guard','burst'].includes(skill))return reject('INVALID_PHASE')
+      if(skill==='burst'&&a.energy<rules.burstEnergy)return reject('INSUFFICIENT_ENERGY')
       if(a.reef){
         if(a.issued||exposed(a)||lamp(a)<=0&&!(v.skill==='burst'&&finisher(a)))return reject('INVALID_PHASE')
-        strike(a,v.skill)
+        strike(a,skill)
+        if(twin)a.turns!.at(-1)!.twin=twin
         if(!a.fog&&!exposed(a)&&!drawBow(a))win(s,false)
         else if(!a.health){
           a.phase='lost'
@@ -280,16 +311,20 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
         }
         break
       }
-      if(echoReady(a)&&!a.issued){stroke(s,v.skill);break}
+      if(echoReady(a)&&!a.issued){
+        stroke(s,skill)
+        if(twin)a.turns!.at(-1)!.twin=twin
+        break
+      }
       if(a.issued){
         if(!inScope(s,question(a.issued.item)))return reject('OUT_OF_SCOPE')
         a.issued.action=s.nextAction++
-        a.issued.skill=v.skill
+        a.issued.skill=skill
         a.phase=a.issued.first==='none'?'answer':'correct'
       }else{
         const draw=next(s)
         if(!draw)return reject('NO_ELIGIBLE_CONTENT')
-        issue(s,draw.q,draw.purpose,v.skill)
+        issue(s,draw.q,draw.purpose,skill)
       }
       break
     }

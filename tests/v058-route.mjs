@@ -53,7 +53,7 @@ export async function surfRoute({p,hit,read,pic,log,solo}){
  assert.equal(show.count,13)
  assert.equal(show.wake,1)
  assert.equal(show.badge,1)
- const modern=process.argv.some(a=>/^--v06[1-7]$/.test(a))
+ const modern=process.argv.some(a=>/^--v\d{3}$/.test(a)&&Number(a.slice(3))>=61)
  if(modern)assert.equal(casts,solo?112:60)
  if(solo)assert.equal(show.gold,0)
  else if(modern)assert.equal(show.gold,9)

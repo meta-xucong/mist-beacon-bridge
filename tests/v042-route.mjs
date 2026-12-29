@@ -1,3 +1,4 @@
+import {routeVersion} from './route-version.mjs'
 import assert from 'node:assert/strict'
 import {board,emptyRun,surge} from '../src/domain/homeward.ts'
 import {equipped} from '../src/domain/tandem.ts'
@@ -49,6 +50,7 @@ export async function pairJourney({p,read,hit,reload,folder,snap}){
     const v=(await read()).voyage.homeward,b=board(i,v.ports[i]?.run??emptyRun(v))
     assert.deepEqual(b.pair,hero)
     if(b.end){result=b;break}
+    if((routeVersion>=71)&&b.step===2)await hit(await p.locator('[data-action^="bring-"]:enabled').first().getAttribute('data-action',{timeout:2000}))
     const j=surge(b)
     if(!n)await pic('pair-sail')
     if(n===1){

@@ -1,4 +1,5 @@
 import {litQuay} from '../domain/lanterns.ts'
+import {paperBoat,festivalMark} from './lampArt.ts'
 import {twinRun} from '../domain/twins.ts'
 import type {Frame} from './model.ts'
 import {person} from './model.ts'
@@ -92,29 +93,53 @@ function picture(p:Paint,u:Frame,a:GameCard,x:number,y:number,s:number){
   }
 }
 
+// The catalogue also drives dispatch. Folding never changes eligibility.
+export function shelf(cards:GameCard[],tab:number,expanded:boolean){
+  const opened=cards.filter(a=>!a.lock),closed=cards.filter(a=>a.lock)
+  if(!closed.length)return opened
+  if(expanded)return closed
+  const first=closed[0]
+  return [...opened,{id:'unlockList-'+tab,name:opened.length?'未开启':first.name,
+    note:opened.length?'查看条件':first.lock!,remaining:closed.length}]
+}
+
 export function arcade(p:Paint,u:Frame,w:number,h:number){
-  const tab=u.tab,list=games(u,tab),wide=h<530,cols=wide?3:2
-  const W=Math.min(w-16,wide?810:474),H=Math.min(h-12,wide?412:568)
+  const tab=u.tab,wide=h<530,cols=wide?3:2
+  const cards=games(u,tab),expanded=u.lockedShelf===tab&&cards.some(a=>a.lock)
+  const list=shelf(cards,tab,expanded)
+  // Keep the three tabs still when switching between sparse and busy shelves.
+  const single=!expanded&&shelves.every((_,i)=>shelf(i===tab?cards:games(u,i),i,false).length<=cols)
+  const W=Math.min(w-16,wide?810:474),H=Math.min(h-12,wide?single?320:412:single?394:568)
   const x=(w-W)/2,top=(h-H)/2,l=x+13,b=W-26,c=w/2
   const compact=H<315,head=compact?47:58,row=compact?44:51
   const foot=compact?0:wide?59:70
-  const y=top+head+row+(compact?4:7)
-  const dy=(top+H-foot-y-(compact?2:5))/Math.ceil(list.length/cols)
+  const topRow=top+head+row+(compact?4:7),space=top+H-foot-topRow-(compact?2:5)
+  const rows=Math.ceil(list.length/cols),dy=Math.min(wide?138:212,space/rows)
+  const y=topRow+(space-dy*rows)*.5
   const colors=['#9deaff','#8ef3c9','#ffda8d'],col=colors[tab]
   const source=u.stack.at(-1)?.panel
-  const exit=source==='homeward'?'回第二章':source==='detail'?'回到图鉴':u.focus==='crew'?'回到伙伴':'回海图 · '+u.model.land.name
+  const exit=source==='homeward'?u.model.total<24?'回外海':'回第二章':source==='detail'?'回到图鉴':u.focus==='crew'?'回到伙伴':'回海图 · '+u.model.land.name
   p.heading='小游戏 · '+shelves[tab]
   panel(p,x,top,W,H)
   if(u.model.total>=6){
     const book=u.model.lanterns,lit=litQuay(book)
-    const bw=Math.min(170,b-140),bx=x+W-bw-63,bh=head-3
+    const bw=Math.min(200,b-126),bx=x+W-bw-63,bh=head-3
     const by=top+2+p.button('lampNight',book?.live?'继续苔桥灯会':'苔桥灯会，'+lit.filter(Boolean).length+'处亮灯',bx,top+2,bw,bh,u.model.locked)
     const yy=by+bh*.5
     p.text('小游戏',l+6,yy,compact?18:20,paper,'left',bx-l-12)
     tablet(p,bx,by+3,bw,bh-6,'#763859','#321b49',gold,true)
-    artPart(p,'lamp',bx+19,yy,18,30)
-    p.text(book?.live?'接着捞灯':'苔桥灯会',bx+bw*.48,yy,16,gold,'center',bw-68)
-    lit.forEach((on,i)=>p.star(bx+bw-27+i*14,yy,7,on?gold:'#906685'))
+    if(!book?.last){
+      paperBoat(p,bx+23,yy+Math.sin(p.time*2)*1.5,15)
+      p.icon('go',bx+bw-20,yy,19,gold)
+    }else{
+      artPart(p,'lamp',bx+17,yy,16,28)
+      lit.forEach((on,i)=>{
+        const tx=bx+bw-41+i*24
+        if(on)festivalMark(p,tx,yy,11,i===0)
+        else p.circle(tx,yy,7,'#241b3b','#c6a6c8',1.5)
+      })
+    }
+    p.text(book?.live?'接着捞灯':'苔桥灯会',bx+bw*.5-(book?.last?10:0),yy,16,gold,'center',bw-(book?.last?86:72))
   }else{
     p.text('小游戏',c,top+head*.51,compact?19:23,paper)
     gameIcon(p,c-58,top+head*.51,25)
@@ -122,7 +147,8 @@ export function arcade(p:Paint,u:Frame,w:number,h:number){
   const X=x+W-32,Y=top+head*.5+p.button('close',exit,X-23,top+2,46,head-3)
   medallion(p,X,Y,17,p.hover==='close');p.icon('exit',X,Y,18)
   const span=(b+6)/3
-  shelves.forEach((name,i)=>{
+  if(expanded)p.pill('foldShelf-'+tab,'‹  返回'+shelves[tab],l,top+head,b,row,true,17)
+  else shelves.forEach((name,i)=>{
     const xx=l+i*span,key='games-'+i,active=i===tab
     const yy=top+head+p.button(key,(active?'当前 · ':'')+name,xx,top+head,span-6,row)
     const tint=colors[i],mid=xx+(span-6)*.5
@@ -136,7 +162,28 @@ export function arcade(p:Paint,u:Frame,w:number,h:number){
   })
   list.forEach((a,i)=>{
     const start=Math.floor(i/cols)*cols,span=(b+8)/Math.min(cols,list.length-start)
-    const left=l+(i%cols)*span,by=y+Math.floor(i/cols)*dy,B=span-8,D=dy-(compact?5:7),off=!!a.lock
+    const left=l+(i%cols)*span,by=y+Math.floor(i/cols)*dy,B=span-8,D=dy-(compact?5:7)
+    if('remaining' in a){
+      const all=a.remaining===cards.length,small=D<106
+      const text=a.name+' · '+a.note+'，未开启 '+a.remaining+' 项'
+      const py=by+p.button(a.id,text,left,by,B,D)
+      const mid=left+B/2,cy=py+D/2,tx=mid+(small?19:0)
+      p.box(left,py,B,D,14,p.grad(py,D,'#1c4058','#10283c'),p.hover===a.id?col:'#5a8195',1.5)
+      const teaser=all&&!small&&D>155
+      if(teaser){
+        p.c.save();p.c.globalAlpha=.75
+        picture(p,u,cards[0],mid,cy-45,68)
+        p.c.restore()
+      }
+      const lockX=small?left+B*.18:mid-12,lockY=small?cy-7:cy+(teaser?6:-26)
+      p.icon('lock',lockX,lockY,small?23:28,'#aec8d7')
+      p.text(String(a.remaining),lockX+(small?0:27),lockY+(small?21:1),16,white)
+      const width=B-(small?58:15)
+      p.text(a.name,tx,cy+(small?-11:teaser?39:10),16,all?paper:'#d4e3eb','center',width)
+      p.text(a.note,tx,cy+(small?10:teaser?62:33),14,all?gold:col,'center',width)
+      return
+    }
+    const off=!!a.lock
     const py=by+p.button(a.id,a.name+' · '+(off?'未解锁，'+a.lock:a.note),left,by,B,D,off)
     const center=left+B/2,small=wide||D<93
     const bg=['#226485','#166f70','#675175'][tab]

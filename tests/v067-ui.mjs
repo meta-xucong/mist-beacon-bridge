@@ -36,7 +36,7 @@ try{
   assert.equal(await btn('lampNight').count(),0)
   const s=arrival('fast')
   await load(s)
-  assert.match(await p.title(),/0\.67\.0/)
+  assert.match(await p.title(),/0\.73\.0/)
   await hit('arcade')
   await check('entry')
   await go('lampNight','oar-F01','pool-0')

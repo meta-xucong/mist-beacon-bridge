@@ -49,21 +49,26 @@ test('三个分类按进度解锁，同一客户端位置稳定，窄屏、横�
   for(let i=5;i<11;i++)for(const kind of pennants)official(end,i,challenge(i,kind))
   assert.equal(pennantCount(end.state.voyage.homeward),12)
   const ids=[]
-  for(const [i,s] of [marks.get('map-1-1'),marks.get('map-1-2'),marks.get('map-2-1'),album,champ,end.state].entries()){
+  const checkpoints=['1-1','1-2','1-4','2-1','3-1','4-1'].map(node=>marks.get('map-'+node))
+  for(const [i,s] of [...checkpoints,album,champ,end.state].entries()){
     const m=present(s),ready=new Set()
     for(const tab of [0,1,2]){
       const u=frame(m,'arcade',tab)
       const cards=games(u,tab)
       if(!i)ids.push(...cards.map(a=>a.id))
       assert.deepEqual(cards.map(a=>a.id),ids.slice(tab*6,tab*6+6))
-      for(const [w,h] of [[320,530],[390,844],[640,221],[771,221],[844,390],[1366,768]]){
-        const buttons=draw(u,w,h)
+      for(const [w,h] of [[320,530],[320,568],[390,844],[640,221],[640,294],[771,221],[844,390],[1366,768]]){
+        const main=draw(u,w,h),locked=cards.some(c=>c.lock)
+        const details=locked?draw({...u,lockedShelf:tab},w,h):[]
+        assert.equal(main.some(b=>b.id==='unlockList-'+tab),locked)
+        assert.equal(details.some(b=>b.id==='foldShelf-'+tab),locked)
         for(const c of cards){
-          const b=buttons.find(a=>a.id===c.id)
+          const b=(c.lock?details:main).find(a=>a.id===c.id)
           assert.equal(b?.disabled,!!c.lock)
+          assert.equal((c.lock?main:details).some(a=>a.id===c.id),false)
           if(!b.disabled)ready.add(b.id)
         }
-        for(const a of buttons){
+        for(const buttons of [main,details])for(const a of buttons){
           const note=[w,h,tab,a.id].join(' ')
           assert.ok(a.x>=0&&a.y>=0&&a.x+a.w<=w+0.01&&a.y+a.h<=h+0.01&&a.h>=44&&a.w>=44,note)
           for(const b of buttons)if(a!==b)assert.ok(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)<.01||
@@ -71,13 +76,13 @@ test('三个分类按进度解锁，同一客户端位置稳定，窄屏、横�
         }
       }
     }
-    assert.equal(ready.has('earlyCharts'),i>0)
-    assert.equal(ready.has('go-cove'),i>=2)
-    assert.equal(ready.has('wildDoor'),i>=3)
-    assert.equal(ready.has('raceDoor'),i>=4)
-    assert.equal(ready.has('pennants'),i>=4)
-    assert.equal(ready.has('sky'),i===5)
-    if(i===5)assert.deepEqual(ready,new Set(ids))
+    assert.equal(ready.has('earlyCharts'),m.total>0)
+    assert.equal(ready.has('go-cove'),m.total>=6)
+    assert.equal(ready.has('wildDoor'),m.total>=19)
+    assert.equal(ready.has('raceDoor'),s===champ||s===end.state)
+    assert.equal(ready.has('pennants'),s===champ||s===end.state)
+    assert.equal(ready.has('sky'),s===end.state)
+    if(s===end.state)assert.deepEqual(ready,new Set(ids))
   }
   assert.equal(ids.length,new Set(ids).size)
   const offline=games({...frame(present(champ)),online:false,cupMode:undefined},2)

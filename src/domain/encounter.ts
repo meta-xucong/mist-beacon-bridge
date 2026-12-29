@@ -1,9 +1,12 @@
-import {intercept,crewOf,opening,validCrew,rosterFor,type Crew} from './relay.ts'
+import {validTwin} from './pennants.ts'
+import {memoryOf,validRivals,type Memory} from './feint.ts'
+import {inDuel,parried,tell} from './duel.ts'
+import {firstWatch,intercept,crewOf,opening,validCrew,rosterFor,type Crew} from './relay.ts'
 import {family,stage,type Skill} from './content.ts'
 import {tidePath} from './currents.ts'
 import type {Game,Args} from './model.ts'
 
-type Field={sky?:number;sync?:55|62;crew?:Crew;forms?:Record<string,number>}
+type Field={rival?:Memory;sky?:number;sync?:55|62|70|71;crew?:Crew;forms?:Record<string,number>}
 type Stroke={active:string;skill:Skill;secured?:string}
 type Board={party?:string[];id?:string;node?:string;reef?:Field;sea?:Field&{coast?:true;signal?:number};turns?:Stroke[];energy?:number}
 type Gain={damage:number;shield:number;heal:number;energy:number}
@@ -25,8 +28,8 @@ export function beast(a:Board){
 export function validSky(a:Board){
   const n=starOf(a)
   const version=(a.reef??a.sea)?.sync
-  if(!validCrew(a))return false
-  if(version!==undefined&&(version!==55&&version!==62||n===undefined||!a.id?.includes('/pets12/')||a.sea&&!tidePath(a)))return false
+  if(!validCrew(a)||!validTwin(a))return false
+  if(version!==undefined&&(version!==55&&version!==62&&version!==70&&version!==71||n===undefined||!a.id?.includes('/pets12/')||a.sea&&!tidePath(a)))return false
   return n===undefined||Number.isInteger(n)&&n>=0&&n<=4&&beast(a)!==undefined
 }
 export function setOut(s:Game,old?:Battle){
@@ -36,11 +39,12 @@ export function setOut(s:Game,old?:Battle){
   if(sky!==undefined)field.sky=sky
   if(sky!==undefined&&(!old||syncOn(old)))field.sync=55
   const frozen=old&&crewOf(old)
-  if(frozen){field.sync=62;field.crew={...frozen}}
+  if(old&&memoryOf(old))field.rival={...memoryOf(old)!}
+  if(frozen){field.sync=(old.reef??old.sea)?.sync??62;field.crew={...frozen}}
 }
 export function syncOn(a:Board){
   const version=(a.reef??a.sea)?.sync
-  return (version===55||version===62)&&beast(a)!==undefined
+  return (version===55||version===62||version===70||version===71)&&beast(a)!==undefined
 }
 export const hornWave=[3,2,9,2]
 export const breaks=['破壳','撞回','截火','破镜']
@@ -50,6 +54,13 @@ export function duet(a:Board,stroke?:Stroke){
   if(!syncOn(a))return
   const turns=stroke?[...a.turns??[],stroke]:a.turns??[],kind=beast(a)!
   const special=intercept(a,turns)
+  if(inDuel(a)){
+    const broken=parried(a,turns)
+    const escorted=a.sea?!!(special||tidePath({...a,turns})?.saved):turns.some(t=>!!t.secured)
+    const label=broken?(tell(a,turns)==='guard'?'盾反':tell(a,turns)==='light'?'截击':'破甲'):
+      turns.length>=3?'追击':special?.name??breaks[kind]
+    return {kind,broken,escorted,at:broken?2:-1,combo:broken&&escorted,label}
+  }
   if(special)return {kind,broken:true,at:special.name==='破炉'&&turns[1].skill!=='burst'?2:1,escorted:!!a.sea||turns.some(z=>!!z.secured),combo:!!a.sea||turns.some(z=>!!z.secured),label:special.name}
   const route=tidePath({...a,turns})
   const escorted=route?.saved??turns.some(z=>!!z.secured)
@@ -121,6 +132,11 @@ export function encounterEffect(out:Gain,a:Board,id:string,skill:Skill,hit:numbe
     out.energy=Math.max(out.energy,lift.energy)
     labels.push(path==='guard'?'护航':'追浪')
   }
+  if(path&&firstWatch(a)&&!steps.length&&skill==='guard'){
+    out.shield=Math.max(hit,out.shield)
+    out.energy=Math.max(out.energy,2)
+    labels.push('蓄满')
+  }
   if(pose.kind===0){
     if(big||pose.swap||pose.cracked&&(light||pose.counter==='guard'&&skill==='guard')){out.damage+=3;labels.push('破壳')}
     else{out.damage=Math.max(1,out.damage-2);labels.push('硬壳')}
@@ -155,6 +171,13 @@ export function encounterEffect(out:Gain,a:Board,id:string,skill:Skill,hit:numbe
       else out.energy++
     }
     labels.push(starNames[star])
+  }
+  if(inDuel(a)){
+    if(steps.length===1&&(skill!=='burst'||memoryOf(a)?.wins))out.energy=Math.max(out.energy,2-(a.energy??0))
+    if(steps.length>=2){
+      if(steps.length===2&&skill===tell(a))labels.push(skill==='guard'?'盾反':skill==='light'?'截击':'破甲')
+      else labels.push(steps.length===2?'闪身':'追击')
+    }
   }
   return labels.join(' · ')
 }
@@ -206,14 +229,16 @@ export function validNest(s:Game){
     }
     if(friends?nest.eggs[nest.active]?.step!==2:nest.active!==0)return false
   }
-  for(const b of [a,...Object.values(v.fleet??{}),...Object.values(v.scales??{}),...Object.values(v.firstStars??{})]){
+  for(const b of [a,...Object.values(v.fleet??{}),...Object.values(v.scales??{}),...Object.values(v.firstStars??{}),...Object.values(v.pennants??{})]){
     const n=starOf(b)
     if(!validSky(b)||n&&(!nest||nest.eggs[n]?.step!==2||nest.eggs[n].run===b.id))return false
   }
+  if(!validRivals(s))return false
   const c=crewOf(a)
   if(!a.outcome&&(v.screen==='fight'||v.suspended)){
     if(!!c!==!!(v.relay62&&a.volley))return false
     if(c){
+      if(!!v.coast71!==inDuel(a))return false
       const wanted=rosterFor(s)
       if(a.party.some(id=>c[id]!==wanted[id]))return false
     }

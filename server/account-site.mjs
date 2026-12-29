@@ -1,4 +1,5 @@
 import {createServer} from 'node:http'
+import pkg from '../package.json' with {type:'json'}
 import {brotliCompressSync,constants,gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {isIP} from 'node:net'
@@ -54,7 +55,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
   const landing=assets.size?splitLanding(html,js,assets):null
   if(landing){html=landing.html;js=landing.js}
   const script=html.split('<script>')[1]?.split('</script>')[0]
-  if(!html.includes('V0.67.0')||(!script&&!assets.size))throw Error('请使用 V0.67 完整版')
+  if(!html.includes('V'+pkg.version)||(!script&&!assets.size))throw Error('请使用 V'+pkg.version+' 完整版')
   const digest=landing?.csp??(script?" 'sha256-"+createHash('sha256').update(script.replace(/\r\n?/g,'\n')).digest('base64')+"'":'')
   const header=boot.replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')
   const startup=landing?header.replace(/<script [^>]+><\/script>/,''):header.replace('defer ','defer fetchpriority="high" ')
@@ -84,7 +85,7 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
     if(req.method==='GET'||req.method==='HEAD'){
       const key=route.slice(1).split('?')[0]
       if(key==='healthz'){
-        try{if(app.ready())return json(200,{ok:true,version:'0.67.0'})}catch{}
+        try{if(app.ready())return json(200,{ok:true,version:pkg.version})}catch{}
         return json(503,{ok:false})
       }
       if(assets.has(key)){
@@ -115,10 +116,16 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
     try{
       const chunks=[]
       let bytes=0
-      for await(const chunk of req){
-        bytes+=chunk.length
-        if(bytes>(sync?26*1024*1024:awards?65536:4096))return json(413,{error:'INVALID'})
-        chunks.push(chunk)
+      try{
+        for await(const chunk of req){
+          bytes+=chunk.length
+          if(bytes>(sync?26*1024*1024:awards?65536:4096))return json(413,{error:'INVALID'})
+          chunks.push(chunk)
+        }
+      }catch(e){
+        // Navigation can cancel an unfinished upload. No command has run yet.
+        if(!req.complete&&req.aborted&&e?.code==='ECONNRESET')return
+        throw e
       }
       let body
       try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return json(400,{error:'INVALID'})}

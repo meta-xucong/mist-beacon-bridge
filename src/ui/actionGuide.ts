@@ -43,7 +43,7 @@ export function moveName(m:View,id:Skill){
   return id==='burst'?m.player.burst:talents[m.player.id]?.[0]??'轻击'
 }
 export const shift=(n:number)=>n<0?'−'+-n:n>0?'+'+n:'不变'
-export const costName=(m:View)=>m.reef?.finisher?'满能量':m.reef?'剩 '+m.reef.left+' 招':m.echo&&!m.pending?'剩 1 招':m.pending?'接上题':m.sea&&m.paired?'1题2招':'先答题'
+export const costName=(m:View)=>m.duel?(m.pending?'接上题':m.reply?m.reply.again?'追击':'拆招':m.round===2?'接棒':'一题连招'):m.reef?.finisher?'满能量':m.reef?'剩 '+m.reef.left+' 招':m.echo&&!m.pending?'剩 1 招':m.pending?'接上题':m.sea&&m.paired?'1题2招':'先答题'
 // Use the committed actor and stroke, even after a swap or a reload. Securing
 // a hook can change the last turn's HP again, so it has its own receipt.
 export function lastCrossing(m:Pick<View,'lastMoves'|'maxHp'>){

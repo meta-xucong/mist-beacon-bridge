@@ -8,7 +8,8 @@ import {tmpdir} from 'node:os'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 const live=process.argv.includes('--live')
-const output=resolve('artifacts/v050',live?'live':'local')
+const privateTest=live||process.argv.includes('--private')
+const output=resolve('artifacts/v050',live?'live':privateTest?'private':'local')
 await mkdir(output,{recursive:true})
 const child=live?null:spawn(process.execPath,['dist/accounts.mjs'],{windowsHide:true,
   env:{...process.env,MIST_WEB:'dist/public-game',MIST_BASE_PATH:'/game/',MIST_ORIGIN:'',MIST_DATA:await mkdtemp(resolve(tmpdir(),'mist-050-')),PORT:'0'}})
@@ -48,7 +49,7 @@ async function open(touch){
   const start=Date.now()
   await p.goto(url,{timeout:150000})
   await ctrl(p,'register').waitFor()
-  assert.match(await p.title(),/V0\.67\.0/)
+  assert.ok((await p.title()).includes('V'+JSON.parse(await readFile('package.json','utf8')).version))
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   console.log('PASS welcome',touch?'390 touch':'1366 desktop',Date.now()-start,'ms')
   return p
@@ -65,11 +66,13 @@ async function board(p,first=false){
   await press(p,card)
   if(first){
     await p.locator('[name=cloud]').check()
-    await go(p,'adventureSettings')
-    await p.locator('[name=enabled]').check()
-    // System alias only, hidden again before the temporary family is closed.
-    await p.locator('[name=visible]').check()
-    await submit(p)
+    if(!privateTest){
+      await go(p,'adventureSettings')
+      await p.locator('[name=enabled]').check()
+      // System alias only, hidden again before the temporary family is closed.
+      await p.locator('[name=visible]').check()
+      await submit(p)
+    }
     assert(await p.locator('[name=cloud]').isChecked())
   }
   await p.locator('[name=remember]').check()
@@ -102,7 +105,7 @@ async function cleanup(){
     assert(!r.ships[0].honors)
     await account({op:'close',tag,password,confirm:true,roster:r.roster})
     assert.equal((await account({op:'status',tag:''})).role,'guest')
-    console.log('PASS withdrew publication and removed temporary family')
+    console.log('PASS removed temporary family')
   }finally{await ctx.close()}
 }
 try{
@@ -133,17 +136,23 @@ try{
   await board(a,true)
   await go(a,'seaStart')
   await sync(a)
-  for(const id of ['start','adopt-F01','keep-book','hub','adventureBoard'])await tap(a,id)
-  await a.locator('#honors main').getByText('已同步',{exact:false}).first().waitFor()
-  // The acknowledgement and the board reply travel independently on weak connections.
-  const since=Date.now()
-  while(Date.now()-since<24000&&(!acks.includes('ok')||!boards.some(v=>v[2]>0)))await a.waitForTimeout(100)
-  assert(acks.includes('ok')&&boards.some(v=>v[2]>0),'missing server score '+JSON.stringify([acks,boards]))
-  console.log('Board confirmed after sync label',Date.now()-since,'ms')
-  await photo(a,'personal-board')
-  console.log('PASS QR, signup, server acknowledgement',acks,boards.slice(-2))
-  await a.locator('#honors [data-act=back]').first().click()
-  await tap(a,'home')
+  if(privateTest){
+    for(const id of ['start','adopt-F01','keep-book'])await tap(a,id)
+    assert.deepEqual(acks,[])
+    console.log('PASS private test family, no leaderboard opt-in')
+  }else{
+    for(const id of ['start','adopt-F01','keep-book','hub','adventureBoard'])await tap(a,id)
+    await a.locator('#honors main').getByText('已同步',{exact:false}).first().waitFor()
+    // The acknowledgement and the board reply travel independently on weak connections.
+    const since=Date.now()
+    while(Date.now()-since<24000&&(!acks.includes('ok')||!boards.some(v=>v[2]>0)))await a.waitForTimeout(100)
+    assert(acks.includes('ok')&&boards.some(v=>v[2]>0),'missing server score '+JSON.stringify([acks,boards]))
+    console.log('Board confirmed after sync label',Date.now()-since,'ms')
+    await photo(a,'personal-board')
+    console.log('PASS QR, signup, server acknowledgement',acks,boards.slice(-2))
+    await a.locator('#honors [data-act=back]').first().click()
+    await tap(a,'home')
+  }
   for(const id of ['dest-1-1','land','charge'])await tap(a,id)
   await sync(a)
   const initial=await current(a)

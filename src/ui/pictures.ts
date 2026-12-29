@@ -54,14 +54,14 @@ export function countTitle(s:string){
     .replace(/^水果有苹果、梨、苹果、梨、梨，哪种更多？$/,'哪种水果更多？')
 }
 type Kind='groups'|'equal'|'missing'|'frame'|'fish'|'star'|'bird'|'dot'|'ten'|'pair'|'sticks'|'clock'|'sum'|'shape'|'apple'|'color'|'fruit'
-type Picture={kind:Kind;label:string;a:number;b:number;remove?:boolean}
+type Picture={kind:Kind;label:string;a:number;b:number;remove?:boolean;sides?:true}
 export function picture(s:string):Picture|undefined{
   let m:RegExpMatchArray|null
   if(/^●●(?:\s+●●){3}。两个两个地数，共几个圆？$/.test(s))return {kind:'groups',a:4,b:0,label:''}
   const equation=(label:string):Picture=>({kind:'sum',label,a:0,b:0})
-  if((m=s.match(/^左边(\d)条鱼，右边(\d)条，合起来几条/)))return {kind:'fish',a:+m[1],b:+m[2],label:m[1]+' + '+m[2]+' = ?'}
+  if((m=s.match(/^左边(\d)条鱼，右边(\d)条，合起来几条/)))return {kind:'fish',sides:true,a:+m[1],b:+m[2],label:m[1]+' + '+m[2]+' = ?'}
   if((m=s.match(/^(★+) 一共有几颗星/)))return {kind:'star',a:m[1].length,b:0,label:'?'}
-  if((m=s.match(/^左边(\d)颗星，右边(\d)颗星。合起来/)))return {kind:'star',a:+m[1],b:+m[2],label:m[1]+' + '+m[2]+' = ?'}
+  if((m=s.match(/^左边(\d)颗星，右边(\d)颗星。合起来/)))return {kind:'star',sides:true,a:+m[1],b:+m[2],label:m[1]+' + '+m[2]+' = ?'}
   if((m=s.match(/^树上(\d)只鸟，飞走(\d)只/)))return {kind:'bird',a:+m[1],b:+m[2],label:m[1]+' − '+m[2]+' = ?',remove:true}
   if((m=s.match(/^一个十和(\d)个一/)))return {kind:'ten',a:1,b:+m[1],label:'10 + '+m[1]+' = ?'}
   if((m=s.match(/^左组 (Ⅰ+)，右组 (Ⅰ+)。哪组小棒多/)))return {kind:'sticks',a:m[1].length,b:m[2].length,label:'? ↑'}
@@ -254,29 +254,60 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
     }
     return
   }
-  const rows=two?2:Math.ceil(total/Math.max(1,Math.min(6,Math.floor(w/43))))
-  const cols=two?Math.max(a.a,a.b):Math.ceil(total/rows)
-  const ribbon=h>=94&&rows<=2&&!a.label.startsWith('?')?24:0,step=Math.min(51,(h-ribbon)/rows),cell=Math.min(w/cols,65)
-  if(ribbon)p.text(a.label,cx,y+11,20,gold)
+  // Partition before wrapping. Keep one row-major index per group for hints and taps.
+  const plainRows=two?2:Math.max(1,Math.ceil(total/Math.max(1,Math.min(6,Math.floor(w/43)))))
+  const ribbon=h>=(a.sides&&total>6?111:94)&&(a.sides||plainRows<=2)&&!a.label.startsWith('?')?24:0
+  const rows=a.sides?Math.max(1,Math.min(Math.ceil(Math.max(a.a,a.b)/3),Math.floor((h-ribbon)/34))):plainRows
+  const leftCols=Math.ceil(a.a/rows),rightCols=Math.ceil(a.b/rows)
+  const cols=a.sides?leftCols+rightCols:two?Math.max(a.a,a.b):Math.ceil(total/rows)
+  const step=Math.min(51,(h-ribbon)/rows),cell=Math.min((w-(a.sides?24:0))/Math.max(1,cols),65)
+  const connect=level===2&&!!a.sides
+  if(ribbon){
+    if(connect){
+      const split=cx+(leftCols-rightCols)*cell/2
+      p.text(String(a.a),split-leftCols*cell/2-8,y+11,19,gold)
+      p.text('+',split,y+11,21,paper)
+      p.text(String(a.b),split+rightCols*cell/2+8,y+11,19,'#77dffd')
+    }else if(a.remove&&marks.length){
+      const done=marks.length===a.b
+      p.text(done?a.label:'−  '+marks.length+' / '+a.b,cx,y+11,19,done?mint:'#ffba91')
+    }else p.text(a.label,cx,y+11,20,gold)
+  }
+  const edge=cx-cols*cell/2
+  if(a.sides)for(const second of [false,true]){
+    const n=second?rightCols:leftCols
+    if(n)p.box(edge+(second?leftCols*cell+4:-12),cy+(ribbon-rows*step)/2,n*cell+8,rows*step,10,
+      second?'#0a314d':'#302f38',second?'#4fb9e2':'#d7a657',1.5)
+  }
   if(k==='pair')for(let i=0;i<Math.min(a.a,a.b);i++){
     const xx=cx-cols*cell/2+(i+.5)*cell
     const linked=marks.includes(i)&&marks.includes(i+a.a)
     p.line([xx,cy-step*.38,xx,cy+step*.38],linked?mint:'#81a6bb',linked?4:2)
   }
   for(let j=0;j<total;j++){
-    const second=j>=a.a,row=two?Number(second):Math.floor(j/cols),col=two&&second?j-a.a:j%cols
-    const left=cx-cols*cell/2+col*cell,top=cy+(ribbon-rows*step)/2+row*step
+    const second=j>=a.a,local=a.sides&&second?j-a.a:j
+    const span=a.sides?(second?rightCols:leftCols):cols
+    const row=two?Number(second):Math.floor(local/span),col=two&&second?j-a.a:local%span
+    const inset=a.sides?(col+(span-Math.min(span,(second?a.b:a.a)-row*span))*.5+(second?leftCols:0))*cell+(second?8:-8):col*cell
+    const left=edge+inset,top=cy+(ribbon-(a.sides?Math.ceil((second?a.b:a.a)/span):rows)*step)/2+row*step
     const at=marks.indexOf(j),xx=left+cell/2,yy=top+step/2
     const r=Math.min(20,cell*.39,step*.38)
     const key='mark-'+j
     const first=k==='color'?[0,2,4].find(n=>!marks.includes(n)):k==='fruit'?[0,2,1,3,4].find(n=>!marks.includes(n)):undefined
     const next=level>0&&level<3&&at<0&&(k==='color'||k==='fruit'?j===first:marks.filter(v=>v<j).length===j)&&(!a.remove||marks.length<a.b)
-    if(level===2&&!a.remove&&a.b>0){
+    if(level===2&&!connect&&!a.remove&&a.b>0){
       p.box(left+2,top+1,cell-4,step-2,8,second?'#20536b':'#51452f',second?'#44acc4':'#bd9054')
+    }
+    if(a.remove&&level===2&&at<0){
+      const remain=a.b-marks.length
+      // The coral ring shows what is still to go. Never clone the objects.
+      if(j-marks.filter(v=>v<j).length<remain)
+        p.circle(xx,yy,r+2,'#ef795c2a','#fa9779',2)
+      else if(remain===0)p.circle(xx,yy,r+2,'#7ef5dc18',mint,1.7)
     }
     if(next)p.circle(xx,yy,r+4,'#ffdf7e19',gold,2)
     const isOut=!!a.remove&&at>=0,full=!!a.remove&&marks.length>=a.b
-    const down=p.button(key,(at<0?'点一下':'已点过')+'第 '+(j+1)+' 个',left,top,cell,step,at>=0||full)
+    const down=p.button(key,(a.remove?isOut?'已去掉':full?'留下':'点掉':at<0?'点一下':'已点过')+(a.sides?(second?'右边':'左边'):'')+'第 '+(local+1)+' 个',left,top,cell,step,at>=0||full)
     if(at>=0)p.circle(xx,yy,r+3,isOut?'#7a5452':'#247d71',isOut?'#ff9575':mint,2)
     if(isOut)p.c.globalAlpha=.32
     object(p,k,j,second,xx,yy+down,r,second?'#63d9ff':gold)
@@ -287,7 +318,7 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
       const n=countAt(k,marks,j,a.a)
       p.text(String(n),xx+r*.63,yy+r*.43,13,white)
     }
-    if(next||j===0&&!marks.length&&k==='fish')finger(p,xx,yy+3,u.reduced?0:(Date.now()-u.since)/1000)
+    if(next||j===0&&!marks.length&&(k==='fish'||a.remove&&a.b>0))finger(p,xx,yy+3,u.reduced?0:(Date.now()-u.since)/1000)
   }
 }
 

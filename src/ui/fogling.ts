@@ -1,3 +1,7 @@
+import {ringView} from '../domain/starRing.ts'
+import {aurora,wings} from './ringField.ts'
+import {skyFigure} from './skyArt.ts'
+import {sailBadge} from './starSail.ts'
 import {type Paint,white,mint,gold,tau,ink} from './paint.ts'
 import {glow,flare,rays,ring,ease,unit,spray} from './shine.ts'
 import type {Frame} from './model.ts'
@@ -92,7 +96,7 @@ export function prisoner(p:Paint,ui:Frame,size:number,reveal:number){
   const m=ui.model,c=p.c,t=ui.reduced?0:p.time
   // The untamed helper is already holding the rope below this foe.
   if(m.stage.node==='1-2'&&m.reef&&!m.afterWin&&m.phase!=='invite'&&!m.joined)return
-  if(!m.owned||m.joined){
+  if(!m.bow?.released&&(!m.owned||m.joined)){
     const small=1-reveal,b=size*(.43+.57*reveal),jump=Math.sin(Math.PI*reveal)
     const x=size*(.335*small-.16*jump),y=-size*(.026*small+.19*jump)
     if(jump>.01){
@@ -108,8 +112,48 @@ export function prisoner(p:Paint,ui:Frame,size:number,reveal:number){
     c.save();c.globalAlpha*=reveal
     const y=-size*.4
     rays(p,0,y,size*.47,t,gold,.68)
-    p.circle(0,y,size*.23,'#14475c',gold,2)
-    p.icon('check',0,y,size*.32,mint)
+    const sail=m.race?.weave,ringNow=sail?.now.ring,old=sail?.start.ring
+    if(m.afterWin&&ringNow&&(ringNow.crowns>(old?.crowns??0)||ringNow.short>(old?.short??0))){
+      aurora(p,0,y,size*.33,t,ringNow.last.length===6)
+    }else if(m.afterWin&&sail&&ringNow?.rush&&m.bow?.shot?.flight){
+      const done=ringNow.rounds>(old?.rounds??0)
+      const score=ringView(m.stage.node,sail.now,done).score
+      if(!score)p.icon('check',0,y,size*.39,mint)
+      else{
+        const silver=score===5,medal=done&&score>=3
+        const col=medal?silver?'#a6f7ff':'#ef9957':mint
+        glow(p,0,y,size*.54,col,.55)
+        wings(p,0,y,size*.47,score,col)
+        if(medal)for(let k=-1;k<=1;k++)p.star(k*size*.14,y-size*.22+(k?size*.06:0),size*.046,silver?white:gold)
+      }
+    }else if(m.afterWin&&m.race?.weave?.done){
+      const r=size*.343
+      const w=m.race.weave,lit=w.now.sky?.lights??0
+      if(lit>(w.start.sky?.lights??0)){
+        p.box(-r*1.29,y-r*.91,r*2.58,r*1.82,r*.42,'#061935f2',gold,2)
+        const colour=w.start.sky?.help||((m.race.gold?w.sky?.gold:w.sky?.blue)?.via??0)>1
+        skyFigure(p,0,y,r*2,Math.floor((lit-1)/3),(lit-1)%3+1,t,(w.start.sky?.trail??'')+(colour?'a':'A'))
+      }else{
+        sailBadge(p,0,y,r,w.now)
+        if((w.now.sky?.teams??0)>(w.start.sky?.teams??0))
+          for(let j=-1;j<=1;j++)p.star(j*r*.48,y-r*(j?.78:1),r*.26,gold)
+      }
+      for(let i=0;i<7;i++){
+        const a=i*Math.PI*2/7+t*.36
+        flare(p,Math.cos(a)*r*1.12,y+Math.sin(a)*r*1.09,r*(.09+.04*Math.sin(t*3+i)),i%2?white:gold)
+      }
+    }else if(m.bow?.released){
+      const drift=Math.sin(t*1.8)*size*.025
+      p.sprite(m.enemy===1?4:m.enemy,drift,y+size*.26,size*.75,false,true)
+      for(const i of [-1,0,1]){
+        const x=i*size*.2
+        p.line([x-size*.1,y+size*.24,x,y+size*.20,x+size*.1,y+size*.24],mint,3)
+      }
+      p.icon('go',size*.38+drift,y-size*.17,size*.18,white)
+    }else{
+      p.circle(0,y,size*.23,'#14475c',gold,2)
+      p.icon('check',0,y,size*.32,mint)
+    }
     c.restore()
   }
 }

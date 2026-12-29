@@ -14,7 +14,7 @@ import {board,stars} from '../src/domain/homeward.ts'
 import {example} from '../src/ui/portGuide.ts'
 const file=resolve('dist/account-game.html')
 const prev=resolve('dist/雾海灯塔队-V0.64.0.html')
-const dir=process.argv.includes('--v066')?'artifacts/v066/study/':'artifacts/v065/study/'
+const dir=process.argv.includes('--v069')?'artifacts/v069/study/':process.argv.includes('--v066')?'artifacts/v066/study/':'artifacts/v065/study/'
 mkdirSync(dir,{recursive:true})
 const browser=await launch()
 try{
@@ -69,12 +69,12 @@ try{
    await load(old,prev)
    assert.match(await p.title(),/0\.64\.0/)
    await reload(file)
-   assert.match(await p.title(),/0\.67\.0/)
+   assert.match(await p.title(),/0\.73\.0/)
    assert.deepEqual((await read()).activity,old.activity)
    assert.equal(await btn('cast-guard').count(),0)
    await hit('shoot-star',670)
    assert.equal((await read()).activity.phase,'won')
-   console.log('real prior 0.64 pending volley carried to 0.66')
+   console.log('real prior 0.64 pending volley carried to 0.69')
  }
  const g=play(marks.get('story-1-4'))
  g.act('land',{option:'coast65',family:'F01'})
@@ -99,10 +99,15 @@ try{
    await reload(file)
    assert.deepEqual((await read()).activity,after.activity)
    await snap('after-'+key)
-   await hit('shoot-paw',630)
+   const mate=after.activity.volley.move.pass
+   if(mate)await hit('archer-'+mate)
+   const both=!!await btn('shoot-pair').count()
+   assert.equal(both,!!mate)
+   await hit(both?'shoot-pair':'shoot-paw',630)
    const won=await read()
    assert.equal(won.activity.phase,'won')
-   assert.equal(!!won.voyage.lights['1-4'].star,key==='chase')
+   assert.equal(!!won.voyage.lights['1-4'].star,!!mate||key==='chase')
+   assert.equal(won.voyage.lights['1-4'].paw,after.activity.id)
    assert.deepEqual(won.activity.turns,g.state.activity.turns)
    console.log(key,'saved',after.activity.volley.move,'fog',g.state.activity.fog,after.activity.fog)
  }

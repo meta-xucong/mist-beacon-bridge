@@ -3,6 +3,7 @@ import type {Game} from './model.ts'
 import type {Turn} from './records.ts'
 import {stray,crossing,forecast,guidance,steer,relayFor,type Route,type Pattern} from './crossing.ts'
 import {reserve} from './starBow.ts'
+import {impact,inDuel,remainingAfterPull} from './duel.ts'
 import {intercept} from './relay.ts'
 import {duet,hornWave} from './encounter.ts'
 import {tactics} from './tactics.ts'
@@ -10,7 +11,8 @@ import {debutId} from './debut.ts'
 
 export interface Reef {
   wing?:import('./starBow.ts').Wing
-  sync?:55|62;crew?:import('./relay.ts').Crew
+  rival?:import('./feint.ts').Memory
+  sync?:55|62|70|71;crew?:import('./relay.ts').Crew
   sky?:number
   hunt?:true
   power?:import('./partnerLevel.ts').Power
@@ -31,7 +33,8 @@ function finishingBlow(a:Battle){
   return !!(a.reef?.edition&&!a.reef.pattern&&(a.reef.hunt||a.id.includes('/buoy15/'))&&
     (!a.fog||a.volley?.held)&&a.roundsDone===a.reef.bulbs.length*2+1&&a.roundsDone>=3&&a.turns?.at(-1)?.skill==='burst')
 }
-export const lamp=(a:Battle)=>a.reef!.bulbs.length*2-a.roundsDone+Number(finishingBlow(a))
+export const lamp=(a:Battle)=>inDuel(a)?a.reef!.bulbs.length*4-a.roundsDone:
+  a.reef!.bulbs.length*2-a.roundsDone+Number(finishingBlow(a))
 export function finisher(a:Battle){
   return !!(a.reef?.edition&&!a.reef.pattern&&(a.reef.hunt||a.id.includes('/buoy15/'))&&
     a.phase==='choose'&&!a.issued&&a.health&&a.fog&&a.energy===2&&lamp(a)===0&&
@@ -151,10 +154,10 @@ export function effect(a:Battle,skill:Skill,powered=true){
     object==='anchor'?block&&heavy:object==='bridge'?pair:false
   // A held gate never lets damage spill into the next phase.
   const shore=!!object&&a.id.includes('/buoy15/')
-  const floor=object==='anchor'?34:object==='ferry'?17:object&&!shore?1:0
-  const left=duet(a,{active:id,skill})?.combo?0:a.fog-out.damage
+  const floor=object==='anchor'?34:object==='ferry'?17:object&&!shore&&!inDuel(a)?1:0
+  const left=inDuel(a)?a.fog-impact(a,a.fog,skill,out.damage):duet(a,{active:id,skill})?.combo?0:a.fog-out.damage
   const fog=shore&&left<=1?0:Math.max(floor,left)
-  const reveal=!!object&&(shore&&fog===0||key&&(object!=='bridge'||fog<=6))
+  const reveal=!!object&&((shore||inDuel(a))&&fog===0||key&&(object!=='bridge'||fog<=6))
   const incoming=fog>0?hit:0
   if(object==='ferry'&&n===0&&big){out.shield+=hit;out.tech='破浪'}
   const health=Math.max(0,Math.min(a.limit,a.health+out.heal)-Math.max(0,incoming-out.shield))
@@ -183,7 +186,7 @@ export function touch(a:Battle,key?:string,choice='pull'){
     if(!key||key!==floatTarget(a))return false
     const last=a.turns!.at(-1)!
     last.exposed=key;last.secured='float'
-    a.fog=last.fog=duet(a)?.combo?0:Math.max(0,a.fog-3)
+    a.fog=last.fog=duet(a)?.combo?0:remainingAfterPull(a,a.fog,3)
     return true
   }
   if(!key||(revealed(a)??stranded(a))!==key||choice!=='pull'&&choice!=='steady'||
@@ -205,7 +208,7 @@ export function touch(a:Battle,key?:string,choice='pull'){
     a.fog=last.fog=a.fog-1;return true
   }
   a.fog=last.fog=!safe&&duet(a)?.combo||key==='bridge'?0:key==='anchor'?Math.min(a.fog,37)-(safe?0:3):
-    key==='ferry'?Math.min(a.fog,20)-(safe?0:3):Math.max(0,a.fog-(safe?1:5))
+    key==='ferry'?Math.min(a.fog,20)-(safe?0:3):remainingAfterPull(a,a.fog,safe?1:5)
   return true
 }
 export function pathHint(a:Battle):Skill{
@@ -276,7 +279,7 @@ export function validReef(s:Game){
   }else if(r.pattern!==undefined||a.id.includes('/r11-'))return false
   if(!objects[a.node]||a.mission||a.balance!==5||a.knots!==0||!Array.isArray(r.bulbs)||
     !Number.isSafeInteger(r.start)||r.start<1||r.start>s.nextIssue||
-    !Number.isInteger(lamp(a))||lamp(a)<0||lamp(a)>2||
+    !Number.isInteger(lamp(a))||lamp(a)<0||(inDuel(a)?r.bulbs.length>1||lamp(a)>4:lamp(a)>2)||
     Object.keys(r.forms).length!==a.party.length)return false
   for(const id of a.party){
     const n=r.forms[id],now=s.growth.families[id]
@@ -293,7 +296,7 @@ export function validReef(s:Game){
   }
   const copy:Battle={...a,turns:[],health:a.limit,fog:r.pattern?3:node.initialFog,roundsDone:0,energy:0}
   for(const v of a.turns!){
-    if(copy.roundsDone>=2*r.bulbs.length&&(!finishingBlow(a)||tide(copy).object))return false
+    if(inDuel(a)?copy.roundsDone>=4*r.bulbs.length:copy.roundsDone>=2*r.bulbs.length&&(!finishingBlow(a)||tide(copy).object))return false
     if(!copy.health||!copy.fog||revealed(copy)||!a.party.includes(v.active)||
       !['guard','light','burst'].includes(v.skill)||v.skill==='burst'&&copy.energy!==2)return false
     if(r.moor===copy.roundsDone&&crossing(copy).drift)return false

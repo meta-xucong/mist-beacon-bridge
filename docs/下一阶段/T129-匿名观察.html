@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>雾海灯塔队 · 家庭观察簿</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:#143544;background:#f3f5f1;margin:0}
+header{background:#103746;color:#fff;border-bottom:4px solid #e9ab54}main,.inner{max-width:1100px;margin:auto;padding:20px}
+.inner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:.04em}h2{font-size:18px;margin:0 0 10px}small,.quiet{font-size:14px;color:#50656a}header small{color:#ffdc9b}
+button,.import,select,input{font:inherit;border:1px solid #b8cbc9;border-radius:8px;background:white;padding:8px;color:inherit;min-height:43px;min-width:0}
+button,.import{cursor:pointer;padding-inline:14px;display:inline-flex;align-items:center;font-weight:600;justify-content:center;color:#15595e}
+button:disabled{opacity:.65;cursor:default}.primary{background:#10675d;color:white;border-color:#10675d}
+:focus-visible,.import:focus-within{outline:3px solid #da901c;outline-offset:3px}
+button:enabled:hover,.import:hover{box-shadow:0 0 0 2px #72acaa}
+.import{position:relative;overflow:hidden}.import input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:20px;align-items:start}
+section{background:#fff;border-radius:14px;border:1px solid #d8e2df;padding:20px;margin:0 0 16px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:grid;gap:3px;font-size:14px;font-weight:600}label select{font-weight:400;width:100%;font-size:16px}
+.check{display:flex;align-items:center;margin:12px 0 0;gap:8px}.check input{width:19px;min-height:19px;height:19px}
+#msg{min-height:28px;font-weight:600;color:#076259;margin:8px 0}#msg.err,#flags{color:#a93f24}
+ul{list-style:none;padding:0;margin:4px 0}li{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e7efea}
+b{font-variant-numeric:tabular-nums;color:#086059}li:last-child{border:0}summary{cursor:pointer;font-weight:600}details{margin-top:10px}.head{margin-bottom:16px}
+@media(max-width:840px){.grid{grid-template-columns:1fr;gap:4px}main,.inner{padding:14px}section{padding:14px}}
+@media(max-width:460px){.fields{grid-template-columns:1fr}}
+</style></head>
+<body><header><div class="inner"><div><small>雾海灯塔队　/　V1.0.0-rc.1</small><h1>家庭观察簿</h1></div>
+<div class="bar"><label class="import">读入记录<input id="file" type="file" accept=".json" aria-label="读入记录"></label>
+<button type="button" id="export" disabled>导出记录</button></div></div></header>
+<main><p class="head">仅供观察者使用。先让玩家自由选择，允许随时离开。只在本页暂存，关闭前请导出。请勿记录姓名或联系方式。</p>
+<div class="grid"><form id="entry">
+<section><h2>本次体验</h2><div class="fields" id="who"></div>
+<label class="check"><input type="checkbox" id="permission" required>本人愿意参与。儿童已获监护人许可。</label>
+<p class="quiet" id="time"></p></section>
+<section><h2>这一刻发生了什么</h2><div class="fields" id="what"></div>
+<div class="bar" style="margin-top:18px"><button class="primary">记下这一步</button><button type="button" id="undo" disabled>撤回上一条</button></div>
+<p id="msg" role="status"></p></section>
+</form>
+<aside><section aria-live="polite"><h2 id="count">观察进度</h2><div id="summary"></div><p id="flags"></p>
+<details><summary>怎样统计</summary><p class="quiet">同组同号只算一人。点灯、带蟹、两船看最初自由体验。灯会可独立补测，按首次触达。提示后的成功单列。换打法只计首次过关后，有机会离开却主动换招或换队的人。每组按 10 人观察，未满不下结论。两人同处误判先复查。</p></details></section>
+<section><h2>刚记下的步骤</h2><ul id="recent"></ul><p class="quiet">同一个人请一直用同一编号，换设备也保留原号。指定补测和次日回访分开记录。</p></section></aside></div></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),version='1.0.0-rc.1'
+const actions=['未操作','灯','伙伴','救生圈','星盾','拉绳','技能','小船','大船','桥','目标岸','地图','返回','收获','战报','换人','接力','其他']
+const fields={
+ group:['组别',['约 8 岁','约 18 岁']],
+ code:['匿名编号',Array.from({length:99},(_,i)=>String(i+1).padStart(2,'0'))],
+ mode:['观察方式',['自由体验','指定补测','次日回访']],
+ device:['设备',['电脑','手机','平板','微信真机']],
+ session:['第几次坐下',Array.from({length:12},(_,i)=>String(i+1))],
+ minute:['本次已玩多少分钟',Array.from({length:60},(_,i)=>String(i+1))],
+ scene:['观察位置',['点灯','带蟹','两船去向','灯会入口','灯会目标岸','灯会送达','首通后','开船前','1-6 预测','谁帮了忙','回主线','招募去留','带练对象','保星数','换舵','已得和可得','集齐后','隔天回来','选招与留场','回答题目']],
+ first:['首次点了哪里',actions],
+ predict:['事先判断',['未询问','预测相符','预测不符','说不清']],
+ outcome:['操作结果',['未到达','未完成','完成']],
+ error:['误点与恢复',['无误点','自行恢复','帮助后恢复','没有恢复']],
+ cue:['外部提示',['无提示','有提示']],
+ chance:['能否自由继续',['无机会','有机会']],
+ choice:['后续选择',['未观察','主动换队','主动改招','主动重赛','主动回来','继续原打法','满意离开','受挫离开','其他离开','误触重来','指定重试','自动跳转','主动换队和改招']],
+ reason:['事后说的理由',['未询问','想试新招','保护星数','想带伙伴','看见敌方动作','为了奖励','熟悉原队','目标达成','时间到了','没看懂','其他']]
+}
+const keys=Object.keys(fields)
+for(const [i,key]of keys.entries()){
+ const [title,items]=fields[key]
+ const label=document.createElement('label'),select=document.createElement('select')
+ label.textContent=title
+ select.id=key;select.name=key
+ for(const item of items) select.add(new Option(item,item))
+ label.append(select);$(i<6?'who':'what').append(label)
+}
+const id=r=>r.group+'/'+r.code
+const step=r=>[id(r),r.mode,r.session,r.scene].join('/')
+let rows=[],dirty=false
+const read=()=>Object.fromEntries(new FormData($('entry')))
+function tell(s,ok=false){$('msg').textContent=s;$('msg').className=ok?'':'err'}
+function validate(list){
+ if(!Array.isArray(list)||list.length>6000)throw Error('记录数量超出范围')
+ const seen=new Map(),times=new Map(),all=[]
+ for(const r of list){
+   if(!r||typeof r!=='object'||Object.keys(r).length!==keys.length||!keys.every(k=>fields[k][1].includes(r[k])))throw Error('字段或选项不完整')
+   if(r.group==='约 8 岁'&&+r.minute>15)throw Error('儿童每次最多 15 分钟')
+   if(r.outcome==='未到达'&&(r.first!=='未操作'||r.error!=='无误点'||r.choice!=='未观察'||r.chance!=='无机会'||r.predict!=='未询问'))throw Error('未到达的步骤不记动作和选择')
+   if(r.chance==='无机会'&&['主动换队','主动改招','主动重赛','主动回来','主动换队和改招'].includes(r.choice))throw Error('请核对自由继续的机会')
+   const entry=Object.fromEntries(keys.map(k=>[k,r[k]]))
+   const key=step(r),sig=JSON.stringify(entry)
+   if(seen.has(key)){
+     if(seen.get(key)!==sig)throw Error('同一场次已有不同记录，已保留原件')
+     continue
+   }
+   const tick=id(r)+'/'+r.session
+   if((times.get(tick)||0)>+r.minute)throw Error('同次体验请按时间记录')
+   times.set(tick,+r.minute)
+   seen.set(key,sig);all.push(entry)
+ }
+ return all
+}
+function minutes(list,r){
+ const sessions=new Map()
+ for(const q of list)if(id(q)===id(r)&&q.mode==='自由体验')sessions.set(q.session,Math.max(+q.minute,sessions.get(q.session)||0))
+ return [...sessions.values()].reduce((a,b)=>a+b,0)
+}
+function clock(){
+ const r=read(),young=r.group==='约 8 岁'
+ for(const item of $('minute').options)item.disabled=young&&+item.value>15
+ if(young&&+r.minute>15)$('minute').value='15'
+ $('time').textContent=(young?'每次最多 15 分钟。':'')+'自由体验已记录 '+minutes(rows,r)+' 分钟，首次观察累计看前 30 分钟。'
+}
+function line(list,key,value){
+ const li=document.createElement('li'),b=document.createElement('b')
+ li.append(key);b.textContent=value;li.append(b);list.append(li)
+}
+function summary(){
+ $('summary').replaceChildren()
+ const people=new Map(),problems=new Map()
+ for(const r of rows){
+   if(!people.has(id(r)))people.set(id(r),[])
+   people.get(id(r)).push(r)
+   if(r.predict==='预测不符'){
+     if(!problems.has(r.scene))problems.set(r.scene,new Set())
+     problems.get(r.scene).add(id(r))
+   }
+ }
+ $('count').textContent='已观察 '+people.size+' 人 · '+rows.length+' 条'
+ for(const age of fields.group[1]){
+   const group=[...people.values()].filter(a=>a[0].group===age)
+   const count=fn=>group.filter(fn).length
+   const first=(a,s)=>a.find(r=>r.scene===s&&r.outcome!=='未到达')
+   const free=(a,r)=>r?.mode==='自由体验'&&minutes(a.slice(0,a.indexOf(r)+1),r)<=30
+   const ok=r=>r&&r.cue==='无提示'&&r.outcome==='完成'&&!['帮助后恢复','没有恢复'].includes(r.error)&&r.predict!=='预测不符'
+   const main=(a,s)=>{const r=first(a,s);return ok(r)&&free(a,r)}
+   const win=(a,k)=>{const r=first(a,'首通后');return ok(r)&&free(a,r)&&r.chance==='有机会'&&k.includes(r.choice)}
+   const heading=document.createElement('b'),list=document.createElement('ul')
+   heading.textContent=age+'　'+group.length+' 人'
+   $('summary').append(heading,list)
+   if(!group.length){line(list,'等待真人观察','—');continue}
+   const number=(s,fn)=>line(list,s,count(fn)+' 人')
+   const gate=(s,fn,min)=>{
+     const n=count(fn),total=group.length
+     line(list,s,total<10?n+' 人 · 待补样':n+' / '+total+(n*10>=min*total?' · 达标':' · 复查'))
+   }
+   if(age==='约 8 岁'){
+     gate('独立完成三项',a=>['点灯','带蟹','两船去向'].every(s=>main(a,s)),8)
+     number('独立找到灯会入口',a=>main(a,'灯会入口'))
+     number('灯会首次独立送达',a=>ok(first(a,'灯会送达')))
+     gate('指出目标岸并送达',a=>['灯会目标岸','灯会送达'].every(s=>ok(first(a,s))&&first(a,s).mode!=='次日回访'),8)
+   }else{
+     const team=['主动换队','主动换队和改招'],move=['主动改招','主动换队和改招']
+     gate('首通后主动换打法',a=>win(a,team.concat(move)),6)
+     number('主动换队',a=>win(a,team))
+     number('主动改招',a=>win(a,move))
+     number('自愿重赛',a=>win(a,team.concat(move,'主动重赛')))
+   }
+   const any=(s,fn)=>number(s,a=>a.some(fn))
+   any('指定补测',r=>r.mode==='指定补测')
+   any('未到达',r=>r.outcome==='未到达')
+   any('有误点',r=>r.error!=='无误点')
+   any('自行恢复',r=>r.error==='自行恢复')
+   any('提示后完成',r=>r.cue==='有提示'&&r.outcome==='完成')
+   any('首通后无机会',r=>r.scene==='首通后'&&r.outcome==='完成'&&r.chance==='无机会')
+   any('有机会未再试',r=>r.scene==='首通后'&&r.chance==='有机会'&&['满意离开','受挫离开','其他离开'].includes(r.choice))
+   any('满收集后自由结束',r=>r.scene==='集齐后'&&r.mode!=='指定补测'&&r.chance==='有机会'&&r.cue==='无提示'&&r.choice.endsWith('离开'))
+   any('次日有机会',r=>r.mode==='次日回访'&&r.chance==='有机会')
+   any('次日主动回来',r=>r.mode==='次日回访'&&r.cue==='无提示'&&r.choice==='主动回来')
+ }
+ $('flags').textContent=[...problems].filter(([,people])=>people.size>=2).map(([s,people])=>s+'有 '+people.size+' 人误判，请复查。').join(' ')
+ $('recent').replaceChildren()
+ for(const r of rows.slice(-5).reverse())line($('recent'),r.group+' · '+r.code+'　'+r.scene,r.outcome)
+ $('export').disabled=$('undo').disabled=!rows.length
+ clock()
+}
+function commit(data){
+ try{
+   const next=validate([...rows,...data])
+   const delta=next.length-rows.length
+   rows=next
+   if(delta)dirty=true
+   summary()
+   tell(delta?'已记下 '+delta+' 条，关闭前请导出。':'已记录过，没有重复计入。',true)
+   return delta
+ }catch(e){tell(e.message)}
+}
+$('entry').onsubmit=e=>{
+ e.preventDefault()
+ if(!$('permission').checked)return
+ if(commit([read()])){
+   const scene=$('scene')
+   if(scene.selectedIndex<scene.options.length-1)scene.selectedIndex++
+   for(const key of keys.slice(7))$(key).selectedIndex=0
+ }
+}
+$('who').onchange=e=>{
+ if(['group','code','session'].includes(e.target.id)){
+   $('permission').checked=false
+   $('minute').value='1'
+   if(e.target.id!=='session')$('session').value='1'
+ }
+ clock()
+}
+$('undo').onclick=()=>{
+ if(!rows.length)return
+ const last=rows.pop()
+ for(const k of keys)$(k).value=last[k]
+ $('permission').checked=false
+ dirty=true;summary();tell('已撤回。可修改后重新记录。',true)
+}
+$('export').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version,rows},null,2)],{type:'application/json'}))
+ a.download='T129-RC1.json';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ dirty=false;tell('请确认文件已保存，再关闭本页。',true)
+}
+$('file').onchange=async e=>{
+ const input=e.target,file=input.files[0]
+ if(!file)return
+ input.value=''
+ try{
+   if(file.size>6*1024*1024)throw Error()
+   const data=JSON.parse(await file.text())
+   if(!data||data.version!==version||Object.keys(data).length!==2||!Array.isArray(data.rows))throw Error()
+   commit(data.rows)
+ }catch{tell('请选择同一版本导出的观察文件。原记录未改变。')}
+}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
+summary()
+</script></body></html>

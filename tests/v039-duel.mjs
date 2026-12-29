@@ -1,3 +1,4 @@
+import {routeVersion} from './route-version.mjs'
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
 import {board,drop,emptyRun,lee,stars,surge,tow} from '../src/domain/homeward.ts'
@@ -32,6 +33,7 @@ export async function rematch({p,read,hit,reload,folder}){
         b=board(i,t.ports[i]?.run??emptyRun(t))
         assert.ok(b)
         if(b.end)break
+        if((routeVersion>=71)&&b.step===2)await hit(await p.locator('[data-action^="bring-"]:enabled').first().getAttribute('data-action',{timeout:2000}))
         const j=surge(b)
         if(!cast&&b.step&&(k==='rush'||b.wave)){
           assert.ok(await has('duo'),'合击入口 '+id)
@@ -60,6 +62,10 @@ export async function rematch({p,read,hit,reload,folder}){
           cast=true
           await pic('struck-'+id)
         }else{
+          if(((routeVersion>=71)||process.argv.includes('--v070'))&&b.turn===(b.wave?0:1)){
+            const id=await p.locator('[data-action^="bring-"]:enabled').first().getAttribute('data-action',{timeout:1500})
+            await hit(id,220)
+          }
           await hit('crystal-'+b.step+'-'+j,300)
         }
       }

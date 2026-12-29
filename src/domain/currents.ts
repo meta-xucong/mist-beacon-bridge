@@ -1,8 +1,10 @@
+import {teamBlock} from './prism.ts'
+import {cooled,type Memory} from './feint.ts'
 import {intercept,mirrorAt,windAt} from './relay.ts'
 import type {Skill} from './content.ts'
 
 type Step={skill:Skill;active:string}
-type Route={id?:string;node?:string;turns?:Step[];sea?:{crew?:import('./relay.ts').Crew;coast?:true;signal?:number}}
+type Route={id?:string;node?:string;turns?:Step[];sea?:{rival?:Memory;crew?:import('./relay.ts').Crew;coast?:true;signal?:number}}
 export const sails24=(a:Route)=>!!a.id?.includes('/wake24/')&&!!a.sea
 const L='light',G='guard',B='burst'
 type Lane='light'|'guard'
@@ -19,11 +21,12 @@ export function tidePath(a:Route){
   const armored=area===2&&level%2===0
   const litAt=(i:number)=>sea.signal!==undefined&&sea.signal<=i
   const stored=litAt(n)
-  const saved=!!intercept(a)|| (area===2?turns.some((z,i)=>i>0&&
+  const furnace=!!sea.rival&&armored&&turns[0]?.skill===L&&turns[1]?.skill===L
+  const saved=teamBlock(a)|| (furnace?cooled(a):!!intercept(a)|| (area===2?turns.some((z,i)=>i>0&&
       turns[i-1].skill===L&&(z.skill===G&&(!armored||litAt(i))||z.skill===B&&turns[i-2]?.skill===L&&(armored||litAt(i)))):
     area===1?rays>=2||turns.some((z,i)=>i&&z.active!==turns[i-1].active):
     turns.some((z,i)=>i&&z.skill===wind[1]&&turns[i-1].skill===wind[0])||
-      !!sea.coast&&stored&&turns.slice(sea.signal).some(z=>z.skill===L))
+      !!sea.coast&&stored&&turns.slice(sea.signal).some(z=>z.skill===L)))
   const lane=mirror(n)
   const guide:Skill=area===1?lane:area===2?heat===2&&(armored||stored)?B:heat&&(!armored||stored)?G:L:sea.coast&&stored&&!saved?L:wind[span]
   return {area,level,rays,heat,wind,span,guide,lane,stored,saved,armored}

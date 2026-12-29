@@ -6,7 +6,7 @@ import {braid} from './rigging.ts'
 import {relic} from './tideArt.ts'
 import {crystal,pearl} from './tideFeedback.ts'
 import {source,fire,surge,affinity,pearlGoal,pearlAt,goal,isBossPort,tow,lee,type SeaBoard} from '../domain/homeward.ts'
-import {vessel} from './tale.ts'
+import {lifeRing} from './signalArt.ts'
 import {ray as manta,windEye} from './seaFoes.ts'
 
 // An example, played forward with ordinary wave blocks. Do not assume that
@@ -23,6 +23,16 @@ export function shelter(p:Paint,x:number,y:number,r:number){
   p.circle(x,y,r,'#005a52',mint,1.7)
   p.line([x-.64*r,y-.48*r,x,y-.73*r,x+.64*r,y-.48*r,x+.5*r,y+.35*r,x,y+.8*r,x-.5*r,y+.35*r],mint,1,true)
   p.line([x-.31*r,y-.05*r,x-.05*r,y+.27*r,x+.4*r,y-.28*r],ink,2)
+}
+function stranded(p:Paint,x:number,y:number,s:number){
+  artPart(p,'boat',x,y,s)
+  const c=p.c
+  c.save();c.translate(x+.045*s,y-.43*s);c.scale(s/86,s/86)
+  p.line([0,-4,23,-4,23,9,0,9],ink,4)
+  p.box(0,-4,23,14,1,white,ink,1)
+  p.box(6,-4,10,14,0,'#ff863f')
+  c.restore()
+  lifeRing(p,x-.08*s,y+.19*s,.17*s)
 }
 function waveGoal(p:Paint,x:number,y:number,b:SeaBoard){
   p.box(x-44,y-14,88,28,12,ink,'#a6c5df')
@@ -44,11 +54,15 @@ export function tideStory(p:Paint,i:number,t:number,part:number,count:number){
       p.star(x,-48,18,gold)
       p.line([x-28,-20,x+28,-20],'#7298b3',1)
     }
-    artPart(p,'boat',-108,21,67)
+    stranded(p,-108,21,67)
     p.icon('check',-86,47,25,mint)
     for(const j of [-1,0,1])p.icon('heart',j*24,17,22,'#ff8478')
-    p.icon('sword',86,3,22,paper);p.text('≤ '+goal(i),119,4,18,gold)
-    p.text('+',102,24,15,mint);pearl(p,102,47,12)
+    const need=pearlGoal(b)
+    p.icon('sword',86,need?3:22,22,paper);p.text('≤ '+goal(i),119,need?4:22,18,gold)
+    if(need){
+      p.text('+',105,24,15,mint)
+      for(let j=0;j<need;j++)pearl(p,105+27*(j-(need-1)/2),47,12)
+    }
     return
   }
   const boss=isBossPort(i),ray=i===4,wind=i===10
@@ -61,7 +75,7 @@ export function tideStory(p:Paint,i:number,t:number,part:number,count:number){
     if(ray){
       braid(p,10,-32,x,-21,9,true,t)
       manta(p,-14,-39,70,true)
-      artPart(p,'boat',x,-30,65)
+      stranded(p,x,-30,65)
       braid(p,x-20,-34,x+18,-19,8,true,t)
       braid(p,x,-20,x,35,4,true,t)
     }else{
@@ -72,7 +86,7 @@ export function tideStory(p:Paint,i:number,t:number,part:number,count:number){
       for(const d of [-1,1])p.line([x,-21,x+d*23,38],mint,2)
     }
   }else{
-    vessel(p,0,-7,0,false,t,.89)
+    stranded(p,0,-38,86)
     for(let j=0;j<3;j++)braid(p,(j-1)*24,-10,pos(j),44,8,true,t)
   }
   for(let j=0;j<3;j++){

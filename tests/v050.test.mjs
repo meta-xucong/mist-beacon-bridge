@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os'
 import {resolve} from 'node:path'
 import {site,webBundle} from '../server/account-site.mjs'
 
-const cfg={html:'<head></head>V0.67.0<script>ok</script>',js:'',css:'',worker:'',file:':memory:',
+const cfg={html:'<head></head>V1.0.0-rc.1<script>ok</script>',js:'',css:'',worker:'',file:':memory:',
   base:'/game/',origin:'https://pier.test'}
 async function http(t){
   const app=site(cfg)
@@ -36,7 +36,7 @@ test('V050 · only the selected mount serves the game, health and API',async t=>
   const page=await call('/game/?source=qr')
   assert.equal(page.code,200)
   assert(page.body.includes('src="/game/identity.js"')&&page.body.includes('href="/game/identity.css"'))
-  assert.deepEqual(JSON.parse((await call('/game/healthz')).body),{ok:true,version:'0.67.0'})
+  assert.deepEqual(JSON.parse((await call('/game/healthz')).body),{ok:true,version:'1.0.0-rc.1'})
   assert.equal((await call('/api/v1/account',{op:'status'})).code,404)
   assert.equal((await call('/game/api/v1/race',{op:'status'})).code,410)
   for(const base of ['/../','//','/x//','/a b/','/x','/x?/'])assert.throws(()=>site({...cfg,base}),/BASE_PATH/)
@@ -93,4 +93,33 @@ test('V050 · verify lazy assets against script and digest, ignore sibling files
   await save()
   await writeFile(resolve(dir,js),'changed')
   await assert.rejects(webBundle(dir),/digest/)
+})
+
+test('An interrupted status upload does not run a command or report a service outage', {timeout:10000},async t=>{
+  const app=site({...cfg,origin:''})
+  app.listen(0,'127.0.0.1')
+  await once(app,'listening')
+  t.after(()=>app.close())
+  const port=app.address().port,base='http://127.0.0.1:'+port
+  const headers={Origin:base,'X-Mist-Client':'45','Content-Type':'application/json'}
+  const warnings=t.mock.method(console,'error',()=>{})
+  const started=once(app,'request')
+  const client=request(base+'/game/api/v1/account',{method:'POST',headers})
+  client.on('error',()=>{})
+  client.write('{"op":"stat')
+  const [incoming,outgoing]=await started
+  const closed=new Promise(ok=>incoming.once('close',ok))
+  client.destroy()
+  await closed
+  assert(incoming.aborted&&!incoming.complete)
+  await new Promise(ok=>setImmediate(ok))
+  assert.equal(outgoing.headersSent,false)
+  assert.equal(warnings.mock.calls.length,0)
+  const bad=await fetch(base+'/game/api/v1/account',{method:'POST',headers,body:'{'})
+  assert.equal(bad.status,400)
+  assert.deepEqual(await bad.json(),{error:'INVALID'})
+  const status=await fetch(base+'/game/api/v1/account',{method:'POST',headers,body:JSON.stringify({op:'status',tag:''})})
+  assert.equal(status.status,200)
+  const health=await fetch(base+'/game/healthz')
+  assert.equal(health.status,200)
 })

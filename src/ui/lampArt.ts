@@ -108,12 +108,22 @@ export function bay(p:Paint,w:number,h:number,oil:boolean,tree:boolean,boats:boo
     if(i%2===0)p.line([x,y+1,x,y-S*.19],ink,3)
     if(i%4===0){
       p.line([x,y+4,x,water+3],ink,5)
-      riverLamp(p,x,y-S*.23,S*.085,oil)
+      // Oil belongs in a fixed brass lamp, separate from the floating red lanterns.
+      const r=S*.098,cy=y-S*.245
+      p.line([x,y,x,cy],ink,3)
+      if(oil)glow(p,x,cy,r*2.35,gold,.8)
+      p.box(x-r*.62,cy-r,r*1.24,r*1.9,1,oil?'#fff1a2':'#30465c',oil?gold:ink,1.2)
+      p.line([x-r,cy-r*.8,x,cy-r*1.69,x+r,cy-r*.8],oil?'#8b5423':'#486379',1,true)
+      if(oil)flare(p,x,cy,r*(1.15+.23*Math.cos(t*2.2+i*.28)),white)
     }
   }
   const top=rail.map((v,i)=>i%2?v-S*.15:v)
   p.line(rail,ink,S*.156);p.line(rail,'#a86656',S*.074)
   p.line(top,ink,3);p.line(top,oil?gold:'#86acac',1)
+  if(oil&&t){
+    const f=1-(t*.28%1)
+    flare(p,w*(.1+f*.8),water-3-h*.11*Math.sin(f*Math.PI)-S*.15,S*.14,gold)
+  }
   for(const x of [0,w*.8])p.box(x,Y+5,w*.2,17,6,'#172745','#67738c',2)
   const tx=w*.88
   artPart(p,'tower',tx,water-S*.86,S*.63,S*1.87)

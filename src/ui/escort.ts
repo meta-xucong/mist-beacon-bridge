@@ -1,3 +1,4 @@
+import {passenger,mooring} from './signalArt.ts'
 import {schoolAtSea} from './paths.ts'
 import {scaleGem,deliverySeal} from './whaleScale.ts'
 import {cargo,pennant} from './tale.ts'
@@ -65,6 +66,7 @@ function returnBoats(p:Paint,u:Frame,w:number,h:number,now:number){
   cargo(p,m.area,left-9,-4+(d.escorted?bob:0),18)
   if(d.escorted)deliverySeal(p,left-30,-23,13,m.area)
   launchBoat(p,right,-bob,1.12,0,false)
+  passenger(p,right-7,-1-bob,.62)
   p.sprite(m.player.index,right+11,-5-bob,23)
   c.restore()
 }
@@ -103,14 +105,15 @@ export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
       if(duo&&win)flare(p,dx+13,-31,5,gold)
     }else if(win){
       launchBoat(p,dx,bob,.77,0,true)
-      p.line([dx-22,6,dx-22,-18],gold,4)
-      p.line([dx-22,-10,dx-11,1],paper,2)
+      mooring(p,dx-26,bob,.75)
     }else{
       launchBoat(p,dx,3+bob,.73,.17+.10*bob,true)
       p.line([dx-22,5,dx-10,-6,dx,0,dx+13,-12,dx+19,6],'#208eb1',0,true)
       p.line([dx-22,5,dx-10,-6,dx,0,dx+13,-12],mint,2)
       p.text('!',dx+13,-23,17,gold,'center',20,900,ink)
     }
+    if(j)cargo(p,m.area,dx-7,bob-3,14)
+    else passenger(p,dx,bob,.64)
   }
   if(duo){
     p.line([-space+15,-2,0,2,space-12,-2],gold,2)

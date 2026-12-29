@@ -1,7 +1,7 @@
 import {expand,type Compact} from '../domain/compact.ts'
 declare const WX_LESSONS:boolean
 declare const GameGlobal:{lessonData?:Compact}
-import {courses,installLibrary} from '../domain/content.ts'
+import {installLibrary} from '../domain/content.ts'
 import {createApp,viewport} from '../app.ts'
 import {miniSaves} from './mini-save.ts'
 import {art,packDir,landscape,type Images} from '../ui/paint.ts'
@@ -45,9 +45,11 @@ function load(name:keyof Images){
   return new Promise<void>((resolve,reject)=>{
     const img=wx.createImage()
     img.onload=()=>{images[name]=img;resolve()};img.onerror=reject
-    img.src=packDir(name,!!courses.length)+'assets/'+name+(landscape(name)?'.jpg':'.png')
+    img.src=packDir(name)+'assets/'+name+(landscape(name)?'.jpg':'.png')
   })
 }
+let stopSound:(()=>void)|undefined
+const hush=()=>stopSound?.()
 async function main(){
   if(WX_LESSONS){
     if(!await fetchPack('lessons'))return
@@ -61,13 +63,21 @@ async function main(){
       url:WX_WEEK_URL,method:'POST',data:body,timeout:7500,
       success:(r:any)=>r.statusCode===200&&r.data?.view?resolve(r.data):reject(Error(r.statusCode===401?'IDENTITY':'WEEK')),fail:reject
     })):undefined,
+    hush,
     tone(name){
-      if(!wx.createInnerAudioContext)return
+      if(!wx.createInnerAudioContext||name==='tap'&&stopSound)return
+      hush()
       try{
         const a=wx.createInnerAudioContext()
-        a.src='assets/'+name+'.wav'
-        a.onEnded(()=>a.destroy());a.onError(()=>a.destroy());a.play()
-      }catch{/* The same cues are visible without a working speaker. */}
+        const done=()=>{
+          if(stopSound!==done)return
+          stopSound=undefined
+          try{a.destroy()}catch{}
+        }
+        stopSound=done
+        a.onEnded(done);a.onError(done)
+        a.src='assets/'+name+'.wav';a.play()
+      }catch{hush()}
     },
     pref(key,value){try{if(value!==undefined)wx.setStorageSync('pref-'+key,value);return wx.getStorageSync('pref-'+key)||''}catch{return ''}}
   })

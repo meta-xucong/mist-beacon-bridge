@@ -1,11 +1,11 @@
 import {opts,offlinePage} from './offline.mjs'
-import {notes} from '../src/platform/chimes.ts'
+import {voices,sampleRate,synth} from '../src/platform/chimes.ts'
 import assert from 'node:assert/strict'
 import {expand} from '../src/domain/compact.ts'
 import {art,packDir,landscape} from '../src/ui/paint.ts'
 import {build} from 'esbuild'
 import sharp from 'sharp'
-import {mkdir,writeFile,readFile} from 'node:fs/promises'
+import {mkdir,writeFile,readFile,readdir,stat,unlink} from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
@@ -31,7 +31,7 @@ await mkdir(out+'/assets',{recursive:true})
 await mkdir(out+'/expansion/assets',{recursive:true})
 await mkdir(out+'/craft/assets',{recursive:true})
 const embed={}
-const dimensions={lagoon:[1774,887],foundry:[1254,1254],enamel:[1024,1536],dockyard:[1254,1254],
+const dimensions={isle:[1536,1024],lagoon:[1774,887],foundry:[1254,1254],enamel:[1024,1536],dockyard:[1254,1254],
   vapour:[1254,1254],charms:[1254,1254],vista:[1536,1024]}
 assert.deepEqual(art.filter(key=>packDir(key)==='craft/').sort(),Object.keys(dimensions).sort())
 let craftSize=0
@@ -45,25 +45,26 @@ await Promise.all(art.map(async name=>{
   }
   const bytes=await (bg?src.jpeg({quality:87,mozjpeg:true}):src.png({palette:true,colours:256,dither:.28})).toBuffer()
   embed[name]='data:image/'+(bg?'jpeg':'png')+';base64,'+bytes.toString('base64')
-  const folder=packDir(name,personal)
+  const folder=packDir(name)
   if(folder==='craft/')craftSize+=bytes.length
-  await writeFile(out+'/'+folder+'assets/'+name+'.'+ext,bytes)
+  const asset='assets/'+name+'.'+ext
+  await writeFile(out+'/'+folder+asset,bytes)
+  // Only retire a byte-identical generated duplicate from the old layout.
+  if(folder&&(name==='isle'||name==='scenes')){
+    const legacy=out+'/'+asset
+    try{
+      if((await readFile(legacy)).equals(bytes))await unlink(legacy)
+    }catch(e){if(e.code!=='ENOENT')throw e}
+  }
 }))
 // Original short chimes for the offline mini-game.
 
-for(const [name,sequence] of Object.entries(notes)){
-  const rate=16000,n=Math.ceil(rate*(sequence.length*.095+.22)),data=Buffer.alloc(44+n*2)
+for(const name of voices){
+  const rate=sampleRate,samples=synth(name),n=samples.length,data=Buffer.alloc(44+n*2)
   data.write('RIFF');data.writeUInt32LE(data.length-8,4);data.write('WAVEfmt ',8);data.writeUInt32LE(16,16)
   data.writeUInt16LE(1,20);data.writeUInt16LE(1,22);data.writeUInt32LE(rate,24);data.writeUInt32LE(rate*2,28)
   data.writeUInt16LE(2,32);data.writeUInt16LE(16,34);data.write('data',36);data.writeUInt32LE(n*2,40)
-  for(let i=0;i<n;i++){
-    let val=0
-    sequence.forEach((hz,k)=>{
-      const t=i/rate-k*.095
-      if(t>=0)val+=Math.sin(hz*2*Math.PI*t)*Math.exp(-t*19)*Math.min(1,t*140)
-    })
-    data.writeInt16LE(Math.round(4800*val),44+i*2)
-  }
+  for(let i=0;i<n;i++)data.writeInt16LE(Math.round(32767*samples[i]),44+i*2)
   await writeFile(out+'/assets/'+name+'.wav',data)
 }
 const page=await offlinePage(embed,lessons)
@@ -90,4 +91,16 @@ if(personal){
 await build({...opts,define:{WITH_WORKSHOP:JSON.stringify(personal),WX_LESSONS:JSON.stringify(personal),WX_WEEK_URL:JSON.stringify(endpoint)},entryPoints:['src/platform/mini.ts'],outfile:out+'/game.js'})
 await writeFile(out+'/game.json',JSON.stringify({deviceOrientation:'portrait',showStatusBar:false,subpackages:[{name:'craft',root:'craft'},{name:'expansion',root:'expansion'},...(personal?[{name:'lessons',root:'lessons'}]:[])]},null,2))
 await writeFile(out+'/project.config.json',JSON.stringify({projectname:'雾海灯塔队-四岛归航',description:'内部试玩',compileType:'game',appid:'touristappid',setting:{es6:true,minified:true,urlCheck:true}},null,2))
+// Include code, sound, images and any stale files actually present.
+const sizes={main:0,craft:0,expansion:0,...(personal?{lessons:0}:{})}
+for(const file of await readdir(out,{recursive:true})){
+  const info=await stat(path.join(out,file))
+  if(!info.isFile())continue
+  const dir=file.split(path.sep)[0]
+  sizes[Object.hasOwn(sizes,dir)?dir:'main']+=info.size
+}
+for(const [key,bytes] of Object.entries(sizes)){
+  console.log(key,bytes,'bytes')
+  assert.ok(bytes>0&&bytes<4*1024*1024,key+' 超出项目包体预算')
+}
 console.log('单文件试玩',path.resolve(html),Math.ceil(Buffer.byteLength(page)/1024),'KiB')

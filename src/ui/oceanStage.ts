@@ -84,7 +84,7 @@ export function horizon(p:Paint,s:Plan,b:SeaBoard,h:number){
     p.box(w,0,side,h,0,p.grad(0,h,'#0b3b51','#12365a','#031e38'))
     panel(p,w+1,3,side-2,h-12)
     p.line([w-1,0,w-1,h],gold,2)
-  }else deckSkin(p,0,end,w,h-end)
+  }else if(end<h)deckSkin(p,0,end,w,h-end)
 }
 export function navigation(p:Paint,b:SeaBoard,w:number,wide:boolean){
   const y=29

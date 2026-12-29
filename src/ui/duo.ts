@@ -1,9 +1,9 @@
 import {effectName,waveName,goalFor,opportunity} from './sealLesson.ts'
 import {gem} from './wildArt.ts'
-import {rescueMethod,affinity,essence,codeOf,drop,sealProgress,familyId,havens,isBossPort,lee,pearlAt,surge,tow,type SeaBoard} from '../domain/homeward.ts'
+import {canLink,pilotAllowed,rescueMethod,affinity,essence,codeOf,drop,sealProgress,familyId,havens,isBossPort,lee,pearlAt,surge,tow,type SeaBoard} from '../domain/homeward.ts'
 import {method,prize,seals} from '../domain/sigils.ts'
 import {artPart,medallion,panel,tablet} from './atelier.ts'
-import type {Frame} from './model.ts'
+import {person,type Frame} from './model.ts'
 import {type Paint,ink,mint,paper,gold,white} from './paint.ts'
 import {forecast} from './portGuide.ts'
 import {crestWave} from './rigging.ts'
@@ -14,10 +14,10 @@ import {balance,dyes,glyphs,cells,crystal,pearl} from './tideFeedback.ts'
 const coral='#ffa18d',purple='#debaff'
 const effects=['单点 +3','浪头 +2','全体 +1','挡浪  ♥ +1','单点 +4','浪头 +3','全体 +1 · 目标再 +1','挡浪  ♥ +1 · 目标 +1','迎浪 +3 · 邻列 +1','邻列再打一次','捞珠 +3 · 挡浪','两侧 +1 · 同色 +2']
 const slots=(m:Frame['model'])=>[10,11,12,13].map(k=>m.skills.includes(k+4)?k+4:k).concat(18,19,20,21)
-const mate=(u:Frame,f:number)=>u.model.roster.find(x=>x.id===familyId(f))!
+const mate=(u:Frame,f:number)=>u.model.roster.find(x=>x.id===familyId(f))??person(familyId(f))
 const target=(b:SeaBoard)=>tow(b)>=0?tow(b):lee(b,0)>=0?lee(b,0):surge(b)
 export function partners(u:Frame,b:SeaBoard){
-  return u.model.roster.map(p=>codeOf(p.id)).filter(f=>f!==b.previous)
+  return u.model.roster.map(p=>codeOf(p.id)).filter(f=>canLink(b,f)&&pilotAllowed(b,u.model.homeward.ports[b.i]?.run,f))
 }
 export function openDuo(u:Frame,b:SeaBoard){
   const pool=partners(u,b),lead=Math.floor(u.tab/10),j=target(b)
@@ -45,6 +45,7 @@ export function duoButton(p:Paint,u:Frame,b:SeaBoard,x:number,y:number){
     }else p.text(txt,x+39,y+dy+35,13,done?mint:paper)
     return
   }
+  if(!partners(u,b).length)return
   const now=chasing&&ready
   const cy=y+24+p.button('duo','合击，换一只伙伴一起出招，每场一次'+(chasing?'，'+objective(id)+(ready?'，现在可试':'') :''),x,y,79,48)
   if(now)glow(p,x+38,cy,51,gold,.75)

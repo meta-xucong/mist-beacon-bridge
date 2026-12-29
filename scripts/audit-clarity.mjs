@@ -81,7 +81,7 @@ const lib=JSON.parse(fs.readFileSync(file,'utf8'))
 installLibrary(lib)
 const oldPath='.local-bank/base08/bank.json'
 const before=fs.existsSync(oldPath)?JSON.parse(fs.readFileSync(oldPath,'utf8')).items:null
-const latest=process.argv.includes('--v033'),sweep=latest||process.argv.includes('--v032'),cards=sweep?allQuestions.filter(q=>q.ref):lib.items
+const full=process.argv.includes('--v091'),latest=process.argv.includes('--v033'),sweep=full||latest||process.argv.includes('--v032'),cards=sweep?allQuestions.filter(q=>q.ref):lib.items
 const data=[],bad=[],counts={},updated=[],small=[]
 const rows=[],sources={},books=new Map(),seen=new Map(),templates=new Map()
 function checkGuide(q,flags){
@@ -107,7 +107,7 @@ function checkGuide(q,flags){
   const art=apparatus(q)?.type??tool??q.ref.aid??(q.id.startsWith('H20_')||q.id.startsWith('H33_')||q.id.startsWith('H26_')?'专用':picture(q.prompt)?.kind??'—')
   rows.push([q.id,group.name,q.format,q.prompt,art,q.choices.map(c=>c.label).join(' / '),q.hint,g.source,...help,flags.join(' ')||'未触发'])
 }
-const output=latest?'artifacts/v033/':'artifacts/v032/'
+const output=full?'artifacts/v091/bank/':latest?'artifacts/v033/':'artifacts/v032/'
 function save(name,table){
   fs.mkdirSync(output,{recursive:true})
   fs.writeFileSync(output+name+'.csv','\ufeff'+table.map(row=>row.map(x=>'"'+String(x).replace(/^[=+@-]/,prefix=>"'"+prefix).replaceAll('"','""')+'"').join(',')).join('\r\n'))
@@ -118,7 +118,7 @@ let layouts=0
 function draw(q,hintLevel,draft=''){
   const task={...q,kit:apparatus(q),skill:'light',purpose:'practice',hintLevel,hint:coach(q,hintLevel),explanation:'',rejected:[],
     choices:q.choices.map(c=>({key:c.id,label:c.label,removed:false}))}
-  const u={model:{task,player:{id:"F03"},library:{id:q.ref.book},area:3},draft,reduced:true}
+  const u={model:{task,player:{id:"F03"},library:{id:q.ref.book},area:3},marks:[],draft,reduced:true}
   const w=320,H=530,h=quizHeight(u,w,H)
   paint.buttons=[]
   battleQuiz(paint,u,w,H-h,h)
@@ -190,7 +190,7 @@ if(before)assert.equal(before.length,lib.items.length)
 if(sweep){
   assert.equal(cards.length,new Set(cards.map(q=>q.id)).size)
   assert.equal(new Set(cards.map(q=>q.ref.book)).size,lib.courses.length)
-  assert.equal(cards.length,lib.items.length+52)
+  assert.equal(cards.length,lib.items.length+(full?54:52))
   save('逐题筛查',[['卡号','教材','题型','题干','图示','选项','原方法','新方法来源','一级','二级','三级','风险规则'],...rows])
   assert.equal(books.size,lib.courses.length)
   const early=[...books].filter(([id])=>/^math_[12][ab]_/.test(id))

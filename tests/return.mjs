@@ -1,3 +1,4 @@
+import {solveIssued} from './answer-ui.mjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {installLibrary,question} from '../src/domain/content.ts'
@@ -18,12 +19,13 @@ try {
   const p=await page(ctx,320,568);p.useTouch=true
   const read=()=>boardRead(p,'personal-v1/island')
   const hit=async(...ids)=>{for(const id of ids)await tap(p,id,350)}
+  const answer=async q=>{await solveIssued(id=>hit(id),q,(await read()).voyage.school.card,true);await hit('leaveLesson')}
   const learn=()=>hit('hub','go-study','study-Kmath_1a_rjb_1')
   await hit('start','adopt-F02','keep-book')
   await learn()
   await hit('learn-practice','lessonHint')
   const q=question((await read()).voyage.school.card.item)
-  await hit('studyPick-'+q.answer,'leaveLesson')
+  await answer(q)
   const last=await read()
   console.log('day0',last.day,last.study.history.at(-1).first,last.study.mail[q.point].due)
   await ctx.clock.setSystemTime(new Date(time+offset*86400000))
@@ -33,7 +35,7 @@ try {
   console.log('after offset',offset,'mail enabled',await mail.isEnabled())
   await hit('learn-practice')
   const next=question((await read()).voyage.school.card.item)
-  await hit('studyPick-'+next.answer,'leaveLesson')
+  await answer(next)
   const fresh=await read()
   console.log('save',fresh.day,!!fresh.dateHold,'last attempt',fresh.study.history.at(-1).day)
   assert.equal(fresh.study.history.at(-1).day,after(last.day,offset))
@@ -41,11 +43,12 @@ try {
   if(offset===32){
     await hit('close','go-mistakes')
     await shot(p,'return-notebook')
-    await hit('redo-'+q.id,'studyPick-'+q.answer,'leaveLesson','close','close','go-permit','adult-94','go-calendar')
+    await hit('redo-'+q.id);await answer(q)
+    await hit('close','close','go-permit','adult-94','go-calendar')
     await shot(p,'return-calendar')
     await hit('confirmDay')
     assert.ok(!(await read()).dateHold)
-    await hit('go-pace','pace-7','applyPlan')
+    await hit('page-1','go-pace','pace-7','applyPlan')
     assert.equal((await read()).voyage.school.steps.math_1a_rjb,7)
     console.log('PASS 核对日历、回练与选择起点')
   }

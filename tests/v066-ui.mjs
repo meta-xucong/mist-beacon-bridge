@@ -29,7 +29,7 @@ try{
  const file=crowned(),start=file.state,route=tactic(start),post=page(start).path
  const ship=()=>go('go-homeward','coatRoom','nightChart')
  await load(start)
- assert.match(await p.title(),/0\.67\.0/)
+ assert.match(await p.title(),/0\.73\.0/)
  await ship()
  const rev=(await read()).rev
  await go('tripGallery','back')
