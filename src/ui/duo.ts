@@ -1,6 +1,6 @@
 import {effectName,waveName,goalFor,opportunity} from './sealLesson.ts'
 import {gem} from './wildArt.ts'
-import {affinity,essence,codeOf,drop,sealProgress,familyId,havens,isBossPort,lee,pearlAt,surge,tow,type SeaBoard} from '../domain/homeward.ts'
+import {rescueMethod,affinity,essence,codeOf,drop,sealProgress,familyId,havens,isBossPort,lee,pearlAt,surge,tow,type SeaBoard} from '../domain/homeward.ts'
 import {method,prize,seals} from '../domain/sigils.ts'
 import {artPart,medallion,panel,tablet} from './atelier.ts'
 import type {Frame} from './model.ts'
@@ -34,7 +34,7 @@ export function duoButton(p:Paint,u:Frame,b:SeaBoard,x:number,y:number){
     const key=b.link?(b.link.wave?'rescue':'rush'):k,n=prize(b.i,key)
     const status=sealProgress(b,key)
     const done=b.link&&status.effect
-    const txt=solo?'需两宠':b.link?done?'命中 ✓':'错过了':u.sealGoal?(key==='rush'?'一波':'二波')+'合击':'试合击'
+    const txt=solo?'需两宠':b.link?done?'合击 ✓':'合击已用':u.sealGoal?(key==='rush'?'一波':'二波')+'合击':'试合击'
     const dy=solo||b.link?0:p.button('sealBook','选招试合击，'+objective(n),x,y,79,48)
     tablet(p,x,y+dy,79,48,done?'#22665a':'#423568',ink,done?mint:gold)
     relic(p,n,x+17,y+dy+16,24)
@@ -54,7 +54,7 @@ export function duoButton(p:Paint,u:Frame,b:SeaBoard,x:number,y:number){
   p.sprite(mate(u,next.f).index,x+36,cy+(chasing?4:11),32)
   flare(p,x+26,cy-1,5+Math.sin(p.time*4),gold)
   if(chasing){
-    const label=ready?k==='rush'?'满心胜':effectName(b.i,k):!b.wave?'留二波':k==='rush'||b.freed?'已错过':lee(b,10)<0?'等风眼':'二波'
+    const label=ready?k==='rush'?'满心胜':effectName(b.i,k):!b.wave?'留二波':k==='rush'?'过一波':b.freed?'缆已断':lee(b,10)<0?'等风眼':'二波'
     p.box(x+1,cy+5,49,19,8,ink,now?mint:'#9674ae')
     p.text(label,x+25,cy+14,13,now?gold:paper,'center',46)
   }
@@ -170,6 +170,19 @@ export function duoScreen(p:Paint,u:Frame,b:SeaBoard,w:number,h:number){
   p.pill('duoCast-'+b.step,locked?'待解锁':ally.name+' · '+method(tool),l+width*.34+6,Y+467,width*.66-6,48,true,16,locked)
   return true
 }
+export function rescueBanner(p:Paint,u:Frame,b:SeaBoard,c:number,y:number,w:number){
+  const hit=b.rescue
+  if(!hit)return
+  const actor=mate(u,hit.f),name=effectName(b.i,'rescue'),kind=rescueMethod(hit.tool)
+  const W=Math.min(w,190),x=c-W/2
+  p.box(x,y-14,W,28,14,'#073e48',mint,1.4)
+  p.sprite(actor.index,x+16,y+12,28)
+  p.text('第'+hit.step+'招',x+50,y,14,paper,'center',42)
+  const icon=x+W-15
+  p.icon('check',icon,y,18,mint)
+  p.text(kind+name,(x+71+icon-9)/2,y,15,mint,'center',W-97)
+  p.heading+='，第'+hit.step+'招，'+actor.name+kind+name+'成功'
+}
 export function spoils(p:Paint,u:Frame,b:SeaBoard,l:number,y:number,w:number){
   const slot=u.model.homeward.ports[b.i],win=drop(b),bw=(w-6)/2
   for(const [n,key] of seals.entries()){
@@ -177,7 +190,9 @@ export function spoils(p:Paint,u:Frame,b:SeaBoard,l:number,y:number,w:number){
     const fresh=u.gained===id,c=x+bw/2,{linked,effect}=sealProgress(b,key)
     const possible=!u.challenge&&u.model.roster.length>1
     const name=method(id),first=waveName(key),last=effectName(b.i,key)
-    const label=name+'，'+first+(linked?'✓':'未完成')+'，'+last+(effect?'✓':'未完成')
+    const combined=key==='rescue'
+    const aim=first+(combined?'':'＋')+last
+    const label=name+'，'+(lit?'已收藏，':'')+(on?'本局达成':'学招条件为')+aim
     p.heading+='，'+label
     const dy=lit?p.button('studySeal-'+key,'回放'+name+'的合击并试招',x,y,bw,53):
       possible?p.button('learnSeal-'+key,'试招，'+label,x,y,bw,53):0
@@ -189,6 +204,15 @@ export function spoils(p:Paint,u:Frame,b:SeaBoard,l:number,y:number,w:number){
     const action=fresh?'学会了':lit?'回放':u.challenge?'普通战':possible?'试招':'需两宠'
     p.text(action,x+bw-21,top+15,13,lit?mint:gold,'right',bw-93)
     p.icon(lit||possible?'play':'lock',x+bw-12,top+15,13,lit?mint:gold)
+    if(combined){
+      // One condition on one cast. Never pair an unrelated duo with an
+      // ordinary rescue, or show an empty completion mark beside a real save.
+      p.box(x+4,top+28,bw-8,22,7,on?'#146459':'#081e34')
+      if(on)p.icon('check',x+16,top+39,15,mint)
+      else if(!lit)p.icon('lock',x+16,top+39,13,gold)
+      p.text(aim,c+(on||!lit?6:0),top+39,14,on?mint:paper,'center',bw-29)
+      continue
+    }
     const split=c+6
     for(const [j,ok] of [linked,effect].entries()){
       const left=j?split:x+3,span=(j?x+bw-2:split)-left

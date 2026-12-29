@@ -13,7 +13,7 @@ export async function starJourney({p,read,hit,folder}){
  const pic=id=>p.screenshot({path:folder+id+'.png',scale:'css'})
  const path=folder+'night.ndjson'
  writeFileSync(path,'')
- const version=(process.argv.includes('--v063')||process.argv.includes('--v062')||process.argv.includes('--v061'))||process.argv.includes('--v060')
+ const version=process.argv.some(a=>/^--v06[0-7]$/.test(a))
  let visits=0,casts=0,retries=0
  async function visit(i,goal,finisher){
    const state=await read(),port=state.voyage.tides.ports[i],view=keepsakes(state)
@@ -150,6 +150,35 @@ export async function starJourney({p,read,hit,folder}){
      const c=keepsakes(await verify.read()).stars
      assert.ok(c.justWon&&c.comet&&c.wear===5&&c.best.every(Boolean))
      console.log('PASS release copy readback, pinned whale, comet, all eight patterns')
+     if(process.argv.some(a=>/^--v06[67]$/.test(a))){
+       const {chart,scoreLine,courseMap,representatives}=await import('../src/domain/voyageReplay.ts')
+       const {duetLine}=await import('../src/domain/duet.ts')
+       const t=end.voyage.tides,chart9=chart(t,8),route=courseMap(t.atlas,chart9).route
+       const representative=representatives(t)[0]
+       await verify.go('tripGallery')
+       const label=await verify.btn('tripStar-0').getAttribute('aria-label')
+       assert.ok(label.includes('第 '+(representative.page.lap+1)+' 趟'))
+       await verify.go('tripStar-0','back','back','tripShelf','tripGoal-3','tripStart')
+       assert.equal((await verify.read()).voyage.tides.journal.run.lap,8)
+       console.log('PASS independent constellation and recent laps',representative.page.lap+1,9)
+       for(const [n,l] of route.lights.entries()){
+         if(n)await verify.hit('tripNext')
+         const moves=duetLine(l.q,l.goal,chart9.teams[n])
+         assert.ok(moves)
+         for(let i=0;i<moves.length;i+=2){
+           await verify.hit('rider-'+moves[i])
+           await verify.hit(['strike',l.q,i/2,moves[i],moves[i+1]].join('-'))
+         }
+       }
+       await verify.snap('duet')
+       const finish=await verify.read()
+       assert.deepEqual(finish.study,end.study)
+       assert.deepEqual(finish.growth,end.growth)
+       assert.deepEqual(finish.voyage.tides.atlas,t.atlas)
+       const best=scoreLine(t.atlas,chart9,3,finish.voyage.tides.journal.run.logs)
+       assert.equal(best.count,3)
+       console.log('PASS played ninth duet after fresh save',best.steps,best.rows.map(r=>r.pair))
+     }
    }finally{await verify.close()}
  }
  await hit('go-homeward')

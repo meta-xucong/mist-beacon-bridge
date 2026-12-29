@@ -8,7 +8,17 @@ type Model=Frame['model']
 const tones=['',mint,'#87dfff','#ff9a50','#dba7ff']
 const coats=['','#088c86','#2666a9','#c33931','#7543c4']
 const gift=['','shield','heart','sword','bolt']
-export const pendingStar=(m:Model)=>[1,2,3,4].find(v=>(m.pets.nest?.eggs[v]?.step??2)<2)
+export const pendingStar=(m:Model)=>[m.surprise,m.area+1,1,2,3,4].find(v=>(m.pets.nest?.eggs[v]?.step??2)<2)
+export function eggDoor(p:Paint,m:Model,x:number,y:number,w:number,k:number){
+  const born=m.pets.nest!.eggs[k].step===1
+  const mark=born?'结伴':'孵化'
+  const off=p.button('hatchAt-'+k,'第'+k+'岛 · '+(born?starNames[k]:'星蛋')+'，'+mark,x,y,w,48)
+  const X=x+w/2,Y=y+24+off
+  p.box(x,y+off,w,48,13,p.grad(y,48,'#503455','#192344'),gold,1.8)
+  if(born)familiar(p,X,Y-9,14,k)
+  else crystal(p,X,Y-8,13,k)
+  p.text(mark,X,Y+13,14,paper)
+}
 export function crystal(p:Paint,x:number,y:number,r:number,k:number){
   const c=p.c,lit=tones[k]
   c.save();c.translate(x,y);c.scale(r/40,r/40);c.rotate(.09*Math.sin(p.time*4))
@@ -116,7 +126,7 @@ export function nestDoor(p:Paint,u:Frame,x:number,y:number){
     for(const s of [-1,1])p.circle(x+28+7*s,y+21,10,'#00000000',s===1?mint:gold,3)
     p.star(x+28,y+11,6,white)
   }
-  p.text(n?'孵化':'搭配',x+28,y+51,15,gold)
+  p.text(n?'星伴':'搭配',x+28,y+51,15,gold)
 }
 export function offerStar(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,k=m.surprise,egg=m.pets.nest?.eggs[k]
@@ -283,7 +293,7 @@ export function starsPanel(p:Paint,u:Frame,w:number,h:number,now:number){
     p.text('星伴   '+Object.values(nest?.eggs??{}).filter(e=>e.step===2).length+' / 4',A,T,18,gold)
     for(let i=1;i<=4;i++){
       const e=nest?.eggs[i],on=i===nest?.active,X=A+(i-2.5)*(wide?61:73),Y=T+67
-      const dy=e?p.button('starEgg-'+i,e.step===2?starNames[i]:'孵化',X-29,Y-41,58,98):0
+      const dy=e?p.button('starEgg-'+i,e.step===2?starNames[i]:e.step?'结伴':'孵化',X-29,Y-41,58,98):0
       const y=Y+dy
       p.box(X-28,y-40,56,96,17,on?'#27466c':'#122842',on?gold:e?tones[i]:'#30516b',on?2:1)
       if(e){
@@ -293,7 +303,11 @@ export function starsPanel(p:Paint,u:Frame,w:number,h:number,now:number){
           for(let n=0;n<3;n++)p.star(X+(n-1)*14,y+14,5,n<m.glints[i].level?gold:'#5c7893')
           medal(p,gift[i],X,y+33,13)
           if(on){p.circle(X+16,y-29,10,gold);p.icon('check',X+16,y-29,15,ink)}
-        }else{crystal(p,X,y-8,19,i);p.text('孵化',X,y+33,15,gold)}
+        }else{
+          if(e.step)familiar(p,X,y-8,19,i)
+          else crystal(p,X,y-8,19,i)
+          p.text(e.step?'结伴':'孵化',X,y+33,15,gold)
+        }
       }else{
         p.star(X,y-6,17,'#365573')
         p.text(i+' 岛',X,y+34,14,'#acc7d6')

@@ -14,12 +14,12 @@ import {labels} from '../domain/reef.ts'
 import {perform,bellResponse} from './poses.ts'
 import {channelHeight} from './courseRibbon.ts'
 import {keeperField,escort} from './escort.ts'
-import {furnaceY} from './transfer.ts'
+import {bridgeWork,furnaceY} from './transfer.ts'
 import {lanternField} from './rigging.ts'
 import {battleLight} from './surge.ts'
 import {answerLight} from './coast.ts'
 import {exchange} from './exchange.ts'
-import {celebration,spray,elementLight,islandLight,rays,glow} from './shine.ts'
+import {celebration,spray,elementLight,islandLight,rays,stream,glow} from './shine.ts'
 import {beacon} from './beacons.ts'
 import {crown,crest} from './keepsakes.ts'
 import {Paint,white,paper,gold,mint,ink,clamp,tau} from './paint.ts'
@@ -204,6 +204,9 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   const shake=attack&&!m.reef?.pattern?Math.sin(68*t)*Math.sin(Math.PI*clamp((t-.32)/.31,0,1))*9:0
   const react=attack&&motion.taken?Math.sin(68*t)*Math.sin(Math.PI*clamp((t-.66)/.32,0,1))*7:0
   const saved=m.joined||m.fog===0
+  const rescued=saved&&!!(m.wild||m.pose)
+  const rescueHit=!!(rescued&&!m.joined&&attack&&motion.damage)
+  const hitEffects=!rescued||rescueHit&&t<.60
   const friend=saved||m.phase==='invite'
   const joinJump=motion?.kind==='join'?Math.abs(Math.sin(Math.PI*2*clamp(t/.8,0,1))):0
   const shadow=(x:number,y:number,rad:number)=>{
@@ -223,7 +226,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     p.box(0,0,w,h,0,'#03173472')
     glow(p,sx,sy-size*.42,size*.94,col,.86)
     rays(p,sx,sy-size*.42,size*1.08,t,col,.65)
-    if(t>.3)rays(p,ex,ey-foe*.42,foe*1.08,t,gold,.54)
+    if(t>.3&&hitEffects)rays(p,ex,ey-foe*.42,foe*1.08,t,gold,.54)
     c.restore()
   }
   if(!attack)lanternField(p,ui,w,h,now)
@@ -248,20 +251,15 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   c.translate(fx+shake*.42+recoil*foe*.065,fy-bob*(.5+.5*fidget)-joinJump*foe*.13)
   c.rotate(.12*recoil+(m.boss&&m.revenge>=8&&!saved?.048*Math.sin(time*3):0))
   const reveal=m.wild||m.pose?fogling(p,ui,foe*(1-.23*arrived),time,t):0
-  if(!m.wild&&(!m.pose||saved))p.sprite(saved&&m.enemy===1?4:m.enemy,0,0,foe*(1-.23*arrived),false,m.enemy===2||m.enemy===0)
+  if(!m.reef?.current&&!m.wild&&(!m.pose||saved&&(!rescueHit||reveal>.35)))p.sprite(saved&&m.enemy===1?4:m.enemy,0,0,foe*(1-.23*arrived),false,m.enemy===2||m.enemy===0)
   // Mount the light on the moving shell itself, including recoil and landing.
   if(m.boss&&m.area===2)beacon(p,m.area,0,0,foe*(1-.23*arrived),time,saved?4:m.knots)
   c.restore()
   if(m.boss&&m.area&&m.area!==2)beacon(p,m.area,fx,fy,Math.min(foe,(w-fx-3)/.56),time,saved?4:m.knots,m.sea?.coast)
-  if(m.reef?.pattern&&!saved){
-    const z=m.reef.current!,raised=m.reef.heavy||m.reef.next===9
-    const dy=fy-foe*(raised?.58:.50)
-    for(const side of [-1,1]){
-      const xx=fx+side*foe*.39
-      p.line([xx,dy+17,xx+side*12,dy-4,xx+side*22,dy-19],'#593831',7)
-      p.line([xx,dy+17,xx+side*12,dy-4,xx+side*22,dy-19],gold,3)
-    }
-    if(z.brace)p.icon('check',fx+foe*.34,fy-foe*.68,20,mint)
+  if(m.reef?.current){
+    c.save();c.translate(fx,fy)
+    bridgeWork(p,ui,foe,time,attack?t:1)
+    c.restore()
   }
   if(!attack&&m.boss&&!m.reef&&!saved&&h>320&&(!m.area||!m.lighting)){
     const clear=!m.lighting&&!m.job&&m.knots===m.land.order.length
@@ -282,7 +280,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     prisoner(p,ui,foe*(1-.23*arrived),reveal)
     c.restore()
   }
-  if(!m.area&&!m.index&&saved&&!m.job&&(!m.owned||m.joined))ropeEnd(p,fx+foe*.21,fy-foe*.18,Math.min(1.32,foe/84),time)
+  if((!rescueHit||reveal>.6)&&!m.area&&!m.index&&saved&&!m.job&&(!m.owned||m.joined))ropeEnd(p,fx+foe*.21,fy-foe*.18,Math.min(1.32,foe/84),time)
   if(m.pose&&m.phase==='choose'&&!m.task&&!m.reef?.ready&&m.fog>0&&!attack){
     const short=h<252||hud>1.15
     const x=short?w*.505:Math.max(ex-foe*.3,w*.5+50)
@@ -303,7 +301,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     if(key)crest(p,fx+foe*.28,fy-foe*.16,foe*.15,key)
     else p.icon('heart',fx+foe*.28,fy-foe*.16,foe*.25,'#ff8394')
   }
-  if(magic&&(m.shine||m.reef)&&attack)flourish(p,m.player.id,(sx+ex)/2,(sy+ey)/2-size*.42,size*.53,t)
+  if(magic&&(m.shine||m.reef)&&attack&&hitEffects)flourish(p,m.player.id,(sx+ex)/2,(sy+ey)/2-size*.42,size*.53,t)
   if(m.joined&&m.stage.family==='F04'&&motion?.kind==='join'&&t<.55){
     const k=clamp(t/.55,0,1)
     const px=fx+foe*.32,py=fy-foe*.09
@@ -314,10 +312,10 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   }
   if(m.joined&&motion?.kind==='join'&&t<.82)joinedLight(p,fx,fy-foe*.38,foe,t)
   const freed=m.wild&&m.fog>0&&!m.joined
-  if(m.canInvite&&m.wild)lifeline(p,fx+(freed?foe*.335:0),fy-foe*(freed?.224:.47),foe*(freed?.247:.51),time)
+  if(m.canInvite&&m.wild&&(!rescueHit||reveal>.6))lifeline(p,fx+(freed?foe*.335:0),fy-foe*(freed?.224:.47),foe*(freed?.247:.51),time)
   if(m.joined||m.phase==='invite'||m.canInvite){
     if(freed)p.icon('heart',fx+foe*.17,fy-foe*.4,Math.max(18,foe*.15),'#ff8199')
-    else p.sprite(3,fx-foe*.21,fy-foe*.65+Math.sin(time*2.5)*4,Math.max(35,foe*.37),true)
+    else if(!rescueHit||reveal>.6)p.sprite(3,fx-foe*.21,fy-foe*.65+Math.sin(time*2.5)*4,Math.max(35,foe*.37),true)
     if(m.canInvite)p.button('friend','捕捉'+m.stage.enemy,ex-foe*.43,ey-foe*.87,foe*.86,foe*.87)
   }
   if(m.helper&&m.round<=2&&!m.meeting&&h>179){
@@ -339,7 +337,10 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
       p.icon(used?'check':'bolt',a+18,y,15,used?mint:gold)
     }
   }
-  if(!ui.reduced&&(attack||ui.tails?.length))exchange(p,ui,sx,sy,size,ex,ey,foe,t,now)
+  if(m.reef?.current&&attack&&motion.damage>0&&t<.62){
+    stream(p,sx+size*.26,sy-size*.35,ex,ey-foe*.4,clamp(t/.42,0,1),24,elementLight(m.player.element),4)
+  }
+  if(!ui.reduced&&hitEffects&&(attack||ui.tails?.length))exchange(p,ui,sx,sy,size,ex,ey,foe,t,now)
   if(attack){
     if(magic&&h>286&&t<.78){
       const bw=Math.min(w*.43,217),cy=mobile?86:47
@@ -347,11 +348,11 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
       for(const dir of [-1,1])p.star(w/2+dir*(bw/2-13),cy,6,gold)
       p.text(m.player.burst,w/2,cy,mobile?20:23,paper,'center',bw-39,900)
     }
-    if(t>.26&&t<.98){
+    if(t>.26&&t<(rescueHit?.56:.98)){
       const v=(t-.32)/.59
       const event=m.reef?.ready
       const feedback=m.reef?.finish?'雾散了！':m.reef?.scene??(event==='ferry'?'破浪！':event?'解开了！':motion.damage?(m.wild?(magic?'重击！':'−'):'消雾 ')+motion.damage:'绳扣卡住')
-      if(!m.reef?.current)p.text(feedback,ex,ey-foe*(.68+v*.25),mobile?23:36,'#fff197','center',w*.45,900,ink)
+      if(!m.reef?.current)p.text(feedback,rescueHit?ex-foe*.16:ex,ey-foe*(.68+v*.25),mobile?23:36,'#fff197','center',w*.45,900,ink)
     }
     if(t>.62&&motion.taken)p.text('−'+motion.taken,sx,sy-size*.95-(t-.62)*34,mobile?23:34,'#ff9e81','center',90,900,ink)
 
@@ -429,24 +430,27 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     const d=m.duet,k=clamp((now-ui.fx.start-110)/680,0,1)
     if(k>0&&k<1&&(d.combo&&ui.fx.win||d.broken&&d.at===m.round-2)){
       const col=d.combo?gold:mint
+      // On a rescue the two trails meet between the sprites, away from the lifebuoy.
+      const targetX=rescued?(sx+fx)/2:fx,targetY=rescued?Math.min(sy,fy)-foe*.25:fy
       c.save();c.globalAlpha*=Math.sin(k*Math.PI)
       if(d.combo){
         for(const dir of [-1,1]){
           const sx=w*.5+dir*Math.min(63,w*.14),sy=h-26
-          const v=Math.min(1,k*1.7),cx=sx+(fx-sx)*v,cy=sy+(fy-sy)*v-46*Math.sin(v*Math.PI)
+          const v=Math.min(1,k*1.7),cx=sx+(targetX-sx)*v,cy=sy+(targetY-sy)*v-46*Math.sin(v*Math.PI)
           c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo((sx+cx)/2,(sy+cy)*.5-65*v*v,cx,cy)
           c.strokeStyle=dir<0?mint:gold;c.lineWidth=3;c.stroke()
           glow(p,cx,cy,29,col,.89);p.star(cx,cy,11,white)
         }
       }
       for(let j=0;j<9;j++){
-        const q=j*tau/9+1.3*k,r=foe*(.31+.5*k)
-        p.star(fx+Math.sin(q)*r,fy+Math.cos(q)*r,4+4*(j%2),j%2?col:paper)
+        const q=j*tau/9+1.3*k,r=rescued?Math.min(foe*.19,(fx-sx)*.11)*k:foe*(.31+.5*k)
+        p.star(targetX+Math.sin(q)*r,targetY+Math.cos(q)*r,4+4*(j%2),j%2?col:paper)
       }
       c.restore()
     }
   }
-  if(ui.fx?.win&&!ui.reduced)celebration(p,w,h,(now-ui.fx.start-260)/1310,islandLight[m.area],m.boss)
+  // The lifebuoy and heart already celebrate this win. Side bursts look like fresh hits.
+  if(ui.fx?.win&&!ui.reduced&&!rescued)celebration(p,w,h,(now-ui.fx.start-260)/1310,islandLight[m.area],m.boss)
   c.globalAlpha=1
   c.restore()
   // Navigation stays in the artwork, outside the play surface.

@@ -12,6 +12,22 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.67.0': {
+        page: 'fd0f855112e56b6ab40e3545b40d3655141c0c3c179f40182a6e0c75088eb2f7',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.66.0': {
+        page: '88dd38b62f372b222c21672b085a01ae6da555ce747d1a88d4135c7b906e69c0',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.65.0': {
+        page: '6b81d4dc33abb5e7c846bbd3e28fd7cc0a2ccccbdf0be084bce1e97c6a4dd117',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.64.0': {
+        page: 'e91091a267467817d6d36e2e6baed7d4521cf9c570d3b752990747b6b7fc8c9b',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.63.0': {
         page: '00f8e658867d70fa60cc85f9cdb49438be45004c5c80f86981fb18cb5762930d',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -225,7 +241,7 @@ expected = {
 subprocess.run(['node', 'scripts/accounts.mjs', '--build'], cwd=root, check=True)
 files = {}
 for name, digest in expected[version].items():
-    source = root / 'dist/account-game.html' if name == page and version in ('0.51.0','0.52.0','0.52.1','0.53.0','0.54.0','0.55.0','0.56.0','0.57.0','0.58.0','0.59.0','0.60.0','0.61.0','0.62.0','0.63.0') else root / name
+    source = root / 'dist/account-game.html' if name == page and version in ('0.51.0','0.52.0','0.52.1','0.53.0','0.54.0','0.55.0','0.56.0','0.57.0','0.58.0','0.59.0','0.60.0','0.61.0','0.62.0','0.63.0','0.64.0','0.65.0','0.66.0','0.67.0') else root / name
     data = source.read_bytes()
     if sha256(data).hexdigest() != digest:
         raise ValueError(f'请复核全册版及来源说明，文件摘要不符 {name}')
@@ -253,7 +269,9 @@ files['开始试玩.txt'] = f"""雾海灯塔队 · 逆潮归航 v{version}
 出招或首次支援过的伙伴会记下打赢的关卡。每只伙伴每站只记一次，升级后普通战的大招更强。
 从 1-3 开始，看怪物的动作和招式上的同款图案。第一只出手后换另一只出招，每场普通战能接力一次。
 红旗船带队，绿旗小艇运货。送到才有送达章。反制雾怪后再拉动机关或接回小艇，可以合击。
-星弓亮起时，点伙伴换射手，再瞄准爪印或星光。双箭可以两边都有收获。找出泡泡里的伙伴就能救它上船。
+余雾扑向小船和星光时，点伙伴，再点船或星。护船保住爪印，追星保住星光。新伙伴两边都拿手。
+星弓亮起时，点伙伴换射手，再瞄准爪印或星光。护网已经就位时可直接救起伙伴。精确接力也能直接打出双箭。
+普通港点空星可以试另一招。满星后点右边带播放符号的星。原船和试船只比这一招，点「再挑战」才重新计分。
 每岛的星伴可以带星盾或星火进塔、出海。点队伍里的星蛋能查看成长。
 普通战里让两只伙伴真正出手，合击清雾可得彩鳞，每关首次多得 2 灯贝。
 第二章蓝帆护船，下一次直接点旁晶能用盾反击。金帆可以钩珠、折光、破冰或借风。航图里点彩帆选接棒伙伴。

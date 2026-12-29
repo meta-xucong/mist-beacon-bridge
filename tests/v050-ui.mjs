@@ -48,7 +48,7 @@ async function open(touch){
   const start=Date.now()
   await p.goto(url,{timeout:150000})
   await ctrl(p,'register').waitFor()
-  assert.match(await p.title(),/V0\.63\.0/)
+  assert.match(await p.title(),/V0\.67\.0/)
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   console.log('PASS welcome',touch?'390 touch':'1366 desktop',Date.now()-start,'ms')
   return p

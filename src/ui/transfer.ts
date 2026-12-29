@@ -161,3 +161,59 @@ export function feedHearth(p:Paint,x:number,y:number,k:number,lit:number,won:boo
   p.icon('go',-12,-4,14,paper)
   c.restore()
 }
+
+// Close-up of the live mechanism. The hulls and keeper live in the channel below.
+import type {Frame} from './model.ts'
+import {braid} from './rigging.ts'
+export function bridgeWork(p:Paint,u:Frame,size:number,t:number,stroke:number){
+  const r=u.model.reef!,z=r.current!,c=p.c
+  const k=size/150,stage=r.done,sea=stage===1,secured=stage===3||!!r.ready
+  const marks=stage===0?z.bolts:sea?z.ferry:z.gate
+  const pass=sea&&z.route==='fast'?2:sea?3:2
+  const bright=secured||stage===0&&z.post
+  const spin=marks*.55-.55*(1-ease((stroke-.22)*2.3))
+  const glowColor=secured?mint:z.drift?'#ff9572':gold
+  c.save();c.scale(k,k);c.translate(0,-70)
+  glow(p,0,-4,72,glowColor,.46)
+  for(const d of [-1,1]){
+    const x=d*47,yy=-29
+    const live=marks>=(d===-1?1:pass)||secured
+    braid(p,x,-71,x,yy,1,live,t)
+    braid(p,x,yy,0,14,live?2:10,live,t)
+    c.save();c.translate(x,yy);c.rotate(spin*d)
+    artPart(p,'wheel',0,0,36);c.restore()
+    p.circle(x,yy,9,live?'#096359':ink,live?mint:paper,1.7)
+    if(live)p.icon('check',x,yy,14,white)
+    else p.circle(x,yy,3,gold)
+  }
+  p.circle(0,9,43,'#092741dc',glowColor,2.7)
+  p.circle(0,9,39,'#0c4157','#70a19a',1.4)
+  for(let j=0;j<16;j++){
+    const a=j*Math.PI/8
+    p.circle(41*Math.sin(a),9+41*Math.cos(a),1.35,paper)
+  }
+  if(!stage){
+    artPart(p,'anchor',0,9,63)
+    if(z.bolts===2&&!z.post)artPart(p,'shield',0,12,39)
+  }else if(sea){
+    crestWave(p,0,20,63,t)
+    for(let j=0;j<3;j++){
+      const x=(z.drift?-1:1)*(j-1)*17
+      c.save();c.translate(x,-5);if(z.drift)c.scale(-1,1)
+      p.icon('go',0,0,18,j<marks?mint:paper);c.restore()
+    }
+  }else{
+    for(const d of [-1,1]){
+      c.save();c.translate(31*d,17);c.rotate(d*(secured?0:marks>Number(d===1)?.22:.83))
+      artPart(p,'board',-15*d,0,32,10);c.restore()
+      artPart(p,'wheel',31*d,17,14)
+    }
+    if(!secured)p.line([-8,-10,0,-3,8,-10],gold,4)
+  }
+  if(bright){
+    p.circle(28,36,15,'#065a52',mint,2)
+    p.icon('check',28,36,21,white)
+  }
+  if(stroke>.24&&stroke<.76)flare(p,0,6,18*Math.sin(Math.PI*(stroke-.24)/.52),paper)
+  c.restore()
+}

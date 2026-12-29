@@ -334,11 +334,20 @@ function recruitment(p:Paint,m:Frame['model'],w:number,y:number,h:number){
   const detail=m.reef?.hunt&&m.cleared===1?'下一站  ·  小蟹夹绳挡浪':
     [m.sea||!earned?note:'',earned||(m.reward&&!m.sea?item+' '+m.cleared+'/5':'')].filter(Boolean).join('  ·  ')
   const arrow=m.bow
-  const reward=arrow?.star||arrow?.paw
+  const reward=arrow?.raised||arrow?.paw
   const left=c-Math.min(w-16,360)/2
   if(arrow?.paw)starPaw(p,left+13,y+92,11,mint)
-  if(arrow?.star)for(let i=0;i<3;i++)p.star(left+34+i*13,y+92,8,i<m.glints[m.area+1].level?gold:'#6a8096')
-  p.text(detail,c+(reward?31:0),y+92,15,paper,'center',reward?Math.min(w-90,282):w-18)
+  if(arrow?.raised)for(let i=0;i<3;i++)p.star(left+34+i*13,y+92,8,i<m.glints[m.area+1].level?gold:'#6a8096')
+  const result=m.roster.filter(a=>a.growth.earned)
+  if(arrow?.shot&&result.length){
+    const width=Math.min(w-16,360)-(reward?74:0),gap=width/result.length
+    p.heading=pet.name+'已上船，'+result.map(a=>a.name+(a.growth.before!==a.growth.level?'升到 '+a.growth.level+' 级':a.growth.goal?'历练加一':'已满级')).join('，')
+    for(const [i,q] of result.entries()){
+      const X=left+(reward?74:0)+i*gap+gap/2,g=q.growth
+      p.sprite(q.index===1?4:q.index,X-21,y+104,26)
+      p.text(g.before!==g.level?'Lv.'+g.level:g.goal?g.wins+'/'+g.goal:'满级',X+10,y+92,15,g.before!==g.level?gold:mint,'center',gap-28)
+    }
+  }else p.text(detail,c+(reward?31:0),y+92,15,paper,'center',reward?Math.min(w-90,282):w-18)
   for(const [i,{crew,home}] of sailingTeams(m).entries()){
     const x=c+(i?5:-span-5),cx=x+span/2,ht=Math.min(108,h-126)
     const brief=crew[0].name+'带队'
@@ -362,16 +371,55 @@ function recruitment(p:Paint,m:Frame['model'],w:number,y:number,h:number){
     p.text(brief,cx,yy+ht*.78,17,i?paper:gold,'center',span-8)
   }
 }
+// Same hero portraits and gold milestone segment as the bow. Each panel
+// represents one real victory stamp, including when the result is restored.
+function training(p:Paint,crew:Frame['model']['roster'],cx:number,cy:number,span:number,f:number){
+  const n=crew.length,w=Math.min(span,n*166),gap=w/n
+  for(const [i,q] of crew.entries()){
+    const g=q.growth,up=g.before!==g.level,col=up?gold:mint
+    const x=cx-w/2+i*gap,y=cy-25,r=Math.min(22,gap*.19),left=x+2*r+7
+    const len=gap-2*r-13,Y=cy+11
+    p.box(x+1,y,gap-3,51,12,p.grad(y,51,i?'#133959':'#215567','#071c33'),i?'#57849a':col,1.5)
+    const px=x+4+r
+    shine(p,px,cy,r*1.5,col,.46)
+    p.sprite(q.index===1?4:q.index,px,cy+r,2*r)
+    const badge=up?'Lv.'+g.level:g.goal?g.wins+'/'+g.goal:'满级'
+    if(len>72&&up){
+      p.text('Lv.'+g.before,left,cy-6,14,paper,'left',len*.36)
+      p.icon('go',left+len*.45,cy-6,15,mint)
+      p.text(badge,left+len,cy-6,17,col,'right',len*.46)
+    }else p.text(badge,left+len*.5,cy-6,16,col,'center',len)
+    const goal=up?g.wins:g.goal
+    p.box(left,Y,len,7,3,ink)
+    if(goal){
+      const next=len*(g.wins-1+f)/goal
+      if(next>0)p.box(left,Y,next,7,3,gold)
+      if(g.wins>1)p.box(left,Y,len*(g.wins-1)/goal,7,3,mint)
+      if(f<1)flare(p,left+next,Y+3,6,gold)
+    }else p.box(left,Y,len,7,3,mint)
+  }
+}
 function wildResult(p:Paint,u:Frame,w:number,y:number,h:number){
   const m=u.model,span=Math.min(w-26,550),c=w/2,l=c-span/2,t=p.time
   const progress=m.roster.filter(a=>a.growth.earned)
   progress.sort((a,b)=>Number(b.growth.before!==b.growth.level)-Number(a.growth.before!==a.growth.level)||
     Number(b.id===m.player.id)-Number(a.id===m.player.id))
-  const hero=progress.find(q=>q.id===m.bow?.shot?.family)??progress[0]??m.player,g=hero.growth,up=g.before!==g.level
+  const learner=progress.find(q=>q.id===m.bow?.result?.mate&&(q.growth.goal||q.growth.before!==q.growth.level))
+  const hero=learner??progress.find(q=>q.id===m.bow?.shot?.family)??progress[0]??m.player
+  const g=hero.growth,up=g.before!==g.level
   const label=up?hero.name+'升级！':m.duet&&m.sea?m.duet.escorted?shipment(m.area,m.index)+'送达！':'主船到港！':m.reward?m.story.repair+'！':progress.length?'伙伴历练！':'重访成功！'
-  p.text(label,c,y+26,22,gold,'center',span)
+  const group=!!m.bow?.shot&&progress.length>1
+  const changes=[hero,...progress.filter(q=>q!==hero)]
+  if(m.bow?.shot){
+    p.heading=progress.map(({name,growth:a})=>name+(a.before!==a.level?'升到 '+a.level+' 级':a.goal?'历练加一，'+a.wins+'/'+a.goal:'已满级')).join('，')
+    if(m.bow.paw)p.heading+='，爪印加一'
+    if(m.bow.raised)p.heading+='，第'+(m.area+1)+'岛星光加一'
+  }
+  p.text(group&&!up&&learner?learner.name+' · 历练 +1':label,c,y+26,22,gold,'center',span)
   const W=Math.min(330,span),x=c-W/2,cy=y+69,face=x+31
   const f=u.reduced||!u.fx?.win?1:clamp((Date.now()-u.fx.start-180)/630,0,1)
+  if(group)training(p,changes,c,cy,span,f)
+  else{
   shine(p,face,cy,39,up?gold:mint,.58)
   p.circle(face,cy,27,ink,up?gold:mint,2)
   p.sprite(hero.index===1?4:hero.index,face,cy+23,52)
@@ -391,19 +439,20 @@ function wildResult(p:Paint,u:Frame,w:number,y:number,h:number){
   const end=up||!g.goal?1:g.wins/g.goal,fill=end*(g.earned?1-(1-f)**3:1)
   if(fill>0)p.box(x+68,cy+12,width*fill,8,4,up?gold:mint)
   if(f<1)flare(p,x+68+width*fill,cy+16,8,gold)
+  }
   const pay=m.reward?'航程经验 +'+m.stage.xp+'   灯贝 +'+m.stage.shells:'首奖已领'
   const item=['灯镜','信件','火种','星光'][m.area]
   const note=m.reward?item+' '+m.cleared+'/5':'最佳 '+m.best[m.stage.node]+' 招'
   const b=m.bow,stars=m.glints[m.area+1]
-  if(b?.shot&&(b.paw||b.star)){
-    const v=(b.paw?49:0)+(b.star?56:0),a=c+span*.5-v
+  if(b?.shot&&(b.paw||b.raised)){
+    const v=(b.paw?49:0)+(b.raised?56:0),a=c+span*.5-v
     p.text(pay,c-v*.5,y+113,15,paper,'center',span-v-9)
     p.box(a,y+100,v,26,13,'#061933',b.paw?mint:gold,1.3)
     if(b.paw){
       starPaw(p,a+14,y+113,9,mint)
       p.text('+1',a+33,y+113,15,mint)
     }
-    if(b.star)for(let i=0;i<3;i++){
+    if(b.raised)for(let i=0;i<3;i++){
       const X=a+v-44+16*i
       if(b.raised&&i===stars.level-1)shine(p,X,y+113,18,gold,.9)
       p.star(X,y+113,8,i<stars.level?gold:'#6a8096')

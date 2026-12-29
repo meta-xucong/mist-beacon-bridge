@@ -49,6 +49,15 @@ export async function cross({p,read,pic,hit,final,log,solo}){
     log('tidal',stat)
     console.log('PORT',i,b.step,b.hearts,b.pearls,stars(b),run.log,history.join('/'))
     await pic('two-won-'+i)
+    if((process.argv.some(a=>/^--v06[67]$/.test(a))||process.argv.includes('--v065'))&&i!==4&&i!==10){
+      const before=await read()
+      await hit(b.hearts<3?'seeHeart':'seePace',680)
+      await pic('two-review-'+i)
+      await hit('recast-0',680)
+      await pic('two-other-'+i)
+      await hit('endReview')
+      assert.deepEqual(await read(),before)
+    }
     await hit('close')
   }
   const post=await read()

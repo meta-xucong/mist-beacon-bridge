@@ -23,7 +23,9 @@ import type {Game,Command} from './model.ts'
 import type {LocalRecord} from './records.ts'
 
 export type Screen='title'|'starter'|'map'|'story'|'fight'|'finish'|'crew'|'evolved'|'shop'
+import {sailLights,validLanterns,type Lanterns} from './lanterns.ts'
 export interface Voyage {
+  lanterns?:Lanterns
   homeward?:Homeward
   tides?:Tides
   cove?:Cove
@@ -32,6 +34,7 @@ export interface Voyage {
   scales?:Scales
   firstStars?:Scales
   relay62?:true
+  coast65?:true
   starBow?:true
   lights?:Lights
   arts?:Record<number,Wing['art']>
@@ -69,6 +72,7 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
   const free=!t.suspended
   if(t.pets&&p==='crew'&&(v.type==='harbor'||v.type==='evolve'))delete t.pets.drill
   switch(v.type){
+    case 'lantern':return sailLights(s,v.args)
     case 'starArt':return teach(s,v.args)
     case 'starPet':return handleStar(s,v.args)
     case 'soar':return soar(s,v.args)
@@ -153,8 +157,9 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       break
     }
     case 'land':
-      if(p!=='story'||v.args.option!==undefined&&v.args.option!=='bow'&&v.args.option!=='relay62'||Object.keys(v.args).some(k=>!['key','family','option'].includes(k)))return false
-      if(v.args.option==='relay62')t.relay62=true
+      if(p!=='story'||v.args.option!==undefined&&v.args.option!=='bow'&&v.args.option!=='relay62'&&v.args.option!=='coast65'||Object.keys(v.args).some(k=>!['key','family','option'].includes(k)))return false
+      if(v.args.option==='coast65')t.coast65=true
+      if(v.args.option==='relay62'||t.coast65)t.relay62=true
       if(v.args.option==='bow'||t.relay62){t.starBow=true;outfitBow(s);launchCrew(s)}
       if(id!==undefined){
         if(!id||id!==guest(s)?.pet)return false
@@ -272,7 +277,7 @@ function matchesRun(s:Game){
   if(a.phase==='invite'&&(!d.invite||g.families[d.family]||a.fog&&!lowFog(a.fog,d.initialFog)))return false
   if(a.outcome){
     if(!g.clears.includes(d.node)||!a.roundsDone||!t.last||t.last.source!=='offline'||![version,'voyage-0.14.0/'+rules.version,'voyage-0.13.0/'+rules.version,'voyage-0.12.0/'+rules.version,'voyage-0.11.0/'+rules.version,'voyage-0.10.1/'+rules.version,'voyage-0.10.0/'+rules.version,'voyage-0.9.0/'+rules.version,'voyage-0.8.0/'+rules.version,'voyage-0.7.0/'+rules.version,'voyage-0.6.0/'+rules.version,'voyage-0.5.0/'+rules.version,'voyage-0.4.0/'+rules.version,'voyage-0.3.0/'+rules.version,'harbor-0.2.0/'+rules.version].includes(t.last.ruleVersion)||
-      JSON.stringify(t.last.shot)!==JSON.stringify(a.volley?.shot)||t.last.mission!==a.mission||t.last.runId!==a.id||t.last.stageId!==a.node||t.last.outcome!==a.outcome||t.last.firstClear!==a.reward||
+      JSON.stringify(t.last.move)!==JSON.stringify(a.volley?.move)||JSON.stringify(t.last.shot)!==JSON.stringify(a.volley?.shot)||t.last.mission!==a.mission||t.last.runId!==a.id||t.last.stageId!==a.node||t.last.outcome!==a.outcome||t.last.firstClear!==a.reward||
       JSON.stringify(t.last.turns)!==JSON.stringify(played)||a.reward&&g.clears[g.clears.length-1]!==d.node)return false
     if(a.outcome==='invite'?(!a.joined||!lowFog(a.fog,d.initialFog)):a.outcome!=='clear'||a.fog!==0)return false
     if(a.joined&&(!d.invite&&!a.reef?.hunt||!g.families[d.family]))return false
@@ -285,8 +290,9 @@ import {validGrowth} from './partnerLevel.ts'
 export function validVoyage(s:Game){
   const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
   const done=campaign.slice(0,n),area=t.area??0
+  if(t.coast65!==undefined&&(t.coast65!==true||!t.relay62))return false
   if(t.relay62!==undefined&&(t.relay62!==true||!t.starBow))return false
-  if(!validBook(s)||!validPets(s)||!validGrowth(s)||!validNest(s)||!validBow(s)||!validFleet(s)||!validScales(s)||!validTrails(s)||!validCove(s)||!validHomeward(s)||!validTides(s)||!validFestival(s))return false
+  if(!validBook(s)||!validPets(s)||!validGrowth(s)||!validNest(s)||!validBow(s)||!validFleet(s)||!validScales(s)||!validTrails(s)||!validCove(s)||!validHomeward(s)||!validTides(s)||!validFestival(s)||!validLanterns(s))return false
   if(t.oldBridgeBest!==undefined&&(!Number.isSafeInteger(t.oldBridgeBest)||t.oldBridgeBest<1||!t.crossings))return false
   if(t.guide!==undefined&&(t.guide!=='flag'&&t.guide!=='star'||!g.purchased.includes(t.guide)))return false
   if(t.crossings||t.docking||t.beforeDock){

@@ -1,12 +1,14 @@
 import type {Args,Game} from './model.ts'
 import {family,stage} from './content.ts'
-import {crewOf,intercept} from './relay.ts'
+import {crewOf,intercept,nativePath} from './relay.ts'
 import {beast,duet,hasTag,syncOn} from './encounter.ts'
+import {debutId} from './debut.ts'
 import {receipt} from './study.ts'
 
 type Battle=Game['activity']
 export type Shot={family:string;key:'paw'|'star';net?:true}
-export type Volley={held?:number;shot?:Shot}
+export type Intervention={family:string;key:'guard'|'chase';support?:string}
+export type Volley={held?:number;shot?:Shot;move?:Intervention}
 export type Lights=Record<string,{paw?:string;star?:string}>
 export type Wing={id:number;level:number;art:'ward'|'bolt'}
 export const shapeWing=(w:Wing)=>!!w&&typeof w==='object'&&!Array.isArray(w)&&Object.keys(w).length===3&&
@@ -70,18 +72,82 @@ export function doubleShot(a:Battle,id:string){
   return linked&&id===opener||id!==opener&&((kind===0||kind===3?p.element===target:p.role===wanted)||
     linked&&(p.element===target||p.role===wanted))
 }
+// Split the reserved damage, never the study turn or its cost. A clean opening
+// already intercepted the threat. Even a solo pet can play either lane.
+export const needsMove=(s:Game)=>!!(s.voyage?.coast65&&s.activity.volley?.held&&!s.activity.volley.move&&!pattern(s.activity).special)
+export function pilots(a:Battle){
+  const guest=debutId(a.id)
+  return [...new Set(guest?[guest,...a.party]:a.party)].map(id=>({
+    id,guest:id===guest,path:crewOf(a)?.[id]??nativePath(id)}))
+}
+export function intervention(a:Battle,m=a.volley?.move){
+  if(!m)return
+  const actor=pilots(a).find(x=>x.id===m.family)
+  if(!actor)return
+  const expert=actor.guest||actor.path===m.key
+  const mist=a.volley?.held??0
+  return {...m,expert,damage:Math.floor(mist*(expert?2/3:1/2)),safe:expert&&m.key==='guard',carry:expert&&m.key==='chase'}
+}
+// Ignore the receipts just written by this win, so reload and post-win
+// adoption reconstruct the exact same passenger as the pre-shot preview.
+function escort(s:Game,id:string){
+  const a=s.activity,v=s.voyage!,d=stage(a.node)
+  if(d.invite&&(!s.growth.families[d.family]||a.joined))return
+  const played=new Set([id,debutId(a.id),...a.turns!.map(t=>t.active)])
+  const passengers=Object.keys(s.growth.families).filter(k=>!played.has(k)&&!(a.joined&&k===d.family))
+    .map(k=>{
+      const stamps=v.pets?.wins?.[k]??{}
+      const wins=Object.values(stamps).filter(run=>run!==a.id).length
+      return {k,wins,eligible:(!stamps[a.node]||stamps[a.node]===a.id)&&wins<10}
+    }).filter(p=>p.eligible)
+  // Prefer a pet that cannot be reached by switching archers, then the least trained.
+  return passengers.sort((p,q)=>Number(a.party.includes(p.k))-Number(a.party.includes(q.k))||
+    p.wins-q.wins||(p.k<q.k?-1:1))[0]?.k
+}
+function passenger(s:Game,m:Intervention){
+  return intervention(s.activity,m)?.safe?escort(s,m.family):undefined
+}
+export function intervene(s:Game,args:Args){
+  const a=s.activity,{family,key,action}=args
+  if(!needsMove(s)||!family||key!=='guard'&&key!=='chase'||action!==a.roundsDone||Object.keys(args).length!==3)return false
+  const move:Intervention={family,key},r=intervention(a,move)
+  if(!r)return false
+  const escortId=passenger(s,move)
+  if(escortId)move.support=escortId
+  a.volley!.move=move
+  a.fog-=r.damage
+  return true
+}
 export function partner(a:Battle,id:string){
   const used=new Set(a.turns!.map(x=>x.active))
+  if(a.volley?.move){
+    used.add(a.volley.move.family)
+    if(a.volley.move.support)used.add(a.volley.move.support)
+    const guest=debutId(a.id)
+    if(guest)used.add(guest)
+  }
   return a.party.find(k=>k!==id&&!used.has(k))
 }
 export function targets(a:Battle,shot:Shot){
-  const both=doubleShot(a,shot.family),paw=both||shot.key==='paw',star=both||shot.key==='star'
-  return {both,paw,star,mate:paw&&!shot.net?partner(a,shot.family):undefined}
+  const both=doubleShot(a,shot.family),move=intervention(a)
+  const paw=both||shot.key==='paw'||move?.key==='guard',star=both||shot.key==='star'||move?.key==='chase'
+  return {both,paw,star,mate:paw&&(!shot.net||move?.carry)?partner(a,shot.family):undefined}
 }
 export const nestLane=(a:Battle)=>(beast(a)!+Number(a.node[2])+Number(a.turns![0].active.slice(1))+a.roundsDone)%3
 export function hunt(s:Game){
   const a=s.activity,d=stage(a.node)
   return !!a.volley?.held&&d.invite&&!s.growth.families[d.family]&&!a.pausedInvite&&!!receipt(s)
+}
+// Preview the two legal shots separately. A net replaces the extra training
+// partner on that path only. The same victory stamp cannot be earned twice.
+export function shotPlan(s:Game,id:string,key:Shot['key'],net:boolean){
+  const a=s.activity,row=s.voyage?.lights?.[a.node]
+  const plan:Shot={family:id,key,...net&&key==='paw'?{net:true}:{}}
+  const hit=targets(a,plan)
+  const fresh=(run?:string)=>!run||run===a.id
+  const extra=hit.mate&&hit.mate!==debutId(a.id)&&fresh(s.voyage?.pets?.wins?.[hit.mate]?.[a.node])
+  return {net:!!plan.net,paw:hit.paw&&fresh(row?.paw),star:hit.star&&fresh(row?.star),
+    mate:extra?hit.mate:undefined}
 }
 export function bowView(s:Game){
   const a=s.activity,v=s.voyage
@@ -90,14 +156,16 @@ export function bowView(s:Game){
   // A fourth station may earn its own stamp without raising a three-star wing.
   const raised=row?.star===a.id&&Object.entries(v!.lights??{}).filter(([node,r])=>
     node[0]===a.node[0]&&r.star&&r.star!==a.id).length<3
-  return {held:a.volley.held,shot,net,raised,match:a.turns?.length?pattern(a):undefined,lane:nestLaneSafe(a),paw:row?.paw===a.id,star:row?.star===a.id,
+  return {pending:needsMove(s),pilots:pilots(a).map(p=>({...p,support:a.volley?.held?passenger(s,{family:p.id,key:'guard'}):undefined,
+      trainee:a.volley?.held?partner({...a,volley:{move:{family:p.id,key:'chase'}}},a.active):undefined})),move:intervention(a),held:a.volley.held,shot,net,raised,match:a.turns?.length?pattern(a):undefined,lane:nestLaneSafe(a),paw:row?.paw===a.id,star:row?.star===a.id,
     oldPaw:!!row?.paw,oldStar:!!row?.star,result:shot?targets(a,shot):undefined,
-    slots:a.turns?.length?a.party.map(id=>({id,double:doubleShot(a,id),mate:partner(a,id)})):[]}
+    slots:a.turns?.length?a.party.map(id=>({id,double:doubleShot(a,id),mate:partner(a,id),
+      left:shotPlan(s,id,'paw',net||!!shot?.net),right:shotPlan(s,id,'star',false)})):[]}
 }
 const nestLaneSafe=(a:Battle)=>a.turns?.length?nestLane(a):0
 export function shoot(s:Game,args:Args){
   const a=s.activity,b=a.volley,v=s.voyage!,{family:id,key,action}=args
-  if(!b?.held||!id||!a.party.includes(id)||Object.keys(args).length!==(args.area===undefined?3:4)||
+  if(!b?.held||needsMove(s)||!id||!a.party.includes(id)||Object.keys(args).length!==(args.area===undefined?3:4)||
      action!==a.roundsDone||key!=='star'&&key!=='paw')return false
   const net=key==='paw'&&hunt(s)
   if(net?args.area!==nestLane(a):args.area!==undefined)return false
@@ -140,10 +208,15 @@ export function validBow(s:Game){
   }
   if(b===undefined)return !(v.starBow&&syncOn(a)&&v.screen!=='story')
   if(!b||!v.starBow||!syncOn(a)||Array.isArray(b)||typeof b!=='object'||
-    Object.keys(b).some(k=>k!=='held'&&k!=='shot'))return false
+    Object.keys(b).some(k=>k!=='held'&&k!=='shot'&&k!=='move'))return false
   const last=a.turns?.at(-1)
+  if(b.move!==undefined){
+    if(!v.coast65||!b.move||Array.isArray(b.move)||Object.keys(b.move).sort().join()!==(b.move.support?'family,key,support':'family,key')||
+      !['guard','chase'].includes(b.move.key)||!intervention(a)||!b.held&&!b.shot||!last||pattern(a).special||
+      b.move.support!==passenger(s,b.move))return false
+  }else if(v.coast65&&b.shot&&(!last||!pattern(a).special))return false
   if(b.held!==undefined)return !b.shot&&!!current&&a.phase==='choose'&&!a.issued&&!a.swapped&&
-    last?.fog===0&&(!last.exposed||!!last.secured)&&a.fog===b.held&&(a.reef||b.held===reserve(a))&&!!a.health
+    last?.fog===0&&(!last.exposed||!!last.secured)&&a.fog===b.held-(intervention(a)?.damage??0)&&(a.reef||b.held===reserve(a))&&!!a.health
   if(b.shot!==undefined){
     const h=b.shot,row=v.lights?.[a.node]
     if(!h||Array.isArray(h)||!a.party.includes(h.family)||!['star','paw'].includes(h.key)||

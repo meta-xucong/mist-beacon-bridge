@@ -46,7 +46,11 @@ export const emptyRun=(v:Homeward&{wing?:Wing},trial=false,helper=v.wing):Crossi
   ...!trial&&helper?{wing:helper}:{},
   ...!trial&&equipped(v)?{pair:{...equipped(v)!}}:{},
   ...!trial&&v.wild?.active?{friend:v.wild.active}:{}})
+// Derived by replay, never persisted or accepted as part of an expedition.
+export type RescueHit={step:number;f:number;j:number;tool:number}
+export const rescueMethod=(tool:number)=>tool>=22?'接棒':tool>=10?'合击':''
 export type SeaBoard={
+  rescue?:RescueHit
   // Revisited harbours supply the visible crest and return current each turn.
   // Ordinary crossings never read this field from a save or a command.
   flow?:{start:number;link:number;spin:number;second?:number}
@@ -299,6 +303,10 @@ export function fire(b:SeaBoard,f:number,j:number,tool:number):SeaBoard{
   const shift=clear&&isBossPort(b.i)&&!b.wave
   const won=clear&&!shift
   const base={...b}
+  // Keep the actual cast, including indirect cable damage and a later wind
+  // shelter. A successful duo takes precedence in the replay for this wave.
+  if((a.release||a.sheltered)&&(!b.rescue||tool>=10&&tool<=21))
+    base.rescue={step:b.step+1,f,j,tool}
   if(tool===24)base.riposte=true
   else if(a.ward)delete base.riposte
   return {...base,...tool>=22?{batonWave:b.wave}:{},...a.star?{flew:b.step+1}:{},...a.tandem?{paired:b.step+1}:{},hearts,...a.help?{helped:b.step+1}:{},freed:b.freed||a.release,pearls:b.pearls+Number(j===pearlAt(b)),step:b.step+1,previous:f,last:shift?-1:j,turn:shift?0:b.turn+1,

@@ -9,7 +9,8 @@ import {age,stream,glow,corona,spray,celebration,islandLight} from './shine.ts'
 import {mark,marks} from './locks.ts'
 import {crown,footprint} from './keepsakes.ts'
 import {figure} from './figure.ts'
-import {drawPicture,picture,lamps,token} from './pictures.ts'
+import {bookSample} from './model.ts'
+import {countTitle,drawPicture,picture,lamps,token} from './pictures.ts'
 import {familyPanel} from './family.ts'
 import {guidePage} from './guide.ts'
 import {dispatch} from './missions.ts'
@@ -353,7 +354,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       p.box(L,Y+247,B,78,15,'#0a354a','#42849a')
       p.icon('book',L+31,Y+285,32,mint)
       p.text(b?.title??'未选教材',L+61,Y+271,20,paper,'left',B-76)
-      p.text(b?b.points[0].name:'可以先试一试',L+61,Y+302,15,mint,'left',B-76)
+      p.text(bookSample(b),L+61,Y+302,15,mint,'left',B-76)
       btn('keep-book','用这本出发',340,true)
       half('practiceDemo','数星星',410)
       half('books','家长换教材',410,true)
@@ -370,9 +371,9 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       break
     }
     case 'original':{
-      const t=m.lesson?.title??m.task?.prompt??''
-      const pic=picture(t)
-      const aid=(m.lesson??m.task)?.ref?.aid
+      const raw=m.lesson?.title??m.task?.prompt??''
+      const pic=picture(raw),t=countTitle(raw)
+      const aid=pic?.kind==='groups'?undefined:(m.lesson??m.task)?.ref?.aid
       if(h<530){
         const W=Math.min(w-20,900),l=c-W/2,top=(h-284)/2
         const show=!!(aid||pic),textW=show?W*.55:W-48,figureW=W-textW-53

@@ -8,10 +8,11 @@ import {whale,whaleGoal,whaleRule,tiara} from './whales.ts'
 import {constellation,taskBar,taskGem} from './skyTrail.ts'
 import {havens,familyId,affinity} from '../domain/homeward.ts'
 import {trick,stroke,starNames,whaleNames,sailors,type TideBoard,type Tides,type Hunt} from '../domain/tides.ts'
-import {canRace,chart,choices,compare,courseMap,goalTitles,liveMarks,position,replayLeg,savedTint,scoreLine,topLine,usedPair,type Chart,type Heat} from '../domain/voyageReplay.ts'
+import {duetGuide,duetLine,handoff} from '../domain/duet.ts'
+import {memento,representatives,swapPreview,canRace,chart,choices,compare,courseMap,goalTitles,liveMarks,position,replayLeg,savedTint,scoreLine,topLine,usedPair,type Chart,type Heat} from '../domain/voyageReplay.ts'
 import {missingGold} from './tideRead.ts'
 
-export type Echo={goal:number;team:string;closer?:number;whale?:Hunt;log:string;next?:string;used?:number[]}
+export type Echo={guide?:ReturnType<typeof duetGuide>;goal:number;team:string;closer?:number;whale?:Hunt;log:string;next?:string;used?:number[]}
 type Duel=(p:Paint,u:Frame,b:TideBoard,x:number,y:number,w:number,h:number,echo:Echo)=>void
 type Meter=(p:Paint,b:TideBoard,x:number,y:number,w:number)=>void
 const lavender='#dfc9ff',blue='#8deaff',dim='#91adc9',rose='#ff9b91'
@@ -36,27 +37,69 @@ function pair(p:Paint,u:Frame,first:number,last:number,x:number,y:number,r=13,co
   p.icon('go',x,y,13,col)
   pet(p,u,last,x+r+8,y,r,col)
 }
+function badge(p:Paint,x:number,y:number,r:number,active=true){
+  const a=active?mint:dim,b=active?gold:dim
+  if(active)glow(p,x,y,r*1.64,'#4fdace',.44)
+  p.circle(x-r*.43,y+r*.18,r*.58,ink,a,r*.23)
+  p.circle(x+r*.43,y-r*.18,r*.58,ink,b,r*.23)
+  p.line([x-r*.33,y+r*.13,x+r*.33,y-r*.13],active?paper:dim,r*.18)
+  if(active)flare(p,x+r*.76,y-r*.69,r*.34,white)
+}
 const gradeRow=(q:ReturnType<typeof scoreLine>,k:number)=>q.rows.map(v=>v.pass?2:k===0?v.pearl:0)
 
 // The frame is re-painted during the animations. Replay evidence only when a
 // committed move, a route tab or an objective actually changes.
-function derive(book:Tides,page:Chart,k:number,run?:Heat){
+function derive(book:Tides,page:Chart,k:number,history:boolean,run?:Heat){
   const a=book.atlas!,heat=run?.lap===page.lap?run:undefined,place=heat&&position(page,heat)
   const goals=goalTitles(a,page),{route,whale:animal,finish}=courseMap(a,page)
+  if(canRace(page,3,a))goals.push('搭档')
   const best=goals.map((_,n)=>scoreLine(a,page,n,topLine(page,n)))
   const recent=place?.done&&heat?scoreLine(a,page,heat.goal,heat.logs):undefined
   const prior=heat?.previous??topLine(page,heat?.goal??k)
   const other=heat?.previous?scoreLine(a,page,heat.goal,prior):best[heat?.goal??k]
   const marks=heat&&place?liveMarks(page,heat,{route,finish,whale:animal},place.board):[]
-  return {goals,route,animal,finish,heat,place,best,recent,prior,other,marks}
+  const guide=k===3&&place&&!place.done?duetGuide(place.board.q,place.gate.goal,page.teams[place.leg],place.log):undefined
+  const examples=k===3&&!history&&route.lights.map((v,i)=>handoff(v.q,duetLine(v.q,v.goal,page.teams[i])||page.path[i].log))
+  return {goals,route,animal,finish,heat,place,best,recent,prior,other,marks,guide,examples}
 }
 let cache:{book:Tides;lap:number;k:number;history:boolean;value:ReturnType<typeof derive>}|undefined
 function readRoute(book:Tides,page:Chart,k:number,history:boolean){
   if(!cache||cache.book!==book||cache.lap!==page.lap||cache.k!==k||cache.history!==history){
     const memory=history?{lap:page.lap,goal:k,logs:topLine(page,k),previous:page.path.map(r=>r.log)}:book.journal?.run
-    cache={book,lap:page.lap,k,history,value:derive(book,page,k,memory)}
+    cache={book,lap:page.lap,k,history,value:derive(book,page,k,history,memory)}
   }
   return cache.value
+}
+
+// Archive validation walks every leg. Keep that work off the animation clock.
+let shelf:{book:Tides;rows:ReturnType<typeof representatives>}
+function album(book:Tides){
+  if(shelf?.book!==book)shelf={book,rows:representatives(book)}
+  return shelf.rows
+}
+function triptych(p:Paint,u:Frame,row:ReturnType<typeof memento>,cx:number,y:number,w:number,h:number){
+  const {page,route,crown}=row,ico=clamp((h-44)*.25,11,22)
+  const col=crown?gold:mint
+  p.box(cx-w/2,y,w,h-4,16,'#082345dc',crown?gold:'#497da0')
+  constellation(p,u,route.id,cx-w*.41,y+h*.2,Math.min(32,h*.28),route)
+  p.text(starNames[route.id]+' · 第 '+(page.lap+1)+' 趟',cx-w*.32,y+h*.2,16,col,'left',w*.44)
+  if(crown)tiara(p,cx+w*.17,y+h*.19,12)
+  if(row.linked)badge(p,cx+w*.25,y+h*.2,9)
+  p.text(route.steps+' 招',cx+w*.45,y+h*.2,15,paper,'right',w*.18)
+  p.line([cx-w*.32,y+h*.54,cx+w*.32,y+h*.54],'#4a83ad',2)
+  route.lights.forEach((q,i)=>{
+    const x=cx+(i-1)*w*.32
+    pet(p,u,+page.path[i].log[0],x,y+h*.54,ico,col)
+    p.text(havens[q.i],x,y+h*.82,14,paper,'center',w*.31)
+  })
+}
+let swap:{book:Tides;to?:number;where:string;cards:ReturnType<typeof memento>[]}
+function replacement(book:Tides,lap?:number){
+  if(swap?.book!==book||swap.to!==lap){
+    const actual=book.journal!.pin!
+    swap={book,to:lap,where:swapPreview(book,lap),cards:(lap===undefined?[actual]:[actual,lap]).map(n=>memento(book.atlas!,chart(book,n)!))}
+  }
+  return swap
 }
 
 export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:Meter){
@@ -81,8 +124,26 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
     const old=ask==='tripRetint'?j!.tint!.lap:ask==='tripRestart'?j!.run!.lap:ask==='tripReset'?u.voyagePage!:j!.pin!
     const to=ask==='tripRetint'?a.sprays![u.tab].lap:u.voyagePage
     p.heading=action
+    if(ask==='tripUnpin'||ask==='tripRepin'){
+      const {cards,where}=replacement(book,ask==='tripRepin'?to:undefined)
+      const tall=F>=282
+      const hh=clamp(((tall?F:T)- (tall?62:122))/cards.length,90,158)
+      if(tall){
+        p.text(action,C,Y+30,22,gold)
+        cards.forEach((card,i)=>triptych(p,u,card,C,Y+56+hh*i,B-28,hh))
+        constellation(p,u,cards[0].route.id,c,y+T*.22,Math.min(98,T*.31),cards[0].route)
+      }else{
+        p.text(action,C,Y+F*.33,20,gold)
+        cards.forEach((card,i)=>triptych(p,u,card,c,y+hh*i,D,hh))
+      }
+      const old=cards[0].page.lap
+      p.text('第 '+(old+1)+' 趟 · '+where,tall?c:C,tall?y+T*.5:Y+F*.68,17,where==='移出航程簿'?rose:mint)
+      p.pill('tripConfirm',action.slice(0,-1),x,end-110,D,49,false,16)
+      p.pill('tripCancel','保留原样',x,end-53,D,51,true,17)
+      return
+    }
     p.text(action,C,Y+F*.28,25,gold)
-    const change=ask==='tripRepin'||ask==='tripRetint'
+    const change=ask==='tripRetint'
     if(ask==='tripRetint'){
       const before=savedTint(j)!,after=savedTint({tint:a.sprays![u.tab]})!
       whale(p,before.kind,C-B*.27,Y+F*.57,78,2,before.colors)
@@ -97,12 +158,53 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
     }
     if(change)p.icon('go',C,Y+F*.57,27,gold)
     p.text('第 '+(old+1)+' 趟'+(change?'   ›   第 '+(to!+1)+' 趟':''),C,Y+F*.85,18,paper)
-    p.text(ask==='tripReset'?'只重打本港':ask==='tripRestart'?'放下未走完的重赛':ask==='tripRetint'?'原配色将被替换':'旧航程和最佳可能会离开收藏',c,y+T*.31,17,paper,'center',D-10)
+    p.text(ask==='tripReset'?'只重打本港':ask==='tripRestart'?'放下未走完的重赛':'原配色将被替换',c,y+T*.31,17,paper,'center',D-10)
     p.pill('tripConfirm',action.slice(0,-1),x,y+T*.54,D,49,false,16)
     p.pill('tripCancel','保留原样',x,end-53,D,51,true,17)
     return
   }
   p.pill('back','‹',L+7,Y+6,46,44,false)
+  if(view==='gallery'){
+    const rows=album(book),all=rows.filter(Boolean).length,crowns=rows.filter(r=>r?.crown).length
+    const focus=rows.find(r=>r?.crown)??rows.find(r=>r?.page.lap===u.voyagePage)??rows.find(Boolean)
+    p.heading='星冠航迹'
+    p.text('星冠航迹',C,Y+28,21,gold)
+    if(focus){
+      if(F>=228)triptych(p,u,focus,C,Y+58,B-24,Math.min(F-114,204))
+      else constellation(p,u,focus.route.id,C,Y+F*.51,Math.min(75,F*.36),focus.route)
+      if(F>343){
+        const V=Y+(F+204)/2
+        const names=goalTitles(a,focus.page).concat('搭档')
+        names.forEach((str,i)=>{
+          const X=C+(i-1.5)*(B-28)/4,on=i===3?focus.linked:focus.stamps[i]
+          const col=on?gold:dim
+          if(i===3)badge(p,X,V-9,13,on)
+          else if(i===2)p.icon('swap',X,V-9,22,on?mint:dim)
+          else if(i===1)p.star(X,V-9,12,col)
+          else gem(p,X,V-9,on?2:0,11)
+          p.text(str,X,V+15,15,col)
+        })
+      }
+      const A=Y+F-26
+      tiara(p,C-99,A,16);p.text(crowns+' / 8',C-49,A,17,gold)
+      badge(p,C+28,A,14)
+      p.text(rows.filter(r=>r?.linked).length+' / 8',C+78,A,17,mint)
+    }
+    p.text('点星座看航程',x+5,y+15,17,paper,'left')
+    p.text(all+' / 8',x+D-5,y+15,17,blue,'right')
+    const dx=(D+6)/4,dy=(T-34)/2
+    rows.forEach((row,n)=>{
+      const l=x+n%4*dx,X=l+(dx-6)/2,h=dy-6,yy=y+36+Math.floor(n/4)*dy
+      const Y=yy+p.button('tripStar-'+n,starNames[n]+(row?'，第 '+(row.page.lap+1)+' 趟'+(row.crown?'，星冠':'')+(row.linked?'，搭档':''):'，未收录'),l,yy,dx-6,h,!row)
+      tablet(p,l,Y,dx-6,h,row?'#224d7b':'#122d4e','#071633',row?.crown?gold:row?blue:'#2e5071',!!row?.crown)
+      constellation(p,u,n,X,Y+h*.4,Math.min(dx*.76,h*.49),row?.route)
+      if(row?.crown)tiara(p,X,Y+h*.13,12)
+      if(row?.linked)badge(p,l+dx-20,Y+16,9)
+      p.text(starNames[n],X,Y+h*.72,16,row?paper:dim,'center',dx-9)
+      if(row)p.text('第 '+(row.page.lap+1)+' 趟',X,Y+h*.88,14,row.crown?gold:mint,'center',dx-8)
+    })
+    return
+  }
   if(view==='tints'){
     const k=u.tab,tint=savedTint({tint:a.sprays![k]})!,fav=savedTint(j)
     const same=tint.lap===fav?.lap
@@ -144,8 +246,8 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
   }
   const lap=u.voyagePage!,page=chart(book,lap)!,k=u.voyageGoal!
   const history=!!u.voyageHistory,oldName=history?'原局':'原最佳',newName=history?'最佳':'本次'
-  const {goals,route,animal,finish,heat,place,best,recent,prior,other,marks}=readRoute(book,page,k,history)
-  const mastered=best.map((v,n)=>canRace(page,n,a)&&v.count===3)
+  const {goals,route,animal,finish,heat,place,best,recent,prior,other,marks,guide,examples}=readRoute(book,page,k,history)
+  const mastered=best.slice(0,3).map((v,n)=>canRace(page,n,a)&&v.count===3)
   const seal=(X:number,V:number,s:number)=>{
     p.box(X-3.5*s,V-s*1.15,7*s,s*2.3,s,'#071b39e6',mastered.every(Boolean)?gold:'#567592')
     for(const [n,on] of mastered.entries()){
@@ -168,21 +270,23 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
   }
   if(view==='choose'||!place||!heat){
     title('第 '+(lap+1)+' 趟 · '+starNames[route.id],true)
-    const ids=choices(book),dx=(B-18)/ids.length
-    if(ids.length>1)ids.forEach((n,i)=>{
+    const ids=choices(book),dx=(B-18)/(ids.length+1)
+    ids.forEach((n,i)=>{
       const label=n===j?.pin?'收藏':n===a.lap-1?'最近':'重赛'
       p.pill('tripPage-'+n,label+' '+(n+1),L+11+dx*i,Y+55,dx-4,43,n===lap,15)
     })
-    const from=ids.length>1?Y+100:Y+54,dy=Y+F-from
+    p.pill('tripGallery','星图 ›',L+11+dx*ids.length,Y+55,dx-4,43,!ids.includes(lap),15)
+    const from=Y+100,dy=Y+F-from
     const r=clamp((dy-50)*.2,11,25),dxn=B*.319
     const mid=from+dy*.49
     if(dy>=250){
       const res=from+dy*.145
-      if(k===2)p.icon('swap',C-88,res,31,mint)
+      if(k===3)badge(p,C-88,res,17)
+      else if(k===2)p.icon('swap',C-88,res,31,mint)
       else if(k===1)flare(p,C-88,res,17,gold)
       else if(animal)whale(p,animal.kind,C-88,res,Math.min(66,dy*.24),2)
       else tiara(p,C-88,res,16)
-      const kind=k===2?'换首发':k===1&&finish?'指定收尾':animal?.kind===1&&k===0?'首发  ›  收尾':'我的最佳'
+      const kind=k===3?'搭档接力':k===2?'换首发':k===1&&finish?'指定收尾':animal?.kind===1&&k===0?'首发  ›  收尾':'我的最佳'
       p.text(kind,C+12,res,17,paper,'center',116,850,ink)
       constellation(p,u,route.id,C+102,res,48,route)
       seal(C,from+dy*.83,13)
@@ -193,7 +297,19 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
       const l=C+dxn*(i-1),V=mid-(i===1?9:0)
       glow(p,l,V,r*2.4,row.pass?gold:blue,.43)
       p.text(havens[row.i],l,V-r-12,15,paper,'center',dxn-2,800,ink)
-      if(k===0&&animal?.kind===1)pair(p,u,row.head,row.finisher,l,V,Math.min(r,dxn*.17),row.pass?gold:blue)
+      if(k===3){
+        const qr=Math.min(r,dxn*.17),team=row.pair||(examples&&examples[i])
+        if(team){
+          if(row.pass)pair(p,u,team.from,team.to,l,V,qr,gold)
+          else{
+            pet(p,u,team.from,l-qr-8,V,qr,dim)
+            pet(p,u,team.to,l+qr+8,V,qr,dim)
+            p.circle(l,V,8,ink)
+            p.text('+',l,V,15,mint)
+          }
+        }
+      }
+      else if(k===0&&animal?.kind===1)pair(p,u,row.head,row.finisher,l,V,Math.min(r,dxn*.17),row.pass?gold:blue)
       else if(k===1&&finish)pet(p,u,finish[i],l,V,r,gold)
       else if(k===2)pair(p,u,+page.path[i].log[0],row.changed?row.head:-1,l,V,Math.min(r,dxn*.17),blue)
       else pet(p,u,row.finisher,l,V,r,row.pass?gold:blue)
@@ -207,7 +323,7 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
     const caption='最佳  '+track.count+'/3   '+track.steps+' 招'
     if(page.records?.[k])p.pill('tripHistory',caption+' ›',x+D-143,y-2,143,42,false,14)
     else p.text(caption,x+D-8,y+18,15,gold,'right')
-    const span=(D+6)/3
+    const span=(D+6)/goals.length
     goals.forEach((name,n)=>{
       const good=canRace(page,n,a),l=x+n*span,V=header+p.button('tripGoal-'+n,name+'，最佳 '+best[n].count+'/3',l,header,span-6,rowH,!good)
       const X=l+(span-6)/2
@@ -216,10 +332,11 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
       else if(!n&&animal)whale(p,animal.kind,X,V+rowH*.23,43,2)
       else if(!n)tiara(p,X,V+rowH*.23,13)
       else if(n===1)flare(p,X,V+rowH*.23,12,gold)
+      else if(n===3)badge(p,X,V+rowH*.23,12)
       else p.icon('swap',X,V+rowH*.23,23,mint)
       p.text(name,X,V+rowH*.55,17,n===k?gold:paper)
       trio(p,X,V+rowH*.81,gradeRow(best[n],n),7)
-      if(mastered[n])flare(p,l+span-21,V+16,9,gold)
+      if(mastered[n]||n===3&&best[n].count===3)flare(p,l+span-16,V+12,7,gold)
     })
     const midY=header+rowH+(end-113-header-rowH)*.49
     if(!k){
@@ -229,6 +346,11 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
         p.text('+',c+6,midY,16,mint);tiara(p,c+33,midY,13)
         p.icon('go',c+62,midY,16,mint);gem(p,c+94,midY,2,12)
       }else p.text('满心  ·  两星  ·  接力  ·  护冠',c,midY,16,gold)
+    }else if(k===3){
+      artPart(p,'shield',c-116,midY,18,22)
+      p.text('攒盾 › 借盾',c-62,midY,15,mint)
+      tiara(p,c+16,midY,11)
+      p.text('留一格 › 收冠',c+82,midY,15,gold)
     }else if(k===1)p.text(finish?'让上面三只收尾':'每港换一只收尾',c,midY,16,mint)
     else{
       p.icon('swap',c-101,midY,20,mint)
@@ -259,7 +381,12 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
         if(l){
           const b=replayLeg(page,i,log.slice(0,n*2))
           const r=clamp((F-112)*.19,18,41)
-          pet(p,u,+l[0],X,V-r*.52,r,col)
+          const link=q.pair
+          if(link&&n+1===link.step){
+            pair(p,u,link.from,link.to,X,V-r*.52,Math.min(21,r*.86),gold)
+            if(link.kind==='crown')tiara(p,X,V-r*1.15,11)
+            else artPart(p,'shield',X,V-r*1.15,16,18)
+          }else pet(p,u,+l[0],X,V-r*.52,r,col)
           for(let lane=0;lane<3;lane++){
             const mid=X+(lane-1)*Math.min(B*.127,56),on=+l[1]===lane
             p.circle(mid,V+r+6,on?18:14,on?'#433d63':ink,on?gold:dim,on?2.6:1)
@@ -314,7 +441,8 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
     }
     p.icon('go',C,Y+F*.55,20,gold)
     if(F>282){
-      if(k===2)p.icon('swap',C,Y+F*.31,32,mint)
+      if(k===3)badge(p,C,Y+F*.31,22)
+      else if(k===2)p.icon('swap',C,Y+F*.31,32,mint)
       else if(k===1)flare(p,C,Y+F*.31,20,gold)
       else if(animal)whale(p,animal.kind,C,Y+F*.31,Math.min(92,B*.2),recent.count||1)
       else constellation(p,u,route.id,C,Y+F*.31,51,route)
@@ -340,6 +468,10 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
           pet(p,u,value.head,X-step-1,V-r*.64,step,i?mint:lavender)
           if(value.team.length===2)pet(p,u,value.team[1],X+step+1,V-r*.64,step,i?mint:lavender)
           else p.text(value.team.length+'只',X+step+3,V-r*.64,13,dim)
+        }
+        else if(k===3){
+          if(value.pair)pair(p,u,value.pair.from,value.pair.to,X,V-r*.68,Math.min(r,15),i?mint:lavender)
+          else badge(p,X,V-r*.68,Math.min(r,15),false)
         }
         else pair(p,u,value.head,value.finisher,X,V-r*.68,r,i?mint:lavender)
         gem(p,X-21,V+r+.5,value.pass?2:k===0?value.pearl:0,7)
@@ -367,7 +499,19 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
   else{
     const X=C+73,V=Y+70
     p.box(X-71,V-14,142,28,12,ink,blue)
-    if(k===2){
+    if(guide){
+      const {pair:link,offer,ready,lead}=guide
+      const hand=link?.kind??(lead&&ready[lead.f]?.[lead.lane])
+      const to=link?.to??(hand?lead?.f:undefined)
+      const from=link?.from??(hand?offer?.from:lead?.f)
+      pair(p,u,from??-1,to??-1,X-26,V,11,link?gold:mint)
+      const saving=lead&&stroke(b,lead.f,lead.lane)
+      const crown=hand==='crown'||!hand&&saving?.lit
+      if(crown)tiara(p,X+24,V,10)
+      else artPart(p,'shield',X+24,V,15,18)
+      const label=link?'✓':hand?crown?'收冠':'借盾':saving?.lit?'留冠':saving?.shield===1?'攒盾':'接力'
+      p.text(label,X+50,V,14,link?gold:mint)
+    }else if(k===2){
       pet(p,u,first,X-54,V,11,rose);p.icon('go',X-33,V,13,paper)
       pet(p,u,team[0]??-1,X-14,V,11,team[0]===first?rose:mint)
       pet(p,u,team[1]??-1,X+11,V,11,team.length>2?rose:mint)
@@ -394,7 +538,12 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
     p.text(trace?same?'收起最佳':'已分岔':'看最佳',L+9+B*.16,ey+dy,15,lavender)
   }
   if(span>173){
-    if(k===2)p.icon('swap',tx,A-11,Math.min(46,r),mint)
+    if(k===3){
+      const link=guide?.pair
+      if(link?.kind==='crown')tiara(p,tx,A-11,Math.min(23,r))
+      else if(link)artPart(p,'shield',tx,A-11,Math.min(40,r),Math.min(47,r*1.16))
+      else badge(p,tx,A-11,Math.min(24,r))
+    }else if(k===2)p.icon('swap',tx,A-11,Math.min(46,r),mint)
     else if(k===1)flare(p,tx,A-11,Math.min(28,r),gold)
     else if(animal)whale(p,animal.kind,tx,A-11,Math.min(r*1.63,104),2)
     else constellation(p,u,route.id,tx,A-13,r*1.35,route)
@@ -421,7 +570,7 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
   }
   standing(p,b,L+13,Y+F-25,B-26)
   if(!b.end){
-    duel(p,u,b,x,y,D,T,{goal:gate.goal,team:page.teams[leg],log,whale:!k?animal:undefined,closer:k===1?closer:undefined,next:trace?next:undefined,used})
+    duel(p,u,b,x,y,D,T,{guide,goal:gate.goal,team:page.teams[leg],log,whale:!k?animal:undefined,closer:k===1?closer:undefined,next:trace?next:undefined,used})
     return
   }
   const ok=marks[leg]===2
@@ -429,12 +578,17 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
   p.text(msg,c,y+T*.13,22,ok&&clear?gold:paper)
   if(!lit)taskBar(p,c,y+T*.31,gate.goal,false,false)
   else{
-    pair(p,u,+log[0],k===2?team[1]??-1:b.previous,c,y+T*.31,21)
+    if(k===3){
+      if(guide?.pair)pair(p,u,guide.pair.from,guide.pair.to,c,y+T*.31,21)
+      else badge(p,c,y+T*.31,19,false)
+    }
+    else pair(p,u,+log[0],k===2?team[1]??-1:b.previous,c,y+T*.31,21)
     gem(p,c+87,y+T*.31,marks[leg],11)
   }
   const lost=[...missingGold(b),...b.broken?[b.skipped?'王冠留一格':'王冠最后打']:[]].join(' · ')
-  const reason=k===2?+log[0]===first?'换首发':repeat?'这对用过了':'只用两只':k===1?'换收尾':animal&&!trick(animal.kind,b.i,log)?whaleRule(animal.kind,b.i):lost
-  p.text(clear&&!ok?reason:b.step+' 招',c,y+T*.5,16,clear&&!ok?rose:paper)
+  const reason=k===3?'换一只借盾或收冠':k===2?+log[0]===first?'换首发':repeat?'这对用过了':'只用两只':k===1?'换收尾':animal&&!trick(animal.kind,b.i,log)?whaleRule(animal.kind,b.i):lost
+  const joined=guide?.pair
+  p.text(clear&&!ok?reason:joined?'第 '+joined.step+' 招 · '+(joined.kind==='shield'?'借盾':'收冠'):b.step+' 招',c,y+T*.5,16,clear&&!ok?rose:paper)
   p.pill('tripReset','重打这港',x,end-108,D,48,!clear,16)
   p.pill(clear?'tripNext':'tripLeave',clear?'下一港 ›':'回航程',x,end-53,D,51,clear,17)
 }

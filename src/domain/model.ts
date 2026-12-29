@@ -124,7 +124,7 @@ export function normalizeHistory(history:{first:string;id:string;kind:string}[])
   return history.map(h=>({...h,first:h.first==='correct'?'right':h.first})) as RecordItem[]
 }
 
-export type Operation='tide'|'shoot'|'starArt'|'starPet'|'festival'|'explore'|'followPrint'|'choosePath'|'pairUp'|'refund'|'soar'|'expedition'|'cove'|'trace'|'signal'|'exchange'|'conduct'|'befriend'|'rehearse'|'garland'|'moor'|'giveUp'|'mission'|'train'|'travel'|'equip'|'settings'|'lesson'|'leaveLesson'|'lessonPick'|'lessonHint'|'pin'|'tag'|'stopCheck'|'start'|'adopt'|'sail'|'land'|'harbor'|'resume'|'knot'|'claim'|'ending'|'shop'|'buy'|'crew'|'lead'|'evolve'|
+export type Operation='lantern'|'tide'|'intervene'|'shoot'|'starArt'|'starPet'|'festival'|'explore'|'followPrint'|'choosePath'|'pairUp'|'refund'|'soar'|'expedition'|'cove'|'trace'|'signal'|'exchange'|'conduct'|'befriend'|'rehearse'|'garland'|'moor'|'giveUp'|'mission'|'train'|'travel'|'equip'|'settings'|'lesson'|'leaveLesson'|'lessonPick'|'lessonHint'|'pin'|'tag'|'stopCheck'|'start'|'adopt'|'sail'|'land'|'harbor'|'resume'|'knot'|'claim'|'ending'|'shop'|'buy'|'crew'|'lead'|'evolve'|
   'charge'|'secure'|'attack'|'retarget'|'pick'|'hint'|'invite'|'cancelInvite'|'switch'|'begin'|'restart'
 export type Args={preferences?:import('./school.ts').Preferences;restore?:boolean;area?:number;point?:string;key?:string;skill?:Skill;family?:string;issue?:number;action?:number;attempt?:number;option?:string;node?:string}
 export type Command={type:Operation;profile:string;writerEpoch:number;expectedRev:number;activity:string;commandId:string;args:Args}

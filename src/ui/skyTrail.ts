@@ -132,7 +132,8 @@ export function nightChart(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
   }
   const shelf=y+H+28,amount=s.best.filter(Boolean).length
   const step=(h-H-74)/2,dx=(w+6)/4
-  p.text('星座  '+amount+'/8',x+2,shelf+22,15,paper,'left')
+  if(s.recent&&choices(u.model.tides!).length)p.pill('tripGallery','星图 '+amount+'/8',x,shelf+1,78,42,false,14)
+  else p.text('星座  '+amount+'/8',x+2,shelf+22,15,paper,'left')
   if(s.recent){
     const r=s.worn
     const id=s.wear===8?9:8

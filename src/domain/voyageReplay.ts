@@ -1,4 +1,5 @@
 import type {Game,Args} from './model.ts'
+import {duetLine,handoff} from './duet.ts'
 import {codeOf,familyId} from './homeward.ts'
 import {chasers,grade,hunt,pattern,portOf,sailors,tide,trick,type TideBoard,type Atlas,type TideRun,type Tides,type Trip} from './tides.ts'
 
@@ -7,7 +8,7 @@ import {chasers,grade,hunt,pattern,portOf,sailors,tide,trick,type TideBoard,type
 export type Chart=Trip&{teams:string[];records?:Record<number,string[]>}
 export type Heat={lap:number;goal:number;logs:string[];previous?:string[]}
 export type Journal={
-  pages?:Record<number,Chart>;pin?:number;run?:Heat;boarding?:string[]
+  gallery?:Record<number,Chart>;pages?:Record<number,Chart>;pin?:number;run?:Heat;boarding?:string[]
   tint?:Trip;useTint?:true
 }
 const shape=(v:object,keys:string[])=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k))
@@ -24,10 +25,12 @@ function witnessed(a:Atlas,lap:number,path:TideRun[]){
   return [...new Set([...crew,...path.flatMap(r=>sailors(r.log).map(String))])].sort().join('')
 }
 export function chart(book:Tides,lap:number):Chart|undefined{
-  const a=book.atlas,p=book.journal?.pages?.[lap]
+  const a=book.atlas,j=book.journal,p=j?.pages?.[lap]??Object.values(j?.gallery??{}).find(v=>v.lap===lap)
   if(p)return p
-  if(!a?.recent||lap!==a.lap-1||!compatible(a.recent))return
-  const path=a.recent
+  if(!a?.recent)return
+  // Pre-journal saves may still prove an original route but not its full bench.
+  const path=lap===a.lap-1?a.recent:Object.values(a.best??{}).find(v=>v.lap===lap)?.path
+  if(!path||!compatible(path))return
   return {...clone({lap,path}),teams:path.map((_,k)=>witnessed(a,lap,path.slice(0,k+1)))}
 }
 export function choices(book:Tides){
@@ -35,11 +38,62 @@ export function choices(book:Tides){
   const ids=[(a?.lap??0)-1,j?.pin,j?.run?.lap]
   return ids.filter((id,i):id is number=>id!==undefined&&id>=0&&ids.indexOf(id)===i&&!!chart(book,id))
 }
-function trim(j:Journal,latest:number){
-  if(j.pages){
-    for(const k of Object.keys(j.pages))if(![latest,j.pin,j.run?.lap].includes(+k))delete j.pages[+k]
-    if(!Object.keys(j.pages).length)delete j.pages
+// The drawer and the three live slots share a single copy of each lap.
+// All ranks are reconstructed. Never store editable seals or point totals.
+export function memento(a:Atlas,page:Chart){
+  const route=pattern(page.lap,page.path)!
+  const stamps=[0,1,2].map(k=>canRace(page,k,a)&&scoreLine(a,page,k,topLine(page,k)).count===3)
+  const marks=stamps.filter(Boolean).length
+  const linked=scoreLine(a,page,3,topLine(page,3)).count===3
+  return {page,route,stamps,marks,crown:marks===3,linked}
+}
+type Keepsake=ReturnType<typeof memento>
+function prefer(x:Keepsake,y:Keepsake){
+  return (x.marks-y.marks||Number(x.linked)-Number(y.linked)||x.route.golds-y.route.golds||
+    y.route.steps-x.route.steps||y.page.lap-x.page.lap)>0
+}
+export function representatives(book:Tides){
+  const a=book.atlas!,j=book.journal
+  const rows=new Array<Keepsake|undefined>(8).fill(undefined)
+  const laps=new Set([a.lap-1,...Object.values(a.best??{}).map(p=>p.lap),
+    ...Object.values(j?.gallery??{}).map(p=>p.lap),...Object.values(j?.pages??{}).map(p=>p.lap)])
+  for(const lap of laps){
+    const p=chart(book,lap)
+    if(!p)continue
+    const x=memento(a,p),id=x.route.id,old=rows[id]
+    if(!old||prefer(x,old))rows[id]=x
   }
+  return rows
+}
+function trim(j:Journal,latest:number,a:Atlas){
+  if(!j.pages)return
+  for(const [k,p] of Object.entries(j.pages)){
+    if([latest,j.pin,j.run?.lap].includes(+k))continue
+    const x=memento(a,p),id=x.route.id,shelf=j.gallery??={},old=shelf[id]
+    if(!old||prefer(x,memento(a,old)))shelf[id]=p
+    delete j.pages[+k]
+  }
+  if(!Object.keys(j.pages).length)delete j.pages
+}
+function retain(j:Journal,a:Atlas,p:Chart){
+  if(j.gallery){
+    for(const [k,row] of Object.entries(j.gallery))if(row.lap===p.lap)delete j.gallery[+k]
+    if(!Object.keys(j.gallery).length)delete j.gallery
+  }
+  ;(j.pages??={})[p.lap]=p
+  trim(j,a.lap-1,a)
+}
+// Predict the exact fate of the previous pin without touching the live journal.
+export function swapPreview(book:Tides,to?:number){
+  const a=book.atlas!,j=book.journal!,old=j.pin!
+  const copy:Journal={...j,pages:{...j.pages},gallery:{...j.gallery}}
+  if(to===undefined)delete copy.pin
+  else copy.pin=to
+  retain(copy,a,chart(book,to??old)!)
+  if(old===a.lap-1)return '最近保留'
+  if(old===j.run?.lap)return '重赛保留'
+  const kept=representatives({...book,journal:copy}).find(row=>row?.page.lap===old)
+  return kept?.page===j.pages![old]?'星图保留':kept?'只留原局':'移出航程簿'
 }
 // Called only by official gate wins, before advancing the atlas lap.
 // A historical partial route can at least use its proven original sailors.
@@ -53,12 +107,14 @@ export function embarkLeg(s:Game,book:Tides,a:Atlas,path:TideRun[]){
     const pages=j.pages??={}
     pages[a.lap]={...clone({lap:a.lap,path}),teams:seats}
   }
-  trim(j,a.lap)
+  trim(j,a.lap,a)
   if(!Object.keys(j).length)delete book.journal
 }
 export const goalTitles=(a:Atlas,p:Chart)=>[p.lap?'金珠':'金章',lineup(a,p.lap)?'流星':'换尾','换阵']
 export function canRace(p:Chart,k:number,a?:Atlas){
-  if(!slot(k,3))return false
+  if(!slot(k,4))return false
+  if(k===3)return p.teams.every(xs=>xs.length>=2)&&pattern(p.lap,p.path)!.lights.every((v,i)=>
+    !!duetLine(v.q,v.goal,p.teams[i])||sailors(p.path[i].log).every(f=>p.teams[i].includes(String(f)))&&!!handoff(v.q,p.path[i].log))
   if(k===2)return p.teams.every(xs=>xs.length>=2)
   if(k!==1||!a)return true
   const required=lineup(a,p.lap)
@@ -85,8 +141,9 @@ function portScore(view:ReturnType<typeof courseMap>,p:Chart,goal:number,logs:st
   const finishOK=finish?Number(closer)===finish[k]:!logs.slice(0,k).some(s=>s.at(-2)===closer)
   const changed=head!==+p.path[k].log[0]&&team.length===2&&!usedPair(p,logs,k,team)
   const pearl=whale?trick(whale.kind,route.lights[k].i,log)?1+Number(gold):0:gold?2:0
-  const pass=[pearl===2,finishOK,changed][goal]
-  return {pass,head,pearl,team,finishOK,changed}
+  const pair=goal===3?handoff(p.path[k].q,log):undefined
+  const pass=[pearl===2,finishOK,changed,!!pair][goal]
+  return {pass,pair,head,pearl,team,finishOK,changed}
 }
 export function liveMarks(p:Chart,h:Heat,view:ReturnType<typeof courseMap>,board:TideBoard){
   return p.path.map((_,i)=>{
@@ -140,7 +197,6 @@ export function playAgain(s:Game,book:Tides,args:Args){
   }
   const p=chart(book,lap)
   if(!p)return false
-  const retain=()=>{(j.pages??={})[lap]=p;trim(j,a.lap-1)}
   if(key==='tripPin'||key==='tripRepin'||key==='tripUnpin'){
     if(!shape(args,['key','area']))return false
     if(key==='tripUnpin'){
@@ -150,7 +206,7 @@ export function playAgain(s:Game,book:Tides,args:Args){
       if(j.pin===lap||(key==='tripRepin')!==(j.pin!==undefined))return false
       j.pin=lap
     }
-    retain()
+    retain(j,a,p)
     if(!Object.keys(j).length)delete book.journal
     return true
   }
@@ -159,7 +215,7 @@ export function playAgain(s:Game,book:Tides,args:Args){
     const abandon=!!run&&!position(j.pages![run.lap],run).done
     if((key==='tripRestart')!==abandon)return false
     j.run={lap,goal:args.action!,logs:['']}
-    retain()
+    retain(j,a,p)
     return true
   }
   if(!run||run.lap!==lap)return false
@@ -215,7 +271,7 @@ function legal(p:Chart,logs:string[],partial=false){
 // constellation bounds as a retained official trip. Only originals are
 // included in that check. Personal improvements never enter official scores.
 export function validJournal(j:Journal,a:Atlas,owned:Owned,trips:Trip[]){
-  if(!shape(j,['pages','pin','run','boarding','tint','useTint'])||!Object.keys(j).length)return false
+  if(!shape(j,['gallery','pages','pin','run','boarding','tint','useTint'])||!Object.keys(j).length)return false
   if(j.boarding!==undefined&&(!Array.isArray(j.boarding)||j.boarding.length!==a.path.length||!a.path.length||
     a.path.some((r,i)=>!teamOK(j.boarding![i],owned,r.log))))return false
   const bind=(p:Trip)=>{
@@ -236,22 +292,29 @@ export function validJournal(j:Journal,a:Atlas,owned:Owned,trips:Trip[]){
   const pages=j.pages,run=j.run
   if(j.pin!==undefined&&(!slot(j.pin,a.lap)||!pages?.[j.pin]))return false
   if(run!==undefined&&(!shape(run,['lap','goal','logs','previous'])||!slot(run.lap,a.lap)||!pages?.[run.lap]))return false
-  if(pages===undefined)return true
-  if(!shape(pages,[a.lap-1,j.pin,run?.lap].filter(x=>x!==undefined).map(String))||!Object.keys(pages).length)return false
-  for(const [lap,p] of Object.entries(pages)){
+  if(pages!==undefined&&(!shape(pages,[a.lap-1,j.pin,run?.lap].filter(x=>x!==undefined).map(String))||!Object.keys(pages).length))return false
+  const gallery=j.gallery
+  if(gallery!==undefined&&(!shape(gallery,[...'01234567'])||!Object.keys(gallery).length))return false
+  const laps=new Set<number>()
+  for(const [slot,p] of [...Object.entries(pages??{}),...Object.entries(gallery??{})]){
+    const stored=gallery?.[+slot]===p
+    const lap=stored?p?.lap:+slot
+    if(laps.has(lap))return false
+    laps.add(lap)
     if(!shape(p,['lap','path','teams','records'])||p.lap!==+lap||!bind(p)||!Array.isArray(p.teams)||p.teams.length!==3||
       p.path.some((r,i)=>!teamOK(p.teams[i],owned,r.log)||
         i>0&&[...p.teams[i-1]].some(id=>!p.teams[i].includes(id))))return false
+    if(stored&&(lap===a.lap-1||pattern(lap,p.path)!.id!==+slot))return false
     if(a.orbit&&p.lap>=a.orbit.start&&p.teams.some(team=>[...a.orbit!.crew].some(f=>!team.includes(f))))return false
     if(p.records!==undefined){
-      if(!shape(p.records,['0','1','2'])||!Object.keys(p.records).length)return false
+      if(!shape(p.records,['0','1','2','3'])||!Object.keys(p.records).length)return false
       for(const [k,line] of Object.entries(p.records)){
         if(!canRace(p,+k,a)||!legal(p,line)||!ahead(a,p,+k,line,original(p)))return false
       }
     }
   }
   if(run){
-    const p=pages[run.lap],k=run.goal,logs=run.logs
+    const p=pages![run.lap],k=run.goal,logs=run.logs
     if(!canRace(p,k,a)||!legal(p,logs,true))return false
     const done=position(p,run).done,top=topLine(p,k)
     if(run.previous!==undefined){

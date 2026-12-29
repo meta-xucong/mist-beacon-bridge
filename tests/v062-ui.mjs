@@ -34,7 +34,9 @@ try{
    const a=await read()
    await reload(current)
    assert.deepEqual((await read()).activity,a.activity)
-   console.log('V0.61.0 -> V0.62.0 pending question preserved')
+   const currentTitle=await p.title()
+   if(process.argv.includes('--v064'))assert.match(currentTitle,/V0\.64\.0/)
+   console.log('V0.61.0 ->',currentTitle,'pending question preserved')
  }
  g.act('land',{option:'relay62'});g.act('attack',{skill:'light'});g.pick()
  await load(g.state)

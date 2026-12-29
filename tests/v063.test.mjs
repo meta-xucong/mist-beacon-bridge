@@ -101,7 +101,7 @@ test('V0.63 只重打本港，离开后正式航程、收藏和旧重赛可以�
 test('V0.63 旧档无快照只提供可证明的角色，第一趟没有鲸，半途导入和异版记录不擅自升级',()=>{
  const legacy=structuredClone(first)
  delete book(legacy).journal
- const imported=inspectArchive(archive(legacy).replace('"version":"0.63.0"','"version":"0.62.0"'),legacy.mode)
+ const imported=inspectArchive(archive(legacy).replace('"version":"0.67.0"','"version":"0.62.0"'),legacy.mode)
  const g=play(imported),a=book(g.state).atlas,p=chart(book(g.state),0)
  assert.deepEqual(goalTitles(a,p),['金章','换尾','换阵'])
  const roster=p.path.map((_,i)=>[...new Set(p.path.slice(0,i+1).flatMap(r=>r.log.split('').filter((_,k)=>!(k%2))))].sort().join(''))
@@ -169,7 +169,7 @@ test('V0.63 主动收藏彩泉，之后同类新色到达也能切回原色，�
 })
 test('V0.63 外部成绩、队伍、错港、旧步骤、空列、重复提交和过期档被拦截',()=>{
  const g=play(ninth)
- for(const v of [-1,3,null,1.2,'1',NaN])g.no('tide',{key:'tripStart',area:8,action:v})
+ for(const v of [-1,4,null,1.2,'1',NaN])g.no('tide',{key:'tripStart',area:8,action:v})
  g.no('tide',{key:'tripStart',area:8,action:2,family:'F01'})
  start(g,2);const s=g.state,args=shot(s,fast[0]),cmd=command(s,'tide',args)
  for(const patch of [{area:7},{issue:1},{attempt:323},{action:1},{option:'3'},{option:'-1'},{family:'F11'},{family:'F1'},{key:'tripNext'},{point:'99'}])

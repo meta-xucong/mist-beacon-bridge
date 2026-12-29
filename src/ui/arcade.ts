@@ -1,3 +1,4 @@
+import {litQuay} from '../domain/lanterns.ts'
 import {twinRun} from '../domain/twins.ts'
 import type {Frame} from './model.ts'
 import {person} from './model.ts'
@@ -104,8 +105,20 @@ export function arcade(p:Paint,u:Frame,w:number,h:number){
   const exit=source==='homeward'?'回第二章':source==='detail'?'回到图鉴':u.focus==='crew'?'回到伙伴':'回海图 · '+u.model.land.name
   p.heading='小游戏 · '+shelves[tab]
   panel(p,x,top,W,H)
-  p.text('小游戏',c,top+head*.51,compact?19:23,paper)
-  gameIcon(p,c-58,top+head*.51,25)
+  if(u.model.total>=6){
+    const book=u.model.lanterns,lit=litQuay(book)
+    const bw=Math.min(170,b-140),bx=x+W-bw-63,bh=head-3
+    const by=top+2+p.button('lampNight',book?.live?'继续苔桥灯会':'苔桥灯会，'+lit.filter(Boolean).length+'处亮灯',bx,top+2,bw,bh,u.model.locked)
+    const yy=by+bh*.5
+    p.text('小游戏',l+6,yy,compact?18:20,paper,'left',bx-l-12)
+    tablet(p,bx,by+3,bw,bh-6,'#763859','#321b49',gold,true)
+    artPart(p,'lamp',bx+19,yy,18,30)
+    p.text(book?.live?'接着捞灯':'苔桥灯会',bx+bw*.48,yy,16,gold,'center',bw-68)
+    lit.forEach((on,i)=>p.star(bx+bw-27+i*14,yy,7,on?gold:'#906685'))
+  }else{
+    p.text('小游戏',c,top+head*.51,compact?19:23,paper)
+    gameIcon(p,c-58,top+head*.51,25)
+  }
   const X=x+W-32,Y=top+head*.5+p.button('close',exit,X-23,top+2,46,head-3)
   medallion(p,X,Y,17,p.hover==='close');p.icon('exit',X,Y,18)
   const span=(b+6)/3

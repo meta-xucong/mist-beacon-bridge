@@ -39,7 +39,17 @@ import type {Game} from '../domain/model.ts'
 export const spriteIndex:Record<string,number>={F01:2,F02:0,F03:3,F04:1,F05:16,F06:19,F07:22,F08:25,F09:28,F10:31}
 import type {CupState} from '../platform/cup.ts'
 import {stance,starOf,hasTag,firstTag} from '../domain/encounter.ts'
-export type Panel='voyageReplay'|'crewStories'|'tideRoom'|'coatRoom'|'bannerBook'|'starBench'|'starNest'|'starEgg'|'lapCheck'|'arcade'|'cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
+// Prefer two actual short exercises. Longer subjects show the two topic names.
+export function bookSample(b?:typeof courses[number]){
+  if(!b)return '可以先试一试'
+  const cards=cardsFor(b.id).filter(q=>q.kind==='base'&&!q.ref?.aid&&q.prompt.length<=7&&q.prompt.endsWith('？'))
+  const first=cards.find(q=>q.difficulty===1)
+  const later=cards.find(q=>q.difficulty>=3&&q.prompt!==first?.prompt)??cards.find(q=>q.difficulty===2&&q.prompt!==first?.prompt)
+  if(first&&later)return first.prompt+'  →  '+later.prompt
+  const a=b.points[0]?.name,z=b.points.at(-1)?.name
+  return a===z?a??b.title:a+'  →  '+z
+}
+export type Panel='lampNight'|'voyageReplay'|'crewStories'|'tideRoom'|'coatRoom'|'bannerBook'|'starBench'|'starNest'|'starEgg'|'lapCheck'|'arcade'|'cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
 export type Motion={start:number;kind:Skill|'join'|'wrong'|'change';damage:number;taken:number;heal:number}
 export interface Frame {
   archer?:string; fishing?:'paw'|'star'; popped?:number
@@ -104,9 +114,12 @@ export interface Frame {
   sailWish?:number
   polished?:number
   whaleBook?:boolean
+  voyageBrowse?:{from?:number;goal?:number}
+  lampResult?:boolean
+  lampUndo?:number
   voyagePage?:number
   voyageGoal?:number
-  voyageView?:'choose'|'board'|'detail'|'tints'
+  voyageView?:'choose'|'board'|'detail'|'tints'|'gallery'
   voyageAsk?:'tripRestart'|'tripRepin'|'tripUnpin'|'tripRetint'|'tripReset'
   voyageLeg?:number
   voyageFrame?:number
@@ -139,6 +152,7 @@ export interface Frame {
   option?:string
   resetRange?:boolean
   preview?:ReturnType<typeof import('../domain/school.ts').inspectBook>
+  laterExample?:boolean
   plan?:import('../domain/school.ts').Preferences
   checked?:{count:number;check:boolean}
   dirtyPlan?:boolean
@@ -205,6 +219,7 @@ export function present(s:Game) {
     eligible.find(q=>q.target)??eligible.find(q=>!q.stars)??eligible.find(q=>q.tasks.includes('transfer'))??eligible[0]
   const card=school.card,lesson=card?question(card.item):null,summary=school.result?question(school.result):null
   return {
+    lanterns:t?.lanterns,
     moments:screen==='crew'||screen==='shop'?moments(s):[],
     crew:crewOf(a),intercept:intercept(a),tricks,
     bow:bowView(s),glints:[0,1,2,3,4].map(k=>lights(s,k)),aura:(a.reef??a.sea)?.wing,

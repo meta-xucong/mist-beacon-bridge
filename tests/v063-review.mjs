@@ -1,16 +1,17 @@
-// Compare both V0.63 campaigns with the last V0.62 campaigns.
+// Compare both campaigns with the preceding version. V0.64 also keeps a post-review rerun.
 // No answer bits, IDs or item texts are written to the report.
 import {existsSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {installLibrary,question,cardsFor} from '../src/domain/content.ts'
 import {apparatus} from '../src/domain/manipulatives.ts'
 installLibrary(JSON.parse(readFileSync('.local-bank/bank.json','utf8')))
-const root='artifacts/v063/',branch='release'
+const latest=process.argv.includes('--v064')
+const root=latest?'artifacts/v064/':'artifacts/v063/',branch=latest&&process.argv.includes('--rerun')?'final':'release'
 const read=(dir,file)=>readFileSync(dir+'/'+file+'.ndjson','utf8').trim().split(/\r?\n/).map(s=>JSON.parse(s))
 const classify=q=>apparatus(q)?.type||q.format||'single'
 const summarize={}
 for(const side of ['touch-fast','desktop-escort']){
- const here=root+branch+'/'+side,baseline='artifacts/v062/final/'+side
+ const here=root+branch+'/'+side,baseline=(latest?'artifacts/v063/release/':'artifacts/v062/final/')+side
  const rows=read(here,'items'),route=read(here,'route'),before=existsSync(baseline+'/items.ndjson')?read(baseline,'items'):null
  assert.equal(route.length,24)
  assert.equal(route.at(-1).fam,10)

@@ -5,7 +5,7 @@ import {counter} from './seaFoes.ts'
 import {relic} from './tideArt.ts'
 import {crestWave} from './rigging.ts'
 import {earned,type example,type lastCast} from './portGuide.ts'
-import {affinity,pearlGoal,goal,surge,pearlAt,type SeaBoard} from '../domain/homeward.ts'
+import {isBossPort,affinity,pearlGoal,goal,surge,pearlAt,type SeaBoard} from '../domain/homeward.ts'
 
 const rose='#ff9ca7'
 export const dyes=['#83ffc2','#7aeaff','#ffac70']
@@ -211,7 +211,8 @@ export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:numb
   const items=['救船','满心',[short,need].filter(Boolean).join('，')]
   earned(b).forEach((lit,k)=>{
     const l=left+k*(part+6),x=l+part/2,y=top+22
-    const off=k===0&&b.paired?p.button('pairReplay','回看本场接力，第'+b.paired+'手',l,top,part,99):
+    const replay=lit&&k===2&&!isBossPort(b.i)
+    const off=replay?p.button('seePace','换条路试试',l,top,part,99):k===0&&b.paired?p.button('pairReplay','回看本场接力，第'+b.paired+'手',l,top,part,99):
       lit?0:p.button(k===1?'seeHeart':'seePace','看回放，'+items[k],l,top,part,99)
     p.box(l,top+off,part,100,13,lit?'#103c53':'#122d49',lit?'#ddad60':'#789fc0',1.6)
     const f=unit((t-k*.095)*3.5)
@@ -219,6 +220,10 @@ export function resultStars(p:Paint,b:SeaBoard,left:number,top:number,width:numb
       glow(p,x,y,29,gold,.45)
       p.star(x,y,15+6*Math.sin(f*Math.PI),gold)
       flare(p,x+10,y-9,4+4*Math.sin(f*Math.PI),white)
+      if(replay){
+        p.circle(x+part*.31,y,13,'#207685',mint,1.6)
+        p.icon('play',x+part*.31+1,y,16,white)
+      }
     }else{
       p.star(x-18,y,13,'#bbd0e3');p.star(x-18,y,10,ink)
       p.circle(x+13,y,14,'#207685',mint,1.6)
@@ -286,6 +291,64 @@ export function compareTurn(p:Paint,r:Review,l:number,y:number,w:number,sprite:(
   }
   p.circle(l+w/2,cy,16,ink,gold,1.6)
   p.icon('play',l+w/2+1,cy,18,gold)
+}
+
+// Plot progress by actual crystal cells removed in this step. No simulated
+// future turns, scores or star estimates. Both boats use the same origin.
+export function raceTurn(p:Paint,r:Review,l:number,y:number,w:number,dx:number,sprite:(id:number)=>number|undefined,t:number){
+  const {actual,alternative}=r
+  const origin=r.before,total=origin.left.reduce((a,b)=>a+b,0),routes=r.routes!
+  const L=l+dx,Y=y+(dx?0:244),progress=ease(t)
+  const row=(a:typeof actual,yy:number,old:boolean)=>{
+    const color=old?gold:mint,hero=sprite(a.f)
+    p.box(l,yy,w,88,15,'#082946',color,1.7)
+    p.text(old?'原来':'试招',l+11,yy+19,15,color,'left')
+    if(hero!==undefined)p.sprite(hero,l+65,yy+35,34)
+    if(a.tool)relic(p,a.tool,l+94,yy+19,26)
+    for(let i=0;i<3;i++)p.icon('heart',l+w-94+16*i,yy+17,15,i<a.after.hearts?rose:'#4b647f')
+    pearl(p,l+w-36,yy+17,8)
+    p.text(String(a.after.pearls),l+w-17,yy+17,15,paper)
+    if(a.after.ward)artPart(p,'shield',l+w-117,yy+18,18)
+    const line=yy+64,end=l+Math.max(85,w*.46),x=l+21+(end-l-21)*a.hit.total/total*progress
+    p.line([l+12,line,end,line],'#598fba',2)
+    p.line([l+12,line,x,line],color,3)
+    crestWave(p,x,line+5,42,p.time)
+    artPart(p,'boat',x,line-8,43)
+    for(let i=0;i<3;i++){
+      const cx=l+w*(.58+i*.16),hit=a.hit.damage[i]
+      if(!origin.left[i]){p.icon('check',cx,yy+53,16,'#6896ad');continue}
+      if(i===a.target)p.circle(cx,yy+48,16,'#115074',color,1.7)
+      crystal(p,cx,yy+48,12,affinity(origin,i))
+      if(hit)p.text('−'+hit,cx,yy+75,14,color)
+      if(i===pearlAt(origin))pearl(p,cx+11,yy+38,6)
+    }
+  }
+  row(actual,y+65,true)
+  if(alternative)row(alternative,y+161,false)
+  p.text('第 '+actual.after.step+' 招  ·  换条路',L+w/2,Y+34,18,gold)
+  const size=(w-12)/3
+  for(let j=0;j<3;j++){
+    const x=L+j*(size+6),ix=routes.findIndex(a=>a.target===j),a=routes[ix]
+    const active=!!a&&a===alternative,color=active?mint:a?paper:'#6384a1'
+    const off=a?p.button('recast-'+ix,'试走'+['左','中','右'][j]+'路，'+a.hit.label,x,Y+62,size,87):0
+    const top=Y+62+off
+    p.box(x,top,size,87,14,active?'#165b69':'#092844',color,active?3:1)
+    const center=x+size/2
+    if(origin.left[j]){
+      crystal(p,center,top+26,16,affinity(origin,j))
+      if(j===pearlAt(origin))pearl(p,center+16,top+15,8)
+      if(j===surge(origin))crestWave(p,center,top+38,33,p.time)
+    }else p.icon('check',center,top+24,20,color)
+    if(a){
+      const hero=sprite(a.f)
+      if(hero!==undefined)p.sprite(hero,center-15,top+79,32)
+      if(a.tool)relic(p,a.tool,center+14,top+64,26)
+      else p.icon('play',center+15,top+64,17,color)
+    }else p.text(j===actual.target?'原路':'已解开',center,top+62,14,color)
+  }
+  p.pill('endReview','回战果',L,Y+187,size,54,true,15)
+  p.pill('probeReview','试一招',L+size+6,Y+187,size,54,false,15)
+  p.pill('retryPort','再挑战',L+2*size+12,Y+187,size,54,false,15)
 }
 
 export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:(id:number)=>number|undefined){

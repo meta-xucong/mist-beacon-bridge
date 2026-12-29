@@ -9,7 +9,7 @@ import {duoMark} from './bond.ts'
 import {gameIcon} from './arcade.ts'
 import {gem,portrait} from './wildArt.ts'
 import {visitors} from '../domain/wild.ts'
-import {duetFlash,duoButton,duoScreen,spoils} from './duo.ts'
+import {duetFlash,duoButton,duoScreen,spoils,rescueBanner} from './duo.ts'
 import {flagChart,laboratory,pennant} from './challenge.ts'
 import {pennants,pennantCount,qualifies} from '../domain/homeward.ts'
 import {skyScreen} from './starSea.ts'
@@ -36,7 +36,7 @@ import {finger} from './pictures.ts'
 import {family,lands} from '../domain/content.ts'
 import {starPrint} from './field.ts'
 import {canTrain,power as learnedPower,rebounds,pearlGoal,trialBest,aim,affinity,board,codeOf,emptyRun,essence,familyId,gearFor,goal,havens,helpers,isBossPort,pearlAt,openPort,stars,surge,talents,tools} from '../domain/homeward.ts'
-import {balance,compareTurn,branches,focusCrystal,crystal,cells,depart,dyes,glyphs,glints,reflection,impact,pearl,reprise,resultStars} from './tideFeedback.ts'
+import {raceTurn,balance,compareTurn,branches,focusCrystal,crystal,cells,depart,dyes,glyphs,glints,reflection,impact,pearl,reprise,resultStars} from './tideFeedback.ts'
 
 const sea='#0c2747',rose='#ff8d83'
 
@@ -134,7 +134,7 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
   panel(p,l-16,Y-(side?7:0),W+dx,side?273:516)
   const title=map?(tide?'六重潮汐':'逆潮归航'):net?k?'转灯接应':'乘叶接应':havens[i]
   p.heading=map&&!tide?'第二章 · '+title:title
-  if(!map&&!net&&u.newCoat!==undefined&&u.panel==='breakers'&&pending&&board(i,pending)?.won){
+  if(!u.tideReview&&!map&&!net&&u.newCoat!==undefined&&u.panel==='breakers'&&pending&&board(i,pending)?.won){
     const width=Math.min(b-124,162),X=c-width/2+6
     const y=Y+10+p.button('coatRoom','获得船徽，查看我的船',X,Y+10,width,48)
     tablet(p,X,y,width,48,'#804928','#402759',gold,true)
@@ -144,7 +144,12 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
   }else if(map&&m.collection.next){
     const size=Math.min(b-124,153)
     wardrobeButton(p,u,c-size/2+9,Y+10,size,size<124,title)
-  }else p.text(title,c,Y+33,22,gold,'center',b-116,800,ink)
+  }else{
+    const final=pending&&!map&&!net&&isBossPort(i)?board(i,pending):undefined
+    const saved=final?.won&&final.rescue&&!u.tideReview
+    p.text(title,c,Y+(saved?21:33),22,gold,'center',b-116,800,ink)
+    if(saved)rescueBanner(p,u,final,c,Y+53,b-111)
+  }
   if(map&&!m.collection.next){
     const rescue=[0,1,2,3].filter(n=>v.ports[n]?.best).length
     const text=tide?m.tideCrown?'王冠航线':'追着潮水找珍珠':v.ports[4]?.best?'外海获救，潮汐初现':rescue===4?'吞潮鳐追来了！':'第二章 · 外海求救 '+rescue+'/4'
@@ -272,7 +277,9 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     p.heading='第 '+(u.tideReview.before.step+1)+' 招，'+u.tideReview.actual.hit.label+
       (u.tideReview.alternative?'，换一招，'+u.tideReview.alternative.hit.label:'')+
       (u.tideReview.extra?'，第 '+u.tideReview.extra.actual.after.step+' 招，'+u.tideReview.extra.actual.hit.label:'')
-    reprise(p,u.tideReview,l,Y,b,id=>m.roster.find(a=>a.id===familyId(id))?.index)
+    const sprite=(id:number)=>m.roster.find(a=>a.id===familyId(id))?.index
+    if(u.tideReview.routes)raceTurn(p,u.tideReview,l,Y,b,dx,sprite,age(u,'recast',620,Date.now()))
+    else reprise(p,u.tideReview,l,Y,b,sprite)
     return true
   }
   if(state.end){

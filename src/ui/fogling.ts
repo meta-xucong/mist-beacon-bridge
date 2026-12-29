@@ -15,7 +15,9 @@ import {monster} from './fieldArt.ts'
 export function fogling(p:Paint,ui:Pick<Frame,'model'|'motion'|'reduced'>,size:number,time:number,age:number){
   const m=ui.model,c=p.c
   const won=m.fog===0||m.joined
-  const share=won&&!m.joined&&age<1&&ui.motion?.damage?unit((age-.28)*2):won?1:0
+  const freed=won&&!m.joined&&!ui.reduced&&!!ui.motion?.damage
+  // The final blast clears the hostile silhouette before the rescue bubble opens.
+  const share=freed?unit((age-.29)/.31):won?1:0
   const reveal=ease(share),t=ui.reduced?0:time
   const ratio=m.fog/m.stage.initialFog,ready=m.revenge>=8
   const [rim,lit,deep,gem]=shades[m.area]
@@ -84,14 +86,19 @@ export function fogling(p:Paint,ui:Pick<Frame,'model'|'motion'|'reduced'>,size:n
     c.restore()
   }
   if(share>0&&share<1)spray(p,0,-size*.42,size*.6,share,rim,13)
-  return reveal
+  return freed?ease((age-.60)/.38):reveal
 }
 export function prisoner(p:Paint,ui:Frame,size:number,reveal:number){
   const m=ui.model,c=p.c,t=ui.reduced?0:p.time
   // The untamed helper is already holding the rope below this foe.
   if(m.stage.node==='1-2'&&m.reef&&!m.afterWin&&m.phase!=='invite'&&!m.joined)return
   if(!m.owned||m.joined){
-    const small=1-reveal,b=size*(.43+.57*reveal),x=size*.335*small,y=-size*.026*small
+    const small=1-reveal,b=size*(.43+.57*reveal),jump=Math.sin(Math.PI*reveal)
+    const x=size*(.335*small-.16*jump),y=-size*(.026*small+.19*jump)
+    if(jump>.01){
+      glow(p,x,y-b*.42,b*.65,mint,.47*jump)
+      for(const d of [-1,1])flare(p,x+d*b*.44,y-b*.43,7*jump,gold)
+    }
     if(small){
       p.circle(x,y-b*.46,b*.55,'#174867f5',m.canInvite?gold:'#c0faff',2)
       p.circle(x-b*.22,y-b*.81,b*.08,white)

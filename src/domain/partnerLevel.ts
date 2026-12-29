@@ -22,6 +22,8 @@ export function fighters(a:Game['activity']){
   if(h&&ids.size)ids.add(h)
   const shot=a.volley?.shot
   if(shot){
+    if(a.volley?.move)ids.add(a.volley.move.family)
+    if(a.volley?.move?.support)ids.add(a.volley.move.support)
     ids.add(shot.family)
     const mate=targets(a,shot).mate
     if(mate)ids.add(mate)

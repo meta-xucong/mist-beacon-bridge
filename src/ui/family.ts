@@ -102,9 +102,19 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
         p.text(s,bx+bw/2,y+120,18,white,'center',bw-22)
       })
       p.icon('go',c,y+104,24,gold)
-      line('例题   ·   '+(v?.count??0)+' 道可练基础题',171,mint)
-      p.box(x,y+192,B,104,12,'#092739','#367488')
-      paragraph(p,v?.prompt??'原范围内没有可用题',c,y+244,B-18,88,paper,19)
+      const later=!!(v?.later&&u.laterExample)
+      if(v?.later){
+        const tab=Math.min(112,(B-94)/2)
+        p.text(v.count+' 道可练',x+2,y+170,14,mint,'left',B-tab*2-11)
+        for(const j of [0,1]){
+          const xx=x+B-(2-j)*tab-(j?0:5),name=j?'后续例题':'当前例题',active=!!j===later
+          const yy=y+147+p.button(j?'example-next':'example-now',name,xx,y+147,tab,44)
+          tablet(p,xx,yy,tab,43,active?'#27878c':'#153755','#112c48',active?mint:'#42718c',active)
+          p.text(name,xx+tab/2,yy+21,15,active?gold:paper)
+        }
+      }else line('例题   ·   '+(v?.count??0)+' 道可练基础题',171,mint)
+      p.box(x,y+194,B,102,12,'#092739','#367488')
+      paragraph(p,(later?v?.later:v?.prompt)??'原范围内没有可用题',c,y+245,B-18,88,paper,19)
       if(empty||u.resetRange)row('restoreBook',u.resetRange?'✓ 已选全册及全部难度':'恢复本册全部主题和难度',306)
       else row('placement-'+a.id,(!u.option||u.option==='keep'?'继续学习':'调整起点')+'  ·  第 '+v!.step+' 站 · '+['基础','应用','变式','综合'][Math.floor((v!.step-1)/6)]+'   ›',306)
       line(m.locked?'本场继续用原书，结束后切换':'各册进度分开保存，地图不变',379,paper)

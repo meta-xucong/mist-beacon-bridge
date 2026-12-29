@@ -12,10 +12,11 @@ import {casting,pendingCast} from './pairedCast.ts'
 import {cabin} from './rigging.ts'
 import {figure} from './figure.ts'
 import {paperTool,paperLab} from './paperLab.ts'
-import {picture,drawPicture} from './pictures.ts'
+import {countTitle,picture,drawPicture,fruitIcon} from './pictures.ts'
 import {answerCode} from '../domain/response.ts'
 import {Paint,gold,paper,white,ink,mint} from './paint.ts'
 import type {Frame} from './model.ts'
+declare const WITH_WORKSHOP:boolean
 
 export function lines(value:string,n:number){
   const result:string[]=[]
@@ -55,6 +56,7 @@ export function answers(p:Paint,prefix:string,options:Option[],x:number,y:number
     if(short){
       const pict=({左组:'←',右组:'→',一样多:'=',左边多:'>',右边多:'<',圆形:'●',三角形:'▲',正方形:'■',圆:'●',苹果:'苹果',梨:'梨'} as Record<string,string>)[label]
       if(removed)p.icon('exit',left+span/2,top+height*.28,21,'#ff9882')
+      else if(pict==='梨'||pict==='苹果')fruitIcon(p,pict,left+span/2,top+height*.32,Math.min(16,height*.22))
       else if(pict)p.text(pict,left+span/2,top+height*.33,22,mint)
       paragraph(p,label,left+span/2,top+height*(removed||pict?.70:.5),span-10,height-19,removed?'#839dad':white,removed||pict?17:25)
     }else paragraph(p,(removed?'× ':key+'  ')+label,left+span/2,top+height/2,span-10,height-5,removed?'#839dad':white,17)
@@ -68,7 +70,7 @@ export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x
   const a=picture(s),cx=x+w/2
   const kit=(u.model.lesson??u.model.task)?.kit
   if(kit)return learningBoard(p,u,kit,s,hint,x,y,w,h,paragraph)
-  const aid=(u.model.lesson??u.model.task)?.ref?.aid
+  const aid=a?.kind==='groups'?undefined:(u.model.lesson??u.model.task)?.ref?.aid
   const card=(u.model.lesson??u.model.task)?.id
   if(card?.startsWith('H20_')&&!level){
     paragraph(p,s,cx,y+h*.32,w,h*.6,white,20)
@@ -95,15 +97,16 @@ export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x
   }
   if(a){
     const prompt=a.kind==='sum'&&/^(?:用口诀算)?\d+(?:[＋×]|加|乘)/.test(s)?0:Math.min(h*.27,39)
-    const verbal=['equal','missing','frame','shape','sum','clock','pair','sticks','fruit','color'].includes(a.kind)
+    const verbal=['groups','equal','missing','frame','shape','sum','clock','pair','sticks','fruit','color'].includes(a.kind)
     const help=level>=3||verbal&&level?Math.max(0,Math.min(h*.35,58,h-prompt-48)):0
-    if(prompt)paragraph(p,s,cx,y+prompt/2,w,prompt,white,17)
+    if(prompt)paragraph(p,countTitle(s),cx,y+prompt/2,w,prompt,white,17)
     drawPicture(p,u,a,x,y+prompt,w,h-prompt-help,level)
     if(help)paragraph(p,hint,cx,y+h-help/2,w,help,paper,15)
     return
   }
   const help=hint?Math.min(h*.46,88):0
-  const diagram=relation(s),bio=card==='Q_biology_bx1_rjb_exe27'&&u.model.task?.again
+  const diagram=relation(s)
+  const bio=(typeof WITH_WORKSHOP==='undefined'||WITH_WORKSHOP)&&card==='Q_biology_bx1_rjb_exe27'&&u.model.task?.again
   const title=Math.max(27,lines(s,w/18).length*22),room=h-help-title-5
   if(diagram&&room>=43||bio&&room>=64){
     paragraph(p,s,cx,y+title/2,w,title,white,18)

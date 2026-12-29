@@ -202,8 +202,8 @@ async function play(){
       lastRun=run;seaEnded=!!sea?.end
     }
     const sailing=phone&&u.panel==='breakers'&&!seaEnded&&!u.sealLesson&&!u.duo&&!u.tideReview&&!currentPage(u)
-    const split=sailing||u.panel==='field'||u.panel==='breakers'&&(u.sealLesson||u.duo||seaEnded&&!u.tideReview)
-    const compactPanel=phone&&['lapCheck','original','voyageReplay','crewStories','trial','homeward','bannerBook','coatRoom','tideRoom'].includes(u.panel)
+    const split=sailing||u.panel==='field'||u.panel==='breakers'&&(u.sealLesson||u.duo||seaEnded&&(!u.tideReview||!!u.tideReview.routes))
+    const compactPanel=phone&&['lampNight','lapCheck','original','voyageReplay','crewStories','trial','homeward','bannerBook','coatRoom','tideRoom'].includes(u.panel)
     const side=phone&&(compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade','starNest','starEgg','starBench'].includes(u.panel)||u.panel==='play'&&(
       ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'&&!(m.task?.kit&&height<315)&&!m.task?.id.startsWith('H26_')))
     const tall=!side&&height<530

@@ -1,6 +1,7 @@
 import {mark as relayMark,outcome as relayLabel} from './relay.ts'
 import {albumPanel} from './moments.ts'
 import {bowField} from './starBow.ts'
+import {lampNight} from './lampNight.ts'
 import {arcade} from './arcade.ts'
 import {fairScreen} from './fair.ts'
 import {cupScreen} from './cup.ts'
@@ -21,6 +22,7 @@ import {encounter} from './encounters.ts'
 import {racingPanel} from './regatta.ts'
 import {describe} from '../domain/crossing.ts'
 import {bankSize,waterfront} from './waterfront.ts'
+import {bookSample} from './model.ts'
 import {displaySource} from '../domain/content.ts'
 import {Paint,ink,white,paper,gold,mint} from './paint.ts'
 import {modes,type Frame} from './model.ts'
@@ -33,8 +35,9 @@ import {currentPage} from './plot.ts'
 import {controls,deckHeight} from './deck.ts'
 import {sideQuiz} from './quiz.ts'
 
-function panel(p:Paint,u:Frame,w:number,h:number) {
+function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
   if(u.panel==='coatRoom'||u.panel==='tideRoom'||u.panel==='voyageReplay')return tideRoom(p,u,w,h)
+  if(u.panel==='lampNight')return lampNight(p,u,w,h,now)
   if(u.panel==='arcade')return arcade(p,u,w,h)
   if(u.panel==='cup')return cupScreen(p,u,w,h)
   if(u.panel==='fair'||u.panel==='arena'||u.panel==='paints')return fairScreen(p,u,w,h)
@@ -310,7 +313,7 @@ function quickPanel(p:Paint,u:Frame,w:number,h:number){
     p.sprite(14,cut*.72,top+190,113)
     p.icon('book',left+30,top+46,33,mint)
     p.text(b?.title??'未选教材',left+61,top+30,21,paper,'left',d-72)
-    p.text(b?b.points[0].name:'可以先试一试',left+61,top+58,16,mint,'left',d-72)
+    p.text(bookSample(b),left+61,top+58,16,mint,'left',d-72)
     p.pill('keep-book','用这本出发',left,top+82,d,53,true,19)
     p.pill('practiceDemo','数星星',left,top+144,d*.4,48,false,16)
     p.pill('books','家长换教材',left+d*.4+8,top+144,d*.6-8,48,false,16)
@@ -367,7 +370,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   // Downsample detail from the full atlases before blending fine ropes and bezels.
   if('imageSmoothingQuality' in p.c)p.c.imageSmoothingQuality='medium'
   p.heading='';p.buttons=[];p.pressed=ui.pressed;p.hover=ui.hover
-  p.time=ui.reduced||!['voyageReplay','crewStories','starBench','starNest','starEgg','cup','fair','arena','paints','partners','compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','bannerBook','tideRoom','coatRoom','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
+  p.time=ui.reduced||!['lampNight','voyageReplay','crewStories','starBench','starNest','starEgg','cup','fair','arena','paints','partners','compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','bannerBook','tideRoom','coatRoom','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   const page=currentPage(ui)
   const quick=h<530&&(ui.panel==='pause'||ui.panel==='enroll')
@@ -404,10 +407,10 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
       const k=h/height,d=ui.blockDrag,s=ui.slide
       const frame={...ui,blockDrag:d&&{...d,x:d.x/k,y:d.y/k},slide:s&&{...s,x:s.x/k,y:s.y/k}}
       p.c.save();p.c.scale(k,k)
-      panel(p,frame,w/k,height)
+      panel(p,frame,w/k,height,now)
       p.c.restore()
       for(const b of p.buttons){b.x*=k;b.y*=k;b.w*=k;b.h*=k}
-    }else panel(p,ui,w,h)
+    }else panel(p,ui,w,h,now)
   }
   if(ui.choosingSkill&&ui.model.queued.length&&ui.panel==='play'&&!page)changeCast(p,ui,w,h)
   if(p.time&&ui.pressed&&!ui.busy){

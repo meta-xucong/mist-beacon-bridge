@@ -1,5 +1,5 @@
 import {deskValue,canWrite} from './desks.ts'
-import {outfitBow,drawBow,shoot} from './starBow.ts'
+import {outfitBow,drawBow,intervene,shoot} from './starBow.ts'
 import {bank} from './scales.ts'
 import {logFleet} from './seas.ts'
 import {canRetarget,debutId,embark} from './debut.ts'
@@ -185,8 +185,8 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
   settlePets(s)
   if(meeting(s)&&!['befriend','cancelInvite','resume','harbor','settings','restart'].includes(c.type))return reject('INVALID_PHASE')
   recordDay(s,day)
-  if(a.volley?.held&&s.voyage?.screen==='fight'&&!['shoot','restart','harbor','settings'].includes(c.type))return reject('INVALID_PHASE')
-  const battleOps=['shoot','befriend','moor','charge','secure','begin','restart','switch','attack','invite','cancelInvite','hint','pick','retarget']
+  if(a.volley?.held&&s.voyage?.screen==='fight'&&!['intervene','shoot','restart','harbor','settings'].includes(c.type))return reject('INVALID_PHASE')
+  const battleOps=['intervene','shoot','befriend','moor','charge','secure','begin','restart','switch','attack','invite','cancelInvite','hint','pick','retarget']
   if(actions.includes(c.type)){
     if(!lessonAction(s,c))return reject('INVALID_LESSON')
     if(c.type==='stopCheck'&&a.issued?.purpose==='diagnostic'&&a.issued.skill&&s.voyage?.screen==='fight'){
@@ -213,6 +213,9 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
     case 'restart':
       if(a.outcome || a.phase==='lost')return reject('INVALID_PHASE')
       begin(s,true,a.node,a.mission)
+      break
+    case 'intervene':
+      if(!intervene(s,v))return reject('INVALID_PHASE')
       break
     case 'shoot': {
       if(!shoot(s,v))return reject('INVALID_PHASE')

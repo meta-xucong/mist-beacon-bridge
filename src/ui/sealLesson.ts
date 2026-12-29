@@ -1,4 +1,4 @@
-import {affinity,board,canLink,codeOf,familyId,fire,isBossPort,lee,sealProgress,source,surge,tow,type SeaBoard,type Crossing} from '../domain/homeward.ts'
+import {rescueMethod,affinity,board,canLink,codeOf,familyId,fire,isBossPort,lee,sealProgress,source,surge,tow,type SeaBoard,type Crossing} from '../domain/homeward.ts'
 import {method,prize,seals,type Seal} from '../domain/sigils.ts'
 import type {Frame} from './model.ts'
 import {type Paint,gold,ink,mint,paper,white} from './paint.ts'
@@ -9,7 +9,7 @@ import {glow,flare} from './shine.ts'
 import {crestWave} from './rigging.ts'
 import {forecast} from './portGuide.ts'
 
-export type Lesson={key:Seal;start:SeaBoard;f:number;tool:number;historic:boolean;j?:number}
+export type Lesson={key:Seal;start:SeaBoard;f:number;tool:number;historic:boolean;j?:number;actual?:NonNullable<SeaBoard['rescue']>}
 export const effectName=(i:number,k:Seal)=>k==='rush'?'满心胜':i===4?'断缆':'避风'
 export const waveName=(k:Seal)=>k==='rush'?'一波合击':'二波合击'
 export const lane=(b:SeaBoard,k:Seal,tool:number)=>k==='rush'?surge(b):b.i===4?tow(b):lee(b,tool)
@@ -41,8 +41,16 @@ export function lesson(m:Frame['model'],i:number,key:Seal,run?:Crossing):Lesson|
     }
   }
   if(run?.edition===33){
-    // Stop before the first real chance, not at the last blow of the fight.
-    for(let n=3;n<=run.log.length;n+=3){
+    // When a baton worked, let the player switch to a duo on that very turn.
+    // Never rewind the cost of an earlier duo or infer a valid wind lane.
+    const finish=board(i,run)
+    const actual=key==='rescue'?finish?.rescue:undefined
+    if(actual){
+      const start=board(i,{...run,log:run.log.slice(0,(actual.step-1)*3)})
+      const first=start&&sample(start,true)
+      if(first)return {...first,actual,f:crew.includes(actual.f)&&canLink(first.start,actual.f)?actual.f:first.f}
+    }
+    if(finish)for(let n=3;n<=run.log.length;n+=3){
       const start=board(i,{...run,log:run.log.slice(0,n)})
       if(!start||start.link)break
       const a=sample(start,true)
@@ -75,7 +83,15 @@ export function practicePanel(p:Paint,u:Frame,w:number,h:number){
   const label=a.historic?'本局第 '+(b.step+1)+' 招':'练习场'
   p.heading=label+'，试招不计分。'+waveName(key)+'，'+effect+'，'+method(prize(i,key))
   panel(p,L-14,Y,W+dx,H)
-  p.text('试招  ·  '+label,x,Y+29,20,gold)
+  if(a.actual){
+    const old=a.actual,who=m.roster.find(q=>q.id===familyId(old.f))!
+    const method=rescueMethod(old.tool)
+    p.text(label,x-58,Y+27,16,paper,'center',B*.44)
+    p.sprite(who.index,x+8,Y+43,32)
+    p.text(method+effect,x+58,Y+28,15,mint,'center',B*.26)
+    p.icon('check',x+105,Y+28,16,mint)
+    p.heading+='，原来是'+who.name+method+effect+'成功'
+  }else p.text('试招  ·  '+label,x,Y+29,20,gold)
   const half=(B-8)/2
   for(const [k,s] of seals.entries()){
     const selected=key===s,id=prize(i,s),l=L+k*(half+8),cx=l+half/2
@@ -119,7 +135,8 @@ export function practicePanel(p:Paint,u:Frame,w:number,h:number){
   if(result){
     const ok=result.effect
     for(let k=0;k<3;k++)p.icon('heart',center-24+24*k,row+140,20,k<result.next.hearts?'#ff9393':'#52708d')
-    const answer=key==='rush'?(ok?'合击 ✓   满心到终点':'合击 ✓   还要补心'):ok?effect+' ✓   还要赢':'没'+(i===4?'断开缆绳':'躲进风眼')+' · 再试'
+    const answer=result.earned?'试招达成 · '+method(prize(i,key)):
+      key==='rush'?(ok?'合击 ✓   保持满心':'合击 ✓   还要补心'):ok?'合击'+effect+' ✓   还要赢':'没'+(i===4?'断开缆绳':'躲进风眼')+' · 再试'
     p.text(answer,center,row+173,17,ok?mint:gold)
     p.heading+='，'+answer
   }else{

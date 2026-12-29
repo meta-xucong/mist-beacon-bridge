@@ -1,6 +1,6 @@
 import {visitors} from '../domain/wild.ts'
 import {readTool} from '../domain/sigils.ts'
-import {current,fork} from '../domain/homeward.ts'
+import {current,fork,isBossPort} from '../domain/homeward.ts'
 import {aim,board,pearlGoal,fast,fire,gearFor,goal,havens,openPort,pearlAt,source,stars,surge,tow,type Homeward,type SeaBoard,type Crossing} from '../domain/homeward.ts'
 
 // Navigation suggests only a legal destination. Existing saves have no last-port timestamp.
@@ -55,20 +55,25 @@ export function spentTool(b:SeaBoard,log:string){
 }
 
 // Search just this one move. The preceding turns and the active challenge are fixed.
-export function example(i:number,run:Crossing,total:number,star:1|2,owned?:number[],challenge?:'solo'|'bare'){
+export function example(i:number,run:Crossing,total:number,star:1|2,owned?:number[],challenge?:'solo'|'bare',playable=false){
   const final=board(i,run)
-  if(!final?.won||earned(final)[star])return
+  const trial=playable&&!isBossPort(i)
+  if(!final?.won||!trial&&earned(final)[star])return
+  // The rerun uses the participants in this log, not pets acquired later.
+  if(trial)owned=[...new Set(run.log.match(/.../g)!.map(code=>+code[0]))]
   const needPearl=star===2&&final.pearls<pearlGoal(final)
   let before=source(i,run.aid,run.edition??22,run.friend,run.pair),bestScore=0
   if(run.wing)before.wing=run.wing
   type Pick={f:number;target:number;tool:number;hit:ReturnType<typeof forecast>;after:SeaBoard}
   type Moment={before:SeaBoard;f:number;actual:Pick}
-  type Review=Moment&{steps:number;alternative?:Pick;extra?:Moment}
+  type Review=Moment&{steps:number;alternative?:Pick;extra?:Moment;routes?:Pick[]}
   let best:Review|undefined,deadline:Review|undefined
+  const moments:Review[]=[]
   for(let n=0;n<run.log.length;n+=3){
     const f=+run.log[n]
     const take=(target:number,tool:number,actor=f)=>({f:actor,target,tool,hit:forecast(before,actor,target,tool),after:fire(before,actor,target,tool)})
     const actual=take(+run.log[n+1],readTool(run.log[n+2]))
+    if(trial)moments.push({before,f,actual,steps:final.step})
     if(star===2&&final.step>goal(i)){
       if(before.step+1===goal(i))deadline={before,f,actual,steps:final.step}
       else if(before.step===goal(i)&&deadline)deadline.extra={before,f,actual}
@@ -88,7 +93,40 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
     }
     before=actual.after
   }
-  return !best?.alternative&&deadline?.extra?deadline:best
+  if(!trial)return !best?.alternative&&deadline?.extra?deadline:best
+  const focus=earned(final)[star]?undefined:best?.alternative?best:deadline??best
+  const choices=(r:Review)=>{
+    const {before:b,actual:a}=r,all:Pick[]=[]
+    // Replaying the prefix also enforces spent tools and cleared lanes.
+    for(const f of owned!)for(const j of [0,1,2])for(const tool of [0,...challenge==='bare'?[]:gearFor(i)]){
+      if(!b.left[j]||a.f===f&&a.target===j&&a.tool===tool)continue
+      const log=run.log.slice(0,b.step*3)+f+j+tool
+      const after=board(i,{...run,log},undefined,total)
+      if(!after)continue
+      const hit=forecast(b,f,j,tool)
+      if(hit.damage.join()===a.hit.damage.join()&&a.after.hearts===after.hearts&&a.after.pearls===after.pearls&&a.after.ward===after.ward)continue
+      all.push({f,target:j,tool,hit,after})
+    }
+    const score=(p:Pick)=>Number(p.after.hearts>0)*10000+Number(p.after.hearts>=a.after.hearts)*300+
+      (star===1?p.after.hearts*100:p.after.pearls*100)+p.hit.total*5+Number(p.f===a.f)*2-Number(!!p.tool)
+    all.sort((a,b)=>score(b)-score(a))
+    const routes:Pick[]=[]
+    if(r.alternative)routes.push(r.alternative)
+    for(const j of [0,1,2].filter(j=>j!==a.target).concat(a.target)){
+      const other=all.find(p=>p.target===j)
+      if(other&&!routes.some(p=>p.target===j))routes.push(other)
+    }
+    return {...r,routes,alternative:routes[0]}
+  }
+  if(focus){
+    const focused=choices(focus)
+    if(focused.routes.some(p=>p.target!==focused.actual.target)||focus.alternative)return focused
+  }
+  for(const r of moments){
+    const picked=choices(r)
+    if(picked.routes.some(p=>p.target!==r.actual.target))return picked
+  }
+  return choices(focus??moments[0])
 }
 
 // A shortcut is one explicit, fully previewed strike. It never spends an

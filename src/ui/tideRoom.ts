@@ -173,7 +173,9 @@ function duel(p:Paint,u:Frame,b:TideBoard,x:number,y:number,w:number,h:number,ec
     const dx=hit.damage.reduce((n,d)=>n+d,0),bonus=hit.got
     const flowLane=routes.includes(j),bright=seeking&&hit.next.pilots[goal]>=0
     const pearl=race&&hit.next.won&&hit.next.pilots[goal!]>=0&&trick(race.kind,b.i,log+f+j)
-    const msg=(j===b.crown?'王冠晶，':'')+caption+'，'+(pearl?'获得鲸珠，':'')+(j===hot?'挡浪':flowLane?'回流':'侧击')+(bright?'，点亮航星':'')+'，'+essence[a]+'晶，打掉'+dx+(bonus?'，获得星星':'')+
+    const help=echo?.guide,linkUp=help?.ready[f]?.[j],suggest=help?.lead?.f===f&&help.lead.lane===j
+    const action=linkUp==='crown'?'收冠':linkUp?'借盾':hit.shield===1?'攒盾':hit.lit?'留冠':'接力'
+    const msg=(suggest||linkUp?action+'，':'')+(j===b.crown?'王冠晶，':'')+caption+'，'+(pearl?'获得鲸珠，':'')+(j===hot?'挡浪':flowLane?'回流':'侧击')+(bright?'，点亮航星':'')+'，'+essence[a]+'晶，打掉'+dx+(bonus?'，获得星星':'')+
       (danger?'，失去一颗心':hit.shield>0?'，获得护盾':hit.shield<0?'，消耗护盾':'，安全')+(join?'，属性接力':'')
     const shift=p.button(['strike',b.q,b.step,f,j].join('-'),msg,l,y,W,head-3)
     const strong=bright||target===j||hit.match&&(flowLane||join)
@@ -183,7 +185,14 @@ function duel(p:Paint,u:Frame,b:TideBoard,x:number,y:number,w:number,h:number,ec
     if(echo?.next?.[1]===String(j)&&echo.next[0]===String(f)){
       p.box(l+3,y+3,W-6,head-9,13,'#ac99ff1a','#d3baff',3)
     }
-    if(j===hot){
+    if(linkUp||suggest){
+      const tint=linkUp?gold:mint
+      p.box(l+2,y+2+shift,W-4,head-7,12,'#60ffe310',tint,2.8)
+      if(linkUp==='crown'||!linkUp&&hit.lit)tiara(p,mid-18,y+20,10)
+      else if(linkUp||hit.shield===1)artPart(p,'shield',mid-18,y+20,16,20)
+      else p.icon('go',mid-18,y+20,15,tint)
+      p.text(action,mid+11,y+20,15,tint)
+    }else if(j===hot){
       breaker(p,mid-18,y+20,13,t)
       p.text('挡浪',mid+11,y+20,14,white)
     }else if(flowLane){
@@ -283,7 +292,8 @@ function duel(p:Paint,u:Frame,b:TideBoard,x:number,y:number,w:number,h:number,ec
     const id=codeOf(pet.id),l=x+n%5*rx,Y=top+Math.floor(n/5)*body,active=id===f
     const col=mark(u,id),good=wish>=0&&b.left[wish]&&col===affinity(b,wish)
     const helps=id===choice
-    const yy=Y+p.button('rider-'+id,pet.name+'，'+essence[col]+(active?'，正在出战':''),l+2,Y,rx-4,body-4)
+    const guide=echo?.guide,linkUp=guide?.ready[id],lead=guide?.lead?.f===id
+    const yy=Y+p.button('rider-'+id,(lead?'接力，':linkUp?'可接手，':'')+pet.name+'，'+essence[col]+(active?'，正在出战':''),l+2,Y,rx-4,body-4)
     tablet(p,l+2,yy,rx-4,body-4,active?'#287886':'#133b5d','#0a1d39',active?gold:good?dyes[col]:'#326078',active)
     if(echo?.next?.[0]===String(id)){
       p.box(l+4,yy+2,rx-8,body-8,10,'#ac99ff22','#d3baff',3)
@@ -291,7 +301,15 @@ function duel(p:Paint,u:Frame,b:TideBoard,x:number,y:number,w:number,h:number,ec
     }
     p.sprite(pet.index,l+rx*.51,yy+body-7,Math.min(body-7,rx-7))
     p.circle(l+14,yy+body-16,10,ink,dyes[col],1.4);artPart(p,glyphs[col],l+14,yy+body-16,15)
-    if(echo?.used?.includes(id)){
+    if(lead||linkUp){
+      const col=lead?gold:mint
+      if(lead)p.box(l+3,yy+1,rx-6,body-6,11,'#79eff21a',col,2.5)
+      p.circle(l+rx-14,yy+13,10,ink,col)
+      if(linkUp&&Object.values(linkUp).includes('crown'))tiara(p,l+rx-14,yy+13,8)
+      else if(linkUp)artPart(p,'shield',l+rx-14,yy+13,12,15)
+      else p.icon('go',l+rx-14,yy+13,13,col)
+    }
+    else if(echo?.used?.includes(id)){
       p.circle(l+rx-13,yy+12,9,ink,rose)
       p.line([l+rx-18,yy+17,l+rx-8,yy+7],rose,2.4)
     }

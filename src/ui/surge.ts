@@ -80,7 +80,7 @@ export function battleLight(p:Paint,u:Frame,w:number,h:number,x:number,y:number,
     }
     c.restore()
   }
-  if(m.canInvite||m.phase==='invite'||m.joined){
+  if((m.canInvite||m.phase==='invite'||m.joined)&&!(m.wild&&u.motion?.damage&&!m.fog&&!u.reduced&&now-u.motion.start<420)){
     corona(p,X,enemyY,b*.516,t,'#ffe194',m.joined)
     const j=u.motion?.kind==='join'?(now-u.motion.start)/950:1
     if(j<1){

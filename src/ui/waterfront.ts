@@ -228,7 +228,27 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       }
       artPart(p,'wheel',xx,top,Math.min(16,h*.109))
     }
-    if(z&&progress===1)clasp(p,X,socket,hangerScale,true)
+    if(z){
+      // Roots support both leaves until the hook carries their weight.
+      // The keeper withdraws toward the far tower, out of the boat lane.
+      const free=!progress?0:progress===1?ease((wind-.26)/.65):1
+      const scale=Math.min(h*.333,bend*.79,79)*(1-.31*free)
+      const cx=X+free*bend*.74,cy=y+h*(.37+.08*free)
+      if(free<1){
+        const tilt=-Math.min(1.10,h*.487/bend)
+        for(const d of [-1,1]){
+          const ax=cx+d*scale*.31,ay=cy-scale*.37
+          const tx=X+d*bend*(1-Math.cos(tilt)),ty=deckY+Math.sin(tilt)*bend
+          tendril(p,ax,ay,(tx-ax)*(1-free),(ty-ay)*(1-free),t)
+        }
+      }
+      if(progress<2){
+        glow(p,cx,cy-scale*.42,scale*.69,gold,.45)
+        p.sprite(m.enemy,cx,cy,scale)
+        if(free>.92)p.icon('heart',cx,cy-scale*.96,15,'#ff879f')
+      }
+      if(progress===1)clasp(p,X,socket,hangerScale,true)
+    }
     if(closed&&lowered>.975){
       // A brass splice seals the midpoint. No gap, even at fractional device scales.
       const centerY=deckY-bend*Math.sin(Math.min(1.10,h*.487/bend)*(1-lowered))
@@ -270,6 +290,11 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       const crossing=out?(progress===2&&released?.50+.50*ease(wind):1):progress===1?approach:.024*z.bolts
       const clearBank=Math.min(w-34,X+bend+(z.route==='fast'?14:57)*S)
       const boatX=X-dock+2*dock*crossing+(clearBank-X-dock)*Math.max(0,crossing*2-1)-(out&&!pull?5:0)
+      if(!progress&&!open&&!z.drift&&large){
+        const stop=X+Math.min(bend*.35,30)
+        p.circle(stop,lane-7,13,'#a3312a',paper,1.6)
+        p.box(stop-9,lane-10,18,6,3,white)
+      }
       const surge=z.surge&&u.motion&&!u.reduced?unit((now-u.motion.start)/530):1
       const space=progress===1&&z.route!=='fast'?Math.min(24*S,dock*.35):0
       const moved=boatX+space+(z.drift?(out?-1:1)*19:0)-(1-ease(surge))*S*34

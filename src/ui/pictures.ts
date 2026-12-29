@@ -44,10 +44,20 @@ export function paddle(p:Paint,x:number,y:number,on=true,r=1){
   c.restore()
   if(!on)p.line([x-7*r,y-8*r,x+7*r,y+8*r],paper,2)
 }
-type Kind='equal'|'missing'|'frame'|'fish'|'star'|'bird'|'dot'|'ten'|'pair'|'sticks'|'clock'|'sum'|'shape'|'apple'|'color'|'fruit'
+// Only these complete, illustrated prompts delegate their payload to the board.
+export function countTitle(s:string){
+  return s.replace(/^★+ (一共有几颗星？)$/,'$1')
+    .replace(/^左组 Ⅰ+，右组 Ⅰ+。(哪组小棒多？)$/,'$1')
+    .replace(/^●+ 和 ▲+ (一一配对，哪种图形少？)$/,'$1')
+    .replace(/^●●(?:\s+●●){3}。(两个两个地数，共几个圆？)$/,'$1')
+    .replace(/^红、黄、红、蓝、红，(红色一共有几张？)$/,'$1')
+    .replace(/^水果有苹果、梨、苹果、梨、梨，哪种更多？$/,'哪种水果更多？')
+}
+type Kind='groups'|'equal'|'missing'|'frame'|'fish'|'star'|'bird'|'dot'|'ten'|'pair'|'sticks'|'clock'|'sum'|'shape'|'apple'|'color'|'fruit'
 type Picture={kind:Kind;label:string;a:number;b:number;remove?:boolean}
 export function picture(s:string):Picture|undefined{
   let m:RegExpMatchArray|null
+  if(/^●●(?:\s+●●){3}。两个两个地数，共几个圆？$/.test(s))return {kind:'groups',a:4,b:0,label:''}
   const equation=(label:string):Picture=>({kind:'sum',label,a:0,b:0})
   if((m=s.match(/^左边(\d)条鱼，右边(\d)条，合起来几条/)))return {kind:'fish',a:+m[1],b:+m[2],label:m[1]+' + '+m[2]+' = ?'}
   if((m=s.match(/^(★+) 一共有几颗星/)))return {kind:'star',a:m[1].length,b:0,label:'?'}
@@ -84,6 +94,33 @@ export function picture(s:string):Picture|undefined{
   if(s.startsWith('水果有苹果、梨、苹果、梨、梨'))return {kind:'fruit',a:5,b:0,label:'? ↑'}
   if(/^(长方形的四个角|比直角小|画一个角，伸向|摸一摸，哪种图形|下面哪一种图形一定是轴对称)/.test(s))return {kind:'shape',a:0,b:0,label:s}
 }
+const fruitAt=(i:number)=>[1,3,4].includes(i)?'梨':'苹果'
+const cardColors=['#ff6f62',gold,'#ff6f62','#51adff','#ff6f62']
+export function countAt(k:Kind,marks:number[],j:number,split:number){
+  const values=marks.slice(0,marks.indexOf(j)+1)
+  if(k==='ten')return values.length+(values.includes(0)?9:0)
+  if(k==='fruit')return values.filter(i=>fruitAt(i)===fruitAt(j)).length
+  if(k==='color')return values.filter(i=>cardColors[i]===cardColors[j]).length
+  if(k==='pair'||k==='sticks')return values.filter(i=>(i>=split)===(j>=split)).length
+  return values.length
+}
+export function fruitIcon(p:Paint,name:string,x:number,y:number,r:number){
+  const c=p.c
+  c.save();c.translate(x,y);c.scale(r/18,r/18)
+  p.line([0,-8,2,-17],'#df9866',2.5)
+  p.line([1,-12,-6,-17,-11,-16,-7,-12,0,-11],mint,1,true)
+  if(name==='梨'){
+    p.circle(0,5,11,gold);p.circle(0,-5,6,gold)
+    p.line([-6,-6,6,-6,10,2,-10,2],gold,1,true)
+  }else{
+    for(const d of [-1,1]){
+      p.circle(d*5,1,10,'#ff6552')
+      p.circle(d*3,7,7,'#ff6552')
+    }
+  }
+  p.line([-7,1,-6,-2,-4,-3],'#fffee2',2.4)
+  c.restore()
+}
 function object(p:Paint,k:string,i:number,second:boolean,x:number,y:number,r:number,col:string){
   const c=p.c
   c.save();c.translate(x,y);c.scale(r/18,r/18)
@@ -106,9 +143,8 @@ function object(p:Paint,k:string,i:number,second:boolean,x:number,y:number,r:num
   }else if(k==='sticks')p.box(-4,-16,8,32,3,col,white)
   else if(k==='pair'&&second)p.line([-14,11,0,-14,14,11],col,1,true)
   else if(k==='fruit'||k==='apple'){
-    const pear=k==='fruit'&&[1,3,4].includes(i)
-    p.line([0,-7,3,-16],mint,3);p.circle(0,3,12,pear?gold:'#ff8168');p.circle(0,-5,pear?7:10,pear?gold:'#ff8168')
-  }else if(k==='color')p.box(-15,-15,30,30,5,['#ff6f62',gold,'#ff6f62','#51adff','#ff6f62'][i],white)
+    fruitIcon(p,k==='fruit'?fruitAt(i):'苹果',0,0,18)
+  }else if(k==='color')p.box(-15,-15,30,30,5,cardColors[i],white)
   else p.circle(0,0,13,col,white)
   c.restore()
 }
@@ -189,12 +225,43 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
     return
   }
   const marks=u.marks??[],total=a.a+(a.remove?0:a.b),two=k==='pair'||k==='sticks'
-  const rows=two?2:Math.ceil(total/Math.min(6,Math.floor(w/43)))
+  if(k==='groups'){
+    const cell=Math.min(72,w/a.a),height=Math.min(82,h),r=Math.min(11,cell*.18,height*.18)
+    for(let i=0;i<a.a;i++){
+      const xx=cx+(i-1.5)*cell,index=marks.indexOf(i)
+      const dy=p.button('mark-'+i,'第'+(i+1)+'对',xx-cell/2,cy-height/2,cell,height,index>=0)
+      p.box(xx-cell/2+3,cy-height/2+2+dy,cell-6,height-4,12,index<0?'#133752':'#185250',index<0?'#79b1cf':mint,2)
+      for(const d of [-1,1])p.circle(xx+d*r*1.2,cy+dy-r*.6,r,gold,paper)
+      if(index>=0)p.text(String(2*(index+1)),xx,cy+height*.27,16,mint)
+    }
+    return
+  }
+  if(k==='sticks'){
+    const side=w/2,cell=Math.min(46,(side-8)/Math.max(a.a,a.b)),r=Math.min(23,cell*.62,(h-20)*.34)
+    for(const d of [-1,1]){
+      const n=d<0?a.a:a.b,xx=cx+d*side/2,col=d<0?gold:mint
+      p.box(xx-side*.5+2,y+1,side-4,h-2,13,'#112d48',col)
+      p.text(d<0?'左组':'右组',xx,y+13,15,col)
+      for(let i=0;i<n;i++){
+        const j=i+(d<0?0:a.a),X=xx+(i-(n-1)/2)*cell,index=marks.indexOf(j)
+        const dy=p.button('mark-'+j,(d<0?'左组':'右组')+'第'+(i+1)+'根',X-cell/2,y,cell,h,index>=0)
+        object(p,k,i,false,X,cy+9+dy,r,col)
+        if(index>=0){
+          p.circle(X,cy+14,10,ink,col)
+          p.text(String(countAt(k,marks,j,a.a)),X,cy+14,14,paper)
+        }
+      }
+    }
+    return
+  }
+  const rows=two?2:Math.ceil(total/Math.max(1,Math.min(6,Math.floor(w/43))))
   const cols=two?Math.max(a.a,a.b):Math.ceil(total/rows)
-  const ribbon=h>=94&&rows<=2?24:0,step=Math.min(51,(h-ribbon)/rows),cell=Math.min(w/cols,65)
-  if(ribbon){
-    if(k==='color')p.circle(cx-22,y+11,8,'#ff6f62')
-    p.text(k==='color'?'?':a.label,cx,y+11,20,gold)
+  const ribbon=h>=94&&rows<=2&&!a.label.startsWith('?')?24:0,step=Math.min(51,(h-ribbon)/rows),cell=Math.min(w/cols,65)
+  if(ribbon)p.text(a.label,cx,y+11,20,gold)
+  if(k==='pair')for(let i=0;i<Math.min(a.a,a.b);i++){
+    const xx=cx-cols*cell/2+(i+.5)*cell
+    const linked=marks.includes(i)&&marks.includes(i+a.a)
+    p.line([xx,cy-step*.38,xx,cy+step*.38],linked?mint:'#81a6bb',linked?4:2)
   }
   for(let j=0;j<total;j++){
     const second=j>=a.a,row=two?Number(second):Math.floor(j/cols),col=two&&second?j-a.a:j%cols
@@ -202,7 +269,8 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
     const at=marks.indexOf(j),xx=left+cell/2,yy=top+step/2
     const r=Math.min(20,cell*.39,step*.38)
     const key='mark-'+j
-    const next=level>0&&level<3&&at<0&&marks.filter(v=>v<j).length===j&&(!a.remove||marks.length<a.b)
+    const first=k==='color'?[0,2,4].find(n=>!marks.includes(n)):k==='fruit'?[0,2,1,3,4].find(n=>!marks.includes(n)):undefined
+    const next=level>0&&level<3&&at<0&&(k==='color'||k==='fruit'?j===first:marks.filter(v=>v<j).length===j)&&(!a.remove||marks.length<a.b)
     if(level===2&&!a.remove&&a.b>0){
       p.box(left+2,top+1,cell-4,step-2,8,second?'#20536b':'#51452f',second?'#44acc4':'#bd9054')
     }
@@ -216,8 +284,7 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
     if(isOut)p.line([xx-r*.75,yy+r*.75,xx+r*.75,yy-r*.75],'#ff967e',3)
     else if(at>=0){
       p.circle(xx+r*.63,yy+r*.43,10,ink,mint)
-      const values=marks.slice(0,at+1)
-      const n=k==='ten'?values.length+(values.includes(0)?9:0):two?values.filter(v=>(v>=a.a)===second).length:values.length
+      const n=countAt(k,marks,j,a.a)
       p.text(String(n),xx+r*.63,yy+r*.43,13,white)
     }
     if(next||j===0&&!marks.length&&k==='fish')finger(p,xx,yy+3,u.reduced?0:(Date.now()-u.since)/1000)

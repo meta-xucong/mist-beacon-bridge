@@ -1,3 +1,5 @@
+import {litQuay} from '../domain/lanterns.ts'
+import {festivalMark} from './lampArt.ts'
 import {streamer,figurehead,wardrobeButton} from './shipDress.ts'
 import {awardArt} from './awardArt.ts'
 import {train as wakeLights} from './seaLights.ts'
@@ -18,6 +20,7 @@ import {emblemPage} from '../domain/starlight.ts'
 import {starRay,skySeal} from './wakePrize.ts'
 import {launchButton} from './tideArt.ts'
 import {badge,weasel} from './leafFriend.ts'
+import {nativePath,opening as firstStrike} from '../domain/relay.ts'
 import {panel,medallion,tablet,artPart} from './atelier.ts'
 import {shipWake} from './coast.ts'
 import {grow} from './prizes.ts'
@@ -469,14 +472,22 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     weasel(p,sx-ship*.26,sy-ship*.30,ship*.58,t,true)
     if(m.cove.wear!==undefined)badge(p,m.cove.wear,sx+ship*.35,sy-ship*.48,ship*.38,t)
   }
+  if(complete&&!m.area&&m.lanterns?.best){
+    const [tree,boats]=litQuay(m.lanterns)
+    if(tree)festivalMark(p,side*.365,my+mh*.768,Math.min(34,mh*.104,side*.082),true)
+    if(boats)for(let j=0;j<3;j++)festivalMark(p,side*(.36+j*.09),my+mh*(.93+.017*Math.sin(t*1.6+j)),Math.min(17,side*.044),false)
+  }
   if(complete&&!m.area&&m.docking){
-    const left=m.docking.route==='fast',xx=side*(left?.16:.82),yy=my+mh*.655
-    artPart(p,'boat',xx,yy,45)
-    pennant(p,xx+4,yy-27,.77,true,t)
-    cargo(p,0,xx-5,yy+4,16)
+    const left=m.docking.route==='fast',xx=side*(left?.078:.82),yy=my+mh*(left?.657:.655)
+    const k=left?Math.min(1,side*.00232,mh*.0036):1
+    artPart(p,'boat',xx,yy,45*k)
+    p.c.save();p.c.translate(xx,yy);p.c.scale(left?-k:1,k)
+    pennant(p,4,-27,.77,true,t)
+    p.c.restore()
+    cargo(p,0,xx-5*k,yy+4*k,16*k)
     if(left){
-      p.line([xx-26,yy-5,xx-26,yy+13],gold,4)
-      p.line([xx-26,yy-2,xx-14,yy+6],paper,2)
+      p.line([xx-26*k,yy-5*k,xx-26*k,yy+13*k],gold,4*k)
+      p.line([xx-26*k,yy-2*k,xx-14*k,yy+6*k],paper,2*k)
     }else{
       glow(p,xx+28,yy-18,23,gold)
       artPart(p,'flame',xx+28,yy-18,19,25)
@@ -608,7 +619,8 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     p.sprite(m.player.index,cx-29,bottom+43,43)
     p.icon('book',cx+23,bottom+22,32,mint)
   }else{
-    const mid=(B-16)/3
+    const egg=pendingStar(m),extra=egg?Math.min(80,Math.max(48,B*.195))+8:0
+    const mid=(B-16-extra)/3
     const available=(a:typeof m.player)=>a.form<m.forms&&(!drills[a.id]||!!m.pets.memories[a.id])
     const ready=m.squad.find(available)??m.roster.find(available)
     p.pill('crew',mid>=100?'   伙伴':' ',x,bottom,mid,48,false,16)
@@ -619,18 +631,18 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
       p.line([x+mid-18,bottom+9,x+mid-12,bottom+3,x+mid-6,bottom+9],ink,3)
       p.line([x+mid-12,bottom+3,x+mid-12,bottom+15],ink,3)
     }
-    const egg=pendingStar(m)
-    if(egg)crystal(p,x+12,bottom+9,14,egg)
-    p.pill('journal','手帐',x+mid+8,bottom,mid,48,false,16)
+    const second=x+mid+8+extra
+    if(egg)eggDoor(p,m,second-extra,bottom,extra-8,egg)
+    p.pill('journal','手帐',second,bottom,mid,48,false,16)
     if(m.total>=6){
-      p.pill('shop','船饰',x+2*(mid+8),bottom,mid,48,false,16)
+      p.pill('shop','船饰',second+mid+8,bottom,mid,48,false,16)
       if(m.scales.gain&&!m.scales.owned){
         const q=u.reduced?1:Math.min(1,t*1.32),[sx,sy]=points[m.index]
         const f=1-(1-q)**3
-        scaleGem(p,sx+(x+2*(mid+8)+10-sx)*f,sy+(bottom+9-sy)*f-46*Math.sin(q*Math.PI),12+6*(1-f),true,true)
+        scaleGem(p,sx+(second+mid+8+10-sx)*f,sy+(bottom+9-sy)*f-46*Math.sin(q*Math.PI),12+6*(1-f),true,true)
       }
     }
-    else p.pill('go-study','练习',x+2*(mid+8),bottom,mid,48,false,16)
+    else p.pill('go-study','练习',second+mid+8,bottom,mid,48,false,16)
   }
 }
 
@@ -788,7 +800,7 @@ function storyCard(p:Paint,u:Frame,w:number,h:number,t:number){
 }
 
 import {memoryKey} from './moments.ts'
-import {nestDoor,pendingStar,crystal} from './starPets.ts'
+import {nestDoor,pendingStar,eggDoor} from './starPets.ts'
 function crew(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,W=Math.min(565,w-18),x=w/2,L=x-W/2
   backdrop(p,0,w,h,.8);shade(p,w,h,'#0423447a','#032038a1')
@@ -842,7 +854,13 @@ function crew(p:Paint,u:Frame,w:number,h:number){
     const alt=talents[a.id]?trait(a.id,a.form):['','一阶','二阶','三阶'][a.form]+' · '+a.role
     const memory=m.pets.memories[a.id]
     const note=memory?.kind==='fight'?memory.node+' '+memory.act:memory?.kind==='harbor'?'港口练成':alt
-    p.text(a.form===1?note:alt,tx,mid+12,13,memory?mint:'#b5e1e9','left',b*.24)
+    if(u.grown===a.id&&m.total<24){
+      const move=firstStrike(card.path??nativePath(a.id),3)
+      p.icon('sword',tx+7,mid+13,16,paper)
+      p.icon('go',tx+24,mid+13,12,mint)
+      if(move.shield)artPart(p,'shield',tx+39,mid+13,15)
+      for(let j=0;j<move.energy;j++)p.icon('bolt',tx+54-j*15,mid+13,17,gold)
+    }else p.text(a.form===1?note:alt,tx,mid+12,13,memory?mint:'#b5e1e9','left',b*.24)
     const growth=a.growth,tx0=sx-sz*.49
     p.box(tx0,y+1,36,16,7,ink,gold)
     p.text('Lv.'+growth.level,tx0+18,y+9,12,gold)
@@ -1059,7 +1077,16 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     p.pill('crew',ready?'进化':'伙伴',L+29+2*bw,Y+H-72,bw,52,false,16)
   }else{
     p.text((a!.form===3?'三':'二')+'阶形态    ·    '+trait(a!.id,a!.form),x,Y+80,19,mint,'center',W-30)
-    p.text(unlocked?'进化纪念  ·  '+finales[Number(a!.id.slice(1))-1]:family(a!.id).trait,x,Y+124,17,white,'center',W-27)
+    if(m.total<24){
+      const path=m.field.find(q=>q.id===a!.id)?.path??nativePath(a!.id)
+      const first=firstStrike(path,3)
+      p.box(x-129,Y+103,258,41,18,'#082744',path==='guard'?mint:gold)
+      p.icon('sword',x-104,Y+123,25,paper)
+      p.icon('go',x-76,Y+123,17,mint)
+      if(first.shield)artPart(p,'shield',x-49,Y+123,23)
+      p.text(first.shield?'挡首浪':'大招就绪',x,Y+123,17,paper)
+      for(let i=0;i<2;i++)p.icon('bolt',x+66+i*22,Y+123,24,i<first.energy?gold:'#496584')
+    }else p.text(unlocked?'进化纪念  ·  '+finales[Number(a!.id.slice(1))-1]:family(a!.id).trait,x,Y+124,17,white,'center',W-27)
     const bw=(W-48)/2
     p.pill('crew','回到队伍',L+19,Y+H-72,bw,52,false,17)
     p.pill('trySkill','试一招',L+29+bw,Y+H-72,bw,52,true,18)

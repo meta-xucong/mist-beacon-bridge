@@ -227,6 +227,11 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
   if(z<=0)return
   const base=y+h*.5+124*z
   const water=base-121*z
+  // Shared world coordinates for the hulls, flag plates and story hit areas.
+  const fork=mode==='fork'&&!!m.reef?.current&&m.reef.done===1
+  const queue=!a&&!crossing&&mode!=='fleet'
+  const left=queue?-130:crossing&&!solo?54:!a?-130:-87
+  const right=queue?-53:crossing?124:84
   if(bleed){
     const full=bleed.w,bottom=bleed.h
     p.box(0,water-43*z,full,bottom,0,p.grad(water-43*z,176*z,'#0c416100','#147784e6','#083854','#03273d'))
@@ -237,7 +242,8 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
     // The two hulls are targets, even in the shortest view. They open the same
     // spread in the ship's log and can never launch a voyage or spend a move.
     for(const d of [-1,1]){
-      const X=x+d*85*z,Y=base-62*z,W=Math.max(57,116*z),H=Math.max(56,112*z)
+      const gap=Math.max(46,(right-left)*z),W=Math.max(44,Math.min(gap-2,(queue?76:110)*z)),H=Math.max(46,100*z)
+      const X=x+(left+right)*z*.5+d*gap/2,Y=base-59*z
       p.button(d<0?'seeTender':'seeFerry',d<0?'绿旗小艇送'+shipment(a,m.index):'红旗客船载人',X-W/2,Y-H/2,W,H)
     }
     if(!a)p.button('seeRope','桥绳为什么断了',x-67*z,base-214*z,134*z,Math.max(49,84*z))
@@ -261,7 +267,6 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
     c.restore()
     return
   }
-  const fork=mode==='fork'&&!!m.reef?.current&&m.reef.done===1
   if(!a&&n===5&&(showEnemy||fork)){
     loadSpan(p,m.enemy,t,fork,progress)
   }else if(!a){
@@ -350,41 +355,38 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
       }else p.circle(117,64,7,ink,'#688ea2',2)
     }else flare(p,117,65,10,light[a])
   }
-  const left=crossing&&!solo?54:-87,right=crossing?124:84
   if(crossing&&!solo)braid(p,left+20,198,right-23,198,6,true,t)
   if(solo&&crossing){
     p.line([left-40,182,left-40,213],gold,6);braid(p,left-40,184,left-23,196,4,true,t)
   }
-  vessel(p,left,207,a,true,t,.72)
-  vessel(p,right,207,a,false,t,.92)
-  if(fork){
-    breaker(p,-138,182,28,t)
-    artPart(p,'shield',-128,145,34)
-    for(const j of [-1,0,1])p.icon('go',j*16,181,15,mint)
-    plate(p,left,228,'挡浪护艇',true)
-    plate(p,right,228,'牵住小艇',false)
+  vessel(p,left,207,a,true,t,queue?.59:.72)
+  vessel(p,right,207,a,false,t,queue?.72:.92)
+  if(queue){
+    // Both flags wait upstream. The red bar blocks the channel, never the companion boat.
+    const rim=fork?mint:gold,clear=fork||view&&n===4
+    if(n===5&&!fork)artPart(p,'house',138,111,49)
+    p.line([3,195,144,195],'#052848bb',9)
+    for(let j=0;j<5;j++){
+      const mark=3+29*j
+      p.icon('go',mark,195,15,t&&j===Math.floor(t*3)%5?white:rim)
+    }
+    if(!clear){
+      p.line([14,139,45,139,62,212,1,212],'#ff593922',0,true)
+      p.circle(30,187,21,'#a3312a',paper,2)
+      p.box(16,183,28,8,3,white)
+      braid(p,13,152,46,152,3,false,t)
+    }else if(fork){
+      breaker(p,65,157,28,t)
+      artPart(p,'shield',100,155,36)
+      for(let d=0;d<3;d++)p.circle(left+20+d*12,199-d,2.5,mint)
+    }else p.icon('bolt',41,163,23,gold)
+    plate(p,left,228,'灯油',true)
+    plate(p,right,228,'载客',false)
+    if(fork)plate(p,86,228,'挡浪护艇',true)
     c.restore()
     return
   }
-  if(!crossing){
-    if(broken||(view||mode==='anchor')&&!a){
-      // The tow line is only tied for an actual escort. This lane is unsafe until the anchor holds.
-      const dy=2*Math.sin(t*3)
-      for(const d of [-1,1]){
-        const xx=d*45
-        p.line([xx,193,xx-d*13,193],gold,3)
-        p.line([xx-d*19,187,xx-d*12,193,xx-d*19,199],gold,2)
-      }
-      p.line([-18,138,18,138,29,201,-29,201],'#e5522339',0,true)
-      if(view&&n===4){
-        for(let j=0;j<3;j++)p.icon('go',-22+j*14,187,15,paper)
-        p.icon('bolt',20,179+dy,20,gold)
-      }else{
-        p.circle(0,185+dy,20,'#9d342a',paper,2)
-        p.box(-13,181+dy,26,8,3,white)
-      }
-    }else for(let j=0;j<3;j++)p.icon('go',-13+j*14,184,13,j===Math.floor(t*3)%3?white:mint)
-  }
+  if(!crossing)for(let j=0;j<3;j++)p.icon('go',-13+j*14,184,13,j===Math.floor(t*3)%3?white:mint)
   plate(p,left,228,crossing?(solo?'留湾':'到港'):'送'+shipment(a,m.index),true)
   plate(p,right,228,crossing?'到港':'载客',false)
   c.restore()

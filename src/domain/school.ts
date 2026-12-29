@@ -228,7 +228,11 @@ export function inspectBook(s:Game,id:string,option='keep',restore=false){
   const pool=basic(copy),step=courseStep(copy)
   const sample=pool.filter(q=>!q.mailOrder).sort((a,b)=>
     Math.abs((a.ref?.rank??1)-step)-Math.abs((b.ref?.rank??1)-step)||a.priority-b.priority)[0]??pool[0]
-  return {count:pool.length,step,prompt:sample?.prompt,source:sample?.ref?.raw}
+  const start=sample?.ref?.rank??step
+  const later=pool.filter(q=>!q.mailOrder&&!q.ref?.aid&&q.prompt!==sample?.prompt&&
+    (q.ref?.rank??0)>start&&q.difficulty>=(sample?.difficulty??1))
+    .sort((a,b)=>b.difficulty-a.difficulty||(b.ref?.rank??0)-(a.ref?.rank??0)||a.prompt.length-b.prompt.length)[0]
+  return {count:pool.length,step,prompt:sample?.prompt,source:sample?.ref?.raw,later:later?.prompt}
 }
 export const bookLocked=(s:Game)=>{
   const t=s.voyage,d=t?.school

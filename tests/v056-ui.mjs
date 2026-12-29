@@ -76,5 +76,5 @@ for(const [name,relay,target,width,height] of [
   console.log('PASS',result);rows.push(result)
   await close()
 }
-writeFileSync(process.argv.includes('--v057')?'artifacts/v057/branches.json':'artifacts/v056/branches.json',JSON.stringify(rows,null,2))
+writeFileSync(process.argv.includes('--v064')?'artifacts/v064/branches.json':process.argv.includes('--v057')?'artifacts/v057/branches.json':'artifacts/v056/branches.json',JSON.stringify(rows,null,2))
 }finally{await browser.close()}

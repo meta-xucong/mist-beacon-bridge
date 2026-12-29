@@ -1,12 +1,18 @@
 {
   "name": "mist-beacon-bridge",
-  "version": "0.63.0",
+  "version": "0.67.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "test:v067": "node --test tests/arcade.test.mjs tests/v067.test.mjs && node tests/v067-ui.mjs --v067",
+    "campaign:v067": "node tests/full.mjs --personal --homeward --island-routes --v067 --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v067 --desktop --escort",
+    "test:v066": "node --test tests/v063.test.mjs tests/v065.test.mjs tests/v066.test.mjs && node tests/v065-bank.mjs && node tests/v065-ui.mjs --v066 && node tests/v063-ui.mjs --v066 && node tests/v066-ui.mjs --v066 && node tests/v066-policy.mjs && node tests/v066-pairs.mjs",
+    "campaign:v066": "node tests/full.mjs --personal --homeward --island-routes --v066 --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v066 --desktop --escort",
+    "test:v064": "node --test tests/v064.test.mjs && node tests/v064-ui.mjs --v064 && node tests/v051-ui.mjs --v064 && node tests/v056-ui.mjs --v064 && node tests/v062-ui.mjs --v064",
+    "campaign:v064": "node tests/full.mjs --personal --homeward --island-routes --v064 --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v064 --desktop --escort && node tests/v063-review.mjs --v064",
     "test:v063": "node --test tests/v063.test.mjs && node tests/v063-pairs.mjs && node tests/v063-ui.mjs --v063 && node tests/v063-mouse.mjs --v063 && node tests/v060-verdict.mjs --v063",
     "campaign:v063": "node tests/full.mjs --personal --homeward --island-routes --v063 --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v063 --desktop --escort && node tests/v063-review.mjs",
     "test:v062": "node --test tests/v062.test.mjs && node tests/v062-ui.mjs --v062 && node tests/v061-ui.mjs --v062 && node tests/v060-ui.mjs --v062 && node tests/v060-verdict.mjs --v062",
