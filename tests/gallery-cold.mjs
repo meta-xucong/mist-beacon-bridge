@@ -10,6 +10,8 @@ const direct=args.includes('--direct')
 assert(args.includes('--live')&&Number.isInteger(count)&&count>=1&&count<=30&&[0,1,4].includes(mbps),
   'Use --live [--runs=3] [--direct] [--mbps=1|4] [--phone]')
 const home='https://case.aiself.vip/'
+const previews=new Set(['/ai-business/cover.webp','/mist-beacon/preview560.webp',
+  '/mist-beacon/preview960.webp','/ai-campus/case-cover.webp'])
 const screens=args.includes('--phone')?[[360,661]]:[[360,661],[771,221],[1366,768]]
 const records=[]
 for(let i=0;i<count;i++){
@@ -34,7 +36,7 @@ for(let i=0;i<count;i++){
       if(!r.url().startsWith(home))return
       if(r.url()===home+'game/')row.nav=stamp()
       if(r.url().endsWith('?resume=1'))row.retries++
-      requests.push(new URL(r.url()).pathname)
+      requests.push({path:new URL(r.url()).pathname,kind:r.resourceType(),method:r.method()})
     })
     p.on('requestfailed',r=>{
       const reason=r.failure()?.errorText
@@ -51,10 +53,20 @@ for(let i=0;i<count;i++){
     row.visible=stamp()
     const box=await link.boundingBox()
     assert(box&&box.y>=0&&box.y+box.height<=height+1,'Start link out of frame')
-    assert.deepEqual(requests.filter(path=>!/^\/(ai-business\/cover|mist-beacon\/preview(560|960))\.webp$/.test(path)),['/'])
+    assert.equal(requests[0]?.path,'/')
+    // An eager <img> shares the navigation connection even if its card is off screen.
+    // Only the gallery's deferred preview fetches may run while the player is here.
+    const checkEntrance=()=>{
+      for(const {path,kind,method} of requests.slice(1)){
+        if(path==='/game/')break
+        assert(previews.has(path)&&kind==='fetch'&&method==='GET',`Unexpected gallery request ${kind} ${path}`)
+      }
+    }
+    checkEntrance()
     await tap(link)
     await p.waitForURL(home+'game/',{waitUntil:'commit'})
     row.arrived=stamp()
+    checkEntrance()
     row.transition=row.arrived-row.nav
     await tap(p.locator('[data-act=guest]'))
     row.guest=stamp()
@@ -62,7 +74,7 @@ for(let i=0;i<count;i++){
     row.play=stamp()
     await p.locator('[data-action=adopt-F01]').waitFor()
     row.pick=stamp()
-    assert.equal(requests.filter(path=>path==='/game/').length,1)
+    assert.equal(requests.filter(r=>r.path==='/game/').length,1)
     assert(row.retries<=3,'Too many recovery attempts')
   }catch(e){row.errors.push(e.message.split('\n')[0].slice(0,100))}
   finally{await b.close()}
