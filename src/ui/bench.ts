@@ -37,8 +37,8 @@ export function bench(p:Paint,u:Frame,b:SeaBoard,log:string,f:number,tool:number
     p.icon('sword',x2-9,y+36,14,gold)
     p.text(String(hit.total),x2+9,y+36,16,paper)
     if(count===1&&w>=300){
-      p.icon('swap',x+24,y+26,22,mint)
-      p.text(echo?'接棒':hit.trick||'接力',x+bw-29,y+26,15,mint)
+      p.icon('sword',x+24,y+26,23,gold)
+      p.text(echo?'接棒':'出击',x+bw-29,y+26,16,gold)
     }
   }
   if(rail){

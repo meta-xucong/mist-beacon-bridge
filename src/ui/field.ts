@@ -90,7 +90,7 @@ export function field(p:Paint,u:Frame,w:number,h:number){
   p.box(l,Y,b,232,0,p.grad(Y,232,'#001b38fc','#061c3544','#17345a27','#041b38f5'))
   const bob=3*Math.sin(t*3)
   p.text(hero.name,l+13,Y+20,18,paper,'left',b*.46)
-  p.text(lands[v.island].name+'  '+v.site,l+b-12,Y+20,16,col,'right',b*.46)
+  p.text(lands[v.island].name+(n>=2?'':'  '+v.site),l+b-12,Y+20,16,col,'right',b*.46)
   const stone=(xx:number,yy:number,r:number,kind:number,bright=false)=>{
     p.circle(xx,yy+4,r,'#062440')
     p.circle(xx,yy,r,ink,bright?gold:mint,2)
@@ -122,12 +122,30 @@ export function field(p:Paint,u:Frame,w:number,h:number){
       if(!n)stone(sx,yy,Math.min(31,b/10),kind)
       else{
         const r=Math.min(20,b/14),d=(i+f)%2?1:-1
-        const extra=(f+1+i)%10
+        const other=(f+1+i)%10,extra=other===f?(f+2)%10:other
+        p.box(sx-b/6+5,yy-42,b/3-10,82,20,'#0c304fbc',miss?'#ff897a':'#668a9d',1.6)
         stone(sx-d*r*.66,yy-17,r,extra)
         stone(sx+d*r*.66,yy+14,r,kind)
       }
       if(miss)p.icon('exit',sx+20,yy-20,20,'#ff897a')
     }
+  }else if(v.next&&u.destination===v.id){
+    const next=v.next,at=Number(next.split('-')[1]),last=Number((v.owned?home:v.site).split('-')[1])
+    const count=Math.max(1,last-at+1),span=(b-64)/Math.max(1,count-1)
+    const pos=(j:number)=>count===1?x:l+32+span*j
+    const line=Y+141
+    for(let j=0;j<count;j++){
+      const sx=pos(j),end=j===count-1
+      if(j)for(let i=1;i<5;i++)p.circle(sx-span*i/5,line,2.1,paper)
+      p.circle(sx,line,j?12:22,ink,!j?gold:mint,2)
+      if(end&&j)artPart(p,v.owned?'beacon':'boat',sx,line,22)
+      if(j)p.text(String(at+j),sx,line+27,14,paper)
+    }
+    p.button('findFirst','启程去'+next,pos(0)-25,line-25,50,50)
+    artPart(p,'boat',pos(0),line,35)
+    p.icon('go',pos(0),line-34,19,gold)
+    p.sprite(hero.index,pos(count-1),line-32,52)
+    p.text(next,pos(0),line+40,19,gold,'center',65,800,ink)
   }else{
     const yy=Y+181+bob
     glow(p,x,yy-64,110,col,.75)
@@ -171,7 +189,8 @@ export function field(p:Paint,u:Frame,w:number,h:number){
     const target=nextPrint(m)
     p.pill('seekReady','去找'+(m.roster.find(a=>a.id===target.id)??person(target.id)).name,l,dy,b,47,true)
   }else if(v.next){
-    p.pill('findSail',(!v.owned?'去结伴  ':v.next===home?'去点灯  ':'去灯塔  '+v.next+' →  ')+(!v.owned?v.site:home),l,dy,b,47,true)
+    if(u.destination===v.id)p.pill('findSail','出发   '+v.next,l,dy,b,47,true)
+    else p.pill('findRoute','看航线',l,dy,b,47,false)
   }else if(n===3){
     p.pill('sample-'+v.id,'试一招',l,dy,b,47,true)
     artPart(p,'shield',x-91,dy+24,24)
@@ -186,5 +205,5 @@ export function field(p:Paint,u:Frame,w:number,h:number){
     p.text('找相同的',x+25,yy,16,mint)
     flare(p,x+76,yy,6,gold)
   }
-  p.pill('back','返回小游戏',l-dx,side?topY+175:y+465,b,46)
+  p.pill('back','返回小游戏',l-dx,side?topY+175:y+465,b,46,!!v.next&&u.destination!==v.id)
 }

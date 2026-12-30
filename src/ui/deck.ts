@@ -14,7 +14,7 @@ import {medal} from './fieldArt.ts'
 import {lifeline} from './fogling.ts'
 import {breaker} from './weather.ts'
 import {method} from '../domain/sigils.ts'
-import {losesFireBoat,costName,describeMove,eventName,shift} from './actionGuide.ts'
+import {strain,losesFireBoat,costName,describeMove,eventName,shift} from './actionGuide.ts'
 import {verbs} from './errands.ts'
 import {routeMark} from './harborLife.ts'
 import {arrival,cargo,shipment} from './tale.ts'
@@ -400,13 +400,55 @@ function recruitment(p:Paint,u:Frame,w:number,y:number,h:number){
       }
     }else p.text(detail,c+(reward?31:0),y+92,15,paper,'center',reward?Math.min(w-90,282):w-18)
   }
-  for(const [i,{crew,home}] of sailingTeams(m).entries()){
+  const teams=sailingTeams(m)
+  if(m.stage.node==='1-1'&&teams.every(v=>v.crew.length===2)){
+    const ht=Math.min(108,h-126),hover=(u.pressed||u.hover)==='claim'?1:0
+    const ship=Math.min(96,width*.28),b=(width-ship-12)*.5
+    const cy=y+111+ht*.49
+    const join=teams[hover].crew
+    // The same crab protects the next rope whichever captain sails.
+    const support=m.cleared===1&&join.some(a=>a.id==='F04')&&ht>=75
+    crewBoat(p,join,c,cy+(support?11:0),ship,Math.min(57,ht*.56))
+    if(support){
+      const z=cy-ht*.31,d=ship*.4
+      p.line([c-d,z-3,c,z+5,c+d,z-3],'#5a392c',6)
+      p.line([c-d,z-3,c,z+5,c+d,z-3],gold,2.6)
+      const a=Math.min(21,ship*.25)
+      p.circle(c,z,13,ink,mint,1.5)
+      artPart(p,'shield',c,z,a)
+      emblem(p,'F04',0,c-d*.61,z+7,a*.94)
+      if(!u.reduced)flare(p,c+d*.41,z-6,4+Math.sin(p.time*4),mint)
+    }
+    for(const [i,{crew}] of teams.entries()){
+      const leader=crew[0],x=c+(i?ship*.5+6:-ship*.5-6-b)
+      const dy=p.button(i?'claim':'firstMate',leader.name+'带队，和'+crew[1].name+'一起出发',x,y+111,b,ht)
+      tablet(p,x,y+111+dy,b,ht,'#19617a','#092945',i===hover?gold:mint,i===hover)
+      const xx=x+b/2,r=Math.min(ht*.6,b*.56)
+      p.sprite(leader.index,xx-9,cy+r*.34+dy,r)
+      emblem(p,leader.id,0,xx+r*.38,cy+r*.23+dy,r*.5)
+      p.text(leader.name+'带队',xx,cy+ht*.32+dy,15,paper,'center',b-5)
+    }
+    return
+  }
+  for(const [i,{crew,home}] of teams.entries()){
     const x=c+(i?5:-span-5),cx=x+span/2,ht=Math.min(108,h-126)
     const brief=crew[0].name+'带队'
     const label=brief+'，回港。出航 '+crew.map(a=>a.name).join('、')+(home?'。留港 '+home.name:'')
     const yy=y+111+p.button(i?'claim':'firstMate',label,x,y+111,span,ht)
     tablet(p,x,yy,span,ht,i?'#19476a':'#1e756d','#092945',i?'#87bfde':gold,!i)
-    crewBoat(p,crew,cx,yy+ht*.34,span-15,Math.min(61,ht*.54),home)
+    const Y=yy+ht*.34
+    if(home){
+      // Fixed destinations. Crew who stay aboard do not move between previews.
+      const gap=Math.min(span*.30,55),size=Math.min(41,gap*.86,ht*.49)
+      const left=cx-gap,right=cx+gap
+      p.circle(left,Y,size*.52,ink,gold,2)
+      p.sprite(crew[0].index,left,Y+size*.45,size)
+      p.star(left-size*.37,Y-size*.38,7,gold)
+      p.icon('go',cx-10,Y,17,mint)
+      p.line([cx+7,Y-size*.45,cx+7,Y+size*.45],'#83a8b8',1.5)
+      p.sprite(home.index,right,Y+size*.46,size*.86)
+      artPart(p,'house',right-size*.36,Y-size*.31,size*.48)
+    }else crewBoat(p,crew,cx,Y,span-15,Math.min(61,ht*.54))
     p.text(brief,cx,yy+ht*.78,17,i?paper:gold,'center',span-8)
   }
 }
@@ -565,8 +607,8 @@ function wildResult(p:Paint,u:Frame,w:number,y:number,h:number){
     p.sprite(m.enemy===1?4:m.enemy,fx,mid+18,38)
     p.text('捕捉',l+bw*.65,mid,19,gold)
   }else if(m.again74)p.pill('raceAgain',m.race?'再战':'接力赛',l,by,bw,54,false)
-  else p.pill('summary','看手帐',l,by,bw,54)
-  p.pill('claim',m.canInvite?'先回港':'回港',l+bw+10,by,bw,54,!m.canInvite)
+  const alone=!m.canInvite&&!m.again74
+  p.pill('claim',m.canInvite?'先回港':'回港',alone?l:l+bw+10,by,alone?2*bw+10:bw,54,!m.canInvite)
 }
 function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
   const m=ui.model,lost=m.phase==='lost'
@@ -595,7 +637,7 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const rescue=log?.last??(m.reef?.pattern?m.docking:undefined)
     const lit=log&&night!==undefined&&log.count>night
     const passenger=!!(lit&&night!==undefined&&log?.sky?.[night%12]&&m.reef?.visitor?.saved===requestCount(night))
-    const title=passenger?'星灯护航！':m.sea?.beacon?'双船接力 · 点亮港湾！':log?(lit?'夜灯亮了！':rescue?.aid?'援助到港':rescue?.route!==m.reef?.target?'试试另一条路':'把小船救回来了！'):rescue?(rescue.route==='fast'?'主船抢先到港！':'两艘船都到啦！'):m.boss?'灯塔亮起来了！':m.story.repair+'！'
+    const title=passenger?'星灯护航！':m.sea?.beacon?'双船接力 · 点亮港湾！':log?(lit?'夜灯亮了！':rescue?.aid?'援助到港':rescue?.route!==m.reef?.target?'试试另一条路':'把小船救回来了！'):rescue?(rescue.route==='fast'?'客船抢先到港！':'两艘船都到啦！'):m.boss?'灯塔亮起来了！':m.story.repair+'！'
     const wide=Math.min(w-26,570)
     if(!receipt(p,ui,w/2,y,wide,147)){
       p.heading=title
@@ -649,16 +691,15 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       else p.text(rescue&&!m.reward?(rescue.edition?'接力 '+rescue.relays+' 次':'旧航程规则')+(gain.startsWith('♥')?'   ★   '+m.lights+' / 4':'     ♥ '+rescue.hp+'/'+rescue.limit):extra+item,w/2,y+140,mob?16:17,gold,'center',w-20)
     }
     const bw=Math.min(w-36,594),L=(w-bw)/2,ty=y+h-(mob?76:68),B=(bw-12)/2
-    const label=m.reward?(m.boss?'领奖并点灯':'领取并回港'):'回到海图'
+    const single=!m.canInvite
     if(m.canInvite)p.pill('invite','结伴',L,ty,B,51,true)
-    else p.pill('summary','看手帐',L,ty,B,51)
-    p.pill('claim',m.area?(m.boss&&m.reward?'点灯':m.reward?'领奖':'回港'):label,L+B+12,ty,B,51,!m.canInvite)
+    p.pill('claim',m.reward?m.boss?'领取勋章':'领奖':'回港',single?L:L+B+12,ty,single?bw:B,51,!m.canInvite)
     return
   }
   if(lost&&m.missedCrest){
     const B=Math.min(w-32,450),x=w/2,a=ui.waveDrill,safe=a==='guard',cy=y+81
-    p.heading='试挡大浪，不花回合，'+(safe?'挡住了':a?'船偏航了':'选择一招')
-    p.text(safe?'挡住了！':a?'船偏航了':'试挡大浪',x,y+25,20,safe?mint:gold)
+    p.heading='试挡大浪，不花回合，'+(safe?'挡住了':a?strain(m.crestObject):'选择一招')
+    p.text(safe?'挡住了！':a?strain(m.crestObject):'试挡大浪',x,y+25,20,safe?mint:gold)
     breaker(p,x-97,cy+8,31,p.time)
     for(const [j,id] of (['light','guard'] as const).entries()){
       const xx=x-35+69*j,yy=cy+p.button('drill-'+id,j?'试挡浪':'试轻击',xx-30,cy-30,60,60)
@@ -667,7 +708,7 @@ function result(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       if(a===id)p.icon(safe?'check':'exit',xx+22,yy-20,21,safe?mint:'#ff9473')
     }
     if(safe)artPart(p,'shield',x+82,cy,32)
-    artPart(p,'boat',x+104,cy+(a&&!safe?16:0),44)
+    artPart(p,m.crestObject==='bridge'?'wheel':m.crestObject==='anchor'?'anchor':'boat',x+104,cy+(a&&!safe?16:0),44)
     p.icon('heart',x-45,y+135,21,'#ff8c89')
     p.text('再来  +'+m.aid,x+12,y+135,16,paper)
     p.pill('harbor','回港',x-B/2,y+h-69,(B-10)/2,50)

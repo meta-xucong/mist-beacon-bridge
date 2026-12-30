@@ -1,5 +1,5 @@
 import type {Frame} from './model.ts'
-import {type Paint,ink,white,paper,gold,mint,tau} from './paint.ts'
+import {spread,type Paint,ink,white,paper,gold,mint,tau} from './paint.ts'
 import {artPart,medallion,panel,tablet} from './atelier.ts'
 import {corona,flare,glow,ring,spray,unit} from './shine.ts'
 import {hues,portrait} from './wildArt.ts'
@@ -47,7 +47,7 @@ function creek({p,u,x,y,l,b,t,q,h}:Scene){
       if(active)ring(p,a,Y,31+2*Math.sin(t*3),gold,1.7,.85)
     }
     p.circle(a,Y,18,placed?'#135054':active?deep:'#00192f90')
-    token(p,k,a,Y,13)
+    if(placed||active)token(p,k,a,Y,13)
     if(active){
       p.line([a-7,Y-38,a,Y-32,a+7,Y-38],gold,3)
       if(u.missed)flare(p,a+20,Y-16,6,white)
@@ -66,7 +66,8 @@ function creek({p,u,x,y,l,b,t,q,h}:Scene){
   token(p,0,goal,y+66,7)
   for(let k=0;k<3;k++){
     const a=l+b*(k+.5)/3,used=h.steps.includes(String(k))
-    const Y=y+262+(used?0:p.button('wildStep-'+k,['叶子','花朵','星星'][k],a-34,y+227,68,70))
+    if(used)continue
+      const Y=y+262+(used?0:p.button('wildStep-'+k,['叶子','花朵','星星'][k],a-34,y+227,68,70))
     const hint=!!u.missed&&k===at
     if(hint){
       glow(p,a,Y,50,dyes[k],.96)
@@ -78,7 +79,7 @@ function creek({p,u,x,y,l,b,t,q,h}:Scene){
     if(used)p.icon('check',a,Y,24,mint)
     else token(p,k,a,Y,17)
   }
-  p.text('补好踏石',x,y+329,18,paper)
+
 }
 
 function moon({p,x,y,l,b,t,q,h}:Scene){
@@ -189,7 +190,7 @@ function memory(p:Paint,id:Visitor,photo:{i:number;run:Crossing},x:number,y:numb
   p.text(havens[i]+'   第 '+step+' 招',x,y+329,16,paper)
   p.heading=visitors[id-1]+'首次立功，'+havens[i]+'第 '+step+' 招，'+extra+deeds[id-1]
 }
-function saved(p:Paint,u:Frame,id:Visitor,x:number,y:number,b:number,t:number,q:number){
+function saved(p:Paint,u:Frame,id:Visitor,x:number,y:number,b:number,t:number,q:number,dock?:{x:number;y:number}){
   const v=u.model.homeward,w=v.wild!,site=w.sites[id]!,photo=site.photo,active=w.active===id
   const watching=u.wildPhoto&&photo
   if(watching)memory(p,id,watching,x,y,b,t)
@@ -217,19 +218,22 @@ function saved(p:Paint,u:Frame,id:Visitor,x:number,y:number,b:number,t:number,q:
       p.star(x+96,y+329,10,gold)
     }
   }
+  if(dock){x=dock.x;y=dock.y-355}
   const w1=photo?b*.48:b
   p.pill(active?'wildStay':'wildBoard',active?'留在岸边':w.active?'换上船':'带上船',x-b/2,y+355,w1,48,!active,17)
   if(photo)p.pill('wildPhoto',watching?'看伙伴':'看留影',x-b/2+w1+7,y+355,b-w1-7,48,!!active,16)
 }
 
 export function refuge(p:Paint,u:Frame,width:number,height:number){
-  const W=Math.min(466,width-12),x=width/2,top=(height-536)/2,l=x-W/2+15,b=W-30,y=top+117
+  const {side,width:W,gap}=spread(width,height,466)
+  const top=(height-(side?220:536))/2,b=W-30,y=side?(height-346)/2:top+117
+  let x=(width-gap)/2,l=x-W/2+15
   const m=u.model,v=m.homeward,id=isVisitor(u.tab)?u.tab:1,site=v.wild?.sites[id],h=habitat(id,m.lap,site?.path??'')
   const open=unlocked(v,m.total,id),t=u.reduced?0:p.time,q=u.reduced?1:unit((Date.now()-(u.demoAt??0))/390)
   const col=hues[id-1],n=species.filter(k=>bonded(v,k)).length,c=p.c
   const label=!open?id===1?'4-1':id===2?havens[4]:havens[10]:h.ready?visitors[id-1]:places[id-1]
   p.heading='星野寻访 '+n+'/3，'+label
-  panel(p,x-W/2,top,W,536)
+  panel(p,x-W/2,top,W,side?220:536)
   p.text('星野寻访   '+n+' / 3',x-8,top+28,20,gold)
   const cy=top+29+p.button('close','返回',l+b-40,top+6,46,46)
   medallion(p,l+b-17,cy,17,false);p.icon('exit',l+b-17,cy,18)
@@ -247,6 +251,7 @@ export function refuge(p:Paint,u:Frame,width:number,height:number){
     else flare(p,r,Y+25,6,gold)
     if(active)artPart(p,'boat',r-1,Y+38,25)
   }
+  x+=gap;l+=gap
   p.box(l,y,b,306,17,deep,col,2)
   c.save();c.clip()
   const index=[0,1,3][id-1]
@@ -270,7 +275,7 @@ export function refuge(p:Paint,u:Frame,width:number,height:number){
     p.text(label,x+27,y+247,18,paper)
     p.text('救援后相遇',x,y+329,16,paper)
   }else if(h.caught){
-    saved(p,u,id,x,y,b,t,q)
+    saved(p,u,id,x,y,b,t,q,side?{x:x-gap,y:top+140}:undefined)
     return
   }else if(h.ready){
     const scene={p,u,x,y,l,b,t,q,h}
@@ -293,5 +298,5 @@ export function refuge(p:Paint,u:Frame,width:number,height:number){
       if(a<1&&!u.reduced)ring(p,X,Y,30+4*Math.sin(a*8),paper,2)
     }
   }
-  p.pill('back','返回',l,y+355,b,48,false,16)
+  if(!side)p.pill('back','返回',l,y+355,b,48,false,16)
 }

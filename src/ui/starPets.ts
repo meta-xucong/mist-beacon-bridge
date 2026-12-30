@@ -1,6 +1,7 @@
 import {type Paint,ink,mint,gold,paper,white,tau,clamp} from './paint.ts'
 import {elementLight,age,rays,glow,ring,flare,spray} from './shine.ts'
 import {brush,sigil,medal} from './fieldArt.ts'
+import {relic} from './tideArt.ts'
 import type {Frame} from './model.ts'
 import {starNames,starGifts,pairing,bonds} from '../domain/encounter.ts'
 
@@ -212,7 +213,11 @@ export function starsPanel(p:Paint,u:Frame,w:number,h:number,now:number){
         sigil(p,gift[k],labelX+9,row,21,gold)
         p.text(starGifts[k],labelX+57,row,17,gold)
       }else{
-        for(const i of [-1,0,1])p.star(labelX+i*33,wide?99:327,i?10:16,gold)
+        for(const [j,pet] of m.squad.entries()){
+          const xx=labelX+(j-(m.squad.length-1)/2)*47
+          p.sprite(pet.index,xx,wide?114:344,42)
+          p.icon('heart',xx+14,wide?78:307,13,'#ff93a2')
+        }
       }
       if(done){
         if(light.level){
@@ -271,7 +276,22 @@ export function starsPanel(p:Paint,u:Frame,w:number,h:number,now:number){
       })
       return
     }
-    p.heading='队伍搭配'
+    const teamView=u.tab===1
+    p.heading=teamView?'队伍搭配':'我的星伴'
+    const bx=wide?42:mid-94,by=wide?H-71:teamView?H-82:H-108
+    if(!teamView||!wide)p.pill('nestView',teamView?'我的星伴':'队伍搭配',bx,by,188,50,false,17)
+    else p.pill('nestView','我的星伴',318,H-93,182,52,false,17)
+    if(!teamView&&!wide){
+      const id=pendingStar(m)??nest?.active
+      if(id){
+        const e=nest?.eggs[id]
+        glow(p,mid,112,89,tones[id],.84)
+        if(e)p.button('starEggFocus-'+id,'看看星伴',mid-61,52,122,119)
+        if(e?.step)familiar(p,mid,113,53,id)
+        else crystal(p,mid,113,52,id)
+      }else p.star(mid,116,37,gold)
+    }
+    if(teamView){
     const x=wide?141:mid,Y=wide?77:113
     p.text('首次接力',x,wide?19:34,wide?16:20,gold)
     const leader=m.squad[0],others=m.squad.slice(1)
@@ -300,11 +320,15 @@ export function starsPanel(p:Paint,u:Frame,w:number,h:number,now:number){
         if(reserves.length)p.pill('bench-'+v.id,'换队员',X-53,y+68,106,wide?39:45,false,16,!!m.suspended)
       }
     }
-    const A=wide?398:mid,T=wide?68:reserves.length?316:281
+      if(wide)for(const [j,pet] of m.squad.entries())p.sprite(pet.index,408+(j-1)*57,126,59)
+      return
+    }
+    const A=wide?381:mid,T=wide?65:205
+    if(wide)p.icon('family',134,88,64,mint)
     p.text('星伴   '+Object.values(nest?.eggs??{}).filter(e=>e.step===2).length+' / 4',A,T,18,gold)
     for(let i=1;i<=4;i++){
       const e=nest?.eggs[i],on=i===nest?.active,X=A+(i-2.5)*(wide?61:73),Y=T+67
-      const dy=e?p.button('starEgg-'+i,e.step===2?starNames[i]:e.step?'结伴':'孵化',X-29,Y-41,58,98):0
+      const dy=e?p.button('starEgg-'+i,'第'+i+'岛，'+(e.step===2?starNames[i]:e.step?'结伴':'孵化'),X-29,Y-41,58,98):0
       const y=Y+dy
       p.box(X-28,y-40,56,96,17,on?'#27466c':'#122842',on?gold:e?tones[i]:'#30516b',on?2:1)
       if(e){
@@ -315,8 +339,9 @@ export function starsPanel(p:Paint,u:Frame,w:number,h:number,now:number){
           medal(p,gift[i],X,y+33,13)
           if(on){p.circle(X+16,y-29,10,gold);p.icon('check',X+16,y-29,15,ink)}
         }else{
-          if(e.step)familiar(p,X,y-8,19,i)
-          else crystal(p,X,y-8,19,i)
+          if(e.step)familiar(p,X,y,18,i)
+          else crystal(p,X,y,18,i)
+          relic(p,i,X,y-27,23)
           p.text(e.step?'结伴':'孵化',X,y+33,15,gold)
         }
       }else{

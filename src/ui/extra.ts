@@ -67,7 +67,7 @@ const jobs=[
 ]
 const tips=['先读完题目，圈出问的是哪一个量。','用珠子摆出数量，再看每一部分。','先找已知条件，再看问题。','做完一步，把用过的数划掉。','把得到的答案放回题里试一试。','慢慢读一遍，不用抢时间。']
 export function extra(p:Paint,u:Frame,w:number,h:number){
-  const m=u.model,split=h===400&&(u.panel==='trends'||u.panel==='trail'||u.panel==='lesson'&&!!m.summary)
+  const m=u.model,split=h===400&&(u.panel==='transform'||u.panel==='trends'||u.panel==='trail'||u.panel==='lesson'&&!!m.summary)
   const W=Math.min(split?864:490,w-18),x=(w-W)/2,B=split?(W-62)/2:W-36
   let L=x+18,c=split?L+B/2:w/2,Y=split?8:(h-512)/2
   const second=(top:number)=>{
@@ -367,9 +367,8 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       p.icon('book',L+31,Y+285,32,mint)
       p.text(b?.title??'未选教材',L+61,Y+271,20,paper,'left',B-76)
       p.text(bookSample(b),L+61,Y+302,15,mint,'left',B-76)
-      btn('keep-book','用这本出发',340,true)
-      half('practiceDemo','数星星',410)
-      half('books','家长换教材',410,true)
+      btn('keep-book','出发  ›',340,true)
+      btn('books','家长换教材',410)
       p.pill('profiles','换档',L,Y+11,52,48,false,14)
       break
     }
@@ -446,9 +445,9 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       }
       p.text(a.name,L+B*.196,Y+285,15,white)
       p.text(next.name,L+B*.804,Y+285,15,gold)
+      second(-192)
       pathKeys(p,u,L,Y+301,B,a.form+1)
       btn('grow-'+a.id,'进化',362,true)
-      btn('back','返回',429)
       break
     }
     case 'permit':{
@@ -652,6 +651,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       break
     case 'study':{
       title('学习小屋')
+      p.pill('practiceDemo','数星星',L,Y+10,76,48,false,15)
       const suggest=m.pickToday
       if(suggest){
         btn('nextPractice',suggest.tasks.includes('mail')?'读来信':suggest.blocked?'再练一道':suggest.tasks.includes('transfer')?'冲三星':'练一道',77,true)

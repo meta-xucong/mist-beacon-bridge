@@ -246,7 +246,11 @@ export function ringField(p:Paint,u:Frame,w:number,h:number,now:number){
       if(good&&bird!==undefined)featherMark(p,a-46*dx,b,12,t)
       else if(good){p.star(a-46*dx,b,14,gold);p.star(a-46*dx,b,8,white)}
       else p.circle(a-46*dx,b,7,ink,'#98bce1',1.4)
-      p.text(distance+' 格',a,b,19,white)
+      const space=Math.min(13,53/distance)
+      for(let j=0;j<distance;j++){
+        const X=a+dx*(j-(distance-1)/2)*space
+        p.circle(X,b,Math.min(4.8,space*.41),j===distance-1?white:col,ink,1.2)
+      }
     }
     for(const [i,q] of m.party.entries()){
       const a=cx+109*(i-1),selected=i===seat,spent=used.includes(i)

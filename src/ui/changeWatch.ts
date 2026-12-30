@@ -1,6 +1,8 @@
-import {horizon,stagePlan} from './oceanStage.ts'
+import {adrift} from './shoal.ts'
+import {windEye,ray} from './seaFoes.ts'
+import {horizon,stagePlan,cables} from './oceanStage.ts'
 import {meeting,guides,waters,navigator} from '../domain/guides.ts'
-import {pilotAllowed,pilotTurn,current,changeWatch,familyId,codeOf,affinity,canLink,type Crossing,type SeaBoard} from '../domain/homeward.ts'
+import {surge,isBossPort,pearlAt,pilotAllowed,pilotTurn,current,changeWatch,familyId,codeOf,affinity,canLink,type Crossing,type SeaBoard} from '../domain/homeward.ts'
 import {person,type Frame} from './model.ts'
 import {type Paint,gold,mint,white,paper,ink} from './paint.ts'
 import {panel,tablet,artPart} from './atelier.ts'
@@ -65,6 +67,54 @@ export function guidingLights(p:Paint,u:Frame,b:SeaBoard,x:number,y:number,chose
   }
   if(!small)artPart(p,local?'boat':ready?'shield':'wheel',x+L-17,y,23)
 }
+// Use the same lane order, cables, surge and hit forecast as the open sea.
+// This layer is deliberately paint-only. Release still targets the original card.
+function watchField(p:Paint,b:SeaBoard,w:number,h:number,a?:{hit:ReturnType<typeof forecast>,j:number}){
+  const short=h<220,c=w/2,size=Math.min(1.46,w/313,h/244)
+  const sail=h*.33,crystalY=h-(short?37:Math.min(84,h*.235))
+  const plan={...stagePlan(w,h,false),width:w,end:h,c,side:0,sail,crystalY,size}
+  const span=Math.min(w-14,543),xs=b.left.map((_,j)=>c+(j-1)*span/3)
+  const hot=surge(b),q=a?.hit,gem=pearlAt(b)
+  horizon(p,plan,b,h)
+  cables(p,plan,b,xs,hot)
+  if(!isBossPort(b.i))adrift(p,c,sail,86*size,b.left.filter(Boolean).length,b.i===2||b.i===7)
+  else if(b.i===10&&b.edition!==22)windEye(p,c,sail,65*size,b.turn,!!b.wave)
+  else ray(p,c,sail,72*size,!!b.wave,0,0)
+  const hearts=b.hearts+(q?.hearts??0)
+  p.box(c-45,5,90,27,13,'#051d39e8')
+  for(let j=0;j<3;j++){
+    const x=c+24*(j-1)
+    p.icon('heart',x,19,19,j<hearts?j>=b.hearts?mint:'#ff7997':'#355471')
+    if(j>=hearts&&j<b.hearts)p.line([x-8,26,x+8,11],'#ffad87',2.5)
+  }
+  if(q?.shields||b.ward)artPart(p,'shield',c+59,19,22)
+  if(q?.shields&&q.shields<0)p.line([c+50,27,c+68,11],'#ffad87',2.6)
+  for(const [j,n] of b.left.entries()){
+    if(!n)continue
+    const x=xs[j],y=crystalY,d=q?.damage[j]??0,left=Math.max(0,n-d)
+    const r=Math.min(span*.086,32*size),focus=d||a?.j===j,col=a?.j===j?gold:mint
+    p.c.save()
+    if(a&&!focus)p.c.globalAlpha*=.36
+    if(focus){
+      p.line([c+(j-1)*23*size,sail+21*size,x,y-r],col,3)
+      glow(p,x,y,r*1.84,col,.54)
+    }
+    p.circle(x,y,r+3,ink,focus?col:j===hot?'#ff9776':'#5e95b1',focus?2.8:1.6)
+    crystal(p,x,y,r,affinity(b,j))
+    if(j===gem)pearl(p,x+r*.72,y-r*.65,r*.54)
+    if(q?.pearl&&a?.j===j)p.icon('check',x+r*1.14,y-r*.32,17,mint)
+    const width=Math.min(68,span*.26),gap=3,dx=(width+gap)/n
+    const cy=y+r+11
+    p.box(x-width/2-4,cy-7,width+8,14,6,ink)
+    for(let k=0;k<n;k++)p.box(x-width/2+k*dx,cy-4,Math.max(2,dx-gap),8,2,k<left?paper:'#4d7088')
+    if(!left){
+      p.circle(x,y,15,'#062b36',mint,2)
+      p.icon('check',x,y,23,mint)
+    }
+    p.c.restore()
+  }
+}
+
 // The chart stays in the background. Paint only the active layer so the
 // underlying skills never receive focus or dispatch a second cast.
 export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
@@ -79,13 +129,20 @@ export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
   const duo=!b.link&&!!m.skills.length&&crew.some(q=>canLink(b,codeOf(q.id)))
   const seats=[...crew,...duo?[undefined]:[]]
   const manual=seats.length>0&&u.helmRoster?.i===i&&u.helmRoster.log===run.log
-  const W=Math.min(w-14,short?684:480),H=Math.min(h-12,(short?224:266)+(seats.length?62:0))
-  const x=(w-W)/2,y=(h-H)/2,c=w/2
+  const split=w>=520&&h<520
+  const W=split?Math.min(w-192,Math.max(318,w*.54),586):Math.min(w-14,480)
+  const H=Math.min(h-12,manual&&!split?Math.max(180,Math.min(258,h-143)):(short?224:266)+(seats.length?62:0))
+  const x=split?w-W-5:(w-W)/2,y=split?(h-H)/2:h-H-7,c=x+W/2
   const water=waters[i-5]
   const title=manual?'选伙伴':need?water.name+(guest?' · 借向导':' · 领航'):pilot?'谁接着开船':b.wave?'第二浪 · 换人':solo?'小星开船':'换谁开船'
   p.heading=title+'，剩'+b.hearts+'颗心'
-  horizon(p,{...stagePlan(w,h,false),side:0,width:w,end:h,c:w/2,sail:h*.27},b,h)
-  p.box(0,0,w,h,0,p.grad(0,h,'#07163333','#0616329c','#020c20da'))
+  const over=u.pressed||u.hover
+  const held=manual&&crew.find(q=>over==='bring-'+codeOf(q.id))
+  const hot=surge(b),j=b.left[hot]?hot:b.left.findIndex(n=>n>0)
+  const preview=held&&j>=0?{j,hit:forecast(b,codeOf(held.id),j,0)}:cards.find(a=>a.id===over)
+  const fieldH=split?h:y-3
+  if(fieldH>=129)watchField(p,b,split?x:w,fieldH,preview)
+  else horizon(p,{...stagePlan(w,h,false),side:0,width:w,end:h,c:w/2,sail:h*.27},b,h)
   panel(p,x,y,W,H)
   const previous=m.roster.find(q=>q.id===familyId(b.previous))??person(familyId(b.previous))
   if(pilot){
@@ -95,7 +152,7 @@ export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
   }else p.sprite(previous.index,x+35,y+48,42)
   p.icon('go',x+(pilot?71:64),y+28,16,mint)
   artPart(p,need?water.icon:'wheel',x+90,y+28,30)
-  const showLife=!manual&&(b.hearts<3||cards.some(a=>a.hit.hearts<0))
+  const showLife=fieldH<129
   p.text(title,x+111,y+29,17,gold,'left',W-(showLife?221:177))
   if(showLife){
     p.icon('heart',x+W-97,y+29,19,'#ff759c')
@@ -111,7 +168,7 @@ export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
       const X=c+(idx%cols-(count-1)/2)*cell,line=cy+(row-rows/2)*pitch
       const Y=line+p.button(q?'bring-'+codeOf(q.id):'duo',q?q.name+'掌舵':'合击',X-cell/2+2,line+2,cell-4,pitch-4)
       const size=Math.min(cell-8,pitch-28,66)
-      tablet(p,X-cell/2+2,Y+2,cell-4,pitch-4,q?'#19536a':'#765439',ink,q?'#72b1c3':gold)
+      tablet(p,X-cell/2+2,Y+2,cell-4,pitch-4,q===held?'#246e79':q?'#19536a':'#765439',ink,q&&q!==held?'#72b1c3':gold)
       if(q)p.sprite(q.index,X,Y+pitch*.5-10+size*.5,size)
       else {
         for(const d of [-1,1])p.icon('sword',X+d*size*.16,Y+pitch*.5-10,size*.49,gold)
@@ -161,13 +218,13 @@ export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
     const step=Math.min(49,(B-8)/3),size=Math.min(13,step*.35),at=Y+D-42
     for(let j=0;j<3;j++){
       const X=mid+(j-1)*step,hit=q.damage[j]
-      if(!hit&&j!==a.j){p.circle(X,at,3,'#6591aa');continue}
+      if(!hit&&j!==a.j)continue
       if(j===a.j)p.circle(X,at,size+2,ink,tag,1.4)
       if(j===a.j&&direct){
         if(hit>=b.left[j])p.icon('check',X,at,18,mint)
         else p.icon('sword',X,at,17,tag)
       }else crystal(p,X,at,size,affinity(b,j))
-      if(hit)p.text('−'+hit,X,Y+D-16,16,paper,'center',step-1)
+      if(hit)p.text('−'+Math.min(hit,b.left[j]),X,Y+D-16,16,paper,'center',step-1)
     }
   }
   if(seats.length){

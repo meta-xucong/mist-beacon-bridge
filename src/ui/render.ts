@@ -24,7 +24,7 @@ import {describe} from '../domain/crossing.ts'
 import {bankSize,waterfront} from './waterfront.ts'
 import {bookSample} from './model.ts'
 import {displaySource} from '../domain/content.ts'
-import {Paint,ink,white,paper,gold,mint} from './paint.ts'
+import {spread,Paint,ink,white,paper,gold,mint} from './paint.ts'
 import {modes,type Frame} from './model.ts'
 import {extra} from './extra.ts'
 import {story} from './story.ts'
@@ -139,8 +139,22 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
       break
     }
     case 'journal':{
-      const y=header('航行手帐',470)
       const party=m.squad.length?m.squad:m.party
+      if(h<530){
+        const {left,center,width,gap}=spread(w,h,402),top=(h-240)/2
+        framePanel(p,left,top,width+gap,240)
+        p.heading='航行手帐'
+        p.text(p.heading,center,top+34,22,gold)
+        party.forEach((a,i)=>p.sprite(a.index,left+(i+.5)*width/party.length,top+171,105))
+        p.text('伙伴 '+m.roster.length+'      灯贝 '+m.shells,center,top+202,18,mint)
+        p.icon(m.details.some(a=>a.tasks.includes('mail'))?'post':'ship',center+gap,top+62,54,mint)
+        p.text('★   '+m.stars.reduce((n,a)=>n+a.count,0),center+gap,top+125,28,gold)
+        const s=left+gap+10
+        p.pill('back','返回',s,top+166,m.isVoyage?width*.4:width-20,51)
+        if(m.isVoyage)p.pill('records','本机战绩',s+width*.4+7,top+166,width*.6-27,51,true)
+        break
+      }
+      const y=header('航行手帐',470)
       party.forEach((a,i)=>p.sprite(a.index,L+B*(i+.5)/party.length,y+112,Math.min(B/party.length,112)))
       words('伙伴 '+m.roster.length+'      灯贝 '+m.shells,y+142,mint,18)
       const count=m.stars.reduce((n,a)=>n+a.count,0)
@@ -316,8 +330,7 @@ function quickPanel(p:Paint,u:Frame,w:number,h:number){
     p.text(b?.title??'未选教材',left+61,top+30,21,paper,'left',d-72)
     p.text(bookSample(b),left+61,top+58,16,mint,'left',d-72)
     p.pill('keep-book','用这本出发',left,top+82,d,53,true,19)
-    p.pill('practiceDemo','数星星',left,top+144,d*.4,48,false,16)
-    p.pill('books','家长换教材',left+d*.4+8,top+144,d*.6-8,48,false,16)
+    p.pill('books','家长换教材',left,top+144,d,48,false,16)
     return
   }
   const W=Math.min(w-14,860),x=(w-W)/2,y=(h-210)/2,left=x+15,right=x+W-15

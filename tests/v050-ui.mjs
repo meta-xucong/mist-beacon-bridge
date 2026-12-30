@@ -153,7 +153,7 @@ try{
     await a.locator('#honors [data-act=back]').first().click()
     await tap(a,'home')
   }
-  for(const id of ['dest-1-1','land','charge'])await tap(a,id)
+  for(const id of ['dest-1-1','charge'])await tap(a,id)
   await sync(a)
   const initial=await current(a)
   assert(initial[0]>0&&!initial[1])

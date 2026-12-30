@@ -140,8 +140,7 @@ export function nightChart(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
     const dy=p.button('pattern-'+id,id===9?'收起星座':'佩戴最新的星座',x+w-81,shelf+2,81,42)
     tablet(p,x+w-81,shelf+5+dy,81,33,'#205579','#092040',blue)
     p.text(id===9?'收起':'戴最新',x+w-40,shelf+22+dy,14,mint)
-    if(choices(u.model.tides!).length)p.pill('tripShelf','航程重赛 ›',x+83,shelf+1,w-168,42,false,14)
-    else if(r)p.text(starNames[r.id]+' · '+r.steps+'招',c,shelf+22,14,gold,'center',w-166)
+    if(r)p.text(starNames[r.id]+' · '+r.steps+'招',c,shelf+22,14,gold,'center',w-166)
   }else p.text('三颗星  ›  新船饰',x+w-2,shelf+22,14,gold,'right')
   for(const [k,r] of s.best.entries()){
     const l=x+k%4*dx,top=shelf+46+Math.floor(k/4)*step,W=dx-6,mid=l+W/2,on=s.wear===k

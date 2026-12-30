@@ -18,7 +18,10 @@ const routes=process.argv.includes('--island-routes')
 import {circuit,freePair} from '../src/domain/prism.ts'
 import {tell,inDuel} from '../src/domain/duel.ts'
 import {watch as tideWatch} from '../src/domain/pennants.ts'
-const candidate=process.argv.includes('--v100')
+const web95=process.argv.includes('--v095')
+const web94=web95||process.argv.includes('--v094')
+const web93=web94||process.argv.includes('--v093')
+const candidate=web93||process.argv.includes('--v100')
 const web913=candidate||process.argv.includes('--v0913')
 const web912=web913||process.argv.includes('--v0912')
 const web911=web912||process.argv.includes('--v0911')
@@ -94,7 +97,7 @@ const nextVersion=newest||process.argv.includes('--v025')
 const manipulativeRun=familyRoutes&&process.argv.includes('--repeat')
 const escorted=passage33&&process.argv.includes('--escort')
 const confirm34=passage34&&process.argv.includes('--confirm')
-const folder=web67?(candidate?(published?'artifacts/publish100/campaign/':'artifacts/v100/campaign/'):web913?main65?'artifacts/v0913/packaged/':'artifacts/v0913/':web912?main65?'artifacts/v0912/packaged/':'artifacts/v0912/':web911?main65?'artifacts/v0911/packaged/':'artifacts/v0911/':web91?main65?'artifacts/v091/packaged/':'artifacts/v091/':web90?main65?'artifacts/v090/packaged/':'artifacts/v090/':web80?main65?'artifacts/v080/packaged/':'artifacts/v080/':web79?main65?'artifacts/v079/packaged/':'artifacts/v079/':web78?main65?'artifacts/v078/packaged/':'artifacts/v078/':web77?main65?'artifacts/v077/packaged/':'artifacts/v077/':web76?main65?'artifacts/v076/packaged/':'artifacts/v076/':web75?main65?'artifacts/v075/packaged/':'artifacts/v075/':web74?main65?'artifacts/v074/packaged/':'artifacts/v074/':web73?main65?'artifacts/v073/packaged/':'artifacts/v073/':web72?main65?'artifacts/v072/packaged/':'artifacts/v072/':web71?main65?'artifacts/v071/packaged/':'artifacts/v071/':web70?main65?'artifacts/v070/packaged/':'artifacts/v070/':web69?main65?'artifacts/v069/packaged/':'artifacts/v069/':web68?'artifacts/v068/':'artifacts/v067/')+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):web66?'artifacts/v066/'+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):verify65?'artifacts/v065/verified/'+(desktop?'desktop-escort/':'touch-fast/'):main65?'artifacts/v065/packaged/'+(desktop?'desktop-escort/':'touch-fast/'):observe?(web65?'artifacts/v065/inputs/':web64?'artifacts/v064/inputs/':web63?'artifacts/v063/inputs/':'artifacts/v062/inputs/')+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--web-guest')?'artifacts/mob/'+(process.argv.includes('--published')?'live-':'local-')+(desktop?'desktop/':short?'wide/':'touch/'):learning37?(web61?(web65?'artifacts/v065/':web64?'artifacts/v064/':web63?'artifacts/v063/':web62?'artifacts/v062/':'artifacts/v061/')+(process.argv.includes('--rerun')?'final/':'release/'):web60?'artifacts/v060/'+(process.argv.includes('--rerun')?'final/':'release/'):web59?'artifacts/v059/'+(process.argv.includes('--rerun')?'final/':''):web58?'artifacts/v058/'+(process.argv.includes('--rerun')?'final/':''):web57?(process.argv.includes('--rerun')?'artifacts/v057/final/':'artifacts/v057/'):web56?(process.argv.includes('--rerun')?'artifacts/v056/final/':'artifacts/v056/'):web55?'artifacts/v055/':web54?'artifacts/v054/':web53?'artifacts/v053/':web521?'artifacts/v0521/':adaptive?'artifacts/v052/adaptive/':web52?recovery?'artifacts/v052/recovery/':'artifacts/v052/':web51?recovery?'artifacts/v051/recovery/':'artifacts/v051/':web50?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v050/cloud/':'artifacts/v050/'):honor49?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v0491/cloud/':'artifacts/v0491/'):fleet48?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v048/cloud/':'artifacts/v048/'):league47?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v047/cloud/':'artifacts/v047/'):cloud46?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v046/cloud/':'artifacts/v046/'):account45?'artifacts/v045/':cup44?'artifacts/v044/':fair43?'artifacts/v043/':bond42?'artifacts/v042/':study41?'artifacts/v041/':wild40?'artifacts/v040/':combo39?'artifacts/v039/':transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
+const folder=web67?(web95?(published?'artifacts/publish095/campaign/':'artifacts/v095/verified/'):web94?(process.argv.includes('--verified94')?'artifacts/v094/verified/':desktop?'artifacts/v094/desktop/':'artifacts/v094/campaign/'):web93?(desktop?'artifacts/v093/desktop/':'artifacts/v093/campaign/'):candidate?(published?'artifacts/publish100/campaign/':'artifacts/v100/campaign/'):web913?main65?'artifacts/v0913/packaged/':'artifacts/v0913/':web912?main65?'artifacts/v0912/packaged/':'artifacts/v0912/':web911?main65?'artifacts/v0911/packaged/':'artifacts/v0911/':web91?main65?'artifacts/v091/packaged/':'artifacts/v091/':web90?main65?'artifacts/v090/packaged/':'artifacts/v090/':web80?main65?'artifacts/v080/packaged/':'artifacts/v080/':web79?main65?'artifacts/v079/packaged/':'artifacts/v079/':web78?main65?'artifacts/v078/packaged/':'artifacts/v078/':web77?main65?'artifacts/v077/packaged/':'artifacts/v077/':web76?main65?'artifacts/v076/packaged/':'artifacts/v076/':web75?main65?'artifacts/v075/packaged/':'artifacts/v075/':web74?main65?'artifacts/v074/packaged/':'artifacts/v074/':web73?main65?'artifacts/v073/packaged/':'artifacts/v073/':web72?main65?'artifacts/v072/packaged/':'artifacts/v072/':web71?main65?'artifacts/v071/packaged/':'artifacts/v071/':web70?main65?'artifacts/v070/packaged/':'artifacts/v070/':web69?main65?'artifacts/v069/packaged/':'artifacts/v069/':web68?'artifacts/v068/':'artifacts/v067/')+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):web66?'artifacts/v066/'+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):verify65?'artifacts/v065/verified/'+(desktop?'desktop-escort/':'touch-fast/'):main65?'artifacts/v065/packaged/'+(desktop?'desktop-escort/':'touch-fast/'):observe?(web65?'artifacts/v065/inputs/':web64?'artifacts/v064/inputs/':web63?'artifacts/v063/inputs/':'artifacts/v062/inputs/')+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--web-guest')?'artifacts/mob/'+(process.argv.includes('--published')?'live-':'local-')+(desktop?'desktop/':short?'wide/':'touch/'):learning37?(web61?(web65?'artifacts/v065/':web64?'artifacts/v064/':web63?'artifacts/v063/':web62?'artifacts/v062/':'artifacts/v061/')+(process.argv.includes('--rerun')?'final/':'release/'):web60?'artifacts/v060/'+(process.argv.includes('--rerun')?'final/':'release/'):web59?'artifacts/v059/'+(process.argv.includes('--rerun')?'final/':''):web58?'artifacts/v058/'+(process.argv.includes('--rerun')?'final/':''):web57?(process.argv.includes('--rerun')?'artifacts/v057/final/':'artifacts/v057/'):web56?(process.argv.includes('--rerun')?'artifacts/v056/final/':'artifacts/v056/'):web55?'artifacts/v055/':web54?'artifacts/v054/':web53?'artifacts/v053/':web521?'artifacts/v0521/':adaptive?'artifacts/v052/adaptive/':web52?recovery?'artifacts/v052/recovery/':'artifacts/v052/':web51?recovery?'artifacts/v051/recovery/':'artifacts/v051/':web50?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v050/cloud/':'artifacts/v050/'):honor49?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v0491/cloud/':'artifacts/v0491/'):fleet48?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v048/cloud/':'artifacts/v048/'):league47?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v047/cloud/':'artifacts/v047/'):cloud46?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v046/cloud/':'artifacts/v046/'):account45?'artifacts/v045/':cup44?'artifacts/v044/':fair43?'artifacts/v043/':bond42?'artifacts/v042/':study41?'artifacts/v041/':wild40?'artifacts/v040/':combo39?'artifacts/v039/':transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
 const log=journey?.tripLog(routes?folder:undefined)
 if(web58&&routes)writeFileSync(folder+'flow.ndjson','')
 const browser=await launch()
@@ -102,11 +105,11 @@ try{
   const p=await page(await browser.newContext({reducedMotion:escorted?'no-preference':'reduce',hasTouch:!desktop,isMobile:!desktop}),desktop?1366:short?771:390,desktop?768:short?221:844)
   p.useTouch=!desktop
   if(published||learning37){
-    assert.match(await p.title(),candidate?/1\.0\.0-rc\.1/:web913?/0\.91\.3/:web912?/0\.91\.2/:web911?/0\.91\.1/:web91?/0\.91\.0/:web90?/0\.90\.0/:web80?/0\.80\.0/:web79?/0\.79\.0/:web78?/0\.78\.0/:web77?/0\.77\.0/:web76?/0\.76\.0/:web75?/0\.75\.0/:web74?/0\.74\.0/:web73?/0\.73\.0/:web72?/0\.72\.0/:web71?/0\.71\.0/:web70?/0\.70\.0/:web69?/0\.69\.0/:web68?/0\.68\.0/:web67?/0\.67\.0/:web66?/0\.66\.0/:web65?/0\.65\.0/:web64?/0\.64\.0/:web63?/0\.63\.0/:web62?/0\.62\.0/:web61?/0\.61\.0/:web60?/0\.60\.0/:web59?/0\.59\.0/:web58?/0\.58\.0/:web57?/0\.57\.0/:web56?/0\.56\.0/:web55?/0\.55\.0/:web54?/0\.54\.0/:web53?/0\.53\.0/:web521?/0\.52\.1/:web52?/0\.52\.[01]/:web51?/0\.(?:51\.0|52\.[01])/:web50?/0\.(?:50\.2|51\.0|52\.[01])/:honor49?/0\.(49\.1|50\.0)/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wild40?/0\.40\.0/:combo39?/0\.39\.0/:transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
+    assert.match(await p.title(),web95?/0\.95\.0/:web94?/0\.94\.0/:web93?/0\.93\.0/:candidate?/1\.0\.0-rc\.1/:web913?/0\.91\.3/:web912?/0\.91\.2/:web911?/0\.91\.1/:web91?/0\.91\.0/:web90?/0\.90\.0/:web80?/0\.80\.0/:web79?/0\.79\.0/:web78?/0\.78\.0/:web77?/0\.77\.0/:web76?/0\.76\.0/:web75?/0\.75\.0/:web74?/0\.74\.0/:web73?/0\.73\.0/:web72?/0\.72\.0/:web71?/0\.71\.0/:web70?/0\.70\.0/:web69?/0\.69\.0/:web68?/0\.68\.0/:web67?/0\.67\.0/:web66?/0\.66\.0/:web65?/0\.65\.0/:web64?/0\.64\.0/:web63?/0\.63\.0/:web62?/0\.62\.0/:web61?/0\.61\.0/:web60?/0\.60\.0/:web59?/0\.59\.0/:web58?/0\.58\.0/:web57?/0\.57\.0/:web56?/0\.56\.0/:web55?/0\.55\.0/:web54?/0\.54\.0/:web53?/0\.53\.0/:web521?/0\.52\.1/:web52?/0\.52\.[01]/:web51?/0\.(?:51\.0|52\.[01])/:web50?/0\.(?:50\.2|51\.0|52\.[01])/:honor49?/0\.(49\.1|50\.0)/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wild40?/0\.40\.0/:combo39?/0\.39\.0/:transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
     assert.equal(await p.locator('[data-action="start"]').count(),1)
     console.log('Fresh',p.url(),await p.title(),p.viewportSize(),browser.version())
   }
-  const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>web913&&routes&&/^(?:two-(?:report|won|battle)-[0-9]+|battle-[234]-6|boss-320|lane-3-3)$/.test(id)?p.screenshot({path:folder+id+'.png',scale:'css'}):web90&&routes&&/^(?:act-(?:1-1|1-6|2-1|3-1|4-1|[234]-6)-plot-next-(?:start-\d|fork-\d|road-0|lock-0|harbor-lights-0|homecoming-\d|sea-(?:0-\d|4-0|10-0))|ending-[12]|two-won-4|joined-1-1|two-map)$/.test(id)?p.screenshot({path:folder+id+'.png',scale:'css'}):web80&&routes&&/^(fresh|ending-[03]|crew-1-4|play-1-2-1|joined-1-1|grow-F02|after-[14]-6|two-(won-10|review-0|battle-[05]|plan-10)|two-pairs)$/.test(id)?p.screenshot({path:folder+id+'.png',scale:'css'}):observe||(main65||verify65)&&!/^(error|crew-1-4|draw-cast-1-4|draw-2-1|Q8|two-review-\d+|two-won-10)$/.test(id)?Promise.resolve():confirm34&&!(clarity38&&/^(fresh|after-1-|joined-1-|ferry-|play-1-2-1)/.test(id))&&!(learning37&&/^(crew-|draw-|aim-|wide-bow|fish-|post-|mail-|early-port|before-|two-|puzzle-|route-fork|power-|fire-|review-|choice-4-|battle-)/.test(id))&&!(passage36&&/^(act-|before-1-|after-[1-4]-6|battle-1-6)/.test(id))&&!/^(error|plus|found|grow-F02|last-stamp|guard-pearl|pair|crown|two-won-10|no-pearl|ending-3|shop-1)$/.test(id)?Promise.resolve():routes?p.screenshot({path:folder+id+'.png',scale:'css'}):shot(p,(personal?'course-':'full-')+id)
+  const read=()=>boardRead(p,personal?'personal-v1/island':'island'),pic=id=>web93&&routes&&/^(play-1-2-|before-1-[12]|draw-2-|ferry-|error|map-|fresh)/.test(id)?p.screenshot({path:folder+id+'.png',scale:'css'}):web913&&routes&&/^(?:two-(?:report|won|battle)-[0-9]+|battle-[234]-6|boss-320|lane-3-3)$/.test(id)?p.screenshot({path:folder+id+'.png',scale:'css'}):web90&&routes&&/^(?:act-(?:1-1|1-6|2-1|3-1|4-1|[234]-6)-plot-next-(?:start-\d|fork-\d|road-0|lock-0|harbor-lights-0|homecoming-\d|sea-(?:0-\d|4-0|10-0))|ending-[12]|two-won-4|joined-1-1|two-map)$/.test(id)?p.screenshot({path:folder+id+'.png',scale:'css'}):web80&&routes&&/^(fresh|ending-[03]|crew-1-4|play-1-2-1|joined-1-1|grow-F02|after-[14]-6|two-(won-10|review-0|battle-[05]|plan-10)|two-pairs)$/.test(id)?p.screenshot({path:folder+id+'.png',scale:'css'}):observe||(main65||verify65)&&!/^(error|crew-1-4|draw-cast-1-4|draw-2-1|Q8|two-review-\d+|two-won-10)$/.test(id)?Promise.resolve():confirm34&&!(clarity38&&/^(fresh|after-1-|joined-1-|ferry-|play-1-2-1)/.test(id))&&!(learning37&&/^(crew-|draw-|aim-|wide-bow|fish-|post-|mail-|early-port|before-|two-|puzzle-|route-fork|power-|fire-|review-|choice-4-|battle-)/.test(id))&&!(passage36&&/^(act-|before-1-|after-[1-4]-6|battle-1-6)/.test(id))&&!/^(error|plus|found|grow-F02|last-stamp|guard-pearl|pair|crown|two-won-10|no-pearl|ending-3|shop-1)$/.test(id)?Promise.resolve():routes?p.screenshot({path:folder+id+'.png',scale:'css'}):shot(p,(personal?'course-':'full-')+id)
   if(passage36){
     mkdirSync(folder,{recursive:true})
     writeFileSync(folder+'story.ndjson','')
@@ -129,6 +132,10 @@ try{
           writeFileSync(folder+'before-'+node+'-'+id+'.json',JSON.stringify(state))
       }
       await tap(p,id,ms)
+      if(web94&&/^(quickCrew-|swap-)/.test(id)){
+        const confirm=await p.locator('[data-action^="takeMate-"]').first().getAttribute('data-action',{timeout:160}).catch(()=>null)
+        if(confirm){assert.equal(confirm.split('-')[1],id.split('-')[1]);await tap(p,confirm,ms)}
+      }
     }catch(err){await pic('error');console.log(await status(p),id,await p.locator('button').evaluateAll(bs=>bs.map(b=>b.dataset.action)));throw err}
   }
   const reload=async()=>{
@@ -232,13 +239,18 @@ try{
       const path=printRoute('F04')
       await hit('print-F04-0-'+((Number(path[0])+1)%3));await pic('wrong')
       for(const [k,j] of [...path].entries())await hit('print-F04-'+k+'-'+j)
-      await pic('found');await hit('findSail')
+      await pic('found');if(web94)await hit('findRoute');await hit('findSail')
     }else await hit('sail-'+d.node)
     if(i%6===0)await pic('story-'+area)
     if(tales)await pic('before-'+d.node)
-    const withPal=web52&&!escorted&&!recovery&&!!(await read()).voyage.pets?.guest
+    const departed=web95&&(await read()).voyage.screen==='fight'
+    if(web95)console.log('出发',d.node,departed?'末幕':'选路')
+    const automatic=web93&&d.node==='1-2'&&(departed?(await read()).activity.id.includes('/pal52-'):!!await p.locator('[data-action="landGuest"]:enabled').count())
+    const withPal=automatic||web52&&!escorted&&!recovery&&!!(await read()).voyage.pets?.guest
+    if(automatic)assert.equal(await p.locator('[data-action="land"]').count(),0)
     if(withPal&&area===3)await hit('bringGuest')
-    await hit(withPal&&area!==3?'landGuest':'land')
+    if(departed||web94&&d.node==='1-1')assert.equal((await read()).voyage.screen,'fight')
+    else await hit(withPal&&area!==3?'landGuest':'land')
     if(withPal){
       assert.ok((await read()).activity.id.includes('/pal52-'))
       await pic('helper-'+d.node)
@@ -292,6 +304,10 @@ try{
         const pair=web69&&await p.locator('[data-action="shoot-pair"]:enabled').count()>0
         if(web69)console.log('ARROW',a.node,a.volley.move?.family,a.volley.move?.key,a.volley.move?.pass,hero,pair?'pair':pick)
         await hit(pair?'shoot-pair':'shoot-'+pick,fish?220:610)
+        if(web94){
+          const arrow=p.locator('[data-action^="fireBow-"]:enabled')
+          if(await arrow.count())await hit(await arrow.getAttribute('data-action'),fish?220:610)
+        }
         if(fish){
           await pic('fish-'+d.node)
           if(i<=6){
@@ -387,8 +403,9 @@ try{
       if(web54&&!escorted&&a.roundsDone===1&&!a.swapped&&a.party.length>1&&
         (a.node==='1-3'&&lamp(a)&&!exposed(a)||a.sea&&['2-2','2-3','3-3','3-5','4-3','4-4'].includes(a.node))){
         const alt=a.party.filter(f=>f!==a.active)
-        if(a.sea){await hit('switch');await pic('duo-'+a.node)}
-        await hit('swap-'+alt[i%alt.length]);await pic('relay-'+a.node)
+        const quick=web93&&await p.locator('[data-action="quickCrew-'+alt[i%alt.length]+'"]:enabled').count()
+        if(a.sea&&!quick&&await p.locator('[data-action="switch"]:enabled').count()){await hit('switch');await pic('duo-'+a.node)}
+        await hit((quick?'quickCrew-':'swap-')+alt[i%alt.length]);await pic('relay-'+a.node)
         continue
       }
       if(web54&&a.reef&&lamp(a)&&a.roundsDone<3)await pic('kind-'+a.node+'-'+a.roundsDone)
@@ -534,6 +551,7 @@ try{
         await hit('starArt-bolt');await pic('learned')
         await hit('starArt-ward');await hit('back')
       }
+      if(web94)await hit('nestView')
       const lead=(await read()).growth.squad
       const tag=lead[1]
       if(tag){
@@ -569,8 +587,10 @@ try{
     }
     await reload()
     if(area===3){
+      if(web94)await hit('keepsakes')
       await hit('photo');await hit('closePhoto')
       const old=await read(),next=()=>boardRead(p,(personal?'personal-v1/':'')+'island/lap-2')
+      if(web94&&await p.locator('[data-action=keepsakes]').count())await hit('keepsakes')
       await hit('newLap');if(await p.locator('[data-action=startLap]').count()){await pic('new-lap');await hit('startLap')}
       await hit('adopt-F01')
       const fresh=await next()
@@ -582,6 +602,7 @@ try{
       assert.deepEqual((await read()).growth,old.growth)
       assert.deepEqual((await read()).study,old.study)
       if(!p.cloudBack){
+        if(web94&&await p.locator('[data-action=keepsakes]').count())await hit('keepsakes')
         await hit('newLap')
         assert.equal((await next()).voyage.starter,'F01')
         await hit('pause');await hit('prevLap')
@@ -614,7 +635,7 @@ try{
     await hit('seek-F10')
     for(const [k,j] of [...printRoute('F10')].entries())await hit('print-F10-'+k+'-'+j)
     await hit('touch-F10');await pic('last-stamp')
-    await hit('back');await hit('back');await reload()
+    await hit('back');await hit(web95?'close':'back');await reload()
   }
   for(let tab=0;tab<3;tab++){
     if(tab)await hit('page-'+tab)

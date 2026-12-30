@@ -112,7 +112,7 @@ export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
       p.line([dx-22,5,dx-10,-6,dx,0,dx+13,-12],mint,2)
       p.text('!',dx+13,-23,17,gold,'center',20,900,ink)
     }
-    if(j)cargo(p,m.area,dx-7,bob-3,14)
+    if(j)cargo(p,m.area,dx-11,bob-6,26)
     else passenger(p,dx,bob,.64)
   }
   if(duo){
@@ -230,7 +230,16 @@ export function trial(p:Paint,u:Frame,w:number,h:number,now:number){
     }
   }
   const props=['damage','shield','heal','energy'] as const
-  props.forEach((key,i)=>{
+  if(starter){
+    // Compare the same wave for all three companions. Keep only the effect of this skill.
+    const effect=result.heal?'heart':result.shield?'shield':'sword'
+    const v=result.heal||result.shield||result.damage
+    breaker(p,x-60,y+243,18,p.time)
+    p.icon('go',x-22,y+243,17,mint)
+    if(effect==='shield')artPart(p,'shield',x+15,y+243,35)
+    else p.icon(effect,x+15,y+243,30,effect==='heart'?'#ff9893':gold)
+    p.text((result.heal?'+':'')+v,x+53,y+243,19,paper)
+  }else props.forEach((key,i)=>{
     const xx=l+width*(i+.5)/4,yy=y+244,bright=result[key]>base[key]
     p.box(xx-width*.119,yy-27,width*.238,54,10,bright?'#205651':'#0b293e',bright?gold:'#386782')
     if(i===1)artPart(p,'shield',xx,yy-10,19,21)
@@ -247,7 +256,7 @@ export function trial(p:Paint,u:Frame,w:number,h:number,now:number){
     if(starter)p.text(char.name,xx+q/2,yy+60,13,paper,'center',q-4)
     else for(let n=0;n<j;n++)p.star(xx+q/2+(n-(j-1)/2)*15,yy+60,6,on?gold:mint)
   }
-  p.pill('trialCast',progress?'再来一次':'试一招',l,y+365,width,56,true,18)
+  p.pill('trialCast',progress?'再来一次':'试一招',l,y+365,width,56,!starter,18)
   emblem(p,name,['light','guard','burst'].indexOf(skill),x-width*.31,y+412,38)
   p.pill('back','返回',l,y+430,starter?(width-8)/2:width,50)
   if(starter)p.pill('adopt-'+name,'一起出发',x+4,y+430,(width-8)/2,50,true,16)

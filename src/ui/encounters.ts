@@ -47,15 +47,10 @@ function handRail(p:Paint,x:number,y:number,t:number){
 }
 function tug(p:Paint,u:Frame,x:number,y:number,b:number,h:number,t:number,now:number){
   const done=!!u.demo,left=x-b*.29,right=x+b*.29
-  const sy=y+h*.36,by=y+h*.7
-  const demo=u.reduced?1:clamp(((now-(u.demoAt??0))%3100-300)/1100,0,1)
-  p.sprite(12,x,sy,b*.40)
+  const tight=h<=400,sy=y+h*(tight?.49:.36),by=y+h*.7
+  p.sprite(12,x,sy,b*(tight?.32:.40))
   root(p,x-b*.11,sy-11,22)
-  const at=x+b*(.34-.37*demo)
-  braid(p,x-b*.11,sy,at,sy+33,11*(1-demo),demo>.65,t)
-  crestWave(p,at,sy+30,47,t)
-  skiff(p,at,sy+29,demo,t)
-  p.line([x-b*.42,sy+62,x+b*.42,sy+62],mint,2)
+  braid(p,x-b*.11,sy-2,right,by-31,14,true,t)
   const lift=done?(u.reduced?1:clamp((now-u.lastMiss!)/400,0,1)):u.dragX===undefined?0:clamp((u.dragX-left)/(right-left),0,1)
   const bx=left+(right-left)*lift
   if(lift>0)glow(p,bx,by,57,gold,.77)
@@ -64,6 +59,7 @@ function tug(p:Paint,u:Frame,x:number,y:number,b:number,h:number,t:number,now:nu
   p.line([right-28,by+23,right+28,by+23],gold,7)
   root(p,right,by-28,28)
   if(!done){
+    braid(p,bx,by-4,right,by-30,16*(1-lift),lift>.6,t)
     handRail(p,x-37,by,t)
     p.button('pullHome','把漂船拉回榕根',left-46,by-51,92,92)
     p.button('pullRoot','榕根托船',right-40,by-54,80,90)
@@ -75,17 +71,17 @@ function tug(p:Paint,u:Frame,x:number,y:number,b:number,h:number,t:number,now:nu
     p.icon('check',right,by-72,24,mint)
     p.pill('againRoot','再试一次',x-114,y+h-55,108,48)
     p.pill('back','完成',x+5,y+h-55,108,48,true)
-  }else p.text('拉回小船',x,y+h-30,19,paper)
+  }
 }
 function blossom(p:Paint,u:Frame,x:number,y:number,b:number,h:number,t:number,now:number){
   const m=u.model,collected=m.pets.crown,owns=m.roster.some(a=>a.id==='F04')
-  const by=y+h*.57
+  const tight=h<=400,by=y+h*(tight?(!collected&&!u.demo?.66:.58):.57)
   for(let i=0;i<21;i++){
     const j=(t*.09+i*.41)%1
-    flower(p,x+b*(.44*Math.sin(i*2.2+t*.45)),y+h*(.04+j*.77),3+i%4)
+    flower(p,x+b*(.44*Math.sin(i*2.2+t*.45)),y+h*(tight?.19+j*.64:.04+j*.77),3+i%4)
   }
   if(!collected&&!u.demo){
-    crown(p,x,y+h*.35,131)
+    crown(p,x,y+h*.35,h<=400?81:131)
     for(let i=0;i<3;i++){
       const xx=x+(i-1)*b*.326,rare=i===m.pets.at%3
       const sz=b*.30,yy=by+Math.sin(t*3+i*1.8)*5
@@ -102,7 +98,7 @@ function blossom(p:Paint,u:Frame,x:number,y:number,b:number,h:number,t:number,no
     }
     return
   }
-  const wave=!!u.lastMiss&&now-u.lastMiss<1600,sz=Math.min(b*.61,h*.44)
+  const wave=!!u.lastMiss&&now-u.lastMiss<1600,sz=Math.min(b*.61,h*(tight?.39:.44))
   const bottom=by+(u.reduced?0:Math.sin(t*3)*(wave?8:3))
   corona(p,x,by-sz*.39,sz*.596,t,'#fff1a8',true)
   if(wave&&!u.reduced)spray(p,x,by-sz*.56,sz*.72,(now-(u.lastMiss??0))/930,'#ff9ed1')
@@ -121,7 +117,6 @@ function blossom(p:Paint,u:Frame,x:number,y:number,b:number,h:number,t:number,no
       p.icon('heart',dx,dy-34,29,'#ff7ea3')
       for(let j=0;j<3;j++)p.line([dx+5,dy+j*10,dx+16+Math.sin(t*8)*4,dy+j*12-4],gold,3)
     }else p.star(dx,dy,10+Math.sin(t*4)*2,gold)
-    p.text('花冠苔帽蟹',x,by+42,22,gold,'center',b,800,ink)
     const top=y+h-111
     p.pill('waveCrabAgain','招手',x-117,top,109,48)
     if(owns)p.pill(collected==='worn'?'storeCrown':'wearCrown',collected==='worn'?'摘下':'戴上',x+8,top,109,48,true)
@@ -264,7 +259,7 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
   const id=gift||rare?'F04':visit||memory?u.focus:meet!.id
   const t=u.reduced?0:now/1000
   const landscape=h<530
-  const x=landscape?w*.255:w/2,H=landscape?Math.min(h,400):Math.min(h-70,650),y=landscape?(h-H)/2:(h-H)/2+25,b=landscape?Math.min(412,w*.46):Math.min(w-20,H*.68,414)
+  const x=landscape&&!gift&&!rare?w*.255:w/2,H=landscape?Math.min(h,400):Math.min(h-70,650),y=landscape?(h-H)/2:(h-H)/2+25,b=landscape?gift||rare?Math.min(h*.98,414):Math.min(412,w*.46):Math.min(w-20,H*.68,414)
   const stage=memory?[0,1,6,2,4,7,5,10,9,8][Number(id.slice(1))-1]:visit?0:gift?3:rare?1:m.story.scene
   backdrop(p,stage,w,h,.54)
   p.box(0,0,w,h,0,p.grad(0,h,'#061e38d9','#09243e38','#082a459d','#052338fa'))

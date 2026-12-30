@@ -1,7 +1,7 @@
 import {previewRun,pilotAllowed} from '../domain/homeward.ts'
 import {watchScreen,guidingLights} from './changeWatch.ts'
 import {waveTable} from './waveSwap.ts'
-import {pin,flagship,wardrobeButton} from './shipDress.ts'
+import {pin,flagship} from './shipDress.ts'
 import {sail,sailBook,sailCards,sailWin,courseButton,showSails,tourButton,flotilla} from './sailAlbum.ts'
 import {familiar as wingPet} from './starPets.ts'
 import {medal as wingMark} from './fieldArt.ts'
@@ -120,6 +120,38 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
   const pending=v.ports[i]?.run
   const spread=w<835&&!!u.tideTeam&&h>=650&&u.panel==='breakers'&&!u.tideReview&&(!pending||!board(i,pending)?.end)
   const playing=u.panel==='breakers'&&!u.tideReview&&(!pending||!board(i,pending)?.end)
+  if(net&&side){
+    // Keep the ray, controls and trace in one coordinate system.
+    const {n,round}=netView(v,k,m.lap),got=n===3
+    const left=l+dx,centre=c+dx,water=(h-347)/2
+    panel(p,l-16,Y,W,259)
+    p.heading=k?'转灯接应':'乘叶接应'
+    p.text(got?helpers[k]:p.heading,c,Y+33,22,gold)
+    vista(p,i,left,water,b,347)
+    if(!got){
+      if(round)artPart(p,'boat',c,Y+112,90)
+      else{
+        artPart(p,'boat',c-59,Y+112,72)
+        p.icon('go',c,Y+112,22,mint)
+        artPart(p,k?'shield':'leaf',c+59,Y+112,54)
+      }
+      p.pill('back','返回',l+14,Y+191,b-28,52,false)
+      salvage(p,u,k,n,left,water-65,b,buddy)
+    }else{
+      const lake=water+188+Math.sin(t*2)*4
+      crestWave(p,centre,lake+48,106,t)
+      buddy(p,k,centre,lake-84,139)
+      glow(p,centre,lake,93,gold,.66)
+      artPart(p,'boat',centre,lake+10,119)
+      artPart(p,k?'shield':'leaf',c,Y+99,85)
+      if(round)for(let j=-1;j<=1;j++)p.star(c+j*37,Y+156,j?12:17,gold)
+      else caption(k?'下场开船，自带护盾':'下场开船，首击 +1',156)
+      p.pill('againNet','再一网',l,Y+191,b*.43,52,round>0,16)
+      p.pill('back',round?'返回':'一起出发',l+b*.43+7,Y+191,b*.57-7,52,!round,17)
+      if(!u.reduced)celebration(p,w,h,timer,gold,true)
+    }
+    return true
+  }
   if(u.panel==='breakers'&&u.retryLog!==undefined&&pending){
     const saved=board(i,pending)!,x=w/2,B=Math.min(388,w-36),L=x-B/2,top=(h-202)/2,half=(B-10)/2
     p.heading='重开这场？'
@@ -161,7 +193,12 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     p.icon('go',X+width-10,y+24,14,paper)
   }else if(map&&m.collection.next){
     const size=Math.min(b-124,153)
-    wardrobeButton(p,u,c-size/2+9,Y+10,size,size<124,title)
+    const left=c-size/2+9
+    const y=Y+10+p.button('portReplay',title+' · 重赛与金章',left,Y+10,size,48)
+    tablet(p,left,y,size,48,'#215779','#0a2545','#7dd5db')
+    p.icon('reset',left+20,y+24,24,mint)
+    p.text(title,left+size*.58,y+14,14,paper,'center',size-47)
+    p.text('重赛  ›',left+size*.58,y+33,15,mint)
   }else{
     const final=pending&&!map&&!net&&isBossPort(i)?board(i,pending):undefined
     const saved=final?.won&&final.rescue&&!u.tideReview
@@ -174,8 +211,10 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     p.text(text,c,Y+54,13,mint,'center',b-108)
   }
   const report=u.fold==='port'&&u.panel==='breakers'&&!u.tideReview&&!!pending&&board(i,pending)?.won
-  const bx=l+b-19,by=Y+33+p.button(report?'foldBack':'close',report?'收起战报':map?'回港':'返回',bx-24,Y+9,48,48)
-  medallion(p,bx,by,18,false);p.icon(map?'exit':'back',bx,by,20)
+  if(report||u.panel!=='breakers'||!pending||!board(i,pending)?.won||u.tideReview){
+    const bx=report?l+25:l+b-19,by=Y+33+p.button(report?'foldBack':'close',report?'收起战报':map?'回港':'返回',bx-24,Y+9,48,48)
+    medallion(p,bx,by,18,false);p.icon(map?'exit':'back',bx,by,20)
+  }
   if(map){
     const next=nextPort(v,m.total,m.goldFleet)
     const count=tide?totalStars(5,11):totalStars(0,5)
@@ -208,7 +247,15 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
         }
       }
       else if(locked)p.icon('lock',mid,y+28,27,paper)
-      else relic(p,gearFor(id)[0],mid,y+27,38)
+      else if(id===next&&!best){
+        const lift=Math.sin(t*3)*2
+        artPart(p,'boat',mid,y+25+lift,53)
+        for(const d of [-1,1]){
+          p.line([mid+d*14,y+35+lift,mid+d*35,y+43],ink,5)
+          p.line([mid+d*14,y+35+lift,mid+d*35,y+43],'#ff9669',2.6)
+          p.line([mid+d*22,y+19,mid+d*30,y+12,mid+d*37,y+14],'#ffc992',2.7)
+        }
+      }else relic(p,gearFor(id)[0],mid,y+27,38)
       if(!locked&&m.roster.length>1)for(const k of [0,1]){
         const earned=!!v.banners?.ports[id*2+k]
         sail(p,x+13+k*17,y+35,8,k,earned,earned&&!sailing)
@@ -415,9 +462,10 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     }
     // The stored best can be tried without sacrificing an ongoing or finished run.
     if(row?.best&&!summary){
-      const yy=Y+33+p.button('testBest','最佳战报，试另一招',l-4,Y+9,58,48)
-      p.box(l-3,yy-21,56,42,14,'#163f53',mint,1.6)
-      p.text('试招',l+25,yy,15,paper)
+      const x=report?l+b-54:l-4
+      const yy=Y+33+p.button('testBest','最佳战报，试另一招',x,Y+9,58,48)
+      p.box(x+1,yy-21,56,42,14,'#163f53',mint,1.6)
+      p.text('试招',x+29,yy,15,paper)
     }
     if(won&&!summary&&allGold){
       for(const [n,key] of pennants.entries()){
@@ -509,7 +557,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       showSails(p,u,c,sail+7*r,Math.min(72*r,b*.181))
       if(plan.sail>146)flotilla(p,m.homeward,c,sail+35*r,Math.min(b*.46,183))
     }
-    if(!state.charter&&!state.step&&sail-43*r>108){
+    if(!lesson&&!state.charter&&!state.step&&sail-43*r>108){
       const captionY=sail-54*r
       p.box(c-68,captionY-11,136,23,10,'#021a38db')
       p.text(tool>=7?'追浪':tool>=5?'护航':lesson?tool?'敲珠挡浪':'先拿榕根锤':i<5?'点晶石解绳':'解绳   ·   捞珍珠',c,captionY,14,white)
@@ -592,6 +640,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     const down=p.button('crystal-'+state.step+'-'+j,hint+'，'+essence[mark]+'晶，'+effect,xx-b/6+2,Y+219-56*size,b/3-4,121*size,blocked)
     const yy=Y+219+down
     ctx.save();ctx.translate(xx,yy);ctx.scale(size,size);ctx.translate(-xx,-yy)
+    if(lesson&&!state.step&&!tool&&!hot&&hovered!==j)ctx.globalAlpha=.71
     if(hot){
       breaker(p,xx-24,yy-42+2*Math.sin(3*t),18,t)
       crestWave(p,xx,yy+27,54,t)
@@ -733,6 +782,9 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       portrait(p,id,xx,Y+219-22*beat,48,t)
     }
   }
+  const intro=lesson&&!state.step&&!tool
+  if(intro)ctx.save()
+  if(intro)ctx.globalAlpha=.69
   if(!settling&&fork.length){
     sailCards(p,u,state,fork,xs,plan.crystalY,size,c,b)
   }else if(!settling||!u.gated)for(const move of relays){
@@ -744,10 +796,11 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       const yy=y+dy
       p.box(xx-43,yy-21,86,42,15,'#0a374f',mint,1.6)
       p.sprite(mate.index,xx-20,yy+18,39)
-      p.icon('swap',xx+3,yy,17,gold)
+      p.icon('play',xx+3,yy,15,mint)
       p.text('试',xx+24,yy,16,mint)
     }else reflection(p,xx,y+dy,mate.index,state.left[move.j],move.hit.damage[move.j],relay===move)
   }
+  if(intro)ctx.restore()
   // A star companion can answer the first call, including across a boss transition.
   const mate=(a:typeof chosen)=>{
     const page=m.field.find(v=>v.id===a.id)
@@ -832,7 +885,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const list=gearFor(i),bw=(b-6*(list.length-1))/list.length
   for(const [j,a] of list.entries()){
     const lock=!!bare||state.spent||m.total<6*a,x=l+j*(bw+6),on=a===tool
-    const y=Y+294+p.button('relic-'+a,tools[a-1]+(lesson?'，敲珠回弹挡浪':'')+(on?' 收起':spent===a?' 已使用':lock?' 不可用':' 使用'),x,Y+294,bw,56,lock)
+    const y=Y+294+p.button('relic-'+a,tools[a-1]+(lesson?'，敲珠回弹挡浪':'')+(on?' 收起':spent===a?' 已使用':lock?' 不可用':' 装备'),x,Y+294,bw,56,lock)
     tablet(p,x,y,bw,56,on?'#298f82':lock?'#22394c':'#245979',sea,on?gold:lock?'#41536a':'#80c9d3',on)
     ctx.globalAlpha=lock?.46:1
     if(boss){
@@ -847,7 +900,6 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       pearl(p,px,y+28,12);p.icon('go',px+26,y+28,18,col)
       breaker(p,px+53,y+25,14,t)
       artPart(p,'shield',px+71,y+29,19)
-      if(!on&&!fork.length&&!state.step)finger(p,x+36,y+35,t)
     }else{
       relic(p,a,x+31,y+28,38)
       p.text(tools[a-1],x+61,y+28,18,on?gold:paper,'left')

@@ -12,7 +12,12 @@ import {boardRead} from './voyage-state.mjs'
 const dir=resolve(process.argv[2]||'.')
 const game='雾海灯塔队.html'
 const read=name=>readFileSync(resolve(dir,name))
-for(const name of [game,'题库来源与许可.txt'])assert.ok(read(name).equals(readFileSync(name)),name)
+const v95=process.argv.includes('--v095')
+const v94=process.argv.includes('--v094')
+for(const name of [game,'题库来源与许可.txt']){
+  const reference=v95&&name===game?'dist/account-game.html':v94&&name===game?'dist/雾海灯塔队-V0.94.0.html':name
+  assert.ok(read(name).equals(readFileSync(reference)),name)
+}
 const html=read(game)
 const ids=new Set(html.toString().match(/Q_[a-z0-9_]+_rjb_[a-z0-9_]+/g))
 assert.equal(ids.size,12272)
@@ -50,7 +55,8 @@ try{
   await play('hub')
   assert.equal(await p.locator('[data-action="cupDoor"],[data-action="account"]').count(),0)
   await play('close')
-  await play('dest-1-1','land','charge')
+  if(v94||v95)await play('sail-1-1','charge')
+  else await play('dest-1-1','land','charge')
   const before=await readGame()
   await p.setViewportSize({width:771,height:221})
   await p.waitForSelector('#wrap[data-layout=side]')

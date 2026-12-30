@@ -1,6 +1,6 @@
 import {panel,artPart} from './atelier.ts'
 import {type Frame,person} from './model.ts'
-import {Paint,ink,gold,white,mint,paper,clamp,tau} from './paint.ts'
+import {spread,Paint,ink,gold,white,mint,paper,clamp,tau} from './paint.ts'
 import {mark} from './locks.ts'
 import {glow,ring,ease,corona,flare,celebration,islandLight} from './shine.ts'
 
@@ -34,12 +34,15 @@ export function adorn(p:Paint,u:Frame,id:string,x:number,y:number,size:number){
 }
 export function discovery(p:Paint,u:Frame,w:number,h:number){
   const sites=u.model.habitats,a=sites.find(v=>v.family===u.focus)??sites[0]
-  const t=p.time,c=w/2,y=h/2,W=Math.min(430,w-22),n=a.found.length,done=a.found===a.path
+  const {side,width:W,gap,center:c}=spread(w,h,430)
+  const t=p.time,y=h/2+(side?69:0),n=a.found.length,done=a.found===a.path
   const animal=person(a.family,1),col=islandLight[a.family==='F05'?1:a.family==='F08'?2:3],top=y-222
   const voice=u.reduced?0:Math.sin(t*3)*4
   const title=done?a.name+' · '+animal.name:''
   p.heading=title||'寻找'+animal.name
-  panel(p,c-W/2,top,W,444)
+  panel(p,c-W/2,top,W,side?306:444)
+  const center=c+gap,buttons=side?h/2-89:y
+  if(side)panel(p,center-W/2,h/2-120,W,250)
   for(let j=0;j<16;j++){
     const angle=t*.11+tau*j/16
     p.star(c+W*.39*Math.cos(angle),y-56+Math.sin(angle)*103,2+j%4,j%2?col:paper)
@@ -62,7 +65,7 @@ export function discovery(p:Paint,u:Frame,w:number,h:number){
     adorn(p,u,a.family,c,bob,136)
     p.text(title,c,top+39,24,paper)
     if(!u.reduced&&u.demoAt)celebration(p,w,h*.64,(p.time*1000-u.demoAt)/1200,col,true)
-    for(let i=-1;i<=1;i++)p.star(c+44*i,y+78-Math.abs(i)*10,17,gold)
+    for(let i=-1;i<=1;i++)p.star(center+44*i,buttons+78-Math.abs(i)*10,17,gold)
   }else{
     const dx=Math.min(60,(W-36)/a.path.length)
     for(const [i,key] of [...a.path].entries()){
@@ -71,11 +74,16 @@ export function discovery(p:Paint,u:Frame,w:number,h:number){
       p.circle(x,top+40,20,i<n?'#145d57':ink,i===n?gold:mint,2)
       if(i<n)p.icon('check',x,top+40,25,mint)
       else mark(p,key,x,top+40,13,i===n?gold:'#7196ac')
-      if(i===n)p.line([x-6,top+65,x+6,top+65,x,top+71],gold,0,true)
+      if(i===n){
+        const X=c+39,Y=bob-33
+        p.line([x,top+62,x,top+73,X,Y-23],col,1.6)
+        p.circle(X,Y,20,ink,gold,2.3);mark(p,key,X,Y,14,gold)
+        if(!u.reduced)flare(p,X+16*Math.cos(t*3),Y+16*Math.sin(t*3),4,paper)
+      }
     }
     const gap=Math.min(97,(W-19)/3)
     for(const [i,key] of [...a.keys].entries()){
-      const x=c+(i-1)*gap,dy=y+88+p.button('trace-'+key,key,x-35,y+53,70,70)
+      const x=center+(i-1)*gap,dy=buttons+88+p.button('trace-'+key,key,x-35,buttons+53,70,70)
       const right=!!u.missed&&a.path[n]===key,bad=u.missed===key
       if(right)glow(p,x,dy,46,gold)
       p.circle(x,dy,32,bad?'#863c42':'#172844',bad?'#ffad8a':right?gold:col,3)
@@ -83,11 +91,11 @@ export function discovery(p:Paint,u:Frame,w:number,h:number){
       if(bad)p.icon('exit',x+20,dy-22,19,'#ff927b')
     }
   }
-  const choose=sites.length>1
-  const left=c-W*.42,b=W*.84
-  p.pill('back',done?'收好':'返回',left,y+150,choose?b*.43:b,51,done)
+  const choose=sites.length>1&&(done||!n)
+  const left=center-W*.42,b=W*.84
+  p.pill('back',done?'收好':'返回',left,buttons+150,choose?b*.43:b,51,done)
   if(choose){
     const next=sites[(sites.indexOf(a)+1)%sites.length]
-    p.pill('nextTrail','换成'+next.name+'  ›',left+b*.43+8,y+150,b*.57-8,51,false,16)
+    p.pill('nextTrail','换成'+next.name+'  ›',left+b*.43+8,buttons+150,b*.57-8,51,false,16)
   }
 }

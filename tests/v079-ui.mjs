@@ -72,7 +72,7 @@ try{
    assert.equal((await read()).activity.phase,'won')
    assert.equal((await read()).rev,s.rope.rev+1)
  }
- for(const leader of ['firstMate','claim'])for(const assist of ['land','landGuest']){
+ for(const leader of ['firstMate','claim'])for(const assist of process.argv.includes('--v093')?['landGuest']:['land','landGuest']){
    await restore(s.joined)
    await hit(leader)
    await hit('sail-1-2')
@@ -80,13 +80,18 @@ try{
    const before=await read()
    assert.equal(before.growth.squad[0],head)
    await snap('start-'+head)
-   for(const id of ['land','landGuest'])assert.ok((await btn(id).getAttribute('aria-label')).startsWith(present(before).squad[0].name))
+   if(process.argv.includes('--v093')){
+     assert.equal(await btn('land').count(),0)
+     const label=await btn(assist).getAttribute('aria-label')
+     assert.ok(label.startsWith(present(before).squad[0].name))
+     assert.match(label,/护盾加6，消雾3/)
+   }else for(const id of ['land','landGuest'])assert.ok((await btn(id).getAttribute('aria-label')).startsWith(present(before).squad[0].name))
    await hit(assist)
    const state=await read()
    assert.deepEqual(state.growth,before.growth)
    assert.equal(present(state).helper?.pet,assist==='land' ? undefined:'F04')
  }
- console.log('PASS one outcome: tap/drag, both leaders × normal/support')
+ console.log('PASS one outcome: tap/drag, both captains and their available sail controls')
  // The leader is already on stage. Keep one shield on the rope until it is pulled.
  const g=play(s.joined)
  g.act('claim',{family:'F04',node:'1-1'})

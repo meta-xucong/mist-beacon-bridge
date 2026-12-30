@@ -9,7 +9,8 @@ import {champ} from './v025-fixtures.mjs'
 import {question} from '../src/domain/content.ts'
 import {coach} from '../src/domain/coaching.ts'
 import {keepsake} from '../src/domain/lanterns.ts'
-const root=process.argv.includes('--v069')?'artifacts/v069/':'artifacts/v068/'
+const v93=process.argv.includes('--v093')
+const root=v93?'artifacts/v093/':process.argv.includes('--v069')?'artifacts/v069/':'artifacts/v068/'
 mkdirSync(root,{recursive:true})
 const br=await launch()
 try{
@@ -47,7 +48,16 @@ try{
  }
  await page.close()
  console.log('PASS T144 eight story cards and choose zero')
- const {p,go,btn,load,hit,reload,read,close}=await island(br,390,844,'compare',false)
+ const {p,btn,load,hit,reload,read,close}=await island(br,390,844,'compare',false)
+ const go=async(...ids)=>{
+   for(const id of ids){
+     if(v93&&/^(pool|oar)-/.test(id)){
+       const key=id.startsWith('pool-')?'editPool':'editOar'
+       if(await btn(key).count())await hit(key)
+     }
+     await hit(id)
+   }
+ }
  const shot=async id=>{await p.waitForTimeout(320);await p.screenshot({path:root+'compare/'+id+'.png',scale:'css'})}
  const get=async()=>(await read()).voyage.lanterns
  const row=async path=>{for(const c of path){
@@ -113,6 +123,7 @@ try{
    assert.deepEqual([cost,total],assisted?[36,12]:[30,18])
    await reload()
    await go('arcade','lampNight')
+   if(v93)await hit('editPool')
    assert.match(await btn('pool-2').getAttribute('aria-label'),/^水面 3，已选/)
    for(const water of [0,1,2]){
      const label=await btn('pool-'+water).getAttribute('aria-label')

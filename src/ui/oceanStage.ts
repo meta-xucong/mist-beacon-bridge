@@ -114,6 +114,7 @@ export function cables(p:Paint,s:Plan,b:SeaBoard,xs:number[],hot:number){
     const x=xs[j],ax=c+(j-1)*23*r,ay=sail+(isBossPort(b.i)?13:26)*r,ey=y-23*r
     const at=(u:number)=>[ax+(x-ax)*u,ay+(ey-ay)*u+Math.sin(u*Math.PI)*(j===1?0:10*r)]
     const path=Array.from({length:13},(_,i)=>at(i/12)).flat()
+    if(j===hot)p.line(path,'#fcac444d',16*r)
     p.line(path,'#092035',8*r);p.line(path,'#855132',5.4*r)
     p.line(path,j===hot?'#ffeead':'#e1a34e',2.7*r)
     const n=Math.max(3,Math.round(Math.hypot(x-ax,ey-ay)/(10*r)))
@@ -122,7 +123,7 @@ export function cables(p:Paint,s:Plan,b:SeaBoard,xs:number[],hot:number){
       p.line([a-r*1.8,v-r*2,a+r*1.8,v+r*2],'#854d23',1.6)
     }
     if(j===hot){
-      const [a,v]=at((t*1.29)%1)
+      const [a,v]=at(1-(t*1.29)%1)
       flare(p,a,v,7*r,white)
     }
     p.circle(x,ey,8*r,ink,gold,2.5)

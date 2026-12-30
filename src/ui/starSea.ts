@@ -1,11 +1,11 @@
 import type {Frame} from './model.ts'
 import {type Paint,gold,ink,mint,paper,white} from './paint.ts'
-import {panel,tablet} from './atelier.ts'
+import {artPart,panel,tablet} from './atelier.ts'
 import {age,glow,flare,ease,corona} from './shine.ts'
 import {freshSky,frontier,layout,voyage,columns,memories,wings,meridians,type Sky} from '../domain/starlight.ts'
 import {board,personalBest,havens,stars} from '../domain/homeward.ts'
 import {starRay,rayColors,skySeal} from './wakePrize.ts'
-import {badges,pairs,newTwins,twinRun,type Twins} from '../domain/twins.ts'
+import {badges,availableSeals,pairs,newTwins,twinRun,type Twins} from '../domain/twins.ts'
 import {currentExit,reach,replay,type Tile,type Grid} from '../domain/straits.ts'
 import {areaName,halo,keyArt,keyLink,token,windArt,river,title,terrain,gust,lilac} from './straitArt.ts'
 import {pearl} from './tideFeedback.ts'
@@ -179,32 +179,39 @@ function feather(p:Paint,x:number,y:number,i:number,on:boolean,r=12){
   }
   if(on)flare(p,x+r*.7,y-r*.7,r*.37,white)
 }
-function twinBook(p:Paint,t:Twins,l:number,y:number,b:number,opened:number){
+function twinBook(p:Paint,t:Twins,l:number,y:number,b:number,opened:number,side=false){
   const c=l+b/2,stamps=Object.values(t.log).reduce((n,v)=>n+badges.filter(k=>v[k]).length,0)
   const pending=!!t.line&&!twinRun(t.at,t.line)!.end
   p.heading='双航线，已收集 '+stamps+' 枚航印'
   p.text('双航线',c-30,y+33,22,gold)
   p.text(stamps+' / 36',c+50,y+33,16,paper)
-  lagoon(p,l,y+58,b,373,1)
+  lagoon(p,l,y+58,b,side?218:373,1)
   for(let i=0;i<3;i++){
     const x=l+b*(i+.5)/3
     feather(p,x-21,y+83,i,true,11)
     p.text(stampNames[i],x+10,y+83,15,hues[i])
   }
-  const W=(b-24)/3
-  for(let j=0;j<pairs.length;j++){
+  const columns=side?6:3,W=(b-6*(columns+1))/columns
+  const shown=Math.min(opened,pairs.length)
+  for(let j=0;j<shown;j++){
     const rec=t.log[j],focus=t.at===j,locked=j>=opened||pending&&!focus
-    const x=l+6+(j%3)*(W+6),z=y+107+Math.floor(j/3)*79
+    const x=l+6+(j%columns)*(W+6),z=y+107+Math.floor(j/columns)*79
     const done=badges.filter(k=>rec?.[k]).length
     const v=z+p.button('pair-'+j,'双航线 '+(j+1)+'，'+done+' 枚'+(pending&&focus?'，继续':''),x,z,W,73,locked)
     const X=x+W/2
     p.box(x,v,W,73,12,focus?'#104050ee':'#081e40de',focus?gold:done===3?mint:dusk,focus?2:1)
-    p.text(j>=opened?'第 '+(1+Math.floor(j/3))+' 岛':pending&&focus?'继续 '+(j+1):'海湾 '+(j+1),X,v+19,15,locked?dusk:focus?gold:paper,'center',W-9)
+    p.text(pending&&focus?'继续 '+(j+1):'海湾 '+(j+1),X,v+19,15,locked?dusk:focus?gold:paper,'center',W-9)
     if(locked)p.icon('lock',X,v+48,19,dusk)
     else for(let k=0;k<3;k++)feather(p,X+(k-1)*Math.min(28,W*.29),v+48,k,!!rec?.[badges[k]],Math.min(11,W*.12))
     if(done===3)p.star(x+W-6,v+7,7,gold)
   }
-  p.pill('back','返回',l,y+443,b,50,true,16)
+  if(shown<pairs.length){
+    const ix=shown%columns,yy=y+141+Math.floor(shown/columns)*79
+    const mx=l+(ix?6+ix*(W+6)+(b-ix*(W+6)-12)/2:b/2)
+    p.icon('lock',mx-32,yy,19,paper)
+    p.text('第 '+(1+Math.floor(shown/3))+' 岛',mx+9,yy,15,paper)
+  }
+  p.pill('back','返回',l,y+(side?286:443),b,50,false,16)
 }
 
 // Previous taps remain visible under the playing pieces. Draw the horizontal leg
@@ -224,38 +231,44 @@ function past(p:Paint,rows:Grid,code:string,old:string,now:string,col:(v:number)
     last=v
   }
 }
-function twinGame(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number){
+function twinGame(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,side=false){
   const t=s.twins??newTwins(),id=t.at,rec=t.log[id],c=l+b/2
   const run=twinRun(id,t.line)!,board=pairs[id],rows=board.rows
-  const choose=(Math.max(0,badges.findIndex(k=>!rec?.[k]))+u.tab)%3
+  const choose=u.tab-1
   const hit=run.stamp?badges.indexOf(run.stamp):-1
   const target=hit>=0?hit:choose
+  const plain=target<0
+  const missed=!plain&&!run.end&&!!t.line&&!(availableSeals(id,t.line)&(1<<target))
+  const tint=plain?mint:missed?'#c1abba':hues[target]
   const range=target===2?'三星':target===0?'1–'+board.early:board.early+1+'–'+rows.length
-  p.heading='双航线 '+(id+1)+'，'+stampNames[target]+'，'+range+'，'+run.stars+' 星 '+run.pearls+' 珠'
-  p.button('back','返回双航线',l,y+8,46,48)
+  const caption=plain?'摘一星到岸':stampNames[target]+(target===2?'  三星':'  第'+range+'步')
+  p.heading='双航线 '+(id+1)+'，'+caption+(missed?'，本印已错过':'')+'，'+run.stars+' 星 '+run.pearls+' 珠'
+  p.button('back',u.stack.at(-1)?.panel==='twinBook'?'返回双航线':'返回小游戏',l,y+8,46,48)
   p.circle(l+22,y+32,18,ink,mint,2);p.icon('back',l+22,y+32,21,paper)
-  const dy=run.end?0:p.button('twinGoal','切换目标，'+stampNames[target]+range,l+53,y+8,b-120,48)
-  p.box(l+53,y+12+dy,b-120,40,15,'#0b2742',hues[target],1.3)
-  feather(p,l+74,y+32+dy,target,true,12)
+  const dy=run.end?0:p.button('twinGoal','切换目标，'+caption+(missed?'，已错过，可退一步':''),l+53,y+8,b-120,48)
+  p.box(l+53,y+12+dy,b-120,40,15,'#0b2742',tint,1.3)
+  if(plain)p.star(l+74,y+32+dy,12,run.stars?gold:paper)
+  else feather(p,l+74,y+32+dy,target,!missed,12)
+  if(missed)p.line([l+62,y+44+dy,l+86,y+20+dy],'#ff9f8b',3)
   const middle=c-4,cy=y+32+dy
-  p.text(stampNames[target]+(target===2?'  三星':'  第'+range+'步'),middle,cy-7,14,hues[target],'center',b-184)
+  p.text(caption,middle,cy-7,14,tint,'center',b-184)
   const gap=Math.min(15,(b-192)/rows.length)
   for(let n=0;n<rows.length;n++){
     const x=middle+(n-(rows.length-1)*.5)*gap
-    const aim=target===2||Number(n>=board.early)===target
+    const aim=plain||target===2||Number(n>=board.early)===target
     const done=n<t.line.length
     if(n+1===run.fly)fins(p,x,cy+10,gap*.64,white)
     else{
-      p.box(x-gap*.39,cy+7,gap*.78,6,2,aim?hues[target]:dusk)
+      p.box(x-gap*.39,cy+7,gap*.78,6,2,aim?tint:dusk)
       if(done)p.circle(x,cy+10,1.8,ink)
       else if(n===t.line.length)p.line([x-3,cy+15,x+3,cy+15],white,1.7)
     }
   }
   if(!run.end)p.icon('swap',l+b-85,y+32+dy,16,white)
   p.pill('twinList','图 '+(id+1),l+b-61,y+9,61,46,false,15)
-  channel(p,u,s,l,y,b,rows,t,choose)
+  channel(p,u,s,l,y,b,rows,t,choose,side)
   if(!run.end)return
-  const v=y+259
+  const v=y+(side?168:259),foot=y+(side?286:443)
   const done=badges.every(k=>rec?.[k])
   glow(p,c,v,135,hit>=0?hues[hit]:mint,.4)
   p.box(l+10,v-82,b-20,164,20,'#071b36f5',hit>=0?hues[hit]:mint,2)
@@ -268,13 +281,15 @@ function twinGame(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number){
     p.text(stampNames[i],x,v+52,15,rec?.[badges[i]]?hues[i]:dusk)
   }
   const span=(b-12)/3
-  p.pill(run.win?'reviseStar':'undoStar',run.win?'改一步':'退一步',l,y+443,span,52,false,15)
-  p.pill('retryStar',done?'重来':'换条路',l+span+6,y+443,span,52,!done,15)
+  p.pill(run.win?'reviseStar':'undoStar',run.win?'改一步':'退一步',l,foot,span,52,false,15)
+  p.pill('retryStar',done?'重来':'换条路',l+span+6,foot,span,52,!done,15)
   const final=id+1>=Math.min(pairs.length,Math.ceil(u.model.total/6)*3)
-  p.pill(final?'pairList':'nextPair',final?'看航印':'下一张',l+span*2+12,y+443,span,52,done,15)
+  p.pill(final?'pairList':'nextPair',final?'看航印':'下一张',l+span*2+12,foot,span,52,done,15)
 }
 
-function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin?:Twins,goal=0){
+function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin?:Twins,goal=0,side=false){
+  const dock=l,foot=y+(side?270:446)
+  if(side){l-=b+32;y-=74}
   const {at:id,line}=twin??s,n=line.length,total=rows.length,c=l+b/2,t=p.time
   const code=twin?'ABCDE':columns(s,id),run=replay(rows,line,code)!
   const log=s.log[id],missingWing=twin?goal===2:log&&voyage(s,id,log,rows)?.full&&!s.drift[id]
@@ -284,7 +299,16 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
   const col=(j:number)=>l+b*(j+.5)/5,row=(r:number)=>bottom-gap*(r+1)
   const X=col(run.pos),Y=row(n-1),slick=rayColors[s.skin]
   const radius=gap<39?16.2:18.3
-  jewels(p,c-55,y+83,run.stars,run.pearls,20)
+  const crossing=twin?goal<0:!log,keep=twin&&goal===2
+  if(crossing){
+    p.star(c-21,y+83,12,run.stars?gold:dusk)
+    p.icon('go',c,y+83,15,run.stars?mint:paper)
+    artPart(p,'boat',c+24,y+82,29)
+  }else if(keep){
+    for(let j=0;j<3;j++)p.star(c-30+j*20,y+83,10,j<run.stars?gold:dusk)
+    fins(p,c+36,y+83,13,run.wing?mint:dusk)
+    if(!run.wing)p.line([c+23,y+93,c+49,y+73],'#ff9678',2.5)
+  }else jewels(p,c-55,y+83,run.stars,run.pearls,20)
   fins(p,l+19,y+84,12,run.wing?mint:dusk)
   p.text('×'+Number(run.wing),l+36,y+84,14,run.wing?paper:dusk,'left')
   p.text(n+' / '+total,l+b-30,y+83,14,paper)
@@ -364,9 +388,8 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
       glow(p,x,z,24+Math.sin(t*3)*2,tone,.52)
       p.circle(x,z+dy,radius,bridge?'#08265029':dy?'#286877':'#0c2847',tone,2.3)
       if(move==='fly'){
-        const at=twin&&(n<pairs[id].early?0:1)===goal
-        if(at)glow(p,x,z+radius-1,19,hues[goal],.82)
-        fins(p,x,z+radius-1,at?14:11,at?hues[goal]:mint)
+        fins(p,x,z+radius-1,11,mint)
+        p.line([x+10,z+radius-1,x+16,z+radius-1],mint,2)
       }
       else if(move==='wind')p.line([x-9,z+radius,x-2,z+radius-3,x+4,z+radius,x+9,z+radius-4],lilac,2.6)
       else p.line([x-5,z+radius,x,z+radius-4,x+5,z+radius],paper,2)
@@ -426,33 +449,40 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
     const d=ease((arrival-.40)/.60)
     for(let j=0;j<run.stars+run.pearls-prev.stars-prev.pearls&&d>0;j++){
       const star=run.stars>prev.stars
-      const end=c-55+(star?prev.stars:3.5+prev.pearls+j)*20
+      if((crossing||keep)&&(!star||crossing&&prev.stars)){
+        flare(p,X,Y-18,7,star?gold:lilac)
+        continue
+      }
+      const end=crossing?c-21:keep?c-30+prev.stars*20:c-55+(star?prev.stars:3.5+prev.pearls+j)*20
       const bx=X+(end-X)*d+(j?1:-1)*14*Math.sin(Math.PI*d),by=Y+(y+83-Y)*d
       if(star)flare(p,bx,by,7,gold)
       else pearl(p,bx,by,5)
     }
   }
   if(run.end)return
-  const foot=y+446
-  p.pill('undoStar','退一步',l,foot,b*.30,48,false,15,!n)
+  const undo=side?b*.55:b*.30
+  p.pill('undoStar','退一步',dock,foot,undo,48,false,15,!n)
   if(backtrack){
     const j=rows[keyRow].indexOf('key'),x=col(j),z=row(keyRow)
     halo(p,x,z,18,gold)
     keyArt(p,x,z)
-    p.box(l+1,foot+1,b*.30-2,46,10,'transparent',gold,2.6)
-    p.icon('back',l+b*.15,foot-10,18,gold)
+    p.box(dock+1,foot+1,undo-2,46,10,'transparent',gold,2.6)
+    p.icon('back',dock+undo/2,foot-10,18,gold)
   }
   const asked=candidates.find(v=>watch(v.i,v.j)===scout)
   const focus=asked??candidates.find(v=>v.i===n&&reach(run,v.j,rows[n])&&v.tile!=='shell')??
     candidates.find(v=>v.tile!=='shell'&&v.tile!=='gate')??candidates[0]
-  const panel=l+b*.30+6,width=b*.70-62
-  const center=panel+width*.5,cy=foot+24
+  const panel=dock+b*.30+6,width=b*.70-62
+  // In landscape the preview occupies the space between the goal and controls.
+  const center=side?dock+b/2:panel+width*.5,cy=side?foot-102:foot+24
+  const previewL=side?dock+16:panel,previewW=side?b-32:width,previewH=side?116:48
   if((run.wind&&!asked)||focus){
     const now=run.wind&&!asked
     const lead=now?'wind':focus.tile==='gate'?'key':focus.tile
-    const dy=now?0:p.button('look-'+watch(focus.i,focus.j),'看一看，'+title[lead],panel,foot,width,48)
-    if(!now)tablet(p,panel,foot+dy,width,48,'#1a4769','#0d233d',asked?mint:'#5388a5')
-    const x1=center-width*.30,x2=center+width*.30
+    const dy=now?0:p.button('look-'+watch(focus.i,focus.j),'看一看，'+title[lead],previewL,cy-previewH/2,previewW,previewH)
+    if(!now)tablet(p,previewL,cy-previewH/2+dy,previewW,previewH,'#1a4769','#0d233d',asked?mint:'#5388a5')
+    if(side){p.c.save();p.c.translate(center,cy);p.c.scale(1.75,1.75);p.c.translate(-center,-cy)}
+    const x1=center-(side?54:width*.30),x2=center+(side?54:width*.30)
     token(p,lead,x1,cy,false)
     p.icon('go',center,cy,17,paper)
     if(lead==='key')token(p,'gate',x2,cy,false,open)
@@ -464,6 +494,7 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
     }else if(lead==='shell'){
       for(const d of [-1,1])pearl(p,x2+d*7,cy,5.8)
     }else token(p,rows[focus.i][currentExit(lead,focus.j)],x2,cy,false)
+    if(side)p.c.restore()
   }else if(missingWing&&run.wing){
     fins(p,center-31,cy,13,mint)
     for(let j=0;j<3;j++)p.star(center-5+j*18,cy,8.5,gold)
@@ -473,18 +504,21 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
     fins(p,center-width*.34,cy,13,mint)
     p.text('跨两格',center+12,cy,15,mint,'center',width*.63)
   }
-  const x0=l+b-48
+  if(side){p.pill('retryStar','重来',dock+undo+8,foot,b-undo-8,48,false,15,!n);return}
+  const x0=dock+b-48
   const dy=p.button('retryStar','重来',x0,foot,48,48,!n)
   tablet(p,x0,foot+dy,48,48,'#1c425c','#0a283e',n?'#699cad':'#234963')
-  p.icon('reset',x0+24,cy+dy,23,n?paper:dusk)
+  p.icon('reset',x0+24,foot+24+dy,23,n?paper:dusk)
 }
 
 export function skyScreen(p:Paint,u:Frame,w:number,h:number){
   const s=u.model.homeward.sky??freshSky(),id=s.at,t=p.time
-  const c=w/2,b=Math.min(w-38,456),l=c-b/2,y=(h-516)/2
-  panel(p,l-13,y,b+26,516)
-  if(u.panel==='twinBook')return twinBook(p,s.twins??newTwins(),l,y,b,Math.ceil(u.model.total/6)*3)
-  if(u.panel==='twins')return twinGame(p,u,s,l,y,b)
+  const side=h<530&&w>=600,book=u.panel==='twinBook'
+  const b=side?book?Math.min(w-38,784):Math.min((w-64)/2,456):Math.min(w-38,456)
+  const c=w/2+(side&&!book?b/2+16:0),l=c-b/2,span=side?346:516,y=(h-span)/2
+  panel(p,l-13,y,b+26,span)
+  if(book)return twinBook(p,s.twins??newTwins(),l,y,b,Math.ceil(u.model.total/6)*3,side)
+  if(u.panel==='twins')return twinGame(p,u,s,l,y,b,side)
   if(u.panel==='wings')return mapBook(p,u,s,l,y,b)
   if(u.panel==='ledger')return records(p,u,s,l,y,b)
   const rows=layout(s),run=voyage(s,id,s.line,rows)!,best=s.log[id]?voyage(s,id,s.log[id],rows):undefined
@@ -497,15 +531,16 @@ export function skyScreen(p:Paint,u:Frame,w:number,h:number){
   const prize=run.end&&(run.drift||run.full)
   p.pill('wings',unlocked?'翼色':'星图',l+b-61,y+9,61,46,prize,15)
   if(prize)flare(p,l+b-5,y+15,6+Math.sin(t*3),gold)
-  channel(p,u,s,l,y,b,rows)
+  channel(p,u,s,l,y,b,rows,undefined,0,side)
   if(run.end){
+    const foot=y+(side?286:443)
     if(run.win&&totals(s).perfect>=12){
       const goal=nextGoal(s)
-      if(goal)p.pill('goalStar-'+goal.id,goal.title,l+b*.22,y+362,b*.56,50,false,16)
-      else p.pill('twinBook','双航线  ›',l+b*.22,y+362,b*.56,50,false,16)
+      if(goal)p.pill('goalStar-'+goal.id,goal.title,l+b*.22,y+(side?222:362),b*.56,50,false,16)
+      else p.pill('twinBook','双航线  ›',l+b*.22,y+(side?222:362),b*.56,50,false,16)
     }
     const slick=rayColors[s.skin]
-    const mid=y+265
+    const mid=y+(side?148:265)
     glow(p,c,mid,120,run.full?gold:slick,.54)
     p.box(l+12,mid-63,b-24,126,18,'#0a1d3aea',run.full?gold:mint,1.5)
     const tx=c+Math.min(42,b*.15)
@@ -526,12 +561,12 @@ export function skyScreen(p:Paint,u:Frame,w:number,h:number){
     for(const reset of [false,true]){
       const x=l+(reset?width+6:0),id=reset?'retryStar':run.win?'reviseStar':'undoStar'
       const title=reset?'重来':run.win?'改一步':'退一步'
-      const yy=y+443+p.button(id,title,x,y+443,width,52)
+      const yy=foot+p.button(id,title,x,foot,width,52)
       tablet(p,x,yy,width,52,reset?'#254163':'#17656e','#112641',reset?'#86a8c1':mint)
       const q=x+width/2
       p.icon(reset?'reset':'back',q-(reset?18:24),yy+26,18,reset?paper:mint)
       p.text(title,q+11,yy+26,15,paper)
     }
-    if(run.win)p.pill('nextStar','下一张 ›',l+b-width,y+443,width,52,true,16)
+    if(run.win)p.pill('nextStar','下一张 ›',l+b-width,foot,width,52,true,16)
   }
 }

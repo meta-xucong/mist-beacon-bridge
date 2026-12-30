@@ -11,18 +11,21 @@ import {today} from '../src/platform/save.ts'
 import {solveIssued} from './answer-ui.mjs'
 
 const previous=resolve('dist/雾海灯塔队-V0.90.0.html'),b=await launch(),metrics={}
+const v95=process.argv.includes('--v095')
+const v94=v95||process.argv.includes('--v094')
+const v93=v94||process.argv.includes('--v093')
 const rc=process.argv.includes('--v100')
 const next=resolve(rc?'dist/雾海灯塔队-V1.0.0-rc.1.html':'dist/雾海灯塔队-V0.91.0.html')
 try{
  for(const old of existsSync(previous)?[true,false]:[false]){
-  const file=old?previous:existsSync(next)?next:current
+  const file=old?previous:v93?current:existsSync(next)?next:current
   const folder=old?'before':'after'
   const {p,read,load,btn,hit,go,snap,close,reload}=await island(b,390,844,folder)
   const screen=async(w,h)=>{await p.setViewportSize({width:w,height:h});await p.waitForTimeout(400)}
   const ids=()=>p.locator('button[data-action]:enabled').evaluateAll(items=>items.map(el=>el.dataset.action))
   const buttons=async()=> (await ids()).filter(k=>k!=='close'&&k!=='home')
   await load(undefined,file)
-  assert.match(await p.title(),old?/0\.90\.0/:rc?/1\.0\.0-rc\.1/:/0\.91\.0/)
+  assert.match(await p.title(),old?/0\.90\.0/:v95?/0\.95\.0/:v94?/0\.94\.0/:v93?/0\.93\.0/:rc?/1\.0\.0-rc\.1/:/0\.91\.0/)
   await go('start','adopt-F02','keep-book')
   await snap('map')
   const start=await read()
@@ -40,8 +43,14 @@ try{
   assert.deepEqual(await read(),start)
   await go(...route,'readcourse-math_2a_rjb')
   await snap('preview')
+  if(!old&&v93){
+    assert.equal(await btn('example-next').count(),0)
+    if(v94)await hit('bookTools')
+    await hit('bookSample');await snap('sample')
+  }
   await go('example-next');await snap('later')
   assert.deepEqual(await read(),start)
+  if(!old&&v93)await hit('foldSample')
   await hit('select-math_2a_rjb')
   assert.equal((await read()).voyage.school.library,'math_2a_rjb')
   const cube=question('Q_math_1a_rjb_exe12')
@@ -53,7 +62,14 @@ try{
   }
   await go('hub','go-study','study-'+cube.point,'learn-hands')
   await snap('block')
-  await go('pad-cell-0','pad-cell-1','pad-cell-4','pad-cell-5','original')
+  await go('pad-cell-0','pad-cell-1','pad-cell-4','pad-cell-5')
+  if(!old&&v94){
+    const before=await read()
+    await go('pad-turn','pad-turn','pad-turn','pad-turn')
+    await snap('turned')
+    assert.deepEqual(await read(),before)
+  }
+  await hit('original')
   await snap('zoom')
   await go('back','studyPick-A');await snap('wrong')
   await hit('lessonHint');await snap('method')
@@ -150,5 +166,5 @@ try{
   assert.equal(after.firstQuestion,before.firstQuestion)
  }
  console.log('PASS',JSON.stringify(metrics))
- writeFileSync(rc?'artifacts/v100/learning-metrics.json':'artifacts/v091/metrics.json',JSON.stringify(metrics,null,2))
+ writeFileSync(v95?'artifacts/v095/learning-metrics.json':v94?'artifacts/v094/learning-metrics.json':v93?'artifacts/v093/learning-metrics.json':rc?'artifacts/v100/learning-metrics.json':'artifacts/v091/metrics.json',JSON.stringify(metrics,null,2))
 }finally{await b.close()}

@@ -127,6 +127,7 @@ async function run(name,opts){
       assert.match(await p.locator('#honors .score').innerText(),/^10/)
       await choose('tab-4');await choose('go-4')
       await press('earlyCharts')
+      if(await p.locator('[data-action="twinList"]').count())await press('twinList')
       await shot('chart-book')
       assert.equal(await p.locator('[data-action="pair-3"]:enabled').count(),0)
       await press('pair-0')

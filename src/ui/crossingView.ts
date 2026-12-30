@@ -34,26 +34,25 @@ export function mistGauge(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
   if(done===fullMist){
     p.icon('check',x-40,line,f*1.48,mint)
     p.text(boats(r.current!)===2?'两船到港':'客船到港',x+9,line,f,mint)
-    p.text('吊桥落稳',x,y+h*.74,f,paper)
+    artPart(p,'bridge',x,y+h*.74,24)
     return
   }
   const part=r.object==='anchor'?'anchor':r.object==='ferry'?'boat':'bridge'
   const name=stepName(m),explain=m.phase==='choose'&&!m.task&&u.panel==='play'
   artPart(p,part,left+17,line,20)
-  const amount=end+'/'+fullMist
-  p.text(name,left+31,line,f,white,'left',w-(explain?97:78))
+  const base=r.done*4,count=r.done===2?3:4
+  p.text(name,left+32,line,f,white,'left',w-67)
   if(explain){
     const dx=p.button('help','修桥进度 '+done+' / '+fullMist+'，'+name+'，查看过桥图解',left,y,w,h)
-    p.circle(left+w-55,line+dx,9,'#103449',gold,1.2)
-    p.text('?',left+w-55,line+dx,13,gold)
+    p.circle(left+w-18,line+dx,10,'#103449',gold,1.2)
+    p.text('?',left+w-18,line+dx,14,gold)
   }
-  p.text(amount,left+w-7,line,f,end!==done?mint:gold,'right',36)
-  const pitch=(w-24)/fullMist
-  for(let i=0;i<fullMist;i++){
-    const bx=left+9+i*pitch+(i>=4?3:0)+(i>=8?3:0),by=y+h*.61
+  const pitch=(w-20)/count
+  for(let j=0;j<count;j++){
+    const i=j+base,bx=left+10+j*pitch,by=y+h*.61
     const lit=i<done,now=i===done,future=i>=done&&i<end
     p.box(bx,by,pitch-1.6,11,2,lit?p.grad(by,11,'#ffc764','#ffed9d','#bd752b'):future?mint:'#031a32',now?gold:lit?undefined:'#4b7086',now?1.6:.8)
-    if(lit&&(i===3||i===7))p.icon('check',bx+pitch*.42,by+5,10,ink)
+    if(lit)p.icon('check',bx+pitch*.42,by+5,10,ink)
     if(now)flare(p,bx+pitch*.38,by+5,3+Math.sin(4*p.time),gold)
   }
 }
@@ -88,7 +87,7 @@ export function crossingChart(p:Paint,u:Frame,l:number,top:number,w:number){
     else if(wait)for(let k=0;k<wait;k++)paddle(p,cx-26-k*16,cy,true,.74)
     else crestWave(p,cx-35,cy+5,27,.18)
     arrow(cx,cy)
-    if(!i&&z.drift)artPart(p,'boat',cx+34,cy,41)
+    if(!i&&z.drift)artPart(p,r.object==='bridge'?'wheel':r.object==='anchor'?'anchor':'boat',cx+34,cy,41)
     else if(!i&&wait)breaker(p,cx+34,cy,21,0)
     else emblem(p,m.player.id,i,cx+34,cy+20,40)
     const sy=top+232

@@ -1,6 +1,6 @@
 import {total} from '../domain/cup.ts'
 import {type Frame} from './model.ts'
-import {type Paint,gold,ink,paper,mint,clamp} from './paint.ts'
+import {spread,type Paint,gold,ink,paper,mint,clamp} from './paint.ts'
 import {artPart,panel,tablet} from './atelier.ts'
 import {glow,flare,stream} from './shine.ts'
 import {crestWave} from './rigging.ts'
@@ -53,8 +53,9 @@ function wallet(p:Paint,u:Frame,x:number,y:number){
   shell(p,x-19,y+3,12);p.text(String(u.model.shells),x+12,y,16,gold)
 }
 
-function lobby(p:Paint,u:Frame,l:number,y:number,w:number,f:Festival){
-  const c=l+w/2,m=u.model,day=chartFor(m.day),a=u.tab,now=day===a
+function lobby(p:Paint,u:Frame,l:number,y:number,w:number,f:Festival,gap:number){
+  let c=l+w/2
+  const m=u.model,day=chartFor(m.day),a=u.tab,now=day===a
   const r=f.run,active=r&&!replay(r.chart,r.weapon,r.line)!.end
   const k=active?r.chart:a
   const title=name(k),t=p.time
@@ -70,6 +71,9 @@ function lobby(p:Paint,u:Frame,l:number,y:number,w:number,f:Festival){
   if(!active){
     iconButton(p,'fairPrev','上一张',l+26,y+130,'back')
     iconButton(p,'fairNext','下一张',l+w-26,y+130,'go')
+  }
+  if(gap){c+=gap;l+=gap;y-=258}
+  if(!active){
     for(const n of [0,1]){
       const x=l+n*(half+8),mid=x+half/2,best=personal(f,k,n)
       const earn=now&&!m.dateHold&&canPay(f,m.day,n),done=now&&paid(f,m.day,n)
@@ -79,13 +83,11 @@ function lobby(p:Paint,u:Frame,l:number,y:number,w:number,f:Festival){
       weapon(p,n,mid-30,top+26,33)
       p.text(gear[n],mid+12,top+25,18,paper)
       const col=n?blue:gold
-      if(n){
-        for(const d of [-1,1]){crystal(p,mid+30*d,top+59,10,d<0?0:1);p.text('2',mid+14*d,top+59,15,col)}
-        p.text('+',mid,top+59,12,paper)
-      }else{
-        crystal(p,mid-34,top+59,10,2);p.text('4',mid-16,top+59,16,col)
-        p.icon('go',mid,top+59,14,paper);p.text('1',mid+15,top+59,15,col)
-        crystal(p,mid+33,top+59,9,0)
+      for(const d of [-1,1]){
+        const xx=mid+d*27,hits=n?2:d<0?4:0
+        crystal(p,xx,top+56,10,d<0?0:1)
+        for(let j=0;j<4;j++)p.circle(xx+(j-1.5)*7,top+70,2.9,j<hits?col:ink,'#9db3c0',.7)
+        if(hits)p.line([mid,top+40,xx,top+49],col,n?1.6:3.4)
       }
       rowStars(p,mid,top+85,best?rating(best):0,8)
       if(earn||done){
@@ -329,10 +331,11 @@ export function arena(p:Paint,u:Frame,l:number,y:number,w:number,r:{chart:number
   }
 }
 export function fairScreen(p:Paint,u:Frame,w:number,h:number){
-  const b=Math.min(448,w-46),l=(w-b)/2,y=(h-522)/2,f=u.model.homeward.festival??freshFestival()
-  panel(p,l-15,y,b+30,522)
+  const {side,gap,width}=spread(w,h,478)
+  const b=width-30,l=(w-gap-b)/2,y=(h-(side?228:522))/2,f=u.model.homeward.festival??freshFestival()
+  panel(p,l-15,side?y-49:y,width+gap,side?326:522)
   if(u.panel==='arena')arena(p,u,l,y,b,f.run!,f)
   else if(u.panel==='paints')dressing(p,u,l,y,b,f)
-  else lobby(p,u,l,y,b,f)
+  else lobby(p,u,l,y,b,f,gap)
   if(!p.buttons.some(v=>v.id==='back'))iconButton(p,'back','返回',l+23,y+30,'back')
 }

@@ -1,3 +1,4 @@
+import {choosingDuel,duelPreview} from './duelMoves.ts'
 import {aimEffect} from './mechanism.ts'
 import {beasts,bonds} from '../domain/encounter.ts'
 import {sidekick} from './starPets.ts'
@@ -64,7 +65,7 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
   }
   if(player)p.icon('heart',left+17,ty,narrow?15:19,'#ff8976')
   else cloud(p,left+16,ty,narrow?11:14)
-  const look=focusMove(ui),show=player&&!m.reply&&m.options.length>0
+  const look=focusMove(ui),show=player&&!m.reply&&m.options.length>0&&!choosingDuel(m)
   const pad=narrow?27:32,space=w-pad-15
   const effect=aimEffect(ui)
   const after=effect?val+(player?effect.health:-effect.fog):look?(player?look.health:look.fog):val
@@ -76,7 +77,7 @@ function stats(p:Paint,x:number,y:number,w:number,player:boolean,ui:Frame,narrow
     p.text('试招',xx,y+17,14,gold)
   }
   const amount=val+'/'+max,numberWidth=Math.min(space*.46,f*(amount.length*.65))
-  const name=player?m.player.name:m.job?m.stage.enemy:m.lighting?['','对镜','添火','接星'][m.area]:m.pose?beasts[m.pose.kind]:m.wild?foes[m.area]:'海雾'
+  const name=player?(m.party[duelPreview(ui)]??m.player).name:m.job?m.stage.enemy:m.lighting?['','对镜','添火','接星'][m.area]:m.pose?beasts[m.pose.kind]:m.wild?foes[m.area]:'海雾'
   const tint=player?'#a4ffe1':'#e3d3ff'
   if(look||effect&&delta){
     p.text(String(val),left+pad,ty,f,white,'left')
@@ -314,9 +315,19 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     p.text(m.duet?.broken?m.duet.label:q.label,x+(counter?10:0),y,14,m.duet?.broken?mint:counter?gold:paper)
   }
   if(m.sky&&!m.task&&h>168)sidekick(p,ui,sx,sy,size,t)
-  const image=m.player.index===0?(attack&&motion.kind!=='guard'&&t<.42?5:m.phase==='won'?6:0):m.player.index===1?4:m.player.index
-  perform(p,ui,image,sx+react*.45,sy-bob*(.5-.5*fidget),size,attack?t:10,motion?.taken??0)
-  if(m.player.id==='F04'&&m.pets.crown==='worn')
+  const hand=duelPreview(ui)
+  const actor=m.party[hand]??m.player
+  const trick=m.tricks[actor.id]
+  const route=m.route&&m.seaGuide?{...m.route,guide:trick?.relay?trick.skill:m.seaGuide}:m.route
+  const trial=hand>=0?{...ui,model:{...m,player:actor,route}}:ui
+  const image=actor.index===0?(attack&&motion.kind!=='guard'&&t<.42?5:m.phase==='won'?6:0):actor.index===1?4:actor.index
+  if(hand>=0){
+    glow(p,sx,sy-size*.48,size*.84,mint,.68)
+    p.circle(sx-size*.31,sy-size*.73,15,ink,mint,2)
+    p.icon('swap',sx-size*.31,sy-size*.73,19,mint)
+  }
+  perform(p,trial,image,sx+react*.45,sy-bob*(.5-.5*fidget),size,attack?t:10,motion?.taken??0)
+  if(actor.id==='F04'&&m.pets.crown==='worn')
     crown(p,sx+jump*size*.19+react,sy-bob*(.5-.5*fidget)-jump*size*.1,size)
   frontThreat?.()
   if(m.familiar&&m.phase==='invite'){
@@ -397,7 +408,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     p.pane(cx-sw/2,Math.min(top,h-54*zoom),zoom,span,54,()=>stats(p,span/2,0,span,player,ui,true))
   }
   if(!m.reply&&m.pose&&!m.task&&m.phase==='choose'&&h>176){
-    const duo=m.pairReady??m.pairWon
+    const duo=actor===m.player?m.pairReady??m.pairWon:undefined
     if(duo!==undefined){
       const x=sx,y=Math.min(sy-13,h-54*zoom-14)
       p.box(x-42,y-12,84,24,12,ink,m.pairReady!==undefined?gold:mint,1.6)
@@ -407,7 +418,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   }
   meter(sx,sy+5,true)
   if(m.wild&&!m.task&&!m.meeting&&h>184&&(!m.pose||m.pairReady===undefined&&m.pairWon===undefined||m.phase!=='choose')){
-    const g=m.player.growth,cx=sx-sw*.5+24,cy=Math.min(sy-9,h-54*zoom-12)
+    const g=actor.growth,cx=sx-sw*.5+24,cy=Math.min(sy-9,h-54*zoom-12)
     p.box(cx-23,cy-11,46,22,10,ink,g.earned?gold:mint,1.3)
     p.text('Lv.'+g.level,cx,cy,14,g.earned?gold:paper)
   }
@@ -419,6 +430,8 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     const cleared=(m.lastMoves.at(-2)?.fog??m.stage.initialFog)-last.fog
     const goal=last.exposed,stroke=m.reef&&lastCrossing(m)
     const effect=m.duet?.at===m.round-2&&m.duet?.broken?m.duet.label+(goal?' · '+labels[goal]:'！'):seal&&goal?({anchor:'锚已扣紧',ferry:'船已过桥',bridge:'桥已落下',rope:'桥绳拉好'} as Record<string,string>)[goal]??'已完成':
+      stroke&&last.rescue?.drift&&m.reef?.object==='bridge'?'绞盘歪了':
+      stroke&&last.rescue?.drift&&m.reef?.object==='anchor'?'锚扣松了':
       stroke?stroke.effect:
       goal?'可'+labels[goal]:cleared?'雾 −'+cleared:'雾没变'
     const changed=seal||!last.rescue&&cleared||last.rescue?.event&&last.rescue.event!=='偏航'
@@ -487,7 +500,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   c.globalAlpha=1
   c.restore()
   // Navigation stays in the artwork, outside the play surface.
-  escort(p,ui,w,h+channel,now)
+  escort(p,trial,w,h+channel,now)
   nav()
 }
 function navigation(p:Paint,ui:Frame,w:number,mobile:boolean,time:number,short=false){

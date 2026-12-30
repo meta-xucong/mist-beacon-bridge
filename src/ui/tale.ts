@@ -1,4 +1,4 @@
-import {type Paint,gold,ink,mint,paper,white} from './paint.ts'
+import {type Paint,spread,gold,ink,mint,paper,white} from './paint.ts'
 import {artPart,panel,medallion} from './atelier.ts'
 import {glow,flare} from './shine.ts'
 import {braid,crestWave} from './rigging.ts'
@@ -20,7 +20,7 @@ export function objective(m:Model){
   return !m.area?rescues[m.index]:m.boss?['','扶正航标','点燃窑炉','接起星光'][m.area]:m.story.repair
 }
 export function arrival(m:Model){
-  if(m.reef?.current?.route)return m.reef.current.route==='fast'?'客船先过，小艇在左岸避风。塔里还有油！':'两艘船都过桥了，送来的油点亮了岸灯！'
+  if(m.reef?.current?.route)return m.reef.current.route==='fast'?'客船先过，油艇在左岸避风。塔里还有油！':'两艘船都过桥了，送来的油点亮了岸灯！'
   if(m.sea&&m.boss){
     const both=m.sea.boats===2
     if(m.area===1)return both?'航标扶正，邮船带着家书出发了！':sentHome(m)?'航标扶正，妈妈已经收到家书。':'航标扶正。邮船避风，小星带着信。'
@@ -42,7 +42,7 @@ export function ending(m:Model){
     return '小星和妈妈团聚了！外海又传来求救。'
   }
   if(!m.docking)return m.land.done
-  return m.docking.route==='fast'?'小艇在左岸避风，存油点亮了灯塔。':'灯油送到了，岸灯和灯塔一起亮了！'
+  return m.docking.route==='fast'?'油艇在左岸避风，存油点亮了灯塔。':'灯油送到了，岸灯和灯塔一起亮了！'
 }
 
 // Both the silhouette and the pennant distinguish the workboat in silent play.
@@ -244,7 +244,7 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
     for(const d of [-1,1]){
       const gap=Math.max(46,(right-left)*z),W=Math.max(44,Math.min(gap-2,(queue?76:110)*z)),H=Math.max(46,100*z)
       const X=x+(left+right)*z*.5+d*gap/2,Y=base-59*z
-      p.button(d<0?'seeTender':'seeFerry',d<0?'绿旗小艇送'+shipment(a,m.index):'红旗客船载人',X-W/2,Y-H/2,W,H)
+      p.button(d<0?'seeTender':'seeFerry',d<0?(a?'绿旗小艇送'+shipment(a,m.index):'绿星油艇送灯油'):'红旗客船载人',X-W/2,Y-H/2,W,H)
     }
     if(!a)p.button('seeRope','桥绳为什么断了',x-67*z,base-214*z,134*z,Math.max(49,84*z))
   }
@@ -262,7 +262,7 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
       glow(p,xx,113,82,active?mint:gold,.56)
       crestWave(p,xx,175,69,t)
       vessel(p,xx,178,a,active,t,active?1.21:1.49)
-      plate(p,xx,213,active?'补给艇 · '+shipment(a,m.index):'客船 · 乘客',active)
+      plate(p,xx,213,active?(a?'补给艇 · '+shipment(a,m.index):'油艇 · 灯油'):'客船 · 乘客',active)
     }
     c.restore()
     return
@@ -395,7 +395,7 @@ export function tableau(p:Paint,m:Model,x:number,y:number,w:number,h:number,t:nu
 // Re-entry uses the current route, never a previous best.
 export function frames(m:Model){
   const a=m.area
-  const pair=['两艘船分工',a?'红旗客船送小星回家。每站换一艘小艇。':'红旗客船坐满了，绿星小艇另运灯油。',a?'这里的绿星小艇送'+shipment(a,m.index)+'，错过可回来接。':'塔有存油，小艇的油给岸边的小灯用。','fleet']
+  const pair=['两艘船分工',a?'红旗客船送小星回家。每站换一艘小艇。':'红旗客船坐满了，绿星油艇另运灯油。',a?'这里的绿星小艇送'+shipment(a,m.index)+'，错过可回来接。':'灯塔有存油。油艇给岸灯送油。','fleet']
   const now=[m.story.title,...m.story.lines,'stage']
   const lamp=['灯光穿过雾','雾把伙伴困住了，紫条是雾的厚度。','答题点灯，一盏灯能照亮两次行动。','stage']
   if(a){
@@ -410,12 +410,13 @@ export function frames(m:Model){
   if(!m.boss)return [storm,pair,m.index?now:lamp]
   const z=m.reef?.current
   return [storm,pair,['巨蟹在帮忙','巨蟹一直用树根托着桥。','我们扣紧锚，接手撑住桥。','anchor'],
-    ['船走桥下', z?.route==='fast'?'客船先过，绿星小艇系在左岸。':z?.route==='escort'?'系上拖绳，两艘船一起过！':'护送就用绳子牵两艘船。',z?.route?'船过了，桥下才安全。':'抢渡让客船先过，小艇留在左岸。','sail'],
+    ['船走桥下', z?.route==='fast'?'客船先过，绿星油艇系在左岸。':z?.route==='escort'?'系上拖绳，两艘船一起过！':'护送就用绳子牵两艘船。',z?.route?'船过了，桥下才安全。':'抢渡让客船先过，油艇留在左岸。','sail'],
     ['人走桥上',m.phase==='won'?'航道空了，吊桥已经落稳。':'等航道空了，再把吊桥放下来。',m.phase==='won'?'桥两边的人终于能见面啦！':'岸上的人和伙伴就能回家了。','road']]
 }
 export function recap(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,pages=frames(m),i=u.tab,[title,a,b,scene]=pages[i]
-  const W=Math.min(508,w-12),H=Math.min(575,h-12),x=w/2,l=x-W/2,y=(h-H)/2
+  const {side,width,gap}=spread(w,h,466)
+  const W=side?width:Math.min(508,w-12),H=side?314:Math.min(575,h-12),x=(w+gap)/2,l=x-W/2,y=(h-H)/2
   panel(p,l,y,W,H)
   p.heading=title+'。'+a+b
   const cy=y+38
@@ -426,10 +427,11 @@ export function recap(p:Paint,u:Frame,w:number,h:number){
   }
   button('close','合上故事','exit',l+W-37)
   if(u.voice)button('sayTale','读给我听','sound',l+37)
-  const top=cy+32,bottom=y+H-174
-  p.box(l+14,top,W-28,bottom-top,16,p.grad(top,bottom-top,'#051a39','#336793','#33b1bb','#072d42'),gold,1.5)
-  for(let j=0;j<26;j++)p.star(x+(W-55)*(((.71*j)%1)-.5),top+9+((.39*j)%1)*66,j%3+1)
-  tableau(p,m,x,top+3,W-32,bottom-top-7,p.time,scene)
+  const top=side?y+12:cy+32,bottom=y+H-(side?212:180)
+  const left=l-gap,end=side?y+H-12:bottom
+  p.box(left+14,top,W-28,end-top,16,p.grad(top,end-top,'#051a39','#336793','#33b1bb','#072d42'),gold,1.5)
+  for(let j=0;j<26;j++)p.star(x-gap+(W-55)*(((.71*j)%1)-.5),top+9+((.39*j)%1)*66,j%3+1)
+  tableau(p,m,x-gap,top+3,W-32,end-top-7,p.time,scene)
   for(const [j,line] of [a,b].entries())p.text(line,x,bottom+23+29*j,17,j?paper:white,'center',W-32)
   pages.forEach((_,j)=>p.circle(x-45+19*(j-(pages.length-1)/2),bottom+80,i===j?6:3,i===j?gold:'#5e899b'))
   const dy=p.button('mainReel','回看主线剧情',x+14,bottom+56,117,48)
@@ -437,6 +439,6 @@ export function recap(p:Paint,u:Frame,w:number,h:number){
   p.icon('play',x+36,bottom+80+dy,16,mint)
   p.text('回看主线',x+82,bottom+80+dy,15,paper)
   const B=(W-45)/2,by=y+H-72
-  p.pill(i?'talePrev':'closeTale',i?'‹  上一页':'返回',l+18,by,B,49,false,17)
-  p.pill(i===pages.length-1?'finishTale':'taleNext',i===pages.length-1?'继续救援':'下一页  ›',x+5,by,B,49,true,17)
+  if(i)p.pill('talePrev','‹  上一页',l+18,by,B,49,false,17)
+  p.pill(i===pages.length-1?'finishTale':'taleNext',i===pages.length-1?'继续救援':'下一页  ›',i?x+5:l+18,by,i?B:W-36,49,true,17)
 }

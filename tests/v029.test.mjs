@@ -25,7 +25,7 @@ test('24 站无空对白，暴风、桥头短桥、撑桥、先船后路以及�
  }
  for(const [n,re] of [[0,/暴风.*扯断桥绳/],[1,/短桥/],[4,/树根/],[5,/船先过，再放桥/],[23,/四塔.*外海/]])
    assert.match(story[n].lines.join('')+story[n].event,re)
- assert.match(frames(present(marks.get('story-1-6')))[1].join(''),/客船.*绿星小艇.*灯油/)
+ assert.match(frames(present(marks.get('story-1-6')))[1].join(''),/客船.*绿星油艇.*灯油/)
  assert.match(ending(present(marks.get('ending'))),/外海/)
 })
 

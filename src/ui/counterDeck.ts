@@ -106,7 +106,7 @@ function drawCircuit(p:Paint,u:Frame,left:number,top:number,W:number,H:number){
   const claim=m.scales.taken?undefined:c.pearl
   const bend=c.crossings.length
   const damage=claim?Math.max(0,m.hp-(m.options.find(o=>o.skill===claim)?.health??m.hp)):0
-  const lit=(i:number)=>c.twin?aim===i:focus?.start===i
+  const lit=(i:number)=>aim===i||focus?.start===i
   for(const lane of [...c.paths].sort((a,b)=>Number(lit(a.start))-Number(lit(b.start)))){
     const active=lit(lane.start),line:number[]=[]
     const point=(v:number)=>{
@@ -115,7 +115,9 @@ function drawCircuit(p:Paint,u:Frame,left:number,top:number,W:number,H:number){
       return [X(lane.via[k])*(1-amount)+X(lane.via[k+1])*amount,from+(to-from)*v]
     }
     for(let j=0;j<=24;j++)line.push(...point(j/24))
-    const color=active?(c.twin?mint:gold):c.twin&&aim!==undefined?'#ffe2a2':'#86f0ff'
+    p.c.save()
+    if(focus&&!active)p.c.globalAlpha*=.25
+    const color=active?(aim===lane.start?mint:gold):c.twin&&aim!==undefined?'#ffe2a2':'#86f0ff'
     p.line(line,'#031326',13)
     p.line(line,c.twin?(active?'#15866b':aim!==undefined?'#9c682b':'#177996'):active?'#bf692e':'#177996',8)
     p.line(line,color,3)
@@ -123,10 +125,14 @@ function drawCircuit(p:Paint,u:Frame,left:number,top:number,W:number,H:number){
       const [x,y]=point(time?(v+.57*time)%1:v)
       glow(p,x,y,9,color,.81);p.circle(x,y,2.7,white)
     }
+    p.c.restore()
   }
   for(const [i,skill] of c.exits.entries()){
     const x=X(i),prize=claim===skill
-    if(!c.twin&&focus?.skill===skill)glow(p,x,cy,r*1.65,gold,.76)
+    if(focus?.skill===skill){
+      glow(p,x,cy,r*1.65,gold,.76)
+      p.circle(x,cy,r+3,ink,gold,2.5)
+    }
     sign(p,skill,x,cy,r)
     if(aim!==undefined&&c.paths[aim].skill===skill)orderBadge(p,x+r+8,cy,1,10,true)
     if(prize){
@@ -176,7 +182,8 @@ export function counterDeck(p:Paint,u:Frame,w:number,y:number,h:number){
   const watch=q.again?undefined:m.watchReward
   const guarding=watch?.target==='flag'
   const trainee=m.roster.find(pet=>pet.id===watch?.target)
-  const staying=watch?.mentor===m.player.id
+  const hovering=team.find(a=>m.canSwap&&a.id!==m.player.id&&(u.pressed||u.hover)==='swap-'+a.id)
+  const staying=watch?.mentor===(hovering??m.player).id
   const title=q.again?'追击':staying?(guarding?'保星':'带练'):m.lines?.third?'合击':m.lines?'反弹':'拆招'
   p.heading=q.again?title:title+'，实招'+({guard:'火球',light:'飞影',burst:'甲壳'} as const)[q.skill]
   const cards=!!watch&&!m.lines?.twin
@@ -209,6 +216,8 @@ export function counterDeck(p:Paint,u:Frame,w:number,y:number,h:number){
     const effect=off&&!active?'':stay?guarding?'，拆对射星保住'+m.race!.current+'星':'，拆对射星带练'+trainee?.name:plus?wager?'，可争取'+gain+'星':m.freePair?'，拆招可接双箭和灯贝':'，拆招可接双箭':''
     const Y=cy+p.button('swap-'+a.id,(active?'出战中':'换上')+a.name+effect,mid-slot/2+1,cy-head/2+1,slot-2,head-2,off)
     if(cards){
+      p.c.save()
+      if(hovering&&!focus)p.c.globalAlpha*=.49
       const top=Y-head/2+3,half=slot/2
       const R=Math.min(head*.343,cell*.26,30),dx=Math.min(slot*.259,R+15)
       const X=stay?mid-dx:plus?mid-slot*.19:mid
@@ -246,6 +255,7 @@ export function counterDeck(p:Paint,u:Frame,w:number,y:number,h:number){
           if(m.freePair)shell(p,X+R*.62,Y+R*.59,10)
         }
       }
+      p.c.restore()
       continue
     }
     if(active)glow(p,x,Y,r*1.52,gold,.45)
@@ -289,7 +299,8 @@ export function counterDeck(p:Paint,u:Frame,w:number,y:number,h:number){
     const k=move.skill,[label,col,fill]=styles[k]
     const x=left+i*(B+gap),mid=x+B/2,tall=H>84
     const Y=top+p.button('read71-'+(m.round-1)+'-'+m.player.id+'-'+k,label,x,top,B,H)
-    tablet(p,x,Y,B,H,fill,'#091f3d',col)
+    const selected=(u.pressed||u.hover)==='read71-'+(m.round-1)+'-'+m.player.id+'-'+k
+    tablet(p,x,Y,B,H,fill,'#091f3d',selected?gold:col,selected)
     const size=Math.max(11,Math.min(H*(tall?.26:.33),B*.19,34))
     const xx=tall?mid:mid-Math.min(B*.24,33)
     const yy=Y+H*(tall?.36:.5)

@@ -8,7 +8,8 @@ import {present} from '../src/ui/model.ts'
 const browser=await launch()
 const results={}
 try{
- const prior=resolve('dist/雾海灯塔队-V0.91.2.html')
+ const v93=process.argv.includes('--v093')
+ const prior=resolve(v93?'dist/雾海灯塔队-V1.0.0-rc.1.html':'dist/雾海灯塔队-V0.91.2.html')
  const {p,btn,read,load,hit,reload,snap,close}=await island(browser,390,844,'same',true)
  const ids=()=>p.locator('button[data-action]:enabled').evaluateAll(bs=>bs.map(b=>b.dataset.action))
  const shot=async n=>{await snap(n);results[n]=await ids()}
@@ -36,6 +37,11 @@ try{
    await shot('main-'+name)
    assert.equal(await btn('invite').count(),0)
    const more=await btn('showRoutes').count()
+   if(v93){
+     assert.equal(more,Number(!!m.openings.length))
+     assert.ok(!results['main-'+name].some(k=>['compare','switch'].includes(k)))
+     if(results['old-'+name])assert.ok(results['main-'+name].length<=results['old-'+name].length)
+   }
    if(more){
      await hit('showRoutes')
      await shot('routes-'+name)
@@ -80,7 +86,14 @@ try{
      await shot('swapped')
    }
  }
- writeFileSync(process.argv.includes('--v100')?'artifacts/v100/same/view.json':'artifacts/v0913/same/view.json',JSON.stringify(results,null,2))
+ if(v93&&process.argv.includes('--compare')){
+   const rows=Object.keys(results).filter(k=>k.startsWith('main-')&&k!=='main-gold')
+   assert.equal(rows.length,8)
+   const total=prefix=>rows.reduce((n,k)=>n+results[k.replace('main-',prefix)].length,0)
+   assert.ok(total('main-')<total('old-'))
+   console.log('V093 same save',total('old-'),total('main-'))
+ }
+ writeFileSync(v93?'artifacts/v093/same/view.json':process.argv.includes('--v100')?'artifacts/v100/same/view.json':'artifacts/v0913/same/view.json',JSON.stringify(results,null,2))
  await close()
  console.log('PASS V0913 isolated plain, assisted, gold, preview, drag cancel, keyboard, resize, reload, real switch')
 }finally{await browser.close()}

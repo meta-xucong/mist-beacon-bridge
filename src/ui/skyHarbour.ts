@@ -257,7 +257,23 @@ export function skyHarbour(p:Paint,u:Frame,w:number,h:number,t:number){
         else p.star(x,y,r*(.67+.06*Math.sin(time*3+j)),j===s.sail.path.length?mint:ice)
       }
     }
-    if(big)p.text('三位伙伴   ·   一面合力帆',c,Y-27,17,paper)
+    // One socket, two possible contributors. Keep the later legs unknown.
+    if(big&&s.sail.path.length<3){
+      const j=s.sail.path.length
+      const xx=c+(j-1)*step,yy=cy+(j===1?-7:6)+r
+      for(const [n,route] of [s.blue,s.gold].entries()){
+        const used=s.board.filled.includes(n?s.board.gold:s.board.blue)
+        const pet=m.party.findIndex(v=>v.id===route.hero)
+        if(used||pet<0)continue
+        const X=c+(pet-1)*Math.min(width/3,123),base=Y-18
+        const color=n?gold:ice
+        const points=[X,base,X,base-13,xx,yy+12,xx,yy+2]
+        p.line(points,'#0b2549',5)
+        p.line(points,color,2)
+        const x=X+(n?10:-10)
+        prize(p,x,base,n===1)
+      }
+    }
   }
   if(big&&far){
     const y=Y-51

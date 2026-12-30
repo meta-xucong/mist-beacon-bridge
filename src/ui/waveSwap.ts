@@ -44,13 +44,21 @@ export function waveTable(p:Paint,u:Frame,w:number,h:number){
   const W=Math.min(w-12,wide?908:464),H=Math.min(h-10,wide?372:612),L=(w-W)*.5,T=(h-H)*.5
   const width=wide?(W-26)/2:W-20,height=wide?H-63:(H-72)/2
   const pet=(f:number)=>u.model.roster.find(q=>q.id===familyId(f))??person(familyId(f))
-  const title=r.review?'试第 '+(b.step+1)+' 招':'同一浪，换伙伴'
+  const title=r.review?'试第 '+(b.step+1)+' 招':'试一试'
   p.heading=title
   panel(p,L,T,W,H)
   p.text(title,L+16,T+27,17,gold,'left',W-157)
   p.pill('foldWave',r.review?'回战果':'返回',L+W-90,T+5,81,44,false,16)
+  // The live alternatives target one crystal. Historic runs may target different ones.
+  if(!r.review){
+    const {j,tool}=r.choices[0],x=L+W/2-5
+    if(tool)relic(p,tool,x-47,T+27,23)
+    crystal(p,x-17,T+27,15,affinity(b,j))
+    p.text(String(b.left[j]),x+10,T+27,18,paper)
+  }
+  const routes=[branch(r,0),branch(r,1)]
   for(const index of [0,1]){
-    const {f,j,tool,first,mate,follow,after}=branch(r,index)
+    const {f,j,tool,first,mate,follow,after}=routes[index]
     const X=L+10+(wide?index*(width+6):0),Y=T+54+(wide?0:index*(height+8))
     const col=index?mint:gold,Q=Y+height
     const name=pet(f).name
@@ -61,10 +69,12 @@ export function waveTable(p:Paint,u:Frame,w:number,h:number){
     const off=X+width
     p.sprite(pet(f).index,X+36,Y+55,58)
     p.text(name,X+68,Y+19,15,col,'left',width-178)
-    if(tool)relic(p,tool,X+76,Y+42,23)
-    p.icon('go',X+(tool?93:75),Y+41,16,paper)
-    crystal(p,X+(tool?116:98),Y+41,14,affinity(b,j))
-    p.text('−'+aim.total,X+(tool?150:133),Y+41,16,col)
+    if(r.review){
+      if(tool)relic(p,tool,X+76,Y+42,23)
+      p.icon('go',X+(tool?93:75),Y+41,16,paper)
+      crystal(p,X+(tool?116:98),Y+41,14,affinity(b,j))
+    }else p.icon('sword',X+77,Y+41,19,gold)
+    p.text('−'+aim.total,X+(r.review?tool?150:133:104),Y+41,16,col)
     for(let k=0;k<3;k++)p.icon('heart',off-82+k*18,Y+17,17,after.hearts>k?'#fa7093':'#456585')
     if(after.ward)artPart(p,'shield',off-22,Y+17,22)
     p.text(result,off-11,Y+41,14,paper,'right',width-182)
@@ -74,23 +84,24 @@ export function waveTable(p:Paint,u:Frame,w:number,h:number){
       const key='testWave-'+index+'-'+k,hot=surge(first)===k&&alive
       const dy=alive?p.button(key,pet(mate).name+'试'+['左','中','右'][k]+'，'+forecast(first,mate,k,0).label,x-step*.5+3,cy,step-6,rowH):0
       const y=cy+dy
-      p.box(x-step*.5+3,y,step-6,rowH,11,active?'#18546d':'#051f39',active?gold:alive?'#739aaa':'#315671',active?2.5:1)
+      const changed=after.left[k]!==b.left[k],diff=after.left[k]!==routes[1-index].after.left[k]
+      const focus=active||diff
+      p.box(x-step*.5+3,y,step-6,rowH,11,active?'#18546d':diff?'#114255':'#051f39',active?gold:diff?col:alive?'#739aaa':'#315671',focus?2.2:1)
       if(!b.left[k]||!first.left[k]){
         p.icon('check',x,y+rowH*.45,27,mint)
       }else{
-        crystal(p,x,y+rowH*.36,Math.min(17,rowH*.24),affinity(first,k))
+        crystal(p,x,y+rowH*(changed||diff?.35:.50),Math.min(17,rowH*.24),affinity(first,k))
         if(alive&&first.pearls<pearlGoal(first)&&pearlAt(first)===k)pearl(p,x+17,y+14,8)
         if(hot)crestWave(p,x-15,y+rowH*.47,33,p.time)
       }
       const remaining=after.left[k]
-      p.text(!remaining?'解开':String(b.left[k])+' → '+remaining,x,y+rowH-13,14,remaining?paper:mint)
+      if(changed||diff)p.text(!remaining?'解开':changed?b.left[k]+' → '+remaining:String(remaining),x,y+rowH-13,15,remaining?paper:mint)
     }
     const bottom=Q-30
     const good=follow!==undefined&&woven(b,first,after)
     const bar=(cy+rowH+Q-55)*.5,cx=X+width*.5
-    for(let k=0;k<3;k++)p.icon('heart',cx-77+k*15,bar,14,after.hearts>k?'#fa7093':'#456585')
-    p.icon('swap',cx-19,bar,19,good?mint:paper)
-    p.text(weaveGoal(b.i),cx+15,bar,16,good?mint:paper)
+    p.icon('swap',cx-40,bar,19,good?mint:paper)
+    p.text(weaveGoal(b.i),cx,bar,16,good?mint:paper)
     if(good)p.icon('check',cx+59,bar,25,mint)
     else if(follow===undefined&&!first.end)p.icon('go',cx+57,bar,15,col)
     else p.circle(cx+57,bar,7,'#09203d',paper)
@@ -111,7 +122,7 @@ export function waveTable(p:Paint,u:Frame,w:number,h:number){
     }
     if(!r.review){
       const x=off-108
-      p.pill('takeWave-'+index+'-'+b.step,follow===undefined?'出这招':'先出这招',x,bottom-23,100,46,true,16)
+      p.pill('takeWave-'+index+'-'+b.step,follow===undefined?'出击':'只出首招',x,bottom-23,100,46,true,16)
     }else p.text(index?'换招':'原来',off-45,bottom,16,col)
   }
 }

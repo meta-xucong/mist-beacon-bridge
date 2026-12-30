@@ -135,19 +135,38 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
           })
         }
       }
-      if(wide)example(x+span+12,y-86,span)
-      else example(x,y,B)
       const note=m.locked?'本场继续用原书，结束后切换':'各册进度分开保存，地图不变'
-      if(wide){
-        const change=empty||u.resetRange
-        p.pill(change?'restoreBook':'placement-'+a.id,change?(u.resetRange?'✓ 全册主题和难度':'恢复全册范围'):'第 '+v!.step+' 站   ·   调整起点  ›',x,y+162,span,48)
-        p.text(note,x+span/2,y+245,15,paper,'center',span-10)
+      const change=empty||u.resetRange
+      const placement=change?'restoreBook':'placement-'+a.id
+      const name=change?(u.resetRange?'✓ 已选全册范围':'恢复全册范围'):'第 '+v!.step+' 站 · 调整起点  ›'
+      if(!u.bookTools&&!empty&&!u.resetRange&&!u.bookSample){
+        if(wide){
+          p.text(note,x+span*1.5+12,y+100,16,paper,'center',span-10)
+          p.pill('bookTools','例题与起点   ›',x+span+12,y+141,span,51,false,16)
+        }else{
+          line(note,204,paper,16)
+          row('bookTools','例题与起点   ›',271)
+        }
+        half('back','‹  重选',wide?276:403)
+      }else if(wide){
+        if(u.bookSample){
+          example(x+span+12,y-86,span)
+          p.pill('foldSample','收起例题',x,y+222,span,46)
+        }else{
+          p.pill('bookSample','看例题  ›',x+span+12,y+65,span,80,false,17,empty)
+          p.text(note,x+span/2+span+12,y+188,15,paper,'center',span-10)
+        }
+        p.pill(placement,name,x,y+166,span,48)
         half('back','‹  重选',276)
       }else{
-        const pick=dense?348:306
-        if(empty||u.resetRange)row('restoreBook',u.resetRange?'✓ 已选全册及全部难度':'恢复本册全部主题和难度',pick)
-        else row('placement-'+a.id,(!u.option||u.option==='keep'?'继续学习':'调整起点')+'  ·  第 '+v!.step+' 站 · '+['基础','应用','变式','综合'][Math.floor((v!.step-1)/6)]+'   ›',pick)
-        if(!dense)line(note,379,paper)
+        if(u.bookSample){
+          example(x,y,B)
+          row('foldSample','收起例题',dense?348:306)
+        }else{
+          line(note,186,paper)
+          if(!empty)row('bookSample','看例题  ›',232)
+          row(placement,name,296)
+        }
         half('back','‹  重选',403)
       }
       const booked=m.locked&&m.waiting?.id===a.id&&m.waiting.option===u.option&&m.waiting.restore===!!u.resetRange

@@ -1,4 +1,4 @@
-import {type Paint,paper,gold,ink,mint,white} from './paint.ts'
+import {spread,type Paint,paper,gold,ink,mint,white} from './paint.ts'
 import {artPart,medallion,panel,tablet} from './atelier.ts'
 import {cargo,shipment,pennant} from './tale.ts'
 import {flare,glow,ease,unit,stream} from './shine.ts'
@@ -29,11 +29,12 @@ export function harborBadge(p:Paint,id:string,x:number,y:number){
 }
 
 function windowAt(p:Paint,w:number,h:number,title:string,a:number){
-  const W=Math.min(w-12,484),x=w/2,y=(h-508)/2,b=W-38,l=x-b/2,t=p.time
-  panel(p,x-W/2,y,W,508)
+  const {side,gap,width:W,center:x}=spread(w,h,484)
+  const y=(h-(side?328:508))/2,b=W-38,l=x-b/2,t=p.time
+  panel(p,x-W/2,y,W+gap,side?328:508)
   p.heading=title
   p.text(title,x,y+38,22,gold,'center',b-92)
-  const exit=l+b-17,dy=p.button('close','返回',exit-24,y+14,48,48)
+  const exit=l+b+gap-17,dy=p.button('close','返回',exit-24,y+14,48,48)
   medallion(p,exit,y+38+dy,19);p.icon('back',exit,y+38+dy,20)
   const c=p.c
   c.save();p.box(l,y+74,b,236,16,ink);c.clip()
@@ -43,13 +44,13 @@ function windowAt(p:Paint,w:number,h:number,title:string,a:number){
   p.box(l,y+74,b,236,16,p.grad(y+74,236,'#030c2e38','#0732556e','#061837e0'))
   for(let j=0;j<18;j++)p.star(l+12+(b-24)*((j*.35)%1),y+87+(t*13+j*53)%199,j%3+1)
   c.restore()
-  return {x,y,b,l,t}
+  return {x,y,b,l,t,gap}
 }
 
 export function shoreScene(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,id=u.focus,fish=id==='F05',a=fish?1:2,pet=m.roster.find(r=>r.id===id)!
   const done=u.tab===1,found=helped(m,id)
-  const {x,y,b,l,t}=windowAt(p,w,h,fish?'水下的回信':'最后一盏岸灯',a)
+  let {x,y,b,l,t,gap}=windowAt(p,w,h,fish?'水下的回信':'最后一盏岸灯',a)
   const k=!done?0:u.reduced?1:ease(unit((Date.now()-(u.demoAt??0))/740))
   const target=(m.lap+(fish?1:2))%3
   const button=(j:number)=>'shorePick-'+id+'-'+j
@@ -69,6 +70,10 @@ export function shoreScene(p:Paint,u:Frame,w:number,h:number){
     }else{
       artPart(p,'board',q,v+37,55,9)
       cabin(p,q,v,.79,!hit||k>.45,t)
+      if(!hit||k>.45){
+        p.line([q-10,v+48,q+9,v+48],gold,3)
+        p.line([q-6,v+54,q+5,v+54],gold,2)
+      }
       if(hit&&k)flare(p,q,v,12*k,gold)
     }
     if(miss)p.icon('back',q,v-47,24,mint)
@@ -82,6 +87,7 @@ export function shoreScene(p:Paint,u:Frame,w:number,h:number){
   if(!fish&&k>0&&k<1)stream(p,x,y+263,xx(target),y+209,k,65,gold,4)
   p.sprite(pet.index,actor,y+304-27*k+Math.sin(t*3)*3,67+15*k)
   if(done&&k>.8)for(let i=0;i<7;i++)flare(p,actor+Math.cos(i)*34,y+244+Math.sin(i)*36,5+i%4,gold)
+  if(gap){x+=gap;l+=gap;y-=237}
   p.text(pet.name,x,y+339,21,gold)
   p.text(done?(fish?'捞到了！飞鳐寄来的平安信。':'三盏岸灯齐了，小船能认出码头了。'):
     fish?'水纹下面，有一封信在闪。':'岸边少了一束光。',x,y+378,17,paper,'center',b)
@@ -89,7 +95,7 @@ export function shoreScene(p:Paint,u:Frame,w:number,h:number){
   if(done){
     p.pill('shoreAgain','再来',l,y+437,b*.37,50)
     p.pill('shoreDone','返回小游戏',l+b*.37+8,y+437,b*.63-8,50,true)
-  }else p.pill('shoreDone','返回小游戏',l,y+437,b,50)
+  }
 }
 
 // The same two/three strokes as the playable route. The board shows both

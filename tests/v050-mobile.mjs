@@ -106,8 +106,8 @@ try{
       await readScenes(page)
     }
     page.manualPlot=false
-    await check('story',['land','harbor'])
-    await tap(page,'land')
+    assert.equal((await read()).voyage.screen,'fight')
+    assert.equal(await page.locator('[data-action=land]').count(),0)
     await check('fight',['charge','pause'])
     await tap(page,'pause')
     await check('pause',['back','books','close'])
@@ -155,7 +155,7 @@ try{
       await stalled.route('**/*.webp',route=>{held.push(route)})
       await stalled.goto(url,{waitUntil:'commit'})
       await enter(stalled)
-      for(const id of ['start','adopt-F01','keep-book','sail-1-1','land','charge'])await tap(stalled,id)
+      for(const id of ['start','adopt-F01','keep-book','sail-1-1','charge'])await tap(stalled,id)
       await stalled.waitForSelector('[data-action="option-B"]')
       assert(held.length>0&&held.length<=2)
       const issued=await boardRead(stalled,'personal-v1/island')

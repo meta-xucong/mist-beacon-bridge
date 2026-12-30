@@ -1,5 +1,5 @@
 import {type Frame} from './model.ts'
-import {type Paint,ink,mint,paper,gold,white} from './paint.ts'
+import {spread,type Paint,ink,mint,paper,gold,white} from './paint.ts'
 import {artPart,medallion,panel,tablet} from './atelier.ts'
 import {glow,flare,celebration,unit,ease} from './shine.ts'
 import {breaker} from './weather.ts'
@@ -11,15 +11,15 @@ import {betweenRaces,available,chapters,charms,goldGoal,routes,stages,trail} fro
 const sky='#112e4b'
 export function cove(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,v=m.cove,t=p.time,idx=Number(u.focus),r1=m.earned.includes('R1')
-  const W=Math.min(492,w-16),x=(w-W)/2,c=w/2,l=x+17,b=W-34,Y=(h-516)/2
+  const {width:W,gap,side}=spread(w,h,492),x=(w-W-gap)/2,c=w/2,l=x+17,b=W-34,Y=(h-(side?338:516))/2
   const name=({charms:'船尾挂饰',courses:routes[idx],cove:'船尾的灯',postcard:chapters[idx]?.name,races:'选船试航',river:routes[idx]} as Record<string,string>)[u.panel]
   if(!name)return false
-  panel(p,x,Y,W,516)
+  panel(p,x,Y,W+gap,side?338:516)
   p.heading=name
   const ctx=p.c
   const caption=(s:string,y:number,col=paper,n=17)=>p.text(s,c,Y+y,n,col,'center',b)
   caption(name,34,gold,22)
-  const bx=x+W-34,by=Y+34+p.button('close','返回',bx-24,Y+10,48,48)
+  const bx=x+gap+W-34,by=Y+34+p.button('close','返回',bx-24,Y+10,48,48)
   medallion(p,bx,by,18,false);p.icon('exit',bx,by,20)
   const btn=(id:string,label:string,hot=true)=>p.pill(id,label,l,Y+444,b,52,hot,18)
   const friend=v.stories[0]==='123'
@@ -78,6 +78,7 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
   }
   if(u.panel==='cove'||u.panel==='races'){
     const list=u.panel==='cove',size=list?77:102
+    const nextChapter=list?v.stories.findIndex((s,i)=>m.total>=(i+1)*6&&s.length<3):-1
     if(list)artPart(p,'lamp',l+24,Y+35,28,43)
     for(let i=0;i<(list?4:3);i++){
       const cg=chapters[i],done=list?v.stories[i].length===3:!!v.runs[i].records.length
@@ -85,9 +86,11 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
       const link=!list&&!ok&&i===2&&friend
       const label=list?cg.name:routes[i],id=list?'card-'+i:link?'findR1':'river-'+i
       const pick=!list&&done&&betweenRaces(i,v.runs[i])
-      const yy=Y+65+size*i,yy2=yy+p.button(id,link?'先去护住末班渡船':label,l,yy,pick?b-68:b,size-6,!ok&&!link)
-      tablet(p,l,yy2,b,size-6,ok?done?'#1c7269':'#245f87':sky,'#081c35',done?mint:ok?gold:'#4c7180',false)
+      const l=x+17+(side&&i>=2?gap:0)
+      const yy=Y+65+size*(side?i%2:i),yy2=yy+p.button(id,link?'先去护住末班渡船':label,l,yy,pick?b-68:b,size-6,!ok&&!link)
+      tablet(p,l,yy2,b,size-6,ok?done?'#1c7269':'#245f87':sky,'#081c35',done?mint:ok&&(!list||nextChapter===i)?gold:'#4c7180',false)
       const mid=yy2+(size-6)/2
+      if(list&&i===nextChapter){artPart(p,'leaf',l+b-25,mid+10,38,19);p.icon('go',l+b-25,mid-7,17,gold)}
       if(list){
         if(i===0)weasel(p,l+38,mid+3,62,t,friend)
         else souvenir(p,cg.icons[0],l+37,mid,43,t)
@@ -115,11 +118,17 @@ export function cove(p:Paint,u:Frame,w:number,h:number){
         else souvenir(p,k,xx,mid+14,18)
       })
       if(pick)p.pill('courses-'+i,'选图',l+b-67,mid-28,60,56,false,15)
-      else p.icon(ok||link?'go':'lock',l+b-22,mid,19,ok||link?gold:paper)
+      else if(i!==nextChapter)p.icon(ok||link?'go':'lock',l+b-22,mid,19,ok||link?gold:paper)
     }
     if(list){
-      caption(friend?'折叶鼬  ·  叶船同行':'桥下飘来一只叶船',400,mint)
-      btn(friend?'go-races':'visitLeaf',friend?'选船试航  ›':'去桥下看看  ›')
+      const Y=(h-(side?338:516))/2-(side?148:0)
+      if(friend)p.pill('go-races','选船试航  ›',c-b/2,Y+(side?390:444),b,52,false,18)
+      else if(nextChapter>=0){
+        crestWave(p,c,Y+433,104,t)
+        const d=p.button('visitLeaf-'+nextChapter,'接住叶船',c-76,Y+382,152,92)
+        artPart(p,'leaf',c,Y+434+d,114,51)
+        weasel(p,c,Y+417+d,65,t,false)
+      }
     }else{
       if(v.runs.some(r=>r.records.length)){
         p.pill('go-charms',v.wear===undefined?'船尾挂饰':'船尾  ·  '+charms[v.wear],l,Y+377,b,52,true,17)

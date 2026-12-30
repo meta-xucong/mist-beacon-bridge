@@ -36,17 +36,16 @@ function cubes(p:Paint,u:Frame,s:Sketch,x:number,y:number,w:number,h:number){
     else p.circle(bx+step/2,by+step/2,2,'#518296')
   }
   const n=4-s.cells.length,th=Math.max(46,Math.min(74,size*.35))
-  const dy=p.button('pad-tray','放一块，还剩'+n+'块',right,top,side,th,!n)
+  const dy=p.button(n?'pad-tray':'pad-turn',n?'放一块，还剩'+n+'块':'转动积木',right,top,side,th)
   tablet(p,right,top+dy,side,th,n?'#176580':'#134357','#0a2c42',n?mint:'#417a89')
   const c=right+side/2
   if(n){
     const b=Math.min(22,(side-9)/4)
     for(let j=0;j<n;j++)block(p,c+(j-(n-1)/2)*b,top+th*.31+dy,b*.91)
     p.text('← 拖一块',c,top+th*.73+dy,15,paper)
-  }else if(!shape){
-    p.text('有空位',c,top+th/2,16,'#ffb084')
   }else{
-    p.text(s.again?'↻ 一样':'收好啦',c,top+th/2,16,s.again?gold:mint)
+    p.icon('reset',c-26,top+th*.5+dy,23,mint)
+    p.text(s.again?'一样':'转转',c+12,top+th*.5+dy,15,s.again?gold:paper)
   }
   const base=top+size-46,mid=(top+th+base)/2
   if(!s.album.length){

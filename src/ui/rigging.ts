@@ -43,17 +43,24 @@ export function cabin(p:Paint,x:number,y:number,scale:number,lit:boolean,t:numbe
 function lampY(h:number,night:boolean){
   return night?Math.min(127,h*.30)+90:Math.max(107,h*.31)
 }
+// Only merge when every partner already participates in the opening rescue.
+export function firstBurst(m:Frame['model']){
+  if(!m.reef?.finisher||m.reef.left||m.task||m.pending)return false
+  if(!m.total&&m.stage?.node==='1-1')return true
+  return m.total===1&&m.stage?.node==='1-2'&&m.isVoyage&&!m.duel&&!m.job&&
+    m.helper?.pet==='F04'&&m.party.every(a=>a.id===m.player.id||a.id===m.helper?.pet)
+}
 export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
   const m=u.model,r=m.reef
   if(!r||m.reply||r.ready||m.afterWin||m.meeting||m.lighting||!['choose','ask'].includes(m.phase)&&!m.task||!m.task?.skill&&m.task)return
   if(h<244||r.night!==undefined&&h<350)return
-  const t=u.reduced?0:now*.001,open=!!m.task,lit=!open&&!!r.left
+  const t=u.reduced?0:now*.001,open=!!m.task,spent=firstBurst(m),lit=!open&&!!r.left
   // The belfry already occupies the centre of this painting.
   const x=m.index===4&&r.night===undefined?w*.263:w*.5,y=lampY(h,r.night!==undefined)
   const s=clamp(Math.min(h/460,w/420),.72,1.12)
   const k=age(u,'lit',640,now)
   const c=p.c;c.save()
-  if(!open&&!lit&&m.phase==='choose'&&u.panel==='play')p.button('wick',m.duel?'点灯，答对后接力':'点灯，答对后出两招',x-25,y-26,50,54)
+  if(!spent&&!open&&!lit&&m.phase==='choose'&&u.panel==='play')p.button('wick',m.duel?'点灯，答对后接力':'点灯，答对后出两招',x-25,y-26,50,54)
   const mount=r.night!==undefined?Math.min(127,h*.30)+47:0
   const zoom=s*(1+Math.sin(k*Math.PI)*.14),pin=y-33*zoom
   p.line([x,mount,x,pin],'#533a2b',3.4)
@@ -63,9 +70,16 @@ export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
     c.strokeStyle='#ffe9aa';c.lineWidth=1.25;c.stroke();c.restore()
   }
   c.translate(x,pin);c.rotate(Math.sin(t*2)*.079);c.translate(0,y-pin)
-  if(!open&&!lit)sight(p,0,1*s,36*s,'ready',t)
+  if(!spent&&!open&&!lit&&!r.finisher)sight(p,0,1*s,36*s,'ready',t)
   else if(lit)glow(p,0,5*s,44*s,'#ffbd28',.56)
   cabin(p,0,0,zoom,lit,t,open)
+  if(spent){
+    const target=Math.min(130,h*.24)
+    for(let i=1;i<=6;i++){
+      const k=(i+(u.reduced?0:t*2%1))/7
+      p.star(-target*k,27+target*k*(1-.28*k),3+3*k,gold)
+    }
+  }
   if(lit){
     for(let i=0;i<2;i++)flameSlot(p,(i*2-1)*11,40*s,i<(m.duel?r.left-2:r.left),.76)
     for(let j=0;j<7;j++){

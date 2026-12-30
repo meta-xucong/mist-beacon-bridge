@@ -9,7 +9,9 @@ import {present} from '../src/ui/model.ts'
 import {pennants} from '../src/domain/homeward.ts'
 import {finishNet,routeOf} from './nets.mjs'
 
-const dir='artifacts/nav-review/'
+const currentMenu=process.argv.includes('--v095')
+const exitMenu=currentMenu?'close':'back'
+const dir=currentMenu?'artifacts/v095/menu/':process.argv.includes('--v094')?'artifacts/v094/menu/':'artifacts/nav-review/'
 await mkdir(dir,{recursive:true})
 const browser=await launch()
 try{
@@ -43,7 +45,7 @@ try{
  await p.waitForTimeout(250)
  assert.equal(await btn('games-0').count(),1,'double tap must open just the menu')
  await menu('earlyCharts')
- await hit('back')
+ await hit(exitMenu)
  await need('area-1')
  await load(marks.get('map-2-5'))
  await quiet('sail-2-5',[[338,386],[196,624]])
@@ -55,7 +57,13 @@ try{
  await quiet('go-homeward',[[324,624]])
  await go('go-homeward')
  await need('port-10')
- await quiet('port-10',[[278,551]])
+ // The completed chart now has a visible convoy card at the former shortcut.
+ if(currentMenu||process.argv.includes('--v094')){
+   await need('convoy')
+   const b=await btn('convoy').boundingBox()
+   assert.ok(b.x<=278&&b.x+b.width>=278&&b.y<=551&&b.y+b.height>=551)
+   await quiet('port-10',[[278,593]])
+ }else await quiet('port-10',[[278,551]])
  assert.equal(await has('sky'),false)
  await go('arcade')
  await shot('games-complete')
@@ -95,7 +103,7 @@ try{
  assert.equal(after.voyage.area,base.voyage.area)
  assert.equal(after.voyage.screen,'map')
  console.log('PASS 16 offline games, earned 2 memories, crown and coat; stable chapter, history, points and team')
- await go('crew','arcade','games-0','go-cove','close','back')
+ await go('crew','arcade','games-0','go-cove','close',exitMenu)
  await need('harbor')
  assert.equal((await read()).voyage.screen,'crew')
  await go('harbor','hub','go-book','detail-F02','arcade')
@@ -107,9 +115,14 @@ try{
  await load(marks.get('map-1-2'))
  const save=await read()
  await hit('arcade')
+ if(await has('unlockList-0')){
+   assert.equal(await btn('go-cove').count(),0)
+   await hit('unlockList-0')
+ }
  assert.equal(await btn('go-cove').isDisabled(),true)
  const card=await btn('go-cove').boundingBox()
  await p.touchscreen.tap(card.x+card.width/2,card.y+card.height/2)
+ if(await has('foldShelf-0'))await hit('foldShelf-0')
  await menu('earlyCharts')
  for(const [width,height] of [[320,568],[844,390],[771,221],[1366,768],[390,844]]){
    await p.setViewportSize({width,height})
@@ -122,7 +135,7 @@ try{
  await p.keyboard.press('Escape');await p.waitForTimeout(250)
  await need('sail-1-2')
  assert.deepEqual(await read(),save)
- await hit('sail-1-2');await need('land')
+ await hit('sail-1-2');if(currentMenu)assert.equal((await read()).voyage.screen,'fight');else await need('land')
  console.log('PASS locked inputs, map/crew/detail return, keyboard, five viewport sizes, no save on browse')
  // Test a real haul, interrupt and resume from the same collection card.
  for(const [k,i] of [1,3].entries()){
@@ -136,7 +149,7 @@ try{
      await go('arcade','games-1','net-'+i)
    }
    await finishNet(i,hit,view,k?0:1)
-   await go('back','back')
+   await go('back',exitMenu)
    const s=await read()
    assert.equal(s.voyage.homeward.nets[k],'123')
    assert.deepEqual(s.growth,before.growth)

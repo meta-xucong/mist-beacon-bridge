@@ -184,7 +184,21 @@ test('0.91 · 48 册五个起点，当前与后续预览逐项不遗漏，正常
     p.buttons=[]
     const text=[]
     p.text=(s)=>text.push(String(s))
-    familyPanel(p,{model:{...model,locked:h===400},focus:id,panel:'contents',preview,laterExample,option},w,h)
+    const frame={model:{...model,locked:h===400},focus:id,panel:'contents',preview,laterExample,option}
+    familyPanel(p,frame,w,h)
+    assert.ok(p.buttons.some(b=>b.id==='bookTools'&&!b.disabled))
+    assert.ok(p.buttons.some(b=>b.id==='select-'+id))
+    assert.ok(!p.buttons.some(b=>b.id.startsWith('placement-')||b.id==='bookSample'))
+    p.buttons=[]
+    familyPanel(p,{...frame,bookTools:true},w,h)
+    assert.ok(p.buttons.some(b=>b.id==='bookSample'&&!b.disabled))
+    assert.ok(!p.buttons.some(b=>b.id.startsWith('example-')))
+    assert.ok(p.buttons.some(b=>b.id==='placement-'+id))
+    assert.ok(p.buttons.some(b=>b.id==='select-'+id))
+    assert.ok(!text.join('').includes(prompt))
+    text.length=0;p.buttons=[]
+    familyPanel(p,{...frame,bookSample:true},w,h)
+    assert.ok(p.buttons.some(b=>b.id==='foldSample'))
     for(const item of [prompt,...options])assert.ok(text.join('').includes(item),id+' '+item)
     for(const [i,a] of p.buttons.entries()){
      assert.ok(a.x>=0&&a.y>=0&&a.x+a.w<=w+.1&&a.y+a.h<=h+.1)

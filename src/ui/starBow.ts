@@ -118,7 +118,14 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
   const m=u.model,b=m.bow!,t=p.time,c=p.c,k=m.area+1,book=m.glints[k]
   if(b.pending)return breakWave(p,u,w,h)
   const shot=b.shot,done=!!shot,f=done?age(u,'shoot',490,now):0
-  const who=shot?.family??u.archer??m.player.id,hero=m.party.find(q=>q.id===who)??m.player
+  // Rehearse a different archer without moving the hit target or the saved aim.
+  const chosen=shot?.family??u.archer??m.player.id
+  const test=!shot&&!u.fishing&&!m.ringOffer?m.party.find(q=>u.pressed==='archer-'+q.id):undefined
+  const hero=test??m.party.find(q=>q.id===chosen)??m.player
+  const staged=!test&&!done&&!u.fishing&&u.nocked?.actor===hero.id&&u.nocked.turn===m.round-1?u.nocked.choice:undefined
+  const hover=u.pressed||u.hover
+  const aiming=!done&&!u.fishing?(hover?.startsWith('shoot-')?hover:staged?'shoot-'+staged:''):''
+  const side=aiming==='shoot-paw'?-1:aiming==='shoot-star'?1:0
   const link=b.slots.find(q=>q.id===hero.id)!,net=link.left.net
   const hunt=!!u.fishing&&!done,foe=m.enemy===1?4:m.enemy
   const wide=w>h*1.32,W=wide?660:362,H=wide?352:556,scale=Math.min(w/W,h/H,1.7),mid=W/2
@@ -301,23 +308,30 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
     const joint=!done&&link.together
     if(joint){
       const extent=spread+(wide?61:69)
-      const Y=y+p.button('shoot-pair',outcome(link.left),mid-extent,y-54,extent*2,wide?146:155)
+      const Y=test?y:y+p.button('shoot-pair',outcome(link.left),mid-extent,y-54,extent*2,wide?146:155)
       p.box(mid-extent,Y-53,extent*2,wide?143:146,38,wide?'#124b6978':'#124b69c9',tint,2)
       p.line([mid-spread,Y,mid+spread,Y],tint,4)
     }
     for(const d of [-1,1]){
-      const left=d<0,x=mid+spread*d,col=left?mint:leave?'#b2c9df':gold,R=wide?44:51
+      const left=d<0,x=mid+spread*d,col=left?mint:leave?'#b2c9df':watch?gold:'#9cdcff',R=wide?44:51
       const picked=done&&(left?b.result!.paw:b.result!.star)
       const title=left?leftTitle:rightTitle
       const benefits=left?link.left:link.right
       const old=left?!benefits.paw:!benefits.star
       const label=(link.double?'双箭 · ':'')+outcome(benefits)
-      const off=done||joint?0:p.button(left?'shoot-paw':'shoot-star',label,x-R-20,y-R-10,R*2+40,R*2+57)
+      const off=done||joint||test?0:p.button(left?'shoot-paw':'shoot-star',label,x-R-20,y-R-10,R*2+40,R*2+57)
       const yy=y+off
       const both=link.double&&(!net||left&&link.left.star&&!full)
       // The rescue net is only cast on the left. A star shot never takes that route.
       const via=left&&done&&!shot.net&&shot.key==='star'
-      const live=!!picked||!done&&both
+      const tracing=side===d||!!test&&watch&&!left
+      const live=!!picked||!done&&(tracing||both)
+      c.save()
+      if(side&&side!==d&&!joint||done&&!picked)c.globalAlpha*=.43
+      if(tracing||picked){
+        glow(p,x,yy,R*1.65,col,.69)
+        ring(p,x,yy,R+7,col,3.5)
+      }
       if(!done||picked){
         arrow(bow+10,yy,mid,x,col,live)
         arrow(yy,centerY+(yy-centerY)*.29,x,mid+(x-mid)*.29,col,live)
@@ -351,7 +365,8 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
           p.sprite(foe,x-R*.15+dx,yy+R*.49,R*1.08,false,true)
           p.icon('go',x+R*.55+dx,yy,23,col)
         }else if(protecting){
-          starShield(p,x,yy,R*.82,m.race!.current)
+          const badge=!done&&watch&&net
+          starShield(p,x-(badge?6:0),yy-(badge?7:0),R*(badge?.70:.82),m.race!.current)
         }else if(mentoring){
           glow(p,x,yy,R*.87,mint,.47)
           const g=other!.growth
@@ -392,8 +407,32 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
       const labelW=text.length>6?146:118
       p.box(x-labelW*.5,yy+R+4,labelW,30,15,col,white)
       p.text(text,x,yy+R+18,17,ink,'center',labelW-8)
+      if(!done&&watch&&net){
+        if(left){
+          p.line([x-34,yy+19,x-23,yy+35,x+23,yy+35,x+34,yy+19],ink,7)
+          p.line([x-34,yy+19,x-23,yy+35,x+23,yy+35,x+34,yy+19],mint,4)
+        }else{
+          const travel=u.reduced?1:(Math.sin(t*2.7)+1)/2
+          const X=x+R-4,Y=yy+R-23
+          p.box(X-28,Y-18,59,40,18,ink,paper)
+          p.sprite(foe,X-10+travel*9,Y+12,32)
+          p.icon('go',X+19,Y,15,paper)
+          p.line([X-22,Y+11,X-9,Y+14,X+4,Y+11,X+18,Y+14],mint,2)
+        }
+      }
+      if(mentoring&&!left&&!done&&other){
+        const g=other.growth,goal=Math.max(1,g.goal??1)
+        p.box(x-31,yy+24,62,10,4,ink)
+        p.box(x-29,yy+26,58*Math.min(1,(g.wins+1)/goal),6,3,gold)
+        p.box(x-29,yy+26,58*Math.min(1,g.wins/goal),6,3,mint)
+      }
       if(risk&&(left||!protecting)){
-        starShield(p,x-R*.79,yy-R*.67,22,0)
+        const X=x+(left?6:-6),Y=yy-R*.78
+        p.box(X-50,Y-14,100,28,12,'#301f32','#ffa78a',1.7)
+        artPart(p,'shield',X-36,Y,19)
+        p.text(String(m.race!.current),X-13,Y,16,gold,'center',25)
+        p.icon('go',X+10,Y,16,paper)
+        p.text('0',X+32,Y,19,'#ffad8a')
       }
       if(!done&&!sharedPaw&&!old&&left&&(ally||net)&&!(risk&&ally&&net)){
         const X=x-R*.73,Y=yy+R*(risk?.6:-.65)
@@ -417,7 +456,10 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
         stream(p,mid,bow,x,yy,v,13,col,5)
         if(f>.4)stream(p,x,yy,mid,centerY,Math.min(1,(f-.4)*2),13,col,6)
         spray(p,x,yy,R*1.77,Math.max(0,f*1.7-.55),col,16)
+        p.circle(x+R*.72,yy+R*.62,13,ink,mint,2)
+        p.icon('check',x+R*.72,yy+R*.62,18,mint)
       }
+      c.restore()
     }
     if(joint){
       p.circle(mid,y,22,ink,tint,2.5)
@@ -436,12 +478,17 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
       flare(p,mid+d*48,bow-23,6,gold)
     }
     flare(p,mid,bow-11,10+Math.sin(t*5)*2,gold)
+    if(staged&&!joint){
+      const dy=p.button('fireBow-'+hero.id+'-'+(m.round-1)+'-'+staged,'发射，'+outcome(staged==='paw'?link.left:link.right),mid-54,bow-29,108,52)
+      p.box(mid-53,bow-28+dy,106,50,23,'#173553',gold,2)
+      p.icon('bolt',mid-28,bow-3+dy,20,gold);p.text('发射',mid+9,bow-3+dy,17,paper)
+    }
     if(f>.55)spray(p,mid,centerY,100,(f-.55)*2,white,23)
     const gap=wide?138:113
     for(const [j,q] of m.party.entries()){
       const x=mid+(j-(m.party.length-1)/2)*gap,active=hero.id===q.id,col=elementLight(q.element),duo=b.slots[j].double
       const pass=relay===q&&!done
-      const selected=!!b.support&&active
+      const selected=!!b.support&&chosen===q.id
       const perk=b.support&&q.id===m.player.id?b.support==='flag'?' 可保住连星':' 可带练'+m.roster.find(v=>v.id===b.support)?.name:''
       const dy=done?0:p.button('archer-'+q.id,q.name+(pass?' 接棒双箭':duo?' 双箭':' 出击')+perk,x-52,base-48,104,97,selected)
       const Y=base+dy
@@ -449,7 +496,7 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
         p.line([x,Y-25,mid,bow+14],gold,2)
         glow(p,x,Y,51,col,.61)
       }
-      if(selected)p.line([x-38,Y+44,x+38,Y+44],gold,2.5)
+      if(active&&b.support)p.line([x-38,Y+44,x+38,Y+44],gold,2.5)
       else p.box(x-49,Y-45,98,91,22,p.grad(Y-45,91,active?'#436689':'#223e64','#071b34'),active?gold:'#6582ad',active?3:1)
       p.sprite(q.index,x,Y+18,62)
       p.text(q.name,x,Y+31,15,active?gold:paper,'center',89)
@@ -475,7 +522,7 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
           stream(p,start,y+19,X,A,(f-.35)/.65,31,mint,4)
         }
       }
-      if(active)medal(p,'check',x-36,Y-32,11)
+      if(active)medal(p,test&&hero.id!==chosen?'swap':'check',x-36,Y-32,11)
       else if(perk){
         if(b.support==='flag')starShield(p,x+34,Y-30,16,m.race!.current)
         else {

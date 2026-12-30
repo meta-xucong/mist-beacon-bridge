@@ -60,6 +60,15 @@ export function bookSample(b?:typeof courses[number]){
 export type Panel='lampNight'|'voyageReplay'|'crewStories'|'tideRoom'|'coatRoom'|'bannerBook'|'starBench'|'starNest'|'starEgg'|'lapCheck'|'arcade'|'cup'|'fair'|'arena'|'paints'|'partners'|'wild'|'compare'|'field'|'twinBook'|'twins'|'recap'|'shore'|'toolTest'|'freight'|'sky'|'wings'|'ledger'|'pennants'|'sandbox'|'homeward'|'breakers'|'salvage'|'charms'|'courses'|'cove'|'postcard'|'races'|'river'|'copies'|'discovery'|'trial'|'reunion'|'regatta'|'lineup'|'trail'|'rehearsal'|'flowers'|'roots'|'confirmEnd'|'bookmark'|'practiceDemo'|'collection'|'manage'|'transform'|'original'|'enroll'|'placement'|'trainingChoice'|'dispatch'|'jobs'|'casefile'|'briefing'|'abandon'|'calendar'|'pace'|'mistakes'|'shelves'|'volumes'|'contents'|'letter'|'memoryPage'|'mailbox'|'waiting'|'lesson'|'guide'|'hub'|'atlas'|'study'|'family'|'permit'|'scope'|'trends'|'report'|'challenge'|'work'|'photo'|'detail'|'week'|'weekInfo'|'weekly'|'league'|'tag'|'book'|'play'|'pause'|'journal'|'records'|'profiles'|'help'|'switch'|'reset'|'restart'|'blocked'|'error'|'unavailable'|'rest'
 export type Motion={start:number;kind:Skill|'join'|'wrong'|'change';damage:number;taken:number;heal:number}
 export interface Frame {
+  nightEdit?:'mate'|'chart'
+  selectTide?:boolean
+  crewFocus?:string
+  bookTools?:boolean
+  keepsakes?:boolean
+  changeGoal?:boolean
+  standIn?:string
+  destination?:string
+  nocked?:{actor:string;choice:'paw'|'star';turn:number}
   archer?:string; fishing?:'paw'|'star'; popped?:number
   choosingSkill?:boolean
   bringGuest?:boolean
@@ -101,7 +110,7 @@ export interface Frame {
   keyDesk?:number
   retryDraft?:boolean
   bead?:{issue:number;value:string}
-  marks?:number[]
+  markAt?:number;marks?:number[]
   sketch?:Sketch
   blockDrag?:{x:number;y:number;from?:number}
   relicDrag?:{x:number;y:number;tool:number;rev:number;area:number;action:number;moving:boolean}
@@ -144,6 +153,7 @@ export interface Frame {
   lampUndo?:number
   lampTarget?:number
   lampPeek?:number
+  lampEdit?:'oar'|'pool'
   lampReset?:boolean
   lampStatus?:ReturnType<typeof import('../domain/lanterns.ts').landing>
   lampPrevious?:import('../domain/lanterns.ts').Outing
@@ -184,6 +194,7 @@ export interface Frame {
   reviewRow?:number
   preview?:ReturnType<typeof import('../domain/school.ts').inspectBook>
   laterExample?:boolean
+  bookSample?:boolean
   plan?:import('../domain/school.ts').Preferences
   checked?:{count:number;check:boolean}
   dirtyPlan?:boolean
@@ -215,6 +226,7 @@ export function present(s:Game) {
   const all=cleared===island.length,invite=canInvite(s)
   const tired=!!(a.balance&&a.turns?.[a.turns.length-1]?.skill==='guard')
   const job=mission(a.mission),turns=a.turns??[],achieved=job&&goalMet(job,turns)
+  const missed=a.reef?.pattern?turns.reduce((n,v,i)=>v.rescue?.event==='偏航'&&v.incoming===9?i:n,-1):-1
   const work=job&&errand(a)?workPlan(job,turns,a.energy,revenge):undefined
   const independent=turns.filter(v=>v.independent).length
   const tactic=job?.elite?nextTactic(job,turns):''
@@ -331,7 +343,7 @@ export function present(s:Game) {
     links:a.party.map(id=>linkAtSea(a,id)),link:linkAtSea(a,a.active),
     blocks:turns.filter((z,i)=>z.skill==='guard'&&z.incoming>=8&&turns[i-1]?.skill!=='guard').length,
     paired:paired(a),echo:echoReady(a),night:t?.night,
-    route:route&&special?.relay?{...route,guide:special.skill}:route,routeMove:special?.skill??tip?.skill,
+    seaGuide:route?.guide,route:route&&special?.relay?{...route,guide:special.skill}:route,routeMove:special?.skill??tip?.skill,
     escorts:(['light','guard','burst'] as Skill[]).map(skill=>!!a.sea&&!!tidePath({...a,turns:[...turns,{skill,active:a.active}]})?.saved),
     sea:a.sea?{...passage(a),available:canSignal(a)}:undefined,
     habitat:habitat(s,area),
@@ -342,7 +354,7 @@ export function present(s:Game) {
     pets,places,seen,blossom:places>=pets.at,meeting:meeting(s),familiar:!!a.contact,
     enroll:!!(courses.length&&t?.screen==='map'&&!school.confirmed&&!t.suspended&&!card&&!summary&&!a.issued&&!s.waiting),
     waiting:school.pending,scheduled:courses.find(c=>c.id===school.pending?.id),lastMoves:turns.slice(-2),
-    missedCrest:!!a.reef?.pattern&&turns.some(v=>v.rescue?.event==='偏航'&&v.incoming===9),
+    missedCrest:missed>=0,crestObject:missed<0?undefined:['anchor','ferry','bridge'][turns.slice(0,missed).filter(v=>v.secured).length],
     locked:!!(t?.suspended||screen==='fight'||screen==='story'||card||summary||a.issued),
     lap:s.lap??1,canReplay:total===24&&!t?.suspended&&['finish','map'].includes(screen)&&!school.active&&!school.pending&&!a.issued&&!s.waiting,
     count:courses.length,bookSteps:school.steps,independentPace:!!(library&&school.custom?.[library.id]),
@@ -368,7 +380,7 @@ export function present(s:Game) {
     isVoyage:!!t,enemy:person(d.family,family(d.family).forms.indexOf(d.enemy)+1).index,
     leveled:a.reward&&rank>a.rank,phase:a.phase,player:member(a.active),hp:a.health,maxHp:a.limit,fog:a.volley&&reef?.ready&&!a.fog?reserve(a):a.fog,energy:a.energy,
     round:a.roundsDone+1,mode:s.mode,canInvite:invite,
-    canSwap:a.party.length>1&&(!a.swapped||canRechoose(a)),swapped:a.swapped,party:a.party.map(member),afterWin:!!a.outcome,
+    reselect:canRechoose(a),canSwap:a.party.length>1&&(!a.swapped||canRechoose(a)),swapped:a.swapped,party:a.party.map(member),afterWin:!!a.outcome,
     reward:a.reward,joined:a.joined,atPort:a.joined&&!s.growth.squad.includes(d.family),owned:!!g.families[d.family],win:a.outcome,
     light:forecast('light'),guard:forecast('guard'),burst:forecast('burst'),
     subject:a.subject,pending:!!a.issued, 

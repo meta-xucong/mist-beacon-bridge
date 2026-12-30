@@ -20,11 +20,14 @@ export function focusMove(u:Frame){
   const skill=key==='brace'?'guard':key.endsWith('-rope')?key.slice(0,-5):key
   return u.model.options.find(o=>o.skill===skill)
 }
+export function strain(object?:string,restore=false){
+  return object==='bridge'?(restore?'拉正绞盘':'绞盘会歪'):object==='anchor'?(restore?'拉正锚扣':'锚扣会松'):(restore?'拉回船':'船会偏航')
+}
 export function stepName(m:View){
   const r=m.reef!,z=r.current!
   if(r.ready)return r.ready==='anchor'?'扣紧锚':r.ready==='bridge'?'放下桥':'放船过桥'
-  if(z.drift)return '拉回船'
-  if(r.object==='ferry')return !z.route?'选航线':r.heavy?'保护小艇':'接船过桥'
+  if(z.drift)return strain(r.object,true)
+  if(r.object==='ferry')return !z.route?'选航线':r.heavy?'保护油艇':'接船过桥'
   if(r.object==='bridge')return r.heavy?'截浪护桥':'拉动绞盘'
   if(r.heavy&&!z.post)return '挡浪稳桩'
   return z.bolts<2?'拉紧绳扣':m.energy===2?'大招拉桩':'蓄力拉桩'
@@ -35,7 +38,7 @@ export function moveName(m:View,id:Skill){
   if(!r)return id==='light'?'轻击':id==='burst'?'大招':m.guard.shield?'守击':'连守无盾'
   if(r.current&&r.object==='ferry'&&!r.current.route)return id==='burst'?'抢渡':'护送'
   if(r.current?.drift){
-    if(id==='light')return '拉回船'
+    if(id==='light')return strain(r.object,true)
     if(id==='burst'&&r.moves.burst.target==='anchor')return '拉回稳桩'
   }
   if(id==='guard')return r.hunt&&r.heavy?'挡浪反击':'挡浪'
@@ -57,7 +60,8 @@ export function eventName(m:View,o:Preview){
   const z=o.rescue,r=m.reef
   if(!o.health)return '体力耗尽'
   if(r?.current&&z){
-    if(z.drift)return '船会偏航'
+    if(z.drift)return strain(r.object)
+    if(z.event==='拉回')return strain(r.object,true)
     if(o.object)return '可'+labels[o.object]
     if(z.event==='推木')return '两船同行'
     if(z.route==='fast'&&!r.current.route)return '客船先走'

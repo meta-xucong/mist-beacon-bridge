@@ -1,5 +1,7 @@
 // Generated solely by legal commands. This helper never reads a live profile.
 import fs from 'node:fs'
+import {createHash} from 'node:crypto'
+import {expand} from '../src/domain/compact.ts'
 import assert from 'node:assert/strict'
 import {installLibrary,campaign,courses,question} from '../src/domain/content.ts'
 import {initial,command} from '../src/domain/model.ts'
@@ -9,6 +11,17 @@ import {greet} from './hello.ts'
 import {pack,unpack,today} from '../src/platform/save.ts'
 
 if(fs.existsSync('.local-bank/bank.json'))installLibrary(JSON.parse(fs.readFileSync('.local-bank/bank.json','utf8')))
+else if(fs.existsSync('dist/public-game/manifest.json')){
+  // Clean checkouts use the same verified course bundle as the published game.
+  const manifest=JSON.parse(fs.readFileSync('dist/public-game/manifest.json','utf8'))
+  const books=Object.keys(manifest).filter(k=>/^lessons-[0-9a-f]{12}\.json$/.test(k))
+  assert.equal(books.length,1)
+  const data=fs.readFileSync('dist/public-game/'+books[0])
+  const digest=createHash('sha256').update(data).digest('hex')
+  assert.equal(digest,manifest[books[0]])
+  assert.equal(books[0],'lessons-'+digest.slice(0,12)+'.json')
+  installLibrary(expand(JSON.parse(data.toString('utf8'))))
+}
 export function play(from){
   let s=from
   const act=(op,args={})=>{

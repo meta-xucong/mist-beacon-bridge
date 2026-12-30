@@ -58,6 +58,14 @@ function routeChart(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
     }
     p.text(r.live?'继续':tideNames[r.kind]+' ›',mid,Y+H*.83,13,next?gold:mint)
   }
+  if(c.stars){
+    const xx=x+dx*2,yy=y+dy*3
+    const v=yy+p.button('nightChart','星座远航',xx,yy,dx-6,dy-6)
+    tablet(p,xx,v,dx-6,dy-6,'#4e497e','#181b42',gold,true)
+    p.star(xx+dx*.47,v+dy*.31,12,gold)
+    p.text('远航 ›',xx+dx*.47,v+dy*.68,16,paper)
+    return
+  }
   p.text('金章',x+dx*2.48,y+dy*3.3,15,gold)
   p.text(c.gold+' / 33',x+dx*2.48,y+dy*3.68,17,paper)
 }
@@ -118,13 +126,7 @@ function wardrobe(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
     p.text(ticks[k]+' / '+targets[k],x+w-10,bar,15,gold,'right')
   }
   const shop=m.screen==='shop'
-  if(shop||!c.next)p.pill('back',shop?'回船坞':'回航图',x,y+h-48,w,48,true)
-  else{
-    const left=w*.41
-    p.pill('chartTides','金章 '+c.gold+'/33',x,y+h-48,left,48,false,15)
-    if(c.stars)p.pill('nightChart','星座远航  '+c.stars.route.lights.length+'/3 ›',x+left+7,y+h-48,w-left-7,48,true,15)
-    else p.pill('ride-'+c.next.i,(c.next.live?'继续 ':'变潮 · ')+havens[c.next.i]+' ›',x+left+7,y+h-48,w-left-7,48,true,16)
-  }
+  p.pill('close',shop?'回船坞':'返回',x,y+h-48,w,48,true)
 }
 
 function standing(p:Paint,b:TideBoard,x:number,y:number,w:number){
@@ -287,6 +289,21 @@ function duel(p:Paint,u:Frame,b:TideBoard,x:number,y:number,w:number,h:number,ec
       const value=Number(act.got)*100+act.damage.reduce((n,v)=>n+v,0)*3+Number(act.next.ward)
       if(value>score){score=value;choice=id}
     }
+  }
+  if(!echo&&fs.length>3&&!u.selectTide){
+    const hh=body*layers-4,yy=top+p.button('showRiders','换伙伴，当前'+crewOf(u,f).name,x,top,w,hh)
+    tablet(p,x,yy,w,hh,'#174d68','#0b2544','#4399aa')
+    const size=Math.min(w*.32,hh*.9,116),cx=x+w*.28,cy=yy+hh/2
+    p.sprite(crewOf(u,f).index,cx,cy+size*.46,size)
+    p.circle(cx-size*.34,cy+size*.23,14,ink,dyes[mark(u,f)],1.6)
+    artPart(p,glyphs[mark(u,f)],cx-size*.34,cy+size*.23,21)
+    const options=fs.filter(pet=>codeOf(pet.id)!==f).sort((a,b)=>Number(codeOf(b.id)===choice)-Number(codeOf(a.id)===choice))
+    options.slice(0,3).forEach((pet,j)=>{
+      const k=codeOf(pet.id),X=x+w*(.57+j*.12),r=Math.min(hh*.28,w*.062)
+      p.circle(X,cy,r,ink,dyes[mark(u,k)],1.5);p.sprite(pet.index,X,cy+r*.8,r*1.84)
+    })
+    p.icon('swap',x+w*.93,cy,23,mint)
+    return
   }
   fs.forEach((pet,n)=>{
     const id=codeOf(pet.id),l=x+n%5*rx,Y=top+Math.floor(n/5)*body,active=id===f
@@ -455,7 +472,7 @@ export function tideRoom(p:Paint,u:Frame,w:number,h:number){
   const label=night?u.whaleBook?'鲸群':('星座远航  ·  '+(night.lap+1)):book?chart?'金章 · '+c.gold+'/33':'我的船':(row?.polish?'补金 · ':'')+havens[i]+(isBossPort(i)&&b?'   '+(b.wave+1)+'/2':'')
   p.heading=book?label:label+'，'+tideNames[b!.kind]+'，'+b!.step+' 招，'+b!.hearts+' 心'
   p.text(label,C,Y+29,20,gold,'center',B-119,900,ink)
-  arrow(p,'back',L+B-28,Y+29,chart||night?'回船徽':'返回')
+  arrow(p,'back',L+B-28,Y+29,night?'回航图':chart?'回港':'返回')
   if(b&&!end&&!u.tideReset&&b.step)arrow(p,'redoTide',L+28,Y+29,'重新出发','reset')
   if(book&&c.badge>=0)pin(p,c.badge,L+32,Y+30,17,c.badges[c.badge].level)
   const bottom=Y+stageH-(night?47:book?12:50)
@@ -542,6 +559,8 @@ export function tideRoom(p:Paint,u:Frame,w:number,h:number){
     const x=L+14,y=Y+stageH-37
     p.box(x,y-16,94,33,15,'#061831e9',on?light:smoke)
     p.text((u.tab<4?emblems:ribbons)[k]+(on?' ✓':' · 锁'),x+47,y,15,on?paper:smoke)
+  }else if(m.tides?.atlas&&choices(m.tides).length){
+    p.pill('tripShelf','原航程重赛  ›',C-92,Y+stageH-59,184,48,true,16)
   }else{
     p.box(C-89,Y+stageH-41,178,32,14,'#032345ea',gold)
     p.text('最佳纪录',C-36,Y+stageH-25,15,paper)

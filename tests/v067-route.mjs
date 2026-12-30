@@ -11,6 +11,7 @@ export async function harborLights({p,read,folder,desktop}){
   assert.equal(seed.growth.clears.length,24)
   assert.equal(seed.voyage.lanterns,undefined)
   const hit=async id=>{
+    if(((process.argv.includes('--v095')||process.argv.includes('--v094'))||process.argv.includes('--v093'))&&/^(pool|oar)-/.test(id))await hit(id.startsWith('pool-')?'editPool':'editOar')
     await p.locator('[data-action="'+id+'"]:enabled').first().waitFor({timeout:7500})
     await tap(p,id,370)
   }
@@ -18,8 +19,16 @@ export async function harborLights({p,read,folder,desktop}){
   try{
     await hit('close')
     await hit('arcade')
+    if((process.argv.includes('--v095')||process.argv.includes('--v094'))&&!await p.locator('[data-action="lampNight"]').count())await hit('games-0')
     await hit('lampNight')
     await snap('welcome')
+    if(((process.argv.includes('--v095')||process.argv.includes('--v094'))||process.argv.includes('--v093'))){
+      assert.equal(await p.locator('[data-action^="oar-"],[data-action^="pool-"]').count(),0)
+      const before=await read()
+      await hit('editOar');await snap('players');await hit('foldLight')
+      await hit('editPool');await snap('waters');await hit('back')
+      assert.deepEqual(await read(),before)
+    }
     const v70=((routeVersion>=71)||process.argv.includes('--v070'))
     const v68=v70||process.argv.includes('--v068')||process.argv.includes('--v069')
     for(const [i,[water,pilot,path]] of [[0,'F03','5123'],[2,'F01','59ab']].entries()){
@@ -71,7 +80,7 @@ export async function harborLights({p,read,folder,desktop}){
         assert.equal(Object.keys(gold).length,6)
         if(v70||process.argv.includes('--main65'))writeFileSync(folder+'six-save.json',JSON.stringify(await read()))
         await snap('six')
-        await hit('ringBook');await hit('album-F04');await hit('ring-0')
+        await hit('ringBook');if((process.argv.includes('--v095')||process.argv.includes('--v094')))await hit('nightMate');await hit('album-F04');if((process.argv.includes('--v095')||process.argv.includes('--v094')))await hit('nightChartEdit');await hit('ring-0')
         await snap('album')
         await hit('launchRing')
         for(const path of ['567b','59ab']){

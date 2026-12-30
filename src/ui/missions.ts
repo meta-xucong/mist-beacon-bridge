@@ -4,7 +4,7 @@ import {emblem} from './emblem.ts'
 import {petPlans} from './tower.ts'
 import {mark} from './locks.ts'
 import {type Frame,person} from './model.ts'
-import {Paint,gold,paper,white,ink,mint} from './paint.ts'
+import {spread,Paint,gold,paper,white,ink,mint} from './paint.ts'
 import {paragraph} from './quiz.ts'
 import {backdrop} from './harbor.ts'
 import {family,home,lands,stage} from '../domain/content.ts'
@@ -33,7 +33,8 @@ function moveStrip(p:Paint,id:string,x:number,y:number,lead:string){
 }
 export function dispatch(p:Paint,u:Frame,w:number,h:number){
   if(!['dispatch','jobs','casefile','briefing','abandon'].includes(u.panel))return false
-  const m=u.model,W=Math.min(474,w-18),x=(w-W)/2,y=(h-512)/2,c=w/2,L=x+16,B=W-32
+  const m=u.model,{side,width:W,gap,left:x,center:c}=spread(w,h,474)
+  const y=(h-(side?212:512))/2,L=x+16,B=W-32
   const image=(index:number,top:number,height:number)=>{
     p.c.save();p.c.beginPath();p.c.rect(L,y+top,B,height);p.c.clip()
     p.c.translate(L,y+top);backdrop(p,index,B,height);p.c.restore()
@@ -42,7 +43,7 @@ export function dispatch(p:Paint,u:Frame,w:number,h:number){
   const label=(s:string,top:number,col=paper,sz=16)=>p.text(s,c,y+top,sz,col,'center',B-8)
   const title=(t:string)=>{
     p.heading=t
-    panel(p,x,y,W,512)
+    panel(p,x,y,W,side?212:512)
     p.text(t,c,y+33,22,paper,'center',W-104)
     const b=y+32+p.button('close','返回',x+W-56,y+8,48,48)
     medallion(p,x+W-32,b,17);p.icon('exit',x+W-32,b,18)
@@ -62,17 +63,27 @@ export function dispatch(p:Paint,u:Frame,w:number,h:number){
       p.star(sx,y+122,10,m.earned.includes('T'+(i+1))?gold:'#517382')
     }
     p.text(m.starSail?'星帆已升起':'归航星章  '+starCount+' / 4',cx,y+162,17,paper,'center',B*.58,800,ink)
-    chapters.forEach(([key,name,desc],i)=>{
+    const offset=side?(h-300)/2:0
+    if(side)panel(p,x+gap,offset,W,300)
+    chapters.forEach(([key,name],i)=>{
+      const L=x+16+gap,y=side?offset-190:(h-512)/2
       const list=m.quests.filter(q=>q.id.startsWith(key))
       const by=y+206+79*i+p.button('jobs-'+key,name,L,y+206+79*i,B,70)
       tablet(p,L,by,B,70,'#235770','#103950',i===0?gold:'#497488',i===0)
       p.sprite(i===0?4:i===1?15:42,L+36,by+61,54)
       p.text(name,L+70,by+21,18,gold,'left',B-140)
       p.text(list.filter(q=>q.done).length+' / '+list.length+'  ›',L+B-12,by+21,15,mint,'right')
-      p.text(desc,L+70,by+48,14,white,'left',B-78)
+      const dx=Math.min(21,(B-108)/Math.max(1,list.length))
+    list.forEach((job,j)=>{
+      const X=L+78+j*dx
+      p.circle(X,by+47,6,job.done?mint:ink,job.lock?'#476484':paper,1.4)
+      if(job.done)p.icon('check',X,by+47,10,ink)
     })
-    if(m.quests.every(a=>a.lock))p.pill('home','继续主线',L,y+450,B,48,true)
-    else label('信物只领一次，重访仍可练习。',468,mint,15)
+    if(i===2)p.star(L+B-24,by+47,11,gold)
+    else p.icon(i?'ship':'heart',L+B-24,by+47,21,i?paper:mint)
+    })
+    if(m.quests.every(a=>a.lock))p.pill('home','继续主线',L+gap,side?offset+244:y+450,B,48,true)
+
     return true
   }
   if(u.panel==='jobs'){

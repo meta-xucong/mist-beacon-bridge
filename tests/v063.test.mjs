@@ -101,7 +101,7 @@ test('V0.63 只重打本港，离开后正式航程、收藏和旧重赛可以�
 test('V0.63 旧档无快照只提供可证明的角色，第一趟没有鲸，半途导入和异版记录不擅自升级',()=>{
  const legacy=structuredClone(first)
  delete book(legacy).journal
- const imported=inspectArchive(archive(legacy).replace('"version":"1.0.0-rc.1"','"version":"0.62.0"'),legacy.mode)
+ const imported=inspectArchive(archive(legacy).replace('"version":"0.95.0"','"version":"0.62.0"'),legacy.mode)
  const g=play(imported),a=book(g.state).atlas,p=chart(book(g.state),0)
  assert.deepEqual(goalTitles(a,p),['金章','换尾','换阵'])
  const roster=p.path.map((_,i)=>[...new Set(p.path.slice(0,i+1).flatMap(r=>r.log.split('').filter((_,k)=>!(k%2))))].sort().join(''))

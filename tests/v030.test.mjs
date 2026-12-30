@@ -166,8 +166,12 @@ test('双航线逐步检查小屏、横屏和桌面触控，出入口不被旁�
     for(const line of [x.full[0].path,x.full[1].path,x.drift,x.zero])for(let i=0;i<=line.length;i++){
       const p=new Paint(c,{}),sky=freshSky()
       sky.twins={line:line.slice(0,i),at:id,log:{}}
-      skyScreen(p,{panel:'twins',tab:0,reduced:true,model:{homeward:{sky}}},w,h)
+      const viaBook=(id+i)%2===1
+      const stack=[{panel:'arcade',tab:0,focus:''}]
+      if(viaBook)stack.push({panel:'twinBook',tab:0,focus:''})
+      skyScreen(p,{panel:'twins',tab:0,stack,reduced:true,model:{homeward:{sky}}},w,h)
       const active=p.buttons.filter(b=>!b.disabled)
+      assert.equal(active.find(a=>a.id==='back')?.label,viaBook?'返回双航线':'返回小游戏')
       for(const a of active){
         assert.ok(a.x>=0&&a.y>=0&&a.x+a.w<=w&&a.y+a.h<=h&&a.w>=43&&a.h>=43,a.id)
         for(const b of active)if(a!==b)assert.ok(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)<.01||

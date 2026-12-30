@@ -57,7 +57,7 @@ export function chart(p:Paint,keys:string[],x:number,y:number,width:number,step:
     if(active&&!small){
       const travel=clamp(t*1.9,0,1)
       artPart(p,'boat',cx+(reverse?1:-1)*(step?gap:0)*(1-travel)**2,y-r-14+Math.sin(t*4)*1.7,38)
-      p.line([cx-6,y+r+5,cx+6,y+r+5,cx,y+r+12],gold,1,true)
+      p.line([cx-r*.76,y+r+3,cx-r*.76,y+r+8,cx+r*.76,y+r+8,cx+r*.76,y+r+3],gold,2.6)
     }
   })
 }
@@ -109,7 +109,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
   p.text((step+1)+' / '+order.length,L+90,y+33,16,gold,'left')
   const dx=L+W-25,dy=y+34+p.button('showPath','再看一次路线',dx-24,y+10,48,48)
   medallion(p,dx,dy,19,show)
-  p.icon('reset',dx,dy,23,white)
+  p.line([dx-5,dy-9,dx+10,dy,dx-5,dy+9],white,2,true)
   const shapes=mirrors
   if(mirror){
     if(m.sea){
@@ -148,7 +148,9 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
       if(on||lit)mark(p,'火',xx,yy,14,lit?orange:dim)
       else p.circle(xx,yy,3,dim)
     }
-    p.line([mid-6,yy+34,mid+6,yy+34,mid,yy+41],gold,1,true)
+    // Brackets mark a quantity, never an answer column.
+    const lip=count*unit/2-6
+    p.line([mid-lip,yy-35,mid-lip,yy-39,mid+lip,yy-39,mid+lip,yy-35],gold,2)
     const phase=t%2
     if(!u.reduced&&phase<1.5)p.star(mid+(Math.min(count-1,Math.floor(phase*count/1.5))-(count-1)/2)*unit,yy-16,6,white)
   }else chart(p,order,L,yy,W,step,t)

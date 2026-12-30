@@ -139,7 +139,7 @@ test('Previous saves: honour completed and in-progress invitations, close untouc
  delete won.activity.volley.released
  delete won.voyage.last.released
  assert.ok(valid(won))
- const old=archive(won).replace('"version":"1.0.0-rc.1"','"version":"0.91.1"')
+ const old=archive(won).replace('"version":"0.95.0"','"version":"0.91.1"')
  assert.ok(inspectArchive(old,won.mode))
  play(won).no('invite')
  const g=play({...won,activity:{...won.activity,contact:[]}})

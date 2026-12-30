@@ -6,8 +6,8 @@ export type Shot='red'|'green'|'lamps'|'storm'|'fleet'|'stage'|'anchor'|'sail'|'
 type Line=[Shot,string,string,string,string,string]
 export type Chapter={key:string;part:number;manual?:boolean;at:number}
 const intro:Line[]=[
-  ['red','小星','最后一班船','我叫小星。红旗客船载我们回家。','妈妈在第四座灯塔下等我。','看看旁边的小艇'],
-  ['green','油船长','为什么有两艘船？','客船坐满了，油桶装不下。','我的绿星小艇专给岸边的小灯送油。','听见风声了吗'],
+  ['red','小星','最后一班船','我叫小星。红旗客船载我们回家。','妈妈在第四座灯塔下等我。','看看旁边的油艇'],
+  ['green','油船长','为什么有两艘船？','客船坐满了，油桶装不下。','我的绿星油艇给岸边的小灯送油。','听见风声了吗'],
   ['storm','禾禾','桥要塌了！','暴风扯断桥绳，桥板会砸中船！','巨蟹用树根撑着桥。两艘船都停了。','看看回家的路'],
   ['lamps','禾禾','风吹灭了四座灯塔','队长，带我们修桥，送小星回家吧！','每点亮一座塔，客船就能再走一程。','听，桥下有声音'],
   ['signal','禾禾','雾怪抓住了小蟹','小蟹还抓着桥绳！紫条是雾怪的力气。','出招打跑雾怪，抛圈接小蟹上船！','怎么让灯亮'],
@@ -17,7 +17,7 @@ function bridge(m:View):Line[]{
   if(m.index===0)return intro.slice(0,4)
   if(m.index===5)return [
     ['anchor','禾禾','接过巨蟹的重担','巨蟹一直托着桥，钳子快没力了。','用找回的绳子和铜扣，让锚撑住桥。','还有谁在桥下'],
-    ['fleet','小星','桥下还有两艘船','红旗客船坐满了，灯油另装在绿星艇上。','桥一放就堵住水路。先让船走！','小艇能跟上吗'],
+    ['fleet','小星','桥下还有两艘船','红旗客船坐满了，绿星油艇另装灯油。','桥一放就堵住水路。先让船走！','油艇能跟上吗'],
     ['green','油船长','岸灯和灯塔','灯塔有存油。我的油是给岸灯的。','拖我过去，浅滩也能亮起来。','去接过桥绳']
   ]
   if(m.index===1&&m.owned)return [['clue','小星','小蟹来帮忙啦','去大吊桥，先得接上这座短桥。','我们挡住浪，小蟹就能夹回绳头！','一起去挡浪']]
@@ -95,9 +95,9 @@ export function departure(m:View):Line[]{
 function turningPoint(m:View,key:string):Line[]{
   if(key==='fork')return [
     ['fork','油船长','锚撑住了，巨蟹松手了！','我的艇太轻，迎着浪会翻。','拖我一起走，下一招得挡住大浪。','客船能先走吗'],
-    ['fleet','禾禾','两种办法都能救人','抢渡要用满蓄力。小艇系在左岸避风。','护送能多点亮岸灯。你来选。','去选航线']
+    ['fleet','禾禾','两种办法都能救人','抢渡要用满蓄力。油艇系在左岸避风。','护送能多点亮岸灯。你来选。','去选航线']
   ]
-  if(key==='road')return [['sail','小星','轮到岸上的人了',m.reef?.current?.route==='fast'?'客船过去了，小艇在左岸安全避风。':'我们拉着小艇过来了，岸灯也有油了！','桥下清空了。转动两边的绞盘放下桥。','让大家过桥']]
+  if(key==='road')return [['sail','小星','轮到岸上的人了',m.reef?.current?.route==='fast'?'客船过去了，油艇在左岸安全避风。':'我们拉着油艇过来了，岸灯也有油了！','桥下清空了。转动两边的绞盘放下桥。','让大家过桥']]
   if(key==='lock'){
     const why:Line[]=[
       ['lock','风岚','水面露出三面镜',m.sea?.boats===2?'邮船带着家书出发了！':m.sea?.carried?'小星抱紧了家书。':'小星的家书，交给谁带回家？',m.sea?.available?'选好谁带信，再照着倒影点灯。':'照着倒影，点亮一样的图案。',m.sea?.available?'给妈妈送信':'去照镜子'],
@@ -127,6 +127,12 @@ export function offshore(m:View,i:number):Line[]{
   }
   return lines
 }
+// Use the same conditions as the boarding screen. Story replay, route choices,
+// optional support and repeat races must never select a crew or a lane.
+export function directDeparture(m:View){
+  if(cue(m)!=='start'||m.skyPort||m.area===3||m.reef?.target||m.reef?.pattern&&m.all)return false
+  return !m.guest||m.stage.node==='1-2'&&m.guest.pet==='F04'
+}
 export function cue(m:View){
   if(m.job||!m.isVoyage||m.index!==m.cleared)return ''
   if(m.screen==='story')return 'start'
@@ -142,7 +148,7 @@ export function sequenceFor(m:View,key:string):Line[]{
   if(key==='harbor-lights'&&m.area===0&&m.docking){
     const both=m.docking.route==='escort'
     return [['shoal','禾禾','第一座塔亮了！','巨蟹松开了钳子。塔里的存油点亮了大灯。',
-      both?'小艇也到了！送来的油照亮了浅滩。':'油艇留在左岸。浅滩的灯还得等等。','看看下一段路']]
+      both?'油艇也到了！送来的油照亮了浅滩。':'油艇留在左岸。浅滩的灯还得等等。','看看下一段路']]
   }
   if(key==='homecoming'&&m.area===3&&m.total===24){
     const letter=m.fleet['2-6']===2
@@ -157,7 +163,7 @@ export function sequenceFor(m:View,key:string):Line[]{
   }
   if(key==='retell'){
     if(!m.area&&!m.index)return intro
-    const then:Line=['fleet','小星','为什么有两艘船？','客船坐满了，红旗船送我们回家。',m.area?'每个港口另派绿星艇，负责运送'+['灯油','邮件','火种','航图'][m.area]+'。':'绿星艇另送岸灯用的油。大塔里有存油。','回到这一站']
+    const then:Line=['fleet','小星','为什么有两艘船？','客船坐满了，红旗船送我们回家。',m.area?'每个港口另派绿星艇，负责运送'+['灯油','邮件','火种','航图'][m.area]+'。':'绿星油艇给岸灯送油。大塔里有存油。','回到这一站']
     return [intro[0],then,...departure(m)]
   }
   if(key.startsWith('sea-'))return offshore(m,Number(key.slice(4)))

@@ -175,7 +175,13 @@ export function routeWater(p:Paint,u:Frame,w:number,top:number,H:number,now:numb
     shipWake(p,q,line,45*s,t,ready?.85:.28)
     sheen(p,q,line,48*size,tilt)
     boat(p,q,y+bob,size,tilt,!i,ready||i?1:.52+.2*step)
-    if(!i)cargo(p,r.area,q-10*s,y-5*s+bob,16*s)
+    if(!i){
+      // Tie the same cargo silhouette to the real hull at every stage.
+      const radius=Math.min(17,15*s,H*.205)
+      const ax=Math.max(radius+2,q-18*s),ay=y-13*s+bob
+      p.circle(ax,ay,radius,'#09273a',ready?mint:'#e3bf82',1.4)
+      cargo(p,r.area,ax,ay,radius*1.65)
+    }
     else passenger(p,q,y+bob,.65*s)
     wash(p,q,line,48*size)
   }

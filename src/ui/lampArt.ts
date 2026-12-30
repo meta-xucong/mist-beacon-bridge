@@ -125,11 +125,11 @@ export function bay(p:Paint,w:number,h:number,oil:boolean,tree:boolean,boats:boo
     flare(p,w*(.1+f*.8),water-3-h*.11*Math.sin(f*Math.PI)-S*.15,S*.14,gold)
   }
   for(const x of [0,w*.8])p.box(x,Y+5,w*.2,17,6,'#172745','#67738c',2)
-  const tx=w*.88
+  const tx=w*.12
   artPart(p,'tower',tx,water-S*.86,S*.63,S*1.87)
   glow(p,tx,water-S*1.56,S*.61,gold,.74)
   flare(p,tx,water-S*1.56,S*.16,paper)
-  lampTree(p,w*.12,water-S*.48,S*.91,tree,t)
+  lampTree(p,w*.86,water-S*.48,S*.91,tree,t)
   if(boats)for(let j=0;j<5;j++){
     const f=(.18+j*.14+t*.027)%1,xx=w*(.06+f*.88),yy=water+(h-water-48)*(.62+j%2*.18)+Math.sin(t*2+j)*2
     paperBoat(p,xx,yy,S*(.21+j%3*.068))

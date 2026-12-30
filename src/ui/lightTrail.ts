@@ -47,7 +47,7 @@ function current(p:Paint,x:number,y:number,toX:number,toY:number,col:string,widt
 }
 
 // Show one available cast on the selected pool. No search for a solution.
-function cast(p:Paint,u:Frame,m:Mate,x:number,y:number,w:number,h:number){
+export function cast(p:Paint,u:Frame,m:Mate,x:number,y:number,w:number,h:number){
   const lights=drifts[u.tab],d=w*.244,e=h*.334
   const X=(n:number)=>x+(cellX(n)-1.5)*d,Y=(n:number)=>y+(cellY(n)-1)*e
   p.box(x-w/2,y-h/2,w,h,12,'#041930ee','#64899d')
@@ -73,26 +73,25 @@ function cast(p:Paint,u:Frame,m:Mate,x:number,y:number,w:number,h:number){
   p.sprite(m.index,X(startPier),Y(startPier)+e*.48,e*1.16)
 }
 
-export function destinations(p:Paint,u:Frame,m:Mate,x:number,y:number,w:number,h:number,run?:Outing,b?:Water){
-  const water=run?.water??u.tab
-  const q=u.lampPeek??u.lampTarget,mid=x+w*.5,H=Math.min(78,Math.max(48,h*.188))
-  const W=Math.min(136,w*.30),top=y+53
-  if(!run&&u.lampPeek===undefined)cast(p,u,m,mid,top+H/2,Math.min(140,w-2*W-25),H)
+export function destinations(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
+  const water=u.tab
+  const q=u.lampPeek??u.lampTarget
+  const W=Math.min(138,Math.max(90,w*.3))
   for(let i=0;i<2;i++){
-    const left=i?x+w-W-7:x+7,hot=q===i
+    const left=x+w-W-7,hot=q===i
     const record=u.model.lanterns?.best?.[2*water+i],saved=record&&drift(record)
-    const available=!b||b.open.some(n=>b.banks[n]&(1<<i)),tone=hot?gold:available?mint:'#9baebc'
-    const title=coasts[i]+(b?available?'可达':'需撤回':saved?'，回看最佳，'+describe(saved):'，看去向')
-    const cy=top+H/2
-    const dy=u.lampPeek!==undefined||u.lampReset?0:p.button('bank-'+i,title,left,cy-23,W,46)
+    const tone=hot?gold:mint
+    const title=coasts[i]+(saved?'，回看最佳，'+describe(saved):'，看去向')
+    const cy=y+(i?h-73:77)
+    if(hot)current(p,x+w*.5,y+h*.68,left+W*.34,cy,mint,2)
+    const dy=u.lampPeek!==undefined||u.lampReset||u.lampEdit?0:p.button('bank-'+i,title,left,cy-23,W,46)
     const ay=cy+dy
     tablet(p,left,ay-22,W,44,hot?'#765233':'#1c475a','#0a223b',tone,hot)
     festivalMark(p,left+19,ay+1,15,i===0)
-    p.text(coasts[i],left+W*.57,ay,15,available?white:paper)
+    p.text(coasts[i],left+W*.57,ay,15,white)
     const X=left+W-13
-    if(!available)p.icon('back',X,ay,14,'#f7b4af')
-    else if(hot)p.icon('check',X,ay,15,gold)
-    else if(!b&&saved)p.icon('play',X,ay,12,mint)
+    if(hot)p.icon('check',X,ay,15,gold)
+    else if(saved)p.icon('play',X,ay,12,mint)
     else p.icon('go',X,ay,14,tone)
   }
 }

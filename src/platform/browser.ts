@@ -1,3 +1,4 @@
+import {firstBurst} from '../ui/rigging.ts'
 import {board} from '../domain/homeward.ts'
 import {activation} from './activation.ts'
 import {arrival} from '../ui/tale.ts'
@@ -226,26 +227,31 @@ async function play(){
     }
     const sailing=phone&&u.panel==='breakers'&&!seaEnded&&!u.sealLesson&&!u.duo&&!u.tideReview&&!currentPage(u)
     const split=sailing||u.panel==='field'||u.panel==='breakers'&&(u.sealLesson||u.duo||seaEnded&&(!u.tideReview||!!u.tideReview.routes))
+    const chart=phone&&['roots','twins','sky','twinBook'].includes(u.panel)
+    const crew=phone&&u.panel==='play'&&['crew','finish','evolved','shop'].includes(m.screen)
     const compactPanel=phone&&['lampNight','lapCheck','original','voyageReplay','crewStories','trial','homeward','bannerBook','coatRoom','tideRoom'].includes(u.panel)
-    const family=phone&&(['permit','shelves','contents','family','scope','placement','pace','trends','trail'].includes(u.panel)||
-      u.panel==='lesson'&&(!!m.summary||!!m.lesson&&!m.lesson.expired&&!m.lesson.id.startsWith('H26_')))
-    const side=phone&&(family||compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade','starNest','starEgg','starBench'].includes(u.panel)||u.panel==='play'&&(
-      ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'&&!(m.task?.kit&&height<315)&&!m.task?.id.startsWith('H26_')))
-    const tall=!side&&height<530
-    const key=family?'family':sailing?'sail':compactPanel?'panel':side?'side':tall?'long':'classic'
+    const family=phone&&(['transform','permit','shelves','contents','family','scope','placement','pace','trends','trail'].includes(u.panel)||
+      u.panel==='lesson'&&(!!m.summary||!!m.lesson&&!m.lesson.expired))
+    const side=phone&&(chart||crew||family||compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade','starNest','starEgg','starBench'].includes(u.panel)||u.panel==='play'&&(
+      ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'))
+    const sheet=phone&&!side&&['pennants','cove','discovery','wild','salvage','dispatch','regatta','fair','journal','shore','flowers','recap'].includes(u.panel)
+    const tall=!side&&!sheet&&height<530
+    const boardLesson=side&&u.panel==='play'&&!!(m.task?.kit||m.task?.id.startsWith('H26_'))
+    const key=sheet?'sheet':boardLesson?'methods':chart?'chart':crew?'crew':family?'family':sailing?'sail':compactPanel?'panel':side?'side':tall?'long':'classic'
     const page=tall?[u.panel,m.screen,u.tab,m.stage.node].join('/'):''
     if(lastPage!==page){wrap.scrollTop=0;lastPage=page}
     const view=currentPage(u)?'plot':m.meeting?'pet':u.panel==='play'?m.screen:u.panel
     if(wrap.dataset.view!==view)wrap.dataset.view=view
     if(shape!==key){
       shape=key
-      const k=Math.min(1,width/640,height/(sailing?340:compactPanel?294:221))
-      const v=family?{w:Math.max(640,Math.round(400*width/height)),h:400}:side?{w:Math.round(width/k),h:Math.min(529,Math.round(height/k))}
+      const k=Math.min(1,width/640,height/(boardLesson?320:chart?378:crew?320:sailing?340:compactPanel?294:221))
+      const sheetScale=Math.min(1,width/762,height/360)
+      const v=sheet?{w:Math.round(width/sheetScale),h:Math.min(529,Math.round(height/sheetScale))}:family?{w:Math.max(640,Math.round(400*width/height)),h:400}:side?{w:Math.round(width/k),h:Math.min(529,Math.round(height/k))}
         :tall?{w:Math.max(320,Math.min(444,Math.round(width))),h:570}
         :viewport(width,height)
       vw=v.w;vh=v.h
       const unit=tall?Math.min(1,width/vw):Math.min(width/vw,height/vh)
-      wrap.dataset.layout=family||sailing||compactPanel?'side':key
+      wrap.dataset.layout=sheet||chart||crew||family||sailing||compactPanel?'side':key
       root.style.width=vw*unit+'px';root.style.height=vh*unit+'px'
       const px=Math.min(compact?2:2.5,devicePixelRatio*unit)
       canvas.width=Math.round(vw*px);canvas.height=Math.round(vh*px)
@@ -312,7 +318,7 @@ async function play(){
       previousDepth=depth
       const goal=m.work?instruction(m.job!.id):m.reef?.current?'修桥 '+bridgeDone(m)+' / '+fullMist+(m.phase==='choose'?'，'+stepName(m):''):'剩雾 '+m.fog
       const description=m.lesson?m.lesson.title+' '+m.lesson.hint:u.panel==='weekly'&&u.week?.match?.prompt?u.week.match.prompt:m.screen!=='fight'?m.caption:m.stage.name+'。体力 '+m.hp+'，'+goal+'，蓄力 '+m.energy+(m.reef||m.work?'，风浪 ':'，预告反击 ')+m.revenge+'。'+
-        (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?(m.job?m.stage.onClear:arrival(m)):m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:m.reef&&!m.reef.left?'点灯后答对一道题，可以用两招':costName(m)+'，请选择招式')
+        (m.lighting?m.land.puzzle+'。'+(m.area===1?'倒影亮起了'+['月','日','星'][m.knots]+'形灯':m.area===2?'有'+m.land.order[m.knots]+'个空炉格':m.area===3?'船停在'+m.land.order[m.knots]:m.land.order[m.knots]+'形绳扣'):m.task?m.task.prompt+' '+m.task.hint+' '+m.task.explanation:m.phase==='won'?(m.job?m.stage.onClear:arrival(m)):m.phase==='lost'?'体力用完了':m.reef?.ready?labels[m.reef.ready]:firstBurst(m)?m.player.burst+'，一击破雾':m.reef&&!m.reef.left?'点灯后答对一道题，可以用两招':costName(m)+'，请选择招式')
       const value=u.panel==='cup'||(u.panel==='play'&&m.screen==='fight'&&m.bow?.held)||currentPage(u)||m.lighting&&m.area===1&&m.sea?.available?p.heading:(p.heading?p.heading+'。':'')+description+(u.draft?'。已选 '+u.draft:'')
       if(prompt.textContent!==value)prompt.textContent=value
       alt.setAttribute('aria-label',p.heading||'雾海灯塔队')

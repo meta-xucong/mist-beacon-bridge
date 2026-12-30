@@ -8,6 +8,14 @@ export type Button={id:string;label:string;x:number;y:number;w:number;h:number;d
 export const ink='#102d44',paper='#fff6d6',gold='#ffda79',white='#fffdf1',mint='#68efe1'
 export const clamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,n))
 export const tau=Math.PI*2
+// A landscape sheet places the scene and its controls side by side.
+// Coordinates are shared by drawing, touch targets and keyboard focus.
+export function spread(w:number,h:number,limit:number){
+  const side=h<530&&w>=720
+  const width=Math.min(limit,side?(w-22)/2:w-18)
+  const gap=side?width+8:0
+  return {side,width,gap,left:(w-gap-width)/2,center:(w-gap)/2}
+}
 export class Paint {
   c:CanvasRenderingContext2D
   images:Images

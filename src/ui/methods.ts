@@ -3,17 +3,20 @@ import {type Paint,white,paper,ink,gold,mint} from './paint.ts'
 import {tablet} from './atelier.ts'
 
 // Compact integer pad leaves the diagram visible during a correction.
-export function methods(paragraph:typeof import('./quiz.ts').paragraph,p:Paint,u:Frame,card:string,title:string,hint:string,x:number,y:number,w:number,h:number,disabled:boolean,repeat:boolean){
-  const bottom=y+h-143,c=x+w/2,draft=u.draft??''
+export function methods(paragraph:typeof import('./quiz.ts').paragraph,p:Paint,u:Frame,card:string,title:string,hint:string,x:number,y:number,w:number,h:number,disabled:boolean,repeat:boolean,beside?:{x:number;y:number;w:number;h:number}){
+  const inputX=x,inputWidth=w,bottom=y+(beside?(h-143)/2:h-143),draft=u.draft??''
+  if(beside)({x,y,w,h}=beside)
+  const c=x+w/2
   const issue=(u.model.lesson??u.model.task)!.issue
   const unfolded=u.dissect===issue
-  const help=hint?Math.min(42,(h-148)*.21):0
-  const height=Math.min(84,Math.max(49,h-148-42-help))
-  const z=bottom-5-height-help
+  const room=beside?h:h-148
+  const help=hint?Math.min(48,room*.22):0
+  const height=Math.min(beside?115:84,Math.max(49,room-42-help))
+  const z=y+room-height-help
   const mirror=card==='H26_beam1'&&u.model.task?.again
   const flip=(s:string)=>mirror?s.replace(/[左右]/g,v=>v==='左'?'右':'左'):s
   paragraph(p,flip(title),c,y+(z-y)/2,w,z-y,white,18)
-  if(hint)paragraph(p,flip(hint),c,bottom-5-help/2,w,help,paper,15)
+  if(hint)paragraph(p,flip(hint),c,y+room-help/2,w,help,paper,15)
   const second=card.endsWith('2'),scale=card.includes('scale'),angle=card.includes('angle'),beam=card.includes('beam')
   const key=unfolded?'还原':angle?'拼角':scale?'抵消':beam?'合并':'拆项'
   const dy=p.button('unfold',key,x,z,w,height)
@@ -37,7 +40,7 @@ export function methods(paragraph:typeof import('./quiz.ts').paragraph,p:Paint,u
       p.line(pts,j%2?'#2374bb':'#1a735e',1,true)
       p.line([...pts,ox,oy],j%2?white:mint,1.6)
     }
-    if(unfolded)p.text((second?'180':'90')+'° ÷ '+count,43,0,20,gold)
+    if(unfolded)p.text((second?'180':'90')+'° ÷ '+count+' = □°',29,0,19,gold)
   }else if(scale){
     const count=second?4:3
     for(const side of [-1,1]){
@@ -86,6 +89,15 @@ export function methods(paragraph:typeof import('./quiz.ts').paragraph,p:Paint,u
     }
   }
   p.c.restore()
+  x=inputX;w=inputWidth
+  const pad=x+w/2
+  if(angle&&u.keyDesk!==issue&&!draft){
+    const by=bottom+32+p.button('angleEntry','填写角度',pad-80,bottom+32,160,69)
+    tablet(p,pad-80,by,160,69,'#196083','#0a354e',mint,true)
+    p.text('□°',pad-18,by+34,27,gold)
+    p.icon('go',pad+45,by+34,21,mint)
+    return
+  }
   const unit=(w+4)/5
   for(let i=0;i<10;i++){
     const d=String((i+1)%10)
@@ -94,6 +106,6 @@ export function methods(paragraph:typeof import('./quiz.ts').paragraph,p:Paint,u
   const yy=bottom+98
   p.pill('erase','退格',x,yy,unit,45,false,14,!draft)
   p.box(x+unit+4,yy,unit*2-8,45,9,ink,repeat?'#ff9883':mint)
-  p.text((repeat?'× ':'')+(draft||'□'),x+unit*2,yy+23,20,draft?gold:white,'center',unit*2-13)
+  p.text((repeat?'× ':'')+(draft||'□')+(angle?'°':''),x+unit*2,yy+23,20,draft?gold:white,'center',unit*2-13)
   p.pill('submitDraft',repeat?'改一改':'提交',x+unit*3,yy,unit*2-4,45,!disabled,16,disabled)
 }

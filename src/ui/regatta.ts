@@ -3,7 +3,7 @@ import {corona,glow} from './shine.ts'
 import {crest} from './keepsakes.ts'
 import {course} from '../domain/crossing.ts'
 import {mark} from './locks.ts'
-import {Paint,ink,white,paper,gold,mint} from './paint.ts'
+import {spread,Paint,ink,white,paper,gold,mint} from './paint.ts'
 import type {Frame} from './model.ts'
 
 type Model=Frame['model']
@@ -26,10 +26,11 @@ function lamp(p:Paint,x:number,y:number,on:boolean,star:boolean){
   artPart(p,'beacon',x,y,16);p.c.restore()
 }
 function race(p:Paint,u:Frame,w:number,h:number){
-  const m=u.model,W=Math.min(440,w-20),x=w/2,l=x-W/2,y=(h-488)/2,B=(W-36)/2
+  const m=u.model,{side,width:W,gap}=spread(w,h,440),B=(W-36)/2
+  let x=(w-gap)/2,l=x-W/2,y=(h-(side?346:488))/2
   const full=m.lights===4,n=m.night?.count??0,C=full?100:130
   p.heading='吊桥重战'
-  panel(p,l,y,W,488)
+  panel(p,l,y,W,side?346:488)
   p.text(p.heading,x-32,y+31,22,white)
   for(let i=0;i<4;i++)p.star(x+34+i*20,y+30,9,i<m.lights?gold:'#55788c')
   for(let j=0;j<4;j++){
@@ -40,8 +41,7 @@ function race(p:Paint,u:Frame,w:number,h:number){
     const yy=top+p.button('race-'+pattern+'-'+route,pattern+title+(done?' 已平稳到港':''),left,top,B,C,!m.eligible)
     tablet(p,left,yy,B,C,done?'#197b76':'#205879','#102f4c',done?gold:'#81c4db',!!done)
     if(done)glow(p,left+B-17,yy+20,26,gold,.59)
-    p.text(pattern,left+17,yy+21,18,mint)
-    waves(p,cx-6,yy+28,b,8)
+    waves(p,cx-6,yy+31,b,12)
     p.icon(done?'check':'play',left+B-17,yy+20,18,done?gold:paper)
     for(let k=0;k<=escort;k++){
       const X=cx+(k-escort/2)*37
@@ -51,6 +51,10 @@ function race(p:Paint,u:Frame,w:number,h:number){
     p.text(title,full?cx-35:cx,yy+(full?51:82),17,paper)
     p.text(best?(best.stable?'':'救回 ')+best.moves+'招  ♥ '+best.hp+'/'+best.limit:'—',cx,yy+(full?74:101),13,gold,'center',B-6)
     if(help)p.text('援助 '+(help.stable?'★ ':'')+help.moves+'招  ♥ '+help.hp+'/'+help.limit,cx,yy+(full?90:118),12,mint,'center',B-4)
+  }
+  if(side){
+    x+=gap;l+=gap;y=(h-(full?229:161))/2-(full?258:328)
+    panel(p,l,y+(full?258:328),W,full?229:161)
   }
   if(full){
     const k=course(n),target=k.target==='fast'?'抢渡':'护送'

@@ -3,7 +3,7 @@ import {paperBoat,festivalMark} from './lampArt.ts'
 import {twinRun} from '../domain/twins.ts'
 import type {Frame} from './model.ts'
 import {person} from './model.ts'
-import {Paint,gold,paper,white} from './paint.ts'
+import {Paint,gold,paper,white,mint} from './paint.ts'
 import {artPart,medallion,panel,tablet} from './atelier.ts'
 import {crown,root,tideCrown} from './keepsakes.ts'
 import {weasel} from './leafFriend.ts'
@@ -76,8 +76,12 @@ function picture(p:Paint,u:Frame,a:GameCard,x:number,y:number,s:number){
   switch(a.id){
     case 'earlyCharts':artPart(p,'boat',x,y+3,s*.92);p.star(x+s*.29,y-s*.23,s*.22,gold);break
     case 'go-cove':weasel(p,x,y-s*.11,s*.91,0,true);artPart(p,'leaf',x,y+s*.24,s);break
-    case 'roots':root(p,x,y,s*.41);break
-    case 'sky':starRay(p,x,y,s*1.16,m.homeward.sky?.skin);break
+    case 'roots':
+      p.line([x-s*.26,y,x+s*.27,y+s*.1],gold,2)
+      root(p,x-s*.29,y,s*.23);artPart(p,'boat',x+s*.25,y,s*.7);break
+    case 'shore-F05':p.icon('book',x,y,s*.68,paper);p.line([x-s*.37,y+s*.24,x+s*.35,y+s*.24],mint,3);break
+    case 'shore-F08':artPart(p,'lamp',x,y,s*.6,s*.9);break
+    case 'sky':starRay(p,x,y,s*1.16,m.homeward.sky?.skin);p.star(x+s*.38,y-s*.24,s*.21,gold);break
     case 'findMoreCrew':pet(m.squad[0].index);starPrint(p,x+s*.35,y+s*.2,s*.19);break
     case 'flowers':pet(4);crown(p,x,y+s*.48,s);break
     case 'visitTrail':pet(person(m.habitats.find(v=>v.path!==v.found)?.family??trails.find(v=>!m.rare.includes(v.family))?.family??'F05').index);artPart(p,'moon',x+s*.31,y-s*.2,s*.36);break
@@ -112,8 +116,7 @@ export function arcade(p:Paint,u:Frame,w:number,h:number){
   const W=Math.min(w-16,wide?810:474),H=Math.min(h-12,wide?single?320:412:single?394:568)
   const x=(w-W)/2,top=(h-H)/2,l=x+13,b=W-26,c=w/2
   const compact=H<315,head=compact?47:58,row=compact?44:51
-  const foot=compact?0:wide?59:70
-  const topRow=top+head+row+(compact?4:7),space=top+H-foot-topRow-(compact?2:5)
+  const topRow=top+head+row+(compact?4:7),space=top+H-topRow-(compact?2:5)
   const rows=Math.ceil(list.length/cols),dy=Math.min(wide?138:212,space/rows)
   const y=topRow+(space-dy*rows)*.5
   const colors=['#9deaff','#8ef3c9','#ffda8d'],col=colors[tab]
@@ -121,7 +124,7 @@ export function arcade(p:Paint,u:Frame,w:number,h:number){
   const exit=source==='homeward'?u.model.total<24?'回外海':'回第二章':source==='detail'?'回到图鉴':u.focus==='crew'?'回到伙伴':'回海图 · '+u.model.land.name
   p.heading='小游戏 · '+shelves[tab]
   panel(p,x,top,W,H)
-  if(u.model.total>=6){
+  if(u.model.total>=6&&tab===0&&!expanded){
     const book=u.model.lanterns,lit=litQuay(book)
     const bw=Math.min(200,b-126),bx=x+W-bw-63,bh=head-3
     const by=top+2+p.button('lampNight',book?.live?'继续苔桥灯会':'苔桥灯会，'+lit.filter(Boolean).length+'处亮灯',bx,top+2,bw,bh,u.model.locked)
@@ -145,7 +148,7 @@ export function arcade(p:Paint,u:Frame,w:number,h:number){
     gameIcon(p,c-58,top+head*.51,25)
   }
   const X=x+W-32,Y=top+head*.5+p.button('close',exit,X-23,top+2,46,head-3)
-  medallion(p,X,Y,17,p.hover==='close');p.icon('exit',X,Y,18)
+  medallion(p,X,Y,17,p.hover==='close');p.icon('back',X,Y,20)
   const span=(b+6)/3
   if(expanded)p.pill('foldShelf-'+tab,'‹  返回'+shelves[tab],l,top+head,b,row,true,17)
   else shelves.forEach((name,i)=>{
@@ -203,5 +206,4 @@ export function arcade(p:Paint,u:Frame,w:number,h:number){
     if(small&&off)p.icon('lock',tx-Math.min(tw*.43,44),ty+20,13,'#b6c9d5')
     p.text(a.lock||a.note,tx+(small&&off?7:0),ty+20,13,off?'#aec8d7':col,'center',tw-(small&&off?15:0))
   })
-  if(foot)p.pill('back',exit,l,top+H-foot,b,foot-15,true,17)
 }

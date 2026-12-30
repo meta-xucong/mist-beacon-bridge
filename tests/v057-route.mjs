@@ -135,7 +135,7 @@ export async function cross({p,read,pic,hit,final,log,solo}){
     log('tidal',stat)
     console.log('PORT',i,b.step,b.hearts,b.pearls,stars(b),run.log,history.join('/'))
     await pic('two-won-'+i)
-    if(process.argv.includes('--v0913')||process.argv.includes('--v100')){
+    if(process.argv.includes('--v0913')||process.argv.includes('--v100')||((process.argv.includes('--v095')||process.argv.includes('--v094'))||process.argv.includes('--v093'))){
       const before=await read()
       await hit('showPort')
       await pic('two-report-'+i)
@@ -152,7 +152,7 @@ export async function cross({p,read,pic,hit,final,log,solo}){
       await hit('endReview')
       assert.deepEqual(await read(),before)
     }
-    await hit('close')
+    await hit(process.argv.includes('--v095')?'back':'close')
   }
   const post=await read()
   assert.deepEqual(post.study,final.study);assert.deepEqual(post.growth,final.growth)

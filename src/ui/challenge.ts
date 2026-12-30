@@ -1,6 +1,6 @@
 import {readTool,method} from '../domain/sigils.ts'
 import type {Frame} from './model.ts'
-import {type Paint,gold,ink,mint,paper,white} from './paint.ts'
+import {spread,type Paint,gold,ink,mint,paper,white} from './paint.ts'
 import {panel,tablet,artPart} from './atelier.ts'
 import {flare,glow} from './shine.ts'
 import {tideCrown} from './keepsakes.ts'
@@ -27,15 +27,16 @@ export function pennant(p:Paint,x:number,y:number,type:Pennant,on:boolean,r=1){
   ctx.restore()
 }
 export function flagChart(p:Paint,u:Frame,w:number,h:number){
-  const m=u.model,v=m.homeward,c=w/2,W=Math.min(536,w-12),l=c-W/2+16,b=W-32,Y=(h-516)/2
-  panel(p,l-16,Y,W,516)
+  const m=u.model,v=m.homeward,{width:W,gap,side}=spread(w,h,536)
+  const c=w/2,l=c-(W+gap)/2+16,b=W-32,Y=(h-(side?344:516))/2
+  panel(p,l-16,Y,W+gap,side?344:516)
   p.heading='王冠航线'
   tideCrown(p,l+24,Y+31,37)
   p.text(p.heading,c-18,Y+32,21,gold)
-  p.text(pennantCount(v)+' / 12',l+b-31,Y+32,16,paper)
+  p.text(pennantCount(v)+' / 12',l+gap+b-31,Y+32,16,paper)
   const margin=b*.34,tile=(b-margin-7)/2
-  for(const [j,kind] of pennants.entries()){
-    const x=l+margin+j*(tile+7)+tile/2
+  for(const d of side?[0,gap]:[0])for(const [j,kind] of pennants.entries()){
+    const x=l+d+margin+j*(tile+7)+tile/2
     pennant(p,x,Y+75,kind,true,.78)
     if(!j){
       p.text('单宠',x-20,Y+105,14,paper)
@@ -46,8 +47,9 @@ export function flagChart(p:Paint,u:Frame,w:number,h:number){
       pearl(p,x+30,Y+105,7)
     }
   }
+  let marked=false
   for(let i=5;i<11;i++){
-    const row=v.ports[i],y=Y+125+(i-5)*52
+    const row=v.ports[i],y=Y+125+((i-5)%(side?3:6))*52,l=c-(W+gap)/2+16+(i>=8?gap:0)
     const current=row.run&&!board(i,row.run)!.end
     p.text(havens[i],l+margin*.47,y+18,15,white,'center',margin-8)
     p.text(current?'继续':'★ ≤ '+goal(i),l+margin*.47,y+35,12,current?gold:mint)
@@ -56,15 +58,18 @@ export function flagChart(p:Paint,u:Frame,w:number,h:number){
       const key='flag-'+i+'-'+kind
       const label=havens[i]+(j?'，不用工具，满心捞齐珠':'，一只伙伴三星')+(current?'，续战':'，出发')
       const yy=y+p.button(key,label,x,y,tile,47)
-      tablet(p,x,yy,tile,47,on?'#246362':'#154065','#09263f',on?gold:'#638fb1')
+      const first:boolean=!on&&!marked
+      marked||=first
+      tablet(p,x,yy,tile,47,on?'#246362':first?'#22648e':'#154065','#09263f',first?gold:on?mint:'#638fb1',first)
       pennant(p,x+tile*.265,yy+24,kind,on,.8)
       if(rec)p.text(rec.log.length/3+' 招',x+tile*.68,yy+24,15,gold)
       else p.icon('play',x+tile*.68,yy+24,19,paper)
     }
   }
   const full=pennantCount(v)===12
-  p.pill('back','返回',l,Y+445,full?b*.32:b,51,false,17)
-  if(full)p.pill('sky','星鳐远航   ›',l+b*.32+6,Y+445,b*.68-6,51,true,17)
+  const by=Y+(side?282:445),from=c-b/2
+  p.pill('back','返回',from,by,full?b*.32:b,51,false,17)
+  if(full)p.pill('sky','星鳐远航   ›',from+b*.32+6,by,b*.68-6,51,true,17)
 }
 
 // A practice frame is reconstructed every time from a stored best prefix.

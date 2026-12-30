@@ -58,7 +58,7 @@ test('V0911 reserve and streak use a single body, stable seats and the real targ
   }
   const s=archive(g.state)
   const version=JSON.parse(s).version
-  assert.equal(version,'1.0.0-rc.1')
+  assert.equal(version,'0.95.0')
   assert.ok(inspectArchive(s.replace('"version":"'+version+'"','"version":"0.91.0"'),g.state.mode))
  }
 })

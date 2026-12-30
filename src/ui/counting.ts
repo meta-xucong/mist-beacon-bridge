@@ -29,14 +29,6 @@ export function countDesk(p:Paint,axis:boolean,signed:boolean,draft:string,last:
       p.line([px,line,px-7,line-9,px+7,line-9],repeat?coral:gold,1,true)
       p.circle(px,line-24,15,repeat?coral:gold,paper,1.6)
       p.text(draft,px,line-24,17,ink,'center',27)
-    }else{
-      // No pointer before the first choice. The centre tick is a legal answer.
-      if(last)p.text('再选一次',c,line-26,15,mint)
-      else{
-        p.line([c-30,line-22,c+30,line-22,c+23,line-29],mint,2)
-        p.line([c-23,line-29,c-30,line-22,c-23,line-15],mint,2)
-        p.circle(c,line-22,6,white,mint)
-      }
     }
   }else{
     const width=w-44,step=width/10
@@ -72,7 +64,7 @@ export function countDesk(p:Paint,axis:boolean,signed:boolean,draft:string,last:
   }
   p.pill('keyDesk','键盘',x+w-64,y+85,62,42,false,15)
   const l=(w-12)*.205,t=y+131
-  p.pill(axis?'sea-minus':'sea-down','−',x,t,l,48,false,24,active&&n===(axis&&signed?-12:0))
+  if(!axis||active)p.pill(axis?'sea-minus':'sea-down','−',x,t,l,48,false,24,active&&n===(axis&&signed?-12:0))
   const left=x+l+4,on=active&&n===0
   const z=t+p.button('sea-zero',on?'已选 0':'选 0',left,t,l,48)
   // A key that sends zero to the answer slot, never a prefilled answer.
@@ -84,6 +76,6 @@ export function countDesk(p:Paint,axis:boolean,signed:boolean,draft:string,last:
     p.line([X-5,Z+5,X+5,Z-5],paper,2)
     p.line([X-3,Z-5,X+5,Z-5,X+5,Z+3],paper,2)
   }
-  p.pill(axis?'sea-plus':'sea-up','＋',x+l*2+8,t,l,48,false,21,active&&n===(axis?12:99))
+  if(!axis||active)p.pill(axis?'sea-plus':'sea-up','＋',x+l*2+8,t,l,48,false,21,active&&n===(axis?12:99))
   p.pill('submitDraft',repeat?'改一改':'提交',x+l*3+12,t,w-l*3-12,48,active&&!repeat,17,!active||repeat)
 }

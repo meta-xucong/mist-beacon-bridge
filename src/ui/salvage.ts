@@ -50,7 +50,8 @@ export function salvage(p:Paint,u:Frame,k:number,n:number,l:number,Y:number,w:nu
     }
     for(let j=0;j<count;j++){
       const a=X(j),b=X(net.exit(j)),wrong=live&&j===bad
-      const col=wrong?'#ff8c75':show&&j!==net.lane?'#57768c':colors[j]
+      const id='haul-'+net.move(j),watch=p.pressed||p.hover,lit=watch===id
+      const col=wrong?'#ff8c75':(show&&j!==net.lane||watch?.startsWith('haul-')&&!lit)?'#57768c':colors[j]
       const at=(v:number)=>a+(b-a)*v*v*(3-2*v)
       const points=Array.from({length:25},(_,i)=>[at(i/24),Y+262-i*3.44]).flat()
       p.line(points,'#09223d',12);p.line(points,col,6);p.line(points,'#12425a',2.7)
@@ -59,23 +60,26 @@ export function salvage(p:Paint,u:Frame,k:number,n:number,l:number,Y:number,w:nu
         flare(p,at(v),Y+262-v*83,3,col)
       }
       p.line([b-7,Y+187,b,Y+178,b+7,Y+187],col,3)
-      const x0=l+j*step+2,bw=step-4,id='haul-'+net.move(j)
+      const x0=l+j*step+2,bw=step-4
       const label=['左','中','右'][j===count-1?2:j]+'边出发，漂向'+['左','中','右'][net.exit(j)===count-1?2:net.exit(j)]+'边'
-      const dy=p.button(id,label,x0,Y+225,bw,70)
-      p.circle(a,Y+267,11,ink,col,2.5)
+      const dy=p.button(id,label,x0,Y+226,bw,68)
+      if(lit||!watch&&!u.reduced){
+        const v=u.reduced?1:clamp((t%1.85)/1.35,0,1)
+        p.c.save();p.c.globalAlpha=lit?.97:.46
+        artPart(p,'leaf',at(v),Y+256-v*73,lit?34:21)
+        p.c.restore()
+      }
+      const gap=a-hull,bend=gap*.15
+      const x1=hull+bend
+      p.line([x1,Y+337,x1+gap*.48,Y+333,a,Y+303,a,Y+288],'#102840',6)
+      p.line([x1,Y+337,x1+gap*.48,Y+333,a,Y+303,a,Y+288],col,2)
+      p.circle(a,Y+267+dy,20,lit?'#146f7e':ink,col,2.5)
       p.line([a-5,Y+269,a,Y+264,a+5,Y+269],paper,2.3)
-      p.button('wind-'+id,label,x0,Y+351,bw,60)
-      tablet(p,x0,Y+351+dy,bw,59,wrong?'#88353e':'#1f7281','#092b47',col,false)
-      if(j!==1||count===2)p.icon(j===0?'back':'go',a+(j===0?-1:1)*Math.min(33,bw*.32),Y+380,21,col)
-      else p.line([a-30,Y+384,a-24,Y+376,a-18,Y+384],col,3)
-      const xx=a+(j===count-1?-10:10)
-      p.text(['折叶','乘风','靠岸'][n],xx,Y+371,15,white)
-      const shift=Math.sign(net.exit(j)-j)*11
-      p.line([xx-shift,Y+399,xx,Y+399,xx+shift,Y+389],col,2)
-      p.line([xx+shift-4,Y+394,xx+shift,Y+389,xx+shift+4,Y+394],col,2)
+      p.line([a-21,Y+287+dy,a+21,Y+287+dy],col,2)
+      if(lit)glow(p,b,Y+172,32,col,.69)
       if(show&&j===net.lane){
         const v=u.reduced?0:1-clamp((elapsed%1050)/760,0,1)
-        p.box(x0,Y+351,bw,59,12,'#ffe47015',gold,3)
+        p.box(x0,Y+225,bw,69,12,'#ffe47015',gold,3)
         glow(p,a,Y+267,26,gold,.7)
         flare(p,at(v),Y+262-v*83,9,gold)
       }
@@ -172,7 +176,7 @@ export function salvage(p:Paint,u:Frame,k:number,n:number,l:number,Y:number,w:nu
   p.circle(x,base-13,15,ink,gold,1.6)
   artPart(p,shape[net.glyph],x,base-13,25)
   const id='haul-'+net.move(dir)
-  p.button('lens-'+id,'投影',x-40,base-55,80,94)
+  p.line([x,base+19,x,Y+355],locked?gold:mint,2.5)
   const span=(w-112)/2
   for(const j of [-1,1]){
     const a=j===1?l+w-span:l,off=j===1?dir===4:dir===0

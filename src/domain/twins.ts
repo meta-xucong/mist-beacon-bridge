@@ -93,3 +93,21 @@ export function twinMove(s:{twins?:Twins},a:Args){
   s.twins=t
   return true
 }
+
+// Only report whether each optional goal is still reachable from a committed prefix.
+const possible=new Map<string,number>()
+export function availableSeals(id:number,path:string):number{
+  if(!validId(id)||typeof path!=='string'||path.length>pairs[id].rows.length)return 0
+  const k=id+':'+path,known=possible.get(k)
+  if(known!==undefined)return known
+  const run=twinRun(id,path)
+  if(!run)return 0
+  if(run.end)return run.stamp?1<<badges.indexOf(run.stamp):0
+  let bits=0
+  for(const column of 'ABCDE'){
+    bits|=availableSeals(id,path+column)
+    if(bits===7)break
+  }
+  possible.set(k,bits)
+  return bits
+}

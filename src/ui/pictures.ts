@@ -308,6 +308,16 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
     if(next)p.circle(xx,yy,r+4,'#ffdf7e19',gold,2)
     const isOut=!!a.remove&&at>=0,full=!!a.remove&&marks.length>=a.b
     const down=p.button(key,(a.remove?isOut?'已去掉':full?'留下':'点掉':at<0?'点一下':'已点过')+(a.sides?(second?'右边':'左边'):'')+'第 '+(local+1)+' 个',left,top,cell,step,at>=0||full)
+    if(isOut&&k==='bird'){
+      const dt=u.reduced||u.panel!=='play'||at<marks.length-1?1:Math.min(1,Math.max(0,(Date.now()-(u.markAt??0))/365))
+      if(dt<1){
+        p.c.save();p.c.globalAlpha=1-dt*dt
+        object(p,k,j,second,xx+r*.8*dt,yy-r*1.32*dt,r*(1-.32*dt),gold)
+        p.c.restore()
+      }
+      p.line([xx-r*.44,yy+4,xx+r*.44,yy+4],'#93b2c6',2.5)
+      continue
+    }
     if(at>=0)p.circle(xx,yy,r+3,isOut?'#7a5452':'#247d71',isOut?'#ff9575':mint,2)
     if(isOut)p.c.globalAlpha=.32
     object(p,k,j,second,xx,yy+down,r,second?'#63d9ff':gold)
@@ -318,7 +328,7 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
       const n=countAt(k,marks,j,a.a)
       p.text(String(n),xx+r*.63,yy+r*.43,13,white)
     }
-    if(next||j===0&&!marks.length&&(k==='fish'||a.remove&&a.b>0))finger(p,xx,yy+3,u.reduced?0:(Date.now()-u.since)/1000)
+    if(!u.keyDesk&&(next||j===0&&!marks.length&&(k==='fish'||a.remove&&a.b>0)))finger(p,xx,yy+3,u.reduced?0:(Date.now()-u.since)/1000)
   }
 }
 

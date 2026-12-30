@@ -59,8 +59,9 @@ export function reunion(p:Paint,m:Model,x:number,base:number,width:number,height
   const saved=!!m.homeward.ports[4]?.best
   c.save();c.translate(x,base);c.scale(k,k)
   const horizon=home?0:-43
-  const hull=-97+(home?-9:4)*u
-  const kid=hull+14+(home?104*hug:0),mum=61-(home?13*hug:0)
+  const sailHome=home&&!saved?ease(clamp((elapsed-1.48)/1.08)):0
+  const hull=-97+(home?-9:4)*u-16*sailHome
+  const kid=hull+14+(home?104*hug+16*sailHome:0),mum=61-(home?13*hug:0)
   glow(p,60,-83+horizon,109,a>1?'#ffbe65':'#8de7ff',.47)
   for(let n=0;n<8;n++)crestWave(p,-145+n*37,-14+Math.sin(t*3+n)*2,34,t+n)
   if(!a&&m.docking){
@@ -152,6 +153,7 @@ export function reunion(p:Paint,m:Model,x:number,base:number,width:number,height
   }
   artPart(p,'boat',hull,-50,113)
   pennant(p,hull-7,-107,1.11,false,t)
+  if(home&&hug>.65){p.star(hull-2,-118,8,gold);flare(p,hull+5,-123,4,white)}
   sailor(p,kid,-31+8*hug-11*Math.sin(Math.PI*hug),false,hug,t)
   if(a){
     const send=posted?(a===1?u:1):home?hug:0

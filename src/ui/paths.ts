@@ -59,20 +59,20 @@ export function pathKeys(p:Paint,u:Frame,l:number,y:number,b:number,form:number)
 export function pathPreview(p:Paint,u:Frame,c:number,y:number,form:number){
   const path=chosenPath(u),yy=y+p.button('previewSkill','试试进化后的招式',c-116,y-25,232,50)
   tablet(p,c-116,yy-25,232,50,'#15455a',ink,mint,false)
+  const pulse=u.reduced?1:(p.time*.85)%1
+  breaker(p,c-97+17*pulse,yy-3,13,p.time)
+  artPart(p,'boat',c-53,yy+3,38)
   if(u.model.total<24){
-    p.sprite(person(u.focus,form).index,c-89,yy+20,39)
-    p.icon('go',c-61,yy,15,paper)
-    if(path==='guard')artPart(p,'shield',c-30,yy,29)
-    else for(const d of [-1,1])p.icon('bolt',c-30+d*9,yy,24,gold)
+    const first=opening(path,3)
+    if(first.shield)artPart(p,'shield',c-72,yy,23)
+    for(let i=0;i<first.energy;i++)p.icon('bolt',c-8-i*16,yy,19,gold)
   }else if(path==='guard'){
-    breaker(p,c-87,yy-3,15,p.time)
-    p.icon('go',c-59,yy,17,mint)
-    sigil(p,path,c-27,yy,32,form)
+    sigil(p,path,c-71,yy,28,form)
   }else{
-    crystal(p,c-92,yy,15,2)
-    p.line([c-75,yy,c-57,yy-10,c-38,yy],mint,2)
-    crystal(p,c-28,yy,14,0)
-    if(form===3)crystal(p,c-53,yy+8,10,1)
+    crystal(p,c-12,yy,12,2)
+    const X=c-28
+    p.line([X-9,yy-9,X,yy-17,X+8,yy-17],mint,2)
+    if(form===3)crystal(p,X+4,yy+10,8,1)
   }
   p.icon('play',c+18,yy,15,gold)
   p.text('试一招',c+64,yy,17,paper)

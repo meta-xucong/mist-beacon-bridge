@@ -112,7 +112,10 @@ export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x
     const verbal=['groups','equal','missing','frame','shape','sum','clock','pair','sticks','fruit','color'].includes(a.kind)
     const help=level>=3||verbal&&level?Math.max(0,Math.min(h*.35,58,h-prompt-48)):0
     if(prompt)paragraph(p,countTitle(s),cx,y+prompt/2,w,prompt,white,17)
+    const keyboard=(u.model.lesson??u.model.task)?.issue===u.keyDesk&&!!u.keyDesk
+    const start=p.buttons.length
     drawPicture(p,u,a,x,y+prompt,w,h-prompt-help,level)
+    if(keyboard)p.buttons.splice(start)
     if(help)paragraph(p,hint,cx,y+h-help/2,w,help,paper,15)
     return
   }
@@ -146,7 +149,7 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
   const top=end-block,space=beside?.h??(top-y-5)
   const help=q.hint?Math.min(68,space*.48):0
   const act=u.model.lesson??u.model.task,card=act?.id
-  if(card?.startsWith('H26_'))return methods(paragraph,p,u,card,q.title,q.hint,x,y,w,h,!!off,repeat)
+  if(card?.startsWith('H26_'))return methods(paragraph,p,u,card,q.title,q.hint,x,y,w,h,!!off,repeat,beside)
   const movable=act?.work==='axis'||act?.work==='rods',last=q.removed.at(-1)
   const prompt=(x:number,y:number,w:number)=>{
     const cx=x+w/2
@@ -207,12 +210,11 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
     const choice=q.choices.find(a=>a.id===draft[0])
     const t=top+(short?0:4)
     if(!choice){
-      if(!short&&!beside)p.text('①  判断   →   ②  理由',cx,t+10,15,mint)
       q.choices.forEach(({id,label},j)=>tile('concept-'+id,label,'',x,t+(beside?0:22)+j*51,w,48))
     }else{
       const span=Math.round(w*.32)
       tile('concept-'+choice.id,choice.label,'↶',x,t+8,span,155)
-      p.text('理由  →',x+span/2,t+142,14,gold,'center',span-6)
+      p.icon('go',x+span/2,t+142,19,gold)
       q.choices.forEach(({id},j)=>tile('reason-'+id,q.reasons![j],draft[1]===id?'✓':'',x+span+6,t+9+j*52,w-span-6,48))
     }
   }else{
@@ -225,11 +227,14 @@ export function handsOn(p:Paint,u:Frame,q:Activity,x:number,y:number,w:number,h:
         if(move&&move.id==='place-'+key&&!u.reduced){
           const f=Math.min(1,(Date.now()-move.start)/175),ease=1-(1-f)**3
           const tx=l+(move.x-l)*(1-ease),ty=t+(move.y-t)*(1-ease)-10*Math.sin(f*Math.PI)
-          tile(move.id,a.label,slot?String(j+1):'',tx,ty,cell,54)
-        }else tile('place-'+key,a.label,slot?String(j+1):'',l,t,cell,54)
+          tile(move.id,a.label,slot?'↶':'',tx,ty,cell,54)
+        }else tile('place-'+key,a.label,slot?'↶':'',l,t,cell,54)
       }else{
         p.box(l,t,cell,54,10,'#09273b','#48768a')
-        if(slot)p.text(''+(j+1),l+cell/2,t+27,22,'#68949f')
+        if(slot&&j===draft.length){
+          p.box(l,t,cell,54,10,'#174361',mint,2)
+          p.icon('go',l+cell/2,t+27,24,mint)
+        }else if(slot)p.circle(l+cell/2,t+27,4,'#507388')
       }
     }
     q.choices.forEach(({id},j)=>{

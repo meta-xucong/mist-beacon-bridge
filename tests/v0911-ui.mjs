@@ -18,8 +18,29 @@ try{
  const {p,btn,read,hit,load,snap,reload,close}=await island(br,390,844,'check-'+version,true)
  const file=old?older:current
  const ids=()=>p.locator('button[data-action]:enabled').evaluateAll(rows=>rows.map(q=>q.dataset.action))
+ const shoot=async(key,ms)=>{
+   const saved=await read()
+   await hit('shoot-'+key,240)
+   if(!old&&process.argv.includes('--v094')){
+     const fire=(await ids()).find(x=>x.startsWith('fireBow-')&&x.endsWith('-'+key))
+     assert.ok(fire)
+     assert.deepEqual(await read(),saved)
+     await hit(fire,ms)
+   }else await p.waitForTimeout(ms)
+ }
  const metric=counts[version]={}
  const view=async n=>{await snap(n);metric[n]=await ids()}
+ const preview=async(id,name)=>{
+   if(!process.argv.includes('--v093')||old)return
+   const saved=await read(),keys=await ids()
+   const r=await btn(id).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2
+   await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(260)
+   await snap('hold-'+name)
+   assert.deepEqual(await read(),saved)
+   await p.mouse.move(3,3,{steps:6});await p.mouse.up();await p.waitForTimeout(260)
+   assert.deepEqual(await ids(),keys)
+   assert.deepEqual(await read(),saved)
+ }
  const port=async data=>{await load(data,file);await hit('go-homeward');await hit('port-0',350)}
  const resize=async(w,h)=>{await p.setViewportSize({width:w,height:h});await p.waitForTimeout(350)}
  const sizes=async name=>{
@@ -46,6 +67,7 @@ try{
  assert.ok(id)
  if(!old){
   assert.equal((await ids()).filter(k=>k.startsWith('bring-')).length,0)
+  for(const k of metric.wheel.filter(k=>k.startsWith('baton-')))await preview(k,k)
   await sizes('wheel')
   const previous=await btn(id).elementHandle()
   await hit('helmTeam');await view('manual');await sizes('manual')
@@ -73,6 +95,7 @@ try{
  await view('pilot')
  const saved=await read(),log=saved.voyage.homeward.ports[0].run
  if(!old){
+  await preview(metric.pilot.find(k=>k.startsWith('pilot-')),'pilot')
   await sizes('pilot')
   await hit('helmTeam')
   await view('reserve')
@@ -89,6 +112,7 @@ try{
    const id=move.key==='read71'?'read71-2-'+move.family+'-'+move.skill:move.key+'-'+move.family+'-'+move.option
    await load(state,file);await readScenes(p);await view(tag)
    const label=present(state).roster.find(q=>q.id===plan.target)?.name
+   await preview(id,tag+'-path')
    await hit(id,810)
    const held=await read()
    assert.equal(present(held).bow.support,plan.target)
@@ -99,12 +123,26 @@ try{
      assert.ok(hint.includes(label??'保住'))
    }
    const alt=held.activity.party.find(f=>f!==plan.mentor)
+   await preview('archer-'+alt,tag+'-alternate')
+   await preview('shoot-star',tag+'-reward')
+   await preview('shoot-paw',tag+'-paw')
    await hit('archer-'+alt);await view(tag+'-changed')
    const text=await btn('shoot-star').getAttribute('aria-label')
    assert.ok(!text.includes(label??'保住'))
+   if(!old&&tag==='streak'&&process.argv.includes('--v094')){
+     await hit('shoot-star',250)
+     const staged=(await ids()).find(id=>id.startsWith('fireBow-'+alt+'-'))
+     assert.ok(staged,'alternate archer can confirm')
+     await view('alternate-aim')
+     await hit('shoot-star',250)
+     assert.ok(!(await ids()).includes(staged))
+     await hit('shoot-star',250)
+     assert.deepEqual(await read(),held)
+   }
    await hit('archer-'+plan.mentor)
+   if(process.argv.includes('--v094'))assert.ok(!(await ids()).some(k=>k.startsWith('fireBow-')))
    assert.deepEqual(await read(),held)
-   await hit('shoot-star',710)
+   await shoot('star',710)
    const won=await read()
    assert.equal(won.activity.volley.shot.support,plan.target)
    assert.deepEqual(won.study,state.study)
@@ -127,15 +165,15 @@ try{
        assert.equal((await read()).voyage.screen,'map')
        await load(held,file)
        const opened=await read()
-       await hit('shoot-paw',300)
+       await shoot('paw',300)
        const wrong='bubble-'+((present(held).bow.lane+1)%3)
        await hit(wrong)
        assert.deepEqual(await read(),opened)
        await hit('unhook')
        assert.deepEqual(await read(),opened)
-       await hit('shoot-star',680)
+       await shoot('star',680)
        await noSecond()
-       await load(held,file);await hit('shoot-paw',300)
+       await load(held,file);await shoot('paw',300)
        const bubble='bubble-'+present(held).bow.lane
        if((await ids()).includes(bubble))await hit(bubble,740)
        const missed=await read()

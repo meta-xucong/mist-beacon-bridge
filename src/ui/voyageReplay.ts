@@ -319,12 +319,25 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
       p.text(row.step+' 招',l+10,R,14,row.pass?gold:paper)
     }
     const rowH=clamp(T*.27,80,138),header=y+44
-    p.text('选个目标',x+8,y+18,16,paper,'left')
+    p.text(u.changeGoal?'选个目标':'这趟挑战',x+8,y+18,16,paper,'left')
     const caption='最佳  '+track.count+'/3   '+track.steps+' 招'
     if(page.records?.[k])p.pill('tripHistory',caption+' ›',x+D-143,y-2,143,42,false,14)
     else p.text(caption,x+D-8,y+18,15,gold,'right')
+    if(!u.changeGoal){
+      const by=header+p.button('otherGoals','换目标，当前'+goals[k],x,header,D,rowH)
+      tablet(p,x,by,D,rowH,'#1a5875','#102342',mint)
+      const ty=by+rowH/2
+      if(k===0)tiara(p,x+34,ty,15)
+      else if(k===1)flare(p,x+34,ty,17,gold)
+      else if(k===3)badge(p,x+34,ty,16)
+      else p.icon('swap',x+34,ty,27,mint)
+      p.text(goals[k],x+65,ty,19,gold,'left',D-219)
+      trio(p,x+D-110,ty,gradeRow(track,k),8)
+      p.icon('swap',x+D-49,ty,21,mint)
+      p.text('换',x+D-21,ty,15,paper)
+    }
     const span=(D+6)/goals.length
-    goals.forEach((name,n)=>{
+    if(u.changeGoal)goals.forEach((name,n)=>{
       const good=canRace(page,n,a),l=x+n*span,V=header+p.button('tripGoal-'+n,name+'，最佳 '+best[n].count+'/3',l,header,span-6,rowH,!good)
       const X=l+(span-6)/2
       tablet(p,l,V,span-6,rowH,n===k?'#306e80':'#1a3a64','#09203e',n===k?gold:dim,n===k)
@@ -477,7 +490,14 @@ export function replayRoom(p:Paint,u:Frame,w:number,h:number,duel:Duel,standing:
         gem(p,X-21,V+r+.5,value.pass?2:k===0?value.pearl:0,7)
         p.text(value.step+'招',X+10,V+r+.5,14,paper)
       }
-      p.icon('go',x+D*.61,V,15,dim);p.icon('go',x+D-11,V,13,mint)
+      const priorRow=other.rows[n]
+      const changed=q.step!==priorRow.step||q.pass!==priorRow.pass||q.head!==priorRow.head||q.finisher!==priorRow.finisher
+      const X=x+D*.61
+      if(changed){
+        const col=q.pass&&!priorRow.pass||q.pass===priorRow.pass&&q.step<priorRow.step?gold:mint
+        p.circle(X,V,12,ink,col,1.5);p.icon('go',X,V,17,col)
+      }else p.text('＝',X,V,16,dim)
+      p.icon('go',x+D-11,V,13,mint)
     }
     p.pill('tripNew','新航线 ›',x,end-51,D*.41,49,false,15)
     p.pill(history?'tripLeave':'tripStart',history?'回航程':'再比一次 ›',x+D*.41+7,end-51,D*.59-7,49,true,16)

@@ -9,7 +9,7 @@ import {flagship} from './shipDress.ts'
 import {vessel} from './tale.ts'
 import {flare,glow} from './shine.ts'
 import {bay,festivalMark,riverLamp} from './lampArt.ts'
-import {destinations,trailSheet,describe,score,coasts,lampNames as names,medal} from './lightTrail.ts'
+import {cast,destinations,trailSheet,describe,score,coasts,lampNames as names,medal} from './lightTrail.ts'
 import {drift,drifts,keepsake,sixCrowns,litQuay,reach,shores,shortestCatch,type Water,type Outing} from '../domain/lanterns.ts'
 
 type Mate=Frame['model']['roster'][number]
@@ -33,23 +33,46 @@ function card(p:Paint,u:Frame,m:Mate,x:number,y:number,w:number,h:number){
   if(on)p.icon('check',x+10,V+10,14,gold)
 }
 function pick(p:Paint,u:Frame,mate:Mate,x:number,y:number,w:number,h:number){
-  const {roster,lanterns:book}=u.model,cols=Math.min(5,roster.length),rows=Math.ceil(roster.length/5)
-  const gap=5,slot=(w+gap)/3,land=Math.min(h-101-(44+gap)*rows,clamp(h*.28,70,108)),Y=y+h-51
-  const rowH=Math.min(86,(h-101-land)/rows),dx=Math.min((w+gap)/cols,100)
-  const start=y+39+(Y-7-land-y-39-rowH*rows)*.5
-  net(p,mate,x+23,y+18,9)
-  p.text(mate.name,x+42,y+18,17,paper,'left',w-150)
-  if(book?.last)p.pill('readLights','上次灯会',x+w-100,y-3,100,44,false,14)
-  else p.text('选伙伴',x+w-19,y+18,16,mint,'right')
-  roster.forEach((m,i)=>{
-    const n=Math.min(5,roster.length-Math.floor(i/5)*5)
-    card(p,u,m,x+(w-n*dx+gap)/2+i%5*dx,start+Math.floor(i/5)*rowH,dx-gap,rowH-gap)
-  })
+  const {roster,lanterns:book}=u.model
+  const gap=6,slot=(w+gap)/3,Y=y+h-51
+  if(!u.lampEdit){
+    const span=(w-gap)/2,H=Math.min(206,h-111),top=y+46+(h-106-H)/2
+    const cx=x+span/2,rx=x+span+gap
+    p.text(mate.name,x+4,y+18,18,paper,'left',w-122)
+    if(book?.last)p.pill('readLights','上次灯会',x+w-100,y-3,100,44,false,14)
+    const V=top+p.button('editOar','换伙伴，当前'+mate.name,x,top,span,H)
+    const size=Math.min(span*.78,H*.64,118),cy=V+(H-38)*.5
+    tablet(p,x,V,span,H,'#194764','#092341','#608ca7')
+    glow(p,cx,cy,size*.68,color(mate),.46)
+    p.sprite(mate.index,cx,cy+size*.49,size)
+    net(p,mate,x+span-22,V+22,9)
+    p.text('换伙伴  ›',cx,V+H-22,16,paper)
+    const P=top+p.button('editPool','换水面，当前水面 '+(u.tab+1),rx,top,span,H)
+    tablet(p,rx,P,span,H,'#194764','#092341','#608ca7')
+    cast(p,u,mate,rx+span*.5,P+(H-37)*.5,Math.min(span-14,160),Math.min(H-59,114))
+    p.text('水面 '+(u.tab+1)+'  ›',rx+span*.5,P+H-22,16,paper)
+    p.pill('lightLaunch',u.lampTarget===undefined?'出船捞灯  ›':'去'+coasts[u.lampTarget]+'送灯  ›',x,Y,w,51,true,18)
+    return
+  }
+  const crew=u.lampEdit==='oar'
+  p.text(crew?'换伙伴':'换水面',x+w/2,y+20,19,paper)
+  p.pill('foldLight','返回',x+w*.2,Y,w*.6,49,false,16)
+  if(crew){
+    const rows=Math.ceil(roster.length/5),cols=Math.min(5,roster.length)
+    const rowH=Math.min(105,(h-106)/rows),dx=Math.min((w+gap)/cols,96)
+    const start=y+(h-9-rowH*rows)/2
+    roster.forEach((m,i)=>{
+      const n=Math.min(5,roster.length-Math.floor(i/5)*5)
+      card(p,u,m,x+(w-n*dx+gap)/2+i%5*dx,start+Math.floor(i/5)*rowH,dx-gap,rowH-gap)
+    })
+    return
+  }
+  const land=Math.min(164,h-106)
   for(let k=0;k<3;k++){
     const on=k===u.tab,X=x+k*slot,b=slot-gap
     const pair=coasts.map((_,j)=>book?.best?.[2*k+j]).map(t=>t&&drift(t))
     const title=pair.map((r,j)=>coasts[j]+(r?(shortestCatch(k,r)?'最短，':'')+describe(r):'未送到')).join('，')
-    const V=Y-7-land+p.button('pool-'+k,'水面 '+(k+1)+(on?'，已选':'')+'，'+title,X,Y-7-land,b,land)
+    const top=y+(h-land-9)/2,V=top+p.button('pool-'+k,'水面 '+(k+1)+(on?'，已选':'')+'，'+title,X,top,b,land)
     tablet(p,X,V,b,land,on?'#395485':'#102b52','#061731',on?gold:'#476f91',on)
     const chart=land*.44,d=Math.min(chart/3.4,(b-16)/4.5),cy=V+chart*.5,cx=X+b/2
     for(let n=0;n<12;n++){
@@ -67,7 +90,6 @@ function pick(p:Paint,u:Frame,mate:Mate,x:number,y:number,w:number,h:number){
       p.text(r?r.steps+'步':'–',X+b*(won?.878:.84),ay,Math.min(14,b*.133),won?gold:r?paper:'#88b0c2')
     })
   }
-  p.pill('lightLaunch',u.lampTarget===undefined?'出船捞灯  ›':'去'+coasts[u.lampTarget]+'送灯  ›',x,Y,w,51,true,18)
 }
 
 function tow(p:Paint,u:Frame,mate:Mate,run:Outing,b:Water,x:number,y:number,w:number,h:number,now:number){
@@ -139,6 +161,11 @@ function tow(p:Paint,u:Frame,mate:Mate,run:Outing,b:Water,x:number,y:number,w:nu
       p.button(command(n),dest>=0?label:(b.course?.buoy===n?'过金环，':'')+label+'，通往'+way,x0-W/2+2,y0-H/2+2,W-4,H-4)
       glow(p,x0,y0,r*(1.7+.1*Math.sin(angle)),tint,active?.9:.45)
       p.circle(x0,y0,r+3+Math.sin(angle)*1.1,'#123753',tint,2.4)
+    }else if(dest>=0&&!b.course&&!ghost){
+      const checked=wish===dest
+      p.button('bank-'+dest,'看去向，'+coasts[dest],x0-W/2+2,y0-H/2+2,W-4,H-4)
+      p.circle(x0,y0,r,'#081e3cd9',checked?gold:'#b5906c',checked?2.8:1.4)
+      if(checked)p.icon(miss?'back':'check',x0+r*.72,y0-r*.72,17,miss?'#ffab9f':mint)
     }else if(!from||dest>=0)p.circle(x0,y0,dest>=0?r:lamp?r*.81:6,'#081e3cd9',dest>=0?'#b5906c':'#527c99',1.4)
     if(dest>=0){
       festivalMark(p,x0,y0-3,r*.81,dest===0)
@@ -147,7 +174,7 @@ function tow(p:Paint,u:Frame,mate:Mate,run:Outing,b:Water,x:number,y:number,w:nu
     }else if(lamp){
       if(!returning||!inFlight.includes(n))riverLamp(p,x0,y0+Math.sin(angle)*1.25,r*.71)
     }
-    else if(open){
+    else if(open&&!count){
       p.c.save();p.c.translate(x0,y0);p.c.rotate(Math.atan2(y0-Y(b.at),x0-X(b.at)))
       p.icon('go',0,0,r*.91,mint);p.c.restore()
     }
@@ -159,9 +186,26 @@ function tow(p:Paint,u:Frame,mate:Mate,run:Outing,b:Water,x:number,y:number,w:nu
       }
     }
     if(open&&count){
-      const a=x0+r*.8,d=y0-r*.67
-      p.circle(a,d,11,'#193445',gold,1.5)
-      p.text('+'+count,a,d,13,gold)
+      // A net belongs to a landing. Never duplicate a lamp on a remote catch.
+      const radius=r*.83
+      if(!lamp){
+        const a=radius*.87
+        p.line([x0+a*.48,y0-a*.5,x0+a*.96,y0-a*1.03],gold,3.4)
+        p.line([x0-a*.61,y0-a*.11,x0-a*.34,y0+a*.74,x0,y0+a*.95,x0+a*.34,y0+a*.74,x0+a*.61,y0-a*.11],col,2.3)
+        for(const d of [-1,1]){
+          p.line([x0+a*.5*d,y0+a*.16,x0-a*.24*d,y0+a*.79],gold,1.5)
+          p.line([x0+a*.18*d,y0+a*.17,x0-a*.42*d,y0+a*.57],col,1.4)
+        }
+        p.c.save();p.c.translate(x0,y0-a*.19);p.c.scale(1,.56)
+        p.circle(0,0,a*.65,'#183f5f',gold,3.6)
+        p.c.restore()
+        flare(p,x0-a*.5,y0-a*.35,4,paper)
+      }
+      else p.line([x0-radius,y0,x0-radius*.6,y0+radius,x0+radius*.6,y0+radius,x0+radius,y0],gold,2)
+      if(count>1){
+        p.circle(x0+r*.8,y0-r*.67,11,ink,gold,1.5)
+        p.text(String(count),x0+r*.8,y0-r*.67,13,gold)
+      }
     }
     if(open&&dest<0&&mask!==3){
       const ax=x0-r*.64,ay=y0+r*.63
@@ -241,12 +285,14 @@ export function lampNight(p:Paint,u:Frame,w:number,h:number,now:number){
   const star=run?.star??m.pets.nest?.active??0
   const [tree,boats]=litQuay(book)
   const side=w>=800||w>h*1.38
+  const floor=side?278:526
+  if(h<floor)return p.pane(0,0,h/floor,w*floor/h,floor,()=>lampNight(p,u,w*floor/h,floor,now))
   const W=Math.min(side?1096:504,w-8),H=Math.min(side?620:848,h-8)
   const B=side?W*.5:W,T=side?H:clamp(H*.48,308,411),F=side?H:H-T
   const L=(w-W)/2,Y=(h-H)/2,C=L+B/2,t=p.time,c=p.c
   const X=side?L+B:L,A=side?Y:Y+F
   const label=u.lampGhost?'试划 · 不记成绩':b?.course?(arrived?(b.course.mate?'星潮接力':'金环夜航'):b.hoop?'送三灯到'+coasts[b.course.side]:'穿金环，去'+coasts[b.course.side]):u.lampReset?'本趟回到起点，岸灯还在。':u.lampPeek!==undefined?'这趟送去'+coasts[u.lampPeek]+'？':arrived?b.end?'纸船把灯送到下游啦！':'老榕树开出一树花灯！':run?u.lampTarget===undefined?'沿箭头划船，靠岸送灯':b?.open.some(n=>b.banks[n]&(1<<u.lampTarget!))?'去'+coasts[u.lampTarget]+'送灯':'撤一步，换条路':
-    old?'一起把河灯捞回来吧！':escort?'油送到了，桥灯亮啦！':'小艇在左岸，塔用存油点亮了。'
+    old?'一起把河灯捞回来吧！':escort?'油送到了，桥灯亮啦！':'油艇在左岸，塔用存油点亮了。'
   p.heading='苔桥灯会 · '+mate.name+'，'+label+(arrived?'，'+describe(b):'')
   c.save();c.translate(L,Y);c.beginPath();c.rect(0,0,B,F);c.clip()
   backdrop(p,10,B,F,.52)
@@ -306,10 +352,15 @@ export function lampNight(p:Paint,u:Frame,w:number,h:number,now:number){
     festivalMark(p,C+50,y,15,side===0)
     if(possible)p.text(coasts[side],C+89,y,16,gold)
     else p.icon('back',C+88,y,21,'#ffa797')
-  }else if(!arrived)destinations(p,u,mate,L,Y,B,F,run,b)
+  }else if(!arrived&&!run)destinations(p,u,L,Y,B,F)
+  else if(!arrived&&run&&b&&u.lampTarget!==undefined){
+    const side=u.lampTarget
+    festivalMark(p,C,Y+78,23,side===0)
+    if(!b.open.some(n=>b.through[n]&(1<<side)))p.icon('back',C+34,Y+78,21,'#ffa797')
+  }
   const speech=Y+F-23
-  if(!run&&!u.lampReset&&u.lampPeek===undefined&&sixCrowns(book)){
-    p.pill('ringBook','金环夜航   ·   搭档合影  ›',L+10,speech-23,B-20,45,true,17)
+  if(!run&&!u.lampEdit&&!u.lampReset&&u.lampPeek===undefined&&sixCrowns(book)){
+    p.pill('ringBook','金环夜航  ›',L+10,speech-23,B-20,45,false,17)
     halo(p,L+36,speech,11)
   }else{
   p.box(L+10,speech-20,B-20,38,17,'#071831df','#618498')

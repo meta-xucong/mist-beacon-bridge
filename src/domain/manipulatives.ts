@@ -43,6 +43,7 @@ export const perGroup=(sketch:Sketch)=>sketch.bundles.reduce((a,b)=>a+b,0)
 export function editSketch(kit:Kit,sketch:Sketch,id:string):Sketch{
   if(id==='pad-clear')return {...blankSlate(),album:sketch.album}
   if(kit.type==='blocks'){
+    if(id==='pad-turn'&&sketch.cells.length===4&&sketch.cells.every(cell))return {...sketch,cells:sketch.cells.map(n=>4*(n%4)+3-Math.floor(n/4)),again:!!cuboid(sketch.cells)}
     if(id==='pad-tray')return placeBlock(sketch,Array.from({length:16},(_,i)=>i).find(i=>!sketch.cells.includes(i))??-1)
     if(/^pad-cell-(?:[0-9]|1[0-5])$/.test(id))return placeBlock(sketch,Number(id.slice(9)))
   }else{

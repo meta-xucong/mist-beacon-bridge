@@ -31,6 +31,19 @@ export function groupPhoto(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
       p.text(together.length+' / 10',center+47,y+26,14,mint)
     }else p.text('金环合影   '+together.length+' / 10',center,y+26,17,gold)
   }
+  if(u.nightEdit!=='mate'){
+    const m=roster.find(q=>q.id===selected)??roster[0]
+    const H=Math.min(h-74,181),Y=y+56+(h-59-H)/2
+    const W=Math.min(w-40,292)
+    const dy=p.button('nightMate','换伙伴，'+m.name,center-W/2,Y,W,H)
+    const r=Math.min(H-24,W*.45)
+    p.box(center-W/2,Y+dy,W,H,24,'#042341ad','#639eaf',1.6)
+    p.sprite(m.index,center-W*.23,Y+dy+H*.5+r*.48,r)
+    p.text(m.name,center+W*.21,Y+dy+H*.38,19,paper,'center',W*.49)
+    p.icon('swap',center+W*.11,Y+dy+H*.64,20,mint)
+    p.text('换搭档',center+W*.26,Y+dy+H*.64,15,mint,'center',W*.31)
+    return
+  }
   // A dim outline is an invitation. Only witnessed crew pose on the dock.
   for(let line=0;line<rows;line++){
     const list=roster.slice(line*cols,line*cols+cols)
@@ -61,12 +74,15 @@ export function album(p:Paint,u:Frame,m:Hero,x:number,y:number,w:number,h:number
   p.heading='金环夜航，'+m.name+'，过金环、捞三灯、送到'+coasts[ringCourse(m.id,card)!.side]
   p.text(m.name+'   '+count+' / 6',x+8,y+18,17,paper,'left',w-115)
   p.pill('leaveAlbum','回灯会',x+w-98,y-4,98,44,false,15)
-  const dx=(w+6)/3,dy=(h-99)/2
+  const editing=u.nightEdit==='chart'
+  const dx=(w+6)/3,dy=(h-99)/(editing?2:1)
   for(let k=0;k<coursesPerPilot;k++){
+    if(!editing&&k!==card)continue
     const c=ringCourse(m.id,k)!,on=k===card,prior=book?.[ringId(m.id,k)]
-    const X=x+k%3*dx,W=dx-6,H=dy-6
-    const top=y+45+Math.floor(k/3)*dy,Y=top+p.button('ring-'+k,'金环 '+(k+1)+'，去'+coasts[c.side]+(prior?'，最好 '+prior.length+'步':''),X,top,W,H)
+    const X=x+(editing?k%3*dx:0),W=editing?dx-6:w,H=dy-6
+    const top=y+45+(editing?Math.floor(k/3)*dy:0),Y=top+p.button(editing?'ring-'+k:'nightChartEdit','金环 '+(k+1)+'，去'+coasts[c.side]+(prior?'，最好 '+prior.length+'步':''),X,top,W,H)
     tablet(p,X,Y,W,H,on?'#355777':'#123355','#061936',on?gold:'#507695',on)
+    if(!editing){p.icon('swap',X+W-55,Y+H-14,17,mint);p.text('换图',X+W-24,Y+H-14,14,mint)}
     const size=Math.min(W*.19,(H-21)/3.5)
     for(let n=0;n<12;n++){
       const ax=X+W*.5+(n%4-1.5)*size*1.15,ay=Y+(H-19)*.5+(Math.floor(n/4)-1)*size
@@ -80,6 +96,7 @@ export function album(p:Paint,u:Frame,m:Hero,x:number,y:number,w:number,h:number
     else if(prior)p.icon('check',X+14,Y+H-12,16,mint)
     p.text(prior?'最佳 '+prior.length+' 步':coasts[c.side],X+W*.55,Y+H-12,14,prior?gold:paper,'center',W-22)
   }
+  if(u.nightEdit)return p.pill('nightFold','收起',x,y+h-50,w,50)
   p.pill('launchRing','穿金环，送三灯到'+coasts[ringCourse(m.id,card)!.side],x,y+h-50,w,50,true,17)
 }
 export function nightResult(p:Paint,u:Frame,run:Outing,b:Water,m:Hero,x:number,y:number,w:number,h:number){
