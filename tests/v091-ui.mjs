@@ -26,7 +26,7 @@ try{
   const ids=()=>p.locator('button[data-action]:enabled').evaluateAll(items=>items.map(el=>el.dataset.action))
   const buttons=async()=> (await ids()).filter(k=>k!=='close'&&k!=='home')
   await load(undefined,file)
-  assert.match(await p.title(),old?/0\.90\.0/:v99?/0\.99\.4/:v98?/0\.98\.0/:v97?/0\.97\.0/:process.argv.includes('--v096')?/0\.96\.0/:v95?/0\.95\.0/:v94?/0\.94\.0/:v93?/0\.93\.0/:rc?/1\.0\.0-rc\.1/:/0\.91\.0/)
+  assert.match(await p.title(),old?/0\.90\.0/:v99?/0\.99\.6/:v98?/0\.98\.0/:v97?/0\.97\.0/:process.argv.includes('--v096')?/0\.96\.0/:v95?/0\.95\.0/:v94?/0\.94\.0/:v93?/0\.93\.0/:rc?/1\.0\.0-rc\.1/:/0\.91\.0/)
   await go('start','adopt-F02','keep-book')
   await snap('map')
   const start=await read()

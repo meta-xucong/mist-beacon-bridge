@@ -11,6 +11,33 @@ import {hasDockSketch} from '../src/ui/dockPuzzle.ts'
 import {picture} from '../src/ui/pictures.ts'
 import {numberTools} from '../src/ui/quiz.ts'
 
+import {boardCue,studySketch} from '../src/ui/studySketch.ts'
+import {lessonCue} from '../src/domain/lessonCue.ts'
+import {Paint} from '../src/ui/paint.ts'
+
+// The quiz tries the dedicated board, the approved subject sketch, then the legacy picture.
+function illustrated(q){
+  const cue=boardCue(q.id,q.prompt)
+  if(!cue)return !!picture(q.prompt)||hasDockSketch(q.id)
+  if(cue.art==='aid')return !!q.ref.aid
+  if(!cue.art)return false
+  const art=cue.art==='known'?'known '+q.ref.recipe+' '+cue.focus:cue.art
+  const p=new Paint({},{})
+  let shapes=0
+  const point=(x,y)=>assert.ok(x>=0&&x<=248&&y>=0&&y<=64,q.id+' '+x+','+y)
+  p.pane=(x,y,k,w,h,fn)=>fn()
+  p.line=a=>{shapes++;for(let i=0;i<a.length;i+=2)point(a[i],a[i+1])}
+  p.circle=(x,y,r)=>{shapes++;point(x-r,y-r);point(x+r,y+r)}
+  p.box=(x,y,w,h)=>{shapes++;point(x,y);point(x+w,y+h)}
+  p.text=(v,x,y)=>{point(x,y);assert.doesNotMatch(String(v),/NaN|undefined/)}
+  for(const step of [0,1,2,3]){
+    shapes=0
+    if(!studySketch(p,q.prompt,art,step,0,0,175,43)||!shapes)return false
+    assert.equal(p.buttons.length,0)
+  }
+  return true
+}
+
 const file='.local-bank/bank.json'
 const bank=existsSync(file)&&JSON.parse(readFileSync(file,'utf8'))
 if(bank)installLibrary(bank)
@@ -56,7 +83,7 @@ check('所有出发伙伴按第一岛亮起的招式走完六关，低年级四�
         else step('attack',{skill:m.suggestion})
         const q=question(read().activity.issued.item)
         assert.equal(q.ref.book,book.id)
-        if(q.kind==='base'&&q.ref.rank<=6)assert.ok(picture(q.prompt)||hasDockSketch(q.id),q.prompt)
+        if(q.kind==='base'&&q.ref.rank<=6)assert.ok(illustrated(q),q.prompt)
         answer();n++
       }
       assert.equal(read().activity.phase,'won')
@@ -71,7 +98,7 @@ check('所有出发伙伴按第一岛亮起的招式走完六关，低年级四�
 check('图形来源和输入工具覆盖，不根据答案开关键盘',()=>{
   for(const q of bank.items){
     const b=courses.find(a=>a.id===q.ref.book)
-    if(courses.indexOf(b)<4&&q.kind==='base'&&q.ref.rank>=1&&q.ref.rank<=6)assert.ok(picture(q.prompt),q.prompt)
+    if(courses.indexOf(b)<4&&q.kind==='base'&&q.ref.rank>=1&&q.ref.rank<=6)assert.ok(illustrated(q),q.prompt)
     if(q.format!=='number')continue
     const tools=numberTools(b.id)
     if(!tools.signed)assert.doesNotMatch(q.answer,/-/)
@@ -164,4 +191,16 @@ check('锁定短练期间换书保留帮助，结束后切换',()=>{
   step('leaveLesson')
   assert.equal(read().voyage.school.library,second)
   assert.equal(read().study.history.at(-1).first,'help')
+})
+
+check('V2.6 补练的条件图按原题匹配，换题干或高度不足不画',()=>{
+  let count=0
+  for(const q of bank.items){
+    if(!boardCue(q.id,q.prompt)?.art||lessonCue(q.id,q.prompt)?.art)continue
+    assert.ok(illustrated(q),q.id)
+    assert.equal(boardCue(q.id,q.prompt+'？'),undefined)
+    assert.equal(studySketch(new Paint({},{}),q.prompt,boardCue(q.id,q.prompt).art,0,0,0,300,42),false)
+    count++
+  }
+  assert.equal(count,24)
 })

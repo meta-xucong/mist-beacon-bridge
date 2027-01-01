@@ -70,7 +70,7 @@ export function paperLab(p:Paint,u:Frame,s:string,x:number,y:number,w:number,h:n
       p.text(v,xx,yy+3,17,white)
       if(i)p.text(i===1?'→':'←',xx-b/2,cy,23,moved?mint:gold)
     }
-    if(!mark(1)||!mark(2))finger(p,cx+(mark(1)?b:0)+12,cy-7,0)
+    if(!u.draft&&(!mark(1)||!mark(2)))finger(p,cx+(mark(1)?b:0)+12,cy-7,0)
   }else if(lab==='分组'){
     const b=Math.min(w/6,40)
     for(let j=0;j<2;j++){
@@ -93,5 +93,5 @@ export function paperLab(p:Paint,u:Frame,s:string,x:number,y:number,w:number,h:n
       if(j<n[1])p.circle(xx,cy+11,7,blue,white)
     }
   }
-  if(level===1&&!u.marks?.length&&lab!=='搬箱'&&h>=60)finger(p,cx-25,cy,0)
+  if(!u.draft&&level===1&&!u.marks?.length&&lab!=='搬箱'&&h>=60)finger(p,cx-25,cy,0)
 }

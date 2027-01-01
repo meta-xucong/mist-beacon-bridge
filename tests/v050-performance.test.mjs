@@ -9,7 +9,7 @@ import {site} from '../server/account-site.mjs'
 
 test('公开包压缩前后字节相同，拒绝某种编码时遵从请求，账户响应不进缓存',async t=>{
   const data=Buffer.from('完整的航行题库'.repeat(1500))
-  const app=site({html:'<meta charset="utf-8">V0.99.4',js:'',css:'',file:':memory:',base:'/game/',
+  const app=site({html:'<meta charset="utf-8">V0.99.6',js:'',css:'',file:':memory:',base:'/game/',
     assets:new Map([['lessons-123456abcdef.json',data]])})
   app.listen(0,'127.0.0.1')
   await once(app,'listening')

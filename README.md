@@ -1,12 +1,18 @@
 # 雾海灯塔队 · 逆潮归航
 
-**[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[案例展厅联网入口](https://case.aiself.vip/game/)　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[下载 V0.99.4 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.99.4-full/mist-beacon-bridge-v0.99.4-full.zip)　·　[历次发行](https://github.com/meta-xucong/mist-beacon-bridge/releases)
+**[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[案例展厅联网入口](https://case.aiself.vip/game/)　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[下载 V0.99.6 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.99.6-full/mist-beacon-bridge-v0.99.6-full.zip)　·　[历次发行](https://github.com/meta-xucong/mist-beacon-bridge/releases)
 
-## V0.99.4 · 题库 V2.6
+## V0.99.6 · 题库 V2.6
+
+复盘时可以回看当时的局面，换个伙伴试同一招，比较能清掉多少雾、还剩多少体力。海战先看眼前最危险的晶石，想换个打法时仍能展开其他选择。试招不消耗回合。
+
+[这一版的玩法调整](docs/下一阶段/V0.99.5与V0.99.6-复盘兑现与队伍取舍.md)　·　[发布与验收](docs/下一阶段/V0.99.6-发布与在线验收.md)
+
+### 沿用题库 V2.6
 
 上次还剩 14 团雾，伙伴先清 9 团、再清 4 团，够吗？还差 1 团。用上一场的战况练习估算、比较和判断，再回到原来的出招操作。新卡沿用已有题型和按钮。
 
-48 册、149 个主题，12,596 道目录题和 54 道内置题。本次新增 324 道练习，覆盖 104 个主题。对照试玩中，重玩时近四题出现同模板的次数由 1,491 降至 586，尚有 11 条路线的这一指标变差。[查看题库与出招方案](docs/题库与融合V2.6/01-题库与出招方案.md)　·　[三轮审计与试玩](docs/题库与融合V2.6/02-三轮审计与试玩复评.md)　·　[公开构建与验证](docs/题库与融合V2.6/03-双站发布.md)
+48 册、149 个主题，12,596 道目录题和 54 道内置题。V2.6 新增 324 道练习，覆盖 104 个主题。对照试玩中，重玩时近四题出现同模板的次数由 1,491 降至 586，尚有 11 条路线的这一指标变差。[查看题库与出招方案](docs/题库与融合V2.6/01-题库与出招方案.md)　·　[三轮审计与试玩](docs/题库与融合V2.6/02-三轮审计与试玩复评.md)　·　[公开构建与验证](docs/题库与融合V2.6/03-双站发布.md)
 
 首次打开选「出发救援」，联网入口可先选「本机冒险」。各站独立保存，换入口请先导出自己的备份。联网服务版本以页面为准。
 

@@ -47,7 +47,7 @@ export function starPicker(p:Paint,u:Frame,L:number,Y:number,B:number,F:number,X
   const mid=(Y+F-43+top)*.5
   waterMap(p,map,c,mid,step,record)
   if(record)p.pill('leaveTrace','回到本程',c-88,Y+F-44,176,44,true,16)
-  else if(rows.length===3)p.pill('newTide','开启新一程   ›',c-92,Y+F-44,184,44,true,16)
+  else if(rows.length===3)p.pill('newTide','开启新一程   ›',c-92,Y+F-44,184,44,false,16)
   else{
     p.box(c-125,Y+F-40,250,35,15,'#051932ee')
     if(best){

@@ -46,8 +46,11 @@ export function studyLeg(book:Lanterns){
     const at=longestLeg(rows)
     // All equal at par: revisit the last played stage with reversed nets.
     const slot=detour(rows[at])?at:(book.relay?.last?.card??8)%3
-    const {card,pilot}=rows[slot]
-    const reverse=starDuo(card!)!.find(id=>id!==pilot)!
+    const {card,pilot}=rows[slot],last=book.relay?.last
+    // A tied finish keeps the record holder. Alternate the actual last
+    // starter on a mastered trip, even when the record did not move.
+    const previous=!detour(rows[at])&&last&&last.card===card&&drift(last)?.completed?last.pilot:pilot
+    const reverse=starDuo(card!)!.find(id=>id!==previous)!
     // Different starting nets can have different par values for the same map.
     const longer=ringCourse(reverse,card)!.par>ringCourse(pilot,card)!.par
     return {card:card!,pilot:detour(rows[slot])&&longer?pilot:reverse}

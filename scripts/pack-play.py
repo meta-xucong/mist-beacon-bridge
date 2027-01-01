@@ -12,6 +12,10 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.99.6': {
+        page: '0fb4b5b94a70d235827da3cacdc87c24b0f9aa1ae2cf09abd02295cb7e8bea26',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.99.4': {
         page: '82b9bf0964a6f33f27d22a0eea1c8b42ea6739a912faff76c58c6e783305252b',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -365,12 +369,12 @@ expected = {
 subprocess.run(['node', 'scripts/accounts.mjs', '--build'], cwd=root, check=True)
 files = {}
 for name, digest in expected[version].items():
-    source = root / 'dist/account-game.html' if name == page and version in ('0.51.0','0.52.0','0.52.1','0.53.0','0.54.0','0.55.0','0.56.0','0.57.0','0.58.0','0.59.0','0.60.0','0.61.0','0.62.0','0.63.0','0.64.0','0.65.0','0.66.0','0.67.0','0.68.0','0.69.0','0.70.0','0.71.0','0.72.0','0.73.0','0.74.0','0.75.0','0.76.0','0.77.0','0.78.0','0.79.0','0.80.0','0.90.0','0.91.0','0.91.1','0.91.2','0.91.3','0.92.0','1.0.0-rc.1','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.99.1','0.99.2','0.99.3','0.99.4') else root / name
+    source = root / 'dist/account-game.html' if name == page and version in ('0.51.0','0.52.0','0.52.1','0.53.0','0.54.0','0.55.0','0.56.0','0.57.0','0.58.0','0.59.0','0.60.0','0.61.0','0.62.0','0.63.0','0.64.0','0.65.0','0.66.0','0.67.0','0.68.0','0.69.0','0.70.0','0.71.0','0.72.0','0.73.0','0.74.0','0.75.0','0.76.0','0.77.0','0.78.0','0.79.0','0.80.0','0.90.0','0.91.0','0.91.1','0.91.2','0.91.3','0.92.0','1.0.0-rc.1','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.99.1','0.99.2','0.99.3','0.99.4','0.99.6') else root / name
     data = source.read_bytes()
     if sha256(data).hexdigest() != digest:
         raise ValueError(f'请复核全册版及来源说明，文件摘要不符 {name}')
     files[name] = data
-if len(set(re.findall(rb'Q_[a-z0-9_]+_rjb_[a-z0-9_]+', files[page]))) != (12596 if version == '0.99.4' else 12272):
+if len(set(re.findall(rb'Q_[a-z0-9_]+_rjb_[a-z0-9_]+', files[page]))) != (12596 if version in ('0.99.4','0.99.6') else 12272):
     raise ValueError('全册题卡数不符')
 
 # Bundle the optional account service. No node_modules or database in the archive.

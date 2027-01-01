@@ -1,5 +1,7 @@
 import {cloud} from './weather.ts'
 import {choosingDuel,duelMoves} from './duelMoves.ts'
+import {shell} from './seaLights.ts'
+import {pearlValue} from '../domain/prism.ts'
 import {pupil,starShield} from './signalArt.ts'
 import {rewardName} from './starSail.ts'
 import {crewBoat} from './crewBoat.ts'
@@ -161,14 +163,14 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const rescue=m.route&&!m.route.saved&&m.escorts[j]
     const demo=m.route&&!m.route.saved&&demonstrating(ui)
     const coached=routeMark(ui)
-    const glow=guiding?match:trick?.relay?!!focus:combo||(!drops&&!ui.gated&&enabled&&
-      (coached?coached===id:!m.partner&&(demo?m.routeMove===id:(m.hp<=m.revenge||m.work)&&m.suggestion===id)))
+    const glow=guiding?match:trick?.relay?!!focus:combo||(!drops&&(coached?coached===id&&!ui.gated:!ui.gated&&(demo?m.routeMove:m.suggestion)===id&&enabled&&!m.partner&&
+      (m.route?demo||m.hp<=m.revenge:!(m.sea?.available&&(!m.index||m.sea.coast)))))
     tablet(p,left,ty,stepw,steph,from,to,active?white:drops?"#ff967f":combo&&(!trick?.relay||focus)?gold:link&&!trick?.relay?mint:glow?gold:trim,active||glow||!!link&&!trick?.relay,!enabled)
     p.box(left+9,ty+5,stepw-18,steph*.39,r-5,p.grad(ty,steph*.47,active?'#ffffff33':'#ffffff18','#ffffff00'))
     const width=Math.min(stepw*.37,steph*.80)
     const ix=left+width*.5+stepw*.055
     p.c.globalAlpha=enabled?1:.61
-    if(!guiding&&!drops&&(!trick?.relay||focus)&&combo)corona(p,ix,center,width*.53,p.time,gold)
+    if(!guiding&&!drops&&(!trick?.relay||focus)&&(enabled&&j===2||combo))corona(p,ix,center,width*.53,p.time,gold)
     else if(glow)shine(p,ix,center,width*.75,trim,.67)
     if(m.job&&j===3)crest(p,ix,center,width*.43,'lamp')
     else emblem(p,m.player.id,j,ix,center+width*.48,width)
@@ -245,6 +247,10 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       if(!guiding&&glow&&(demo||coached))finger(p,ix+width*.3,center+width*.13,p.time)
     }else if(glow&&!link&&!m.route){
       if(!pick||pick.energy<=m.energy||m.work)p.star(left+stepw-13,ty+11,10,'#fff7c2')
+      if(m.isVoyage){
+        const t=ui.reduced?0:(Date.now()-ui.since)/1000
+        if(!(m.sea?.available&&(!m.index||m.sea.coast))&&(m.area||!m.total||m.phase==='choose'&&m.round<=2||id!=='light'))finger(p,ix+width*.29,center+width*.12,t)
+      }
     }
     if(id==='guard'&&!m.guard.shield)p.line([ix-width*.34,center-width*.31,ix+width*.34,center+width*.31],'#ff805c',4)
     if(id==='burst'&&!canBurst)for(let i=0;i<2;i++)p.circle(ix-7+i*14,center+width*.35,5,m.energy>i?gold:ink,white)
@@ -341,6 +347,10 @@ function receipt(p:Paint,u:Frame,c:number,y:number,width:number,height:number){
   p.icon(replay?'play':'cup',c-r+19,Y,16,gold)
   p.text(replay?'回看 · 收获':'收获',c+1,Y,15,paper)
   p.icon('go',c+r-16,Y,14,mint)
+  if(u.model.scales.treasure){
+    shell(p,c+r+16,Y,11)
+    p.text('+'+pearlValue,c+r+38,Y,15,gold)
+  }
   return false
 }
 function recruitment(p:Paint,u:Frame,w:number,y:number,h:number){
@@ -484,7 +494,7 @@ function wildResult(p:Paint,u:Frame,w:number,y:number,h:number){
   const progress=m.roster.filter(a=>a.growth.earned&&(a.growth.goal||a.growth.before!==a.growth.level))
   progress.sort((a,b)=>Number(b.growth.before!==b.growth.level)-Number(a.growth.before!==a.growth.level)||
     Number(b.id===m.player.id)-Number(a.id===m.player.id))
-  const learner=progress.find(q=>q.id===m.bow?.result?.mate&&(q.growth.goal||q.growth.before!==q.growth.level))
+  const learner=progress.find(q=>q.id===(m.bow?.shot?.support??m.bow?.result?.mate))
   const helper=m.helper&&progress.find(a=>a.id===m.helper!.pet&&a.growth.before!==a.growth.level)
   const hero=learner??helper??progress.find(q=>q.id===m.bow?.shot?.family)??progress[0]??m.player
   const g=hero.growth,up=g.before!==g.level
@@ -513,7 +523,7 @@ function wildResult(p:Paint,u:Frame,w:number,y:number,h:number){
       if(hero.id===supported)pupil(p,X,Y,35,hero.index,g.wins-1,up?g.wins:g.goal??10,true)
       else{
         p.circle(X,Y,34,ink,tint,2)
-        p.sprite(hero.index===1?4:hero.index,X,Y+31,68)
+        p.sprite(hero.index,X,Y+31,68)
       }
       p.text(hero.name+(up?'升级！':' · 历练 +1'),c+37,Y-14,20,tint,'center',span-104)
       if(up){
@@ -567,23 +577,31 @@ function wildResult(p:Paint,u:Frame,w:number,y:number,h:number){
     const item=['灯镜','信件','火种','星光'][m.area]
     const note=m.reward?item+' '+m.cleared+'/5':'最佳 '+m.best[m.stage.node]+' 招'
     const b=m.bow,stars=m.glints[m.area+1]
-    if(b?.shot&&(b.paw||b.raised)){
-      const v=(b.paw?49:0)+(b.raised?56:0),a=c+span*.5-v
+    // The escort row already itemizes this shell when it is present.
+    const inlineShell=m.scales.treasure&&(!m.duet||m.race)
+    if(m.scales.treasure)p.heading+='，灯贝加'+pearlValue
+    if(inlineShell||b?.shot&&(b.paw||b.raised)){
+      const v=(b?.paw?49:0)+(b?.raised?56:0)+(inlineShell?52:0),a=c+span*.5-v
       p.text(pay,c-v*.5,y+113,15,paper,'center',span-v-9)
-      p.box(a,y+100,v,26,13,'#061933',b.paw?mint:gold,1.3)
-      if(b.paw){
+      p.box(a,y+100,v,26,13,'#061933',b?.paw?mint:gold,1.3)
+      if(inlineShell){
+        const mid=a+(b?.paw?49:0)+25
+        shell(p,mid-10,y+113,10)
+        p.text('+'+pearlValue,mid+10,y+113,15,gold)
+      }
+      if(b?.paw){
         starPaw(p,a+14,y+113,9,mint)
         p.text('+1',a+33,y+113,15,mint)
       }
-      if(b.raised)for(let i=0;i<3;i++){
+      if(b?.raised)for(let i=0;i<3;i++){
         const X=a+v-44+16*i
         if(b.raised&&i===stars.level-1)shine(p,X,y+113,18,gold,.9)
         p.star(X,y+113,8,i<stars.level?gold:'#6a8096')
       }
       if(!u.reduced&&f<1){
         const X=a+v/2+(c-a-v/2)*(1-f),Y=y+113-70*(1-f)
-        if(b.paw)starPaw(p,X-(b.raised?14:0),Y,10,mint)
-        if(b.raised)p.star(X+(b.paw?14:0),Y,12,gold)
+        if(b?.paw)starPaw(p,X-(b.raised?14:0),Y,10,mint)
+        if(b?.raised)p.star(X+(b.paw?14:0),Y,12,gold)
       }
     }else p.text(m.duet||!m.reward?pay:pay+'   ·   '+note,c,y+113,15,paper,'center',span)
     const more=progress.filter(v=>v!==hero)
@@ -778,7 +796,7 @@ function tie(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean){
   }
   puzzle(p,ui,w,y,h)
 }
-export function controls(p:Paint,ui:Frame,w:number,y:number,h:number,mobile:boolean){
+export function controls(p:Paint,ui:Frame,w:number,y:number,h:number,mobile:boolean,quay=0){
   deck(p,0,y,w,h)
   if(ui.model.lighting)tie(p,ui,w,y,h,mobile)
   else if(ui.model.task?.ref)battleQuiz(p,ui,w,y,h)
@@ -786,6 +804,6 @@ export function controls(p:Paint,ui:Frame,w:number,y:number,h:number,mobile:bool
   else if(ui.model.phase==='won'||ui.model.phase==='lost')result(p,ui,w,y,h,mobile)
   else if(ui.model.reply)counterDeck(p,ui,w,y,h)
   else if(choosingDuel(ui.model))duelMoves(p,ui,w,y,h)
-  else if(ui.model.reef)helm(p,ui,w,y,h)
+  else if(ui.model.reef)helm(p,ui,w,y,h,quay)
   else choose(p,ui,w,y,h,mobile)
 }

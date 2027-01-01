@@ -264,14 +264,12 @@ export function counterDeck(p:Paint,u:Frame,w:number,y:number,h:number){
         pupil(p,right,dy,rad,trainee.index,g.wins,g.goal??10)
         if(head>=73)progressSteps(p,right,Y+rad+4,Math.min(58,slot*.405),g.wins,g.goal??10,false)
       }else if(stay&&trainee){
-        p.circle(right,dy,rad,ink,mint,1.4)
-        p.sprite(trainee.index,right,dy+rad,rad*2)
-        p.circle(right+rad*.77,dy-rad*.67,7,mint)
-        p.text('↑',right+rad*.77,dy-rad*.67,12,ink)
+        const g=trainee.growth
+        pupil(p,right,dy,rad,trainee.index,g.wins,g.goal??10)
       }else if(plus){
         p.circle(right,dy,rad,ink,mint,1.6)
         p.c.save();p.c.translate(right,dy);p.c.scale(rad/13,rad/13);doubleArrow(p,0,0);p.c.restore()
-        if(m.freePair&&chosen)shell(p,right+rad*.68,dy+rad*.6,Math.min(11,rad*.59))
+        if(m.freePair&&!m.scales.taken)shell(p,right+rad*.68,dy+rad*.6,Math.min(11,rad*.59))
       }else if(slow&&!pursuit){
         artPart(p,'shield',right,dy,rad*1.87)
         p.icon('go',right+rad*.72,dy+rad*.54,Math.max(11,rad),gold)

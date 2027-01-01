@@ -1,5 +1,42 @@
 import {Paint,gold,mint,paper,white} from './paint.ts'
 
+import {lessonCue} from '../domain/lessonCue.ts'
+
+// V2.6 introduced these specific early-grade prompts after the original picture boards.
+// Prefer the course's own art. Only a matching, verified lesson stem can use a fallback.
+const practiceArt:Record<string,string>={
+  '1a_rjb_practice_minusten_v27':'left',
+  '1a_rjb_practice_minusten_v28':'depart',
+  '1a_rjb_practice_minusten_v29':'twoMoves',
+  '1a_rjb_practice_minusten_v30':'depart',
+  '1a_rjb_practice_shells_v9':'bowStern',
+  '1a_rjb_practice_tens_v11':'bundleCompare',
+  '1a_rjb_practice_tens_v12':'tensBar',
+  '1b_rjb_practice_back_v8':'left',
+  '1b_rjb_practice_back_v9':'twoMoves',
+  '1b_rjb_practice_back_v10':'leftReverse',
+  '1b_rjb_practice_tendigit_v21':'exchange',
+  '1b_rjb_practice_tendigit_v22':'bundles',
+  '1b_rjb_practice_twod_v21':'fleets',
+  '2a_rjb_practice_twod_v21':'tensSum',
+  '2a_rjb_practice_table_v21':'rounds',
+  '2a_rjb_practice_table_v22':'lamps',
+  '2a_rjb_practice_table_v24':'both',
+  '2a_rjb_practice_readclock_v20':'minuteWalk',
+  '2a_rjb_practice_readclock_v21':'minutePair',
+  '2b_rjb_practice_split_v22':'share',
+  '2b_rjb_practice_split_v25':'inGroups',
+  '2b_rjb_practice_dozens_v21':'nextTen',
+  '2b_rjb_practice_dozens_v22':'bundles',
+  '2b_rjb_practice_digitfour_v22':'places'
+}
+export function boardCue(id:string|undefined,prompt:string){
+  const cue=lessonCue(id,prompt)
+  if(!cue||cue.art||!id?.startsWith('Q_math_'))return cue
+  const art=practiceArt[id.slice(7)]
+  return typeof art==='string'?{...cue,art}:cue
+}
+
 // 248 × 64 design space. The renderer receives the conditions, never a key,
 // option, hidden solution, or draft answer. These shapes add no hit targets.
 export function studySketch(p:Paint,s:string,recipe:string,step:number,x:number,y:number,w:number,h:number){
@@ -21,7 +58,112 @@ function draw(p:Paint,s:string,recipe:string,step:number){
   }
   const nums:string[]=s.match(/[−-]?\d+(?:\.\d+)?/g)??[]
   const disc=(x:number,y:number,r:number,c=mint)=>p.circle(x,y,r,bg,c,2)
+  // Only the givens are drawn. No operation sign is supplied on equation-choice cards.
+  const rows=(a:number,b:number,one:string,two:string)=>{
+    const gap=Math.min(15,166/Math.max(a,b))
+    for(const [j,count] of [a,b].entries()){
+      const y=17+j*30,c=j?gold:mint
+      t(j?two:one,27,y,c,50)
+      for(let i=0;i<count;i++)dot(65+i*gap,y,c,Math.min(5,gap*.35))
+    }
+  }
+  const clusters=(groups:number,each:number,y:number,c:string)=>{
+    const span=184/groups
+    for(let i=0;i<groups;i++){
+      const x=54+i*span
+      p.box(x,y-12,span-4,24,6,bg,soft,1)
+      for(let j=0;j<each;j++)dot(x+(span-4)*(j+1)/(each+1),y,c,Math.min(4,(span-4)/(each+1)*.35))
+    }
+  }
+  const [first,second,third,fourth]=nums.map(Number)
   switch(tag){
+    case 'left':case 'leftReverse':case 'depart':case 'bowStern':{
+      if(tag==='leftReverse')rows(second,first,'原有','还剩')
+      else if(tag==='bowStern')rows(first,second,'船头','船尾')
+      else rows(first,second,'原有',tag==='depart'?'离开':'还剩')
+      return
+    }
+    case 'twoMoves':{
+      for(const [j,count] of [first,second,third].entries()){
+        const y=11+j*21,c=j===0?mint:j===1?gold:blue
+        t(['原有','一招','二招'][j],23,y,c,40)
+        for(let i=0;i<count;i++)dot(53+i*12,y,c,4)
+      }
+      return
+    }
+    case 'bundles':case 'bundleCompare':case 'nextTen':{
+      const compare=tag==='bundleCompare',next=tag==='nextTen'
+      const bundles=next?Math.floor(first/10):compare?1:first
+      const singles=next?first%10:second
+      for(let i=0;i<bundles;i++){
+        const x=6+i*23
+        p.box(x,10,20,44,5,bg,mint,1.5)
+        for(let j=0;j<10;j++)dot(x+6+8*(j%2),17+Math.floor(j/2)*7,mint,2.4)
+      }
+      const x=10+bundles*23
+      for(let j=0;j<(next?10:singles);j++){
+        const u=x+Math.floor(j/2)*14,y=24+16*(j%2)
+        if(j<singles)dot(u,y,gold,5)
+        else disc(u,y,5,soft)
+      }
+      if(compare){t('？',148,32,hi);p.box(181,11,56,42,7,bg,soft);t(third,209,32)}
+      return
+    }
+    case 'exchange':case 'places':{
+      const swap=tag==='exchange',labels=swap?['十','个']:['千','百','十','个']
+      const digits=nums[0].padStart(labels.length,' ')
+      const unit=swap?92:54
+      for(let i=0;i<labels.length;i++){
+        const x=124+(i-(labels.length-1)/2)*unit
+        t(labels[i],x,12,paper)
+        p.box(x-20,26,40,32,6,bg,soft);t(digits[i],x,42,hi)
+      }
+      if(swap){arrow(102,36,146,36);arrow(146,49,102,49)}
+      return
+    }
+    case 'fleets':{
+      for(const [j,v] of [[first,second],[third,fourth]].entries()){
+        const y=17+j*30
+        t(j?'乙':'甲',27,y);l(51,y+11,213,y+11,soft,2)
+        for(const [k,count] of v.entries()){
+          const x=55+k*82
+          p.box(x,y-11,72,22,5,bg,k?gold:mint);t(count,x+36,y)
+        }
+      }
+      return
+    }
+    case 'rounds':case 'lamps':case 'both':case 'share':case 'inGroups':{
+      if(tag==='lamps')clusters(first,second,32,mint)
+      else if(tag==='both'){
+        t('甲',26,17);clusters(first,second,17,mint)
+        t('乙',26,47);clusters(third,fourth,47,gold)
+      }else if(tag==='rounds'){
+        t('出招',25,17);clusters(second,first,17,mint)
+        t('雾',25,47);for(let i=0;i<third;i++)dot(58+i*8.5,47,gold,3)
+      }else{
+        t('一共',25,17);for(let i=0;i<first;i++)dot(59+i*10,17,mint,3.6)
+        if(tag==='share'){t('船',25,47);clusters(second,0,47,gold)}
+        else{t('每招',25,47);clusters(1,second,47,gold)}
+      }
+      return
+    }
+    case 'minutePair':case 'minuteWalk':{
+      const pair=tag==='minutePair'
+      for(const [k,minute] of (pair?[second,15]:[0,second*5]).entries()){
+        const x=k?184:64,c=k?gold:mint
+        disc(x,32,29,c)
+        for(let i=0;i<12;i++){
+          const z=i*Math.PI/6
+          dot(x+24*Math.sin(z),32-24*Math.cos(z),i===0?paper:soft,2)
+        }
+        const z=minute*Math.PI/30
+        l(x,32,x+Math.sin(z)*21,32-Math.cos(z)*21,c,3);dot(x,32,c,3)
+        if(pair)t(k?'蟹':'船',k?225:22,32,c)
+      }
+      if(pair)t('？',124,32)
+      else arrow(101,32,147,32,hi)
+      return
+    }
     case 'diagonal':{
       p.line([99,7,149,7,149,57,99,57,99,7],mint,2.4)
       l(99,7,149,57,gold,step?3:1.5)

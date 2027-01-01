@@ -57,17 +57,17 @@ try{
  for(const id of ['start','adopt-F02','keep-book','dest-1-1','charge'])await tap(p,id)
  const before=await read()
  assert(before.activity.issued)
- const oldVersion=previous?JSON.parse(readFileSync(resolve(previous,'package.json'),'utf8')).version:'0.99.4'
+ const oldVersion=previous?JSON.parse(readFileSync(resolve(previous,'package.json'),'utf8')).version:'0.99.6'
  await cache(oldVersion)
  if(previous){
    const exit=once(child,'exit');child.kill();await exit
    assert.equal(await start('.'),url)
    await p.reload()
    await guest()
-   assert.match(await p.title(),/V0\.99\.4/)
-   await cache('0.99.4')
+   assert.match(await p.title(),/V0\.99\.6/)
+   await cache('0.99.6')
    assert.deepEqual((await read()).activity,before.activity)
-   console.log('PASS '+oldVersion+' -> 0.99.4, original question survives same-origin upgrade')
+   console.log('PASS '+oldVersion+' -> 0.99.6, original question survives same-origin upgrade')
  }
  console.log('Active cache',await p.evaluate(async()=>[(await caches.keys()).filter(k=>k.startsWith('mist-shell-')),navigator.serviceWorker.controller.state]))
  await simulate('hang')

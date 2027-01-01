@@ -113,7 +113,7 @@ test('V090 eleven ports use their own step and pearl goals, including zero',()=>
 test('V090 V0.80 save at the rope retains its action, ledger and question history',()=>{
  const {rope}=rescue()
  const body=JSON.parse(archive(rope))
- assert.equal(body.version,'0.99.4')
+ assert.equal(body.version,'0.99.6')
  body.version='0.80.0'
  const restored=inspectArchive(JSON.stringify(body),rope.mode)
  assert.equal(present(restored).reef.ready,'rope')

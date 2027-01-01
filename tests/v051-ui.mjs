@@ -135,7 +135,7 @@ try{
   await resize(844,390);await snap('side-field');await resize(390,844)
   await snap('locked');assert.ok(!await has('findSail'))
   assert.equal(await p.locator('[data-action^="print-"]').count(),0)
-  await hit('seekReady');assert.ok(!!await p.locator('[data-action^="print-"]').count())
+  await hit('seekReady');assert.equal((await read()).voyage.screen,'map')
   await load(album)
   for(const [width,height] of [[320,568],[844,390],[1366,768],[390,844]]){
     await resize(width,height);await snap('map-'+width)

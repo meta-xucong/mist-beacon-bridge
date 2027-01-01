@@ -137,7 +137,7 @@ export function createApp(host:Host) {
     if(panel!=='play'){ui.twinAim=undefined;ui.skySwap=undefined;ui.skyTrial=undefined;ui.skyAtlas=false;ui.skyPage=undefined;ui.skyRing=undefined}
     if(ui.panel!==panel){
       ui.fold=undefined;ui.destination=undefined;ui.nocked=undefined;ui.standIn=undefined;ui.nightEdit=undefined;ui.selectTide=false
-      ui.changeGoal=false;ui.crewFocus=undefined;ui.reviewRow=undefined;ui.lockedShelf=undefined
+      ui.changeGoal=false;ui.crewFocus=undefined;ui.reviewRow=undefined;ui.mechanismPeek=undefined;ui.lockedShelf=undefined
       ui.tideKit=false
       ui.helmRoster=undefined;ui.waveSwap=undefined;ui.waveHint=undefined;ui.retryLog=undefined;ui.sailFresh=undefined;ui.tideReset=undefined;ui.newCoat=undefined
       if(!['homeward','breakers','bannerBook','sandbox'].includes(panel)){ui.sailWish=undefined;ui.sailRoute=false}
@@ -186,7 +186,7 @@ export function createApp(host:Host) {
     ui.chapter=undefined
   }
   function setState(next:Game){
-    cancel();ui.fx=undefined;ui.fold=undefined
+    cancel();ui.fx=undefined;ui.mechanismPeek=undefined;ui.fold=undefined
     ui.choosingSkill=undefined;ui.bringGuest=undefined
     if(state.activity.issued?.issue!==next.activity.issued?.issue)ui.moved=0
     if(state.activity.issued?.issue!==next.activity.issued?.issue||state.voyage?.school?.card?.issue!==next.voyage?.school?.card?.issue||next.rev===0){
@@ -737,8 +737,12 @@ export function createApp(host:Host) {
       cancel();refresh();tone('tap')
       return
     }
-    // Reject a stale centre tap before it can advance the study day.
-    if(id.startsWith('secure-')&&(id!=='secure-'+ui.model.reef?.ready||hasMechanismChoice(ui.model.reef)))return
+    // The object is a preview when the player still has a decision to make.
+    // It never rolls the study day or spends a turn.
+    if(ui.panel==='play'&&id==='secure-'+ui.model.reef?.ready&&hasMechanismChoice(ui.model.reef)){
+      ui.mechanismPeek=true;dirty=true;tone('tap')
+      return
+    }
     ui.toast='';refresh()
     if(today()!==state.day){recordDay(state,today());ui.model=present(state)}
     if(!id.startsWith('option-')&&!id.startsWith('plot-')&&id!=='sound')tone('tap')
@@ -1139,7 +1143,7 @@ export function createApp(host:Host) {
       return send('harbor')
     if(id==='returnStars'&&ui.panel==='starEgg')return close()
     if(ui.panel==='starNest'&&id==='nestView'){ui.tab=1-ui.tab;tone('bubble');refresh();return}
-    if(id==='starNest'&&m.screen==='crew')return go('starNest')
+    if(id==='starNest'&&m.screen==='crew')return go('starNest',ui.focus,m.squad.length>1?1:0)
     if(ui.panel==='starNest'&&id.startsWith('starEggFocus-'))return go('starEgg',id.slice(-1))
     if(id.startsWith('starEgg-'))return go('starEgg',id.slice(8))
     if(ui.panel==='starEgg'&&id.startsWith('starOrb-'))return send('starPet',{area:+ui.focus,key:'touch',action:+id.slice(8)})
@@ -1202,6 +1206,7 @@ export function createApp(host:Host) {
           const won=ui.ringFinish!=='miss'
           if(id==='nightShelf'||id==='back'||id==='ringAgain'){
             ui.ringFinish=undefined
+            if(relay&&won&&book.relay?.rows.length===3)return relayTarget()
             if(relay&&won)return viewStar(id==='ringAgain'&&last.card!%3<2?last.card!+1:last.card!)
             if(id==='ringAgain'&&won)return albumTarget()
             ui.ringCard=last.card
@@ -1422,8 +1427,9 @@ export function createApp(host:Host) {
     }
     if(ui.panel==='field'){
       const family=ui.focus,v=m.field.find(a=>a.id===family)!
-      if(id==='seekReady'||id.startsWith('seek-')){
-        const target=id==='seekReady'?nextPrint(m):m.field.find(a=>a.id===id.slice(5))
+      if(id==='seekReady'&&!v.open&&!v.owned)return onScreen(false,close)
+      if(id.startsWith('seek-')){
+        const target=m.field.find(a=>a.id===id.slice(5))
         if(target){ui.destination=undefined;ui.focus=target.id;ui.missed=undefined;ui.demoAt=undefined}
         return
       }
@@ -1646,8 +1652,7 @@ export function createApp(host:Host) {
         ui.challenge=undefined
         go('breakers',String(area),10*f)
         if(ui.sailRoute&&r&&board(area,r)?.end)return send('expedition',{area,action:r.log.length/3,key:'retry'})
-        if(!r?.log.length&&!m.homeward.ports[area]?.best&&
-          (isBossPort(area)||area===5||!Object.values(m.homeward.ports).some(p=>p.best)))startChapter('sea-'+area)
+        if(!r?.log.length&&!m.homeward.ports[area]?.best)startChapter('sea-'+area)
         return
       }
     }
@@ -2306,13 +2311,15 @@ export function createApp(host:Host) {
     if(id.startsWith('sail-'))return send('sail',{node:id.slice(5)})
     if(id==='flagResume')return send('resume')
     if(id==='skipCheck')return send('stopCheck')
-    if(id==='charge'){if(!firstBurst(m))return send('charge');return}
+    if(id==='charge'||id==='wick'||id==='wick-rope'){if(!firstBurst(m))return send('charge');return}
+    if(id==='light-rope'||id==='burst-rope')return send('attack',{skill:id==='light-rope'?'light':'burst'})
     if(id==='guideMove'&&ui.panel==='help'&&m.reef?.current){
       home();ui.compass=true;return
     }
     if(id==='compass'){ui.compass=!ui.compass;dirty=true;return}
     if(id==='land-B')return send('land',{key:'B'})
     if(id.startsWith('float-'))return send('secure',{key:id.slice(6),option:'float'})
+    if(id==='brace')return send('attack',{skill:'guard'})
     if(id.startsWith('steady-'))return send('secure',{key:id.slice(7),option:'steady'})
     if(id.startsWith('lift-'))return send('secure',{key:id.slice(5)})
     if(id.startsWith('secure-')){

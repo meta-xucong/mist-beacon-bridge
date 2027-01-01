@@ -182,7 +182,7 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
       if(fill&&i>=a.a)p.circle(X,Y,dx*.12,ink)
     }
     if(marked&&ten)p.box(l-dx*.55,cy-1.15*dx,5.08*dx,dx*2.3,6,'#ffd70018',paper,2)
-    if(!marked&&level===1&&h>62)finger(p,xx-16,cy+4,0)
+    if(!u.draft&&!marked&&level===1&&h>62)finger(p,xx-16,cy+4,0)
     return
   }
   if(k==='sum'){
@@ -328,7 +328,7 @@ export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number
       const n=countAt(k,marks,j,a.a)
       p.text(String(n),xx+r*.63,yy+r*.43,13,white)
     }
-    if(!u.keyDesk&&(next||j===0&&!marks.length&&(k==='fish'||a.remove&&a.b>0)))finger(p,xx,yy+3,u.reduced?0:(Date.now()-u.since)/1000)
+    if(!u.draft&&!u.keyDesk&&(next||j===0&&!marks.length&&(k==='fish'||a.remove&&a.b>0)))finger(p,xx,yy+3,u.reduced?0:(Date.now()-u.since)/1000)
   }
 }
 

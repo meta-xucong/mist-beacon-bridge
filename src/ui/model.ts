@@ -90,6 +90,7 @@ export interface Frame {
   cloud?:boolean
   honor?:boolean
   honorWear?:number
+  mechanismPeek?:boolean
   lockedShelf?:number
   cupMode?:'home'|'local'|'file';cup?:CupState
   model:ReturnType<typeof present>

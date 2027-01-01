@@ -295,7 +295,7 @@ export function compareTurn(p:Paint,r:Review,l:number,y:number,w:number,sprite:(
 
 // One replayable prefix, one target per visible lane. Route cards are the
 // crystals themselves. Nothing on this board can start a ranked run.
-export function raceTurn(p:Paint,r:Review,l:number,y:number,w:number,dx:number,sprite:(id:number)=>number|undefined,t:number){
+export function raceTurn(p:Paint,r:Review,l:number,y:number,w:number,dx:number,sprite:(id:number)=>number|undefined,t:number,plan?:import('./rematch.ts').Itinerary){
   const {actual,alternative,routes,before:b}=r,pick=alternative??actual
   const side=dx>0,L=l+dx,Y=y+(side?0:260),progress=ease(t),gap=7,W=(w-2*gap)/3
   const home=!alternative,color=home?gold:mint,center=l+w/2
@@ -363,7 +363,23 @@ export function raceTurn(p:Paint,r:Review,l:number,y:number,w:number,dx:number,s
   const mark=lane(actual.target)
   p.line([mark-8,top-6,mark+8,top-6,mark,top+4],gold,1,true)
   const space=w-91,cx=L+91+space/2
-  if(!differences.length)p.text((home?'原招':'试招')+'  ·  '+['左','中','右'][pick.target]+'路',cx,by,16,paper)
+  if(plan){
+    const moves=plan.log.match(/.../g)!,step=Math.min(63,space/moves.length)
+    const top=by-(side?32:21),sz=Math.min(step-4,side?31:37)
+    p.text('重赛 · 少 '+plan.saved+' 招',cx,top,16,mint)
+    p.heading+='，重赛少'+plan.saved+'招，从第'+(plan.first+1)+'招起调整'
+    moves.forEach(([f,j,tool],k)=>{
+      const who=sprite(+f),x=cx+(k-(moves.length-1)/2)*step,y=top+12+sz/2
+      const changed=k===plan.first||k===moves.length-1
+      const edge=changed?gold:'#668da9'
+      p.box(x-step*.46,y-sz/2,step*.92,sz+17,9,changed?'#53371e':'#09223a',edge,changed?2:1)
+      if(who!==undefined)p.sprite(who,x,y+sz/2,sz)
+      if(+tool>0)relic(p,+tool,x+step*.28,y+sz*.21,17)
+      const lane=['左','中','右'][+j]
+      p.text((k+1)+'·'+lane,x,y+sz/2+7,13,changed?gold:paper,'center',step-5)
+      p.heading+='，第'+(k+1)+'招，伙伴'+(+f+1)+'，'+lane+'路'+(+tool>0?'，工具'+tool:'')
+    })
+  }else if(!differences.length)p.text((home?'原招':'试招')+'  ·  '+['左','中','右'][pick.target]+'路',cx,by,16,paper)
   else {
     const shown=differences.slice(0,Math.max(3,Math.floor(space/46)))
     const width=Math.min(65,space/shown.length)
@@ -380,8 +396,8 @@ export function raceTurn(p:Paint,r:Review,l:number,y:number,w:number,dx:number,s
       p.text((v>0?'+':'−')+Math.abs(v),x+9,by,16,v>0?mint:rose,'center',width-17)
     })
   }
-  p.pill('endReview','看战果',L,Y+181,(w-gap)*.5,54,true,16)
-  p.pill('probeReview','换招试试',L+(w+gap)*.5,Y+181,(w-gap)*.5,54,false,16)
+  p.pill('endReview','回战果',L,Y+181,(w-gap)*.5,54,true,16)
+  p.pill('probeReview','自由试招',L+(w+gap)*.5,Y+181,(w-gap)*.5,54,false,16)
 }
 
 export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:(id:number)=>number|undefined){
@@ -414,12 +430,7 @@ export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:
       if(k===pearlAt(before))pearl(p,x+15,t-17,9)
       if(k===surge(before))crestWave(p,x,t+15,25,p.time)
       cells(p,x,t+30,before.left[k],hit,k!==a.target,w/3)
-      if(hit){
-        const start=before.left[k],end=a.after.left[k]
-        const used=start-end
-        const label=used>0&&used<=hit?start+'−'+used+'＝'+end:'−'+hit
-        p.text(label,x,t+50,15,k===a.target?gold:mint,'center',w/3-6)
-      }
+      if(hit)p.text('−'+hit,x,t+50,15,k===a.target?gold:mint)
       if(a.hit.pearl&&k===a.target)pearl(p,x+21,t+50,7)
       if(k===a.target&&a.hit.ward)artPart(p,'shield',x-22,t+50,17)
     }
@@ -428,7 +439,7 @@ export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:
   if(alternative)frame(alternative,y+269,true)
   else if(extra)frame(extra.actual,y+269,false,extra)
   const span=(w-12)/3
-  p.pill('endReview','看战果',l,y+441,span,54,false,15)
+  p.pill('endReview','回战果',l,y+441,span,54,false,15)
   p.pill('probeReview',alternative&&alternative.f!==review.f?'换宠试试':'试一招',l+span+6,y+441,span,54,true,15)
-  p.pill('retryPort','重赛',l+2*span+12,y+441,span,54,false,15)
+  p.pill('retryPort','再挑战',l+2*span+12,y+441,span,54,false,15)
 }

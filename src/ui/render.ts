@@ -217,11 +217,12 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
         else p.icon('sword',x+width*.25,yy+23,20,paper)
         p.text(label,x+width*.64,yy+23,16,selected?gold:paper)
       })
+      const charge=picked&&m.swaps.some(moves=>moves.some(o=>o.skill===picked.skill&&o.health>0&&(o.energy>=2)!==(picked.energy>=2)))
       m.party.forEach((a,j)=>{
         const top=short?y+j*70:y+57+j*81,active=a.id===m.player.id
         const q=m.swaps[j]?.find(o=>o.skill===picked?.skill)
         const tip=m.tricks[a.id]
-        const ty=top+p.button('swap-'+a.id,(active?'当前':'换成')+a.name+(tip?'，'+relayLabel(m,a.id):'')+(q?'，雾剩'+q.fog+'，体力剩'+q.health:''),L,top,B,short?67:74,active)
+        const ty=top+p.button('swap-'+a.id,(active?'当前':'换成')+a.name+(tip?'，'+relayLabel(m,a.id):'')+(q?'，雾剩'+q.fog+'，体力剩'+q.health+(charge?'，能量'+q.energy+'格':''):''),L,top,B,short?67:74,active)
         p.box(L,ty,B,short?67:74,14,active?'#143548':'#20516b',active?'#486980':'#82c9ca',1.5)
         p.sprite(a.index,L+31,ty+(short?61:64),56)
         const duo=m.pose&&!m.tagged&&m.round>1&&!active?bonds[pairing(m.player.id,a.id)]:null
@@ -230,15 +231,28 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
         else if(duo)sigil(p,duo.icon,R-74,ty+19,17,gold)
         p.text(tip?tip.relay?tip.name+' '+(tip.skill==='guard'?'盾':tip.skill==='burst'?'大招':'剑'):tip.skill==='guard'?tip.name:tip.path==='guard'?'首浪盾':'蓄满':active?'出场中':duo?duo.name+'  ›':'换上  ›',R-12,ty+19,15,active?mint:gold,'right')
         if(!q){p.text(a.burst+' · '+a.role,L+62,ty+49,15,mint,'left',B-85);return}
+        if(charge&&q.health){
+          const full=q.energy>=2,cy=ty+(short?52:56)
+          p.box(L+13,cy-9,36,19,9,ink,full?gold:'#678495',1.4)
+          for(let k=0;k<2;k++)p.icon('bolt',L+23+k*16,cy,15,k<q.energy?gold:'#466580')
+        }
         const gain=picked.fog-q.fog,life=q.health-picked.health
         const slot=(B-66)/2
         for(let k=0;k<2;k++){
           const left=L+59+slot*k,delta=k?life:gain
           const hue=delta>0?mint:delta<0?'#ffad91':paper
-          p.box(left,ty+34,slot-3,short?29:32,9,delta>0?'#115756':'#102f49')
-          p.icon(k?'heart':'sword',left+14,ty+50,17,k?'#ff999e':gold)
-          p.text(String(k?q.health:Math.max(0,m.fog-q.fog)),left+28,ty+50,17,hue,'left',slot-57)
-          if(delta)p.text((delta>0?'+':'')+delta,left+slot-9,ty+50,13,hue,'right',25)
+          const value=k?q.health:Math.max(0,m.fog-q.fog),base=k?picked.health:Math.max(0,m.fog-picked.fog)
+          const scale=(slot-20)/Math.max(1,k?m.hp:m.fog,value,base),Y=ty+(short?59:61)
+          p.box(left,ty+34,slot-3,short?29:32,9,delta>0?'#115756':delta<0?'#512f37':'#102f49')
+          p.icon(k?'heart':'sword',left+14,ty+46,16,k?'#ff999e':gold)
+          p.text(String(value),left+28,ty+46,16,hue,'left',slot-57)
+          p.box(left+8,Y,slot-20,3,1.5,'#071b31')
+          if(value)p.box(left+8,Y,value*scale,3,1.5,hue)
+          if(delta){
+            const at=left+8+base*scale
+            p.line([at,Y-3,at,Y+3],white,1.7)
+            p.text((delta>0?'+':'')+delta,left+slot-9,ty+46,13,hue,'right',25)
+          }
         }
         if(!tip&&(q.partner||q.rescue?.relay))p.icon('ship',R-(duo?95:80),ty+19,20,gold)
       })
@@ -406,7 +420,7 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
       const x=w*(.73-.23*k),r=9+5*k
       p.line([w*.73,field,x,field+k*dh*.37],gold,2)
       p.star(x,field+k*dh*.37,r,gold)
-    }else controls(p,ui,w,field,dh,mobile)
+    }else controls(p,ui,w,field,dh,mobile,quay)
     if(ui.gated&&ui.panel==='play'&&!ui.reduced&&ui.model.phase!=='won'){
       p.box(0,field,w,dh,0,'#06182e78')
     }

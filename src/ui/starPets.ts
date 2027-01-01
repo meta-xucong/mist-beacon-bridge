@@ -127,7 +127,7 @@ export function nestDoor(p:Paint,u:Frame,x:number,y:number){
     for(const s of [-1,1])p.circle(x+28+7*s,y+21,10,'#00000000',s===1?mint:gold,3)
     p.star(x+28,y+11,6,white)
   }
-  p.text(n?'星伴':'搭配',x+28,y+51,15,gold)
+  p.text(u.model.squad.length>1?'搭配':'星伴',x+28,y+51,15,gold)
 }
 export function offerStar(p:Paint,u:Frame,w:number,h:number){
   const m=u.model,k=m.surprise,egg=m.pets.nest?.eggs[k]

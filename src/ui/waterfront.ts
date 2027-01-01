@@ -587,23 +587,23 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
   if(key&&(!z||open)){
     const choice=hasMechanismChoice(r)
     const physical=['rope','bubble','anchor','bridge'].includes(key)
-    const by=Y-3+(physical?tug*22*S:0)
+    const by=Y-3+(physical&&!choice?tug*22*S:0)
     if(open&&!choice)glow(p,X,by,59*S,'#ffc932',.8)
-    if(open&&!choice&&physical&&!u.reduced){
+    if(open&&physical&&!choice&&!u.reduced){
       const v=(t*.88)%1
       for(const side of [-1,1]){
         const xx=X+side*(z?74:48)*S,yy=Y-15+30*v
         for(const k of [-1,1])p.line([xx-6,yy+k*5,xx,yy+5+k*5,xx+6,yy+k*5],k===1?gold:white,2.8)
       }
     }
-    if(open&&!choice){
+    if(open){
       const extra=z?'，修桥进度加一'+(key==='bridge'?'':'，下招护盾 +2'):''
-      const off=p.button('secure-'+key,labels[key]+extra,X-39,Y-36,78,72)
+      const off=p.button('secure-'+key,labels[key]+(choice?'，查看两种效果':extra),X-39,Y-36,78,72)
       if(tug>0){
         p.circle(X,by,40*S,'#a3ffeb38',mint,3)
         p.icon('check',X+34*S,by-22*S,23,white)
       }
-      sight(p,X,by+off,35*S,'ready',t)
+      if(!choice)sight(p,X,by+off,35*S,'ready',t)
     }
     c.save();c.translate(X,by+(r.float==='bubble'?-9:0));c.scale(S,S)
     if(!open&&key!=='rope'){
@@ -642,6 +642,13 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
         braid(p,0,-23,0,7+off,2,true,t)
         artPart(p,'ring',0,3+off,25)
         p.line([-8,-6+off,0,2+off,8,-6+off],paper,3)
+      }else if(m.phase==='choose'&&!firstBurst(m)){
+        const skill=high?'guard':r.hint
+        const mId=!r.left?'wick-rope':skill==='guard'?'brace':skill==='burst'?'burst-rope':'light-rope'
+        const push=p.button(mId,!r.left?'点灯':high?'挡浪拿绳':'照散雾',X-34,Y-33,68,66)
+        p.circle(0,-6+push,21,night,high&&r.left?gold:mint,2.5)
+        if(!r.left)cabin(p,0,-5+push,.54,false,t)
+        else emblem(p,m.player.id,['light','guard','burst'].indexOf(skill),0,12+push,37)
       }
     }else if(key==='rope'||key==='anchor'||key==='bubble'){
       if(key==='rope'&&open){
@@ -659,14 +666,33 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       }
       if(key==='anchor')artPart(p,'anchor',0,1,51)
       if(key==='bubble')artPart(p,'bubble',0,0,62)
-      if(choice)artPart(p,'ring',0,0,38)
-      else grip(p,0,2,1,t,tug,open)
+      if(!choice)grip(p,0,2,1,t,tug,open)
     }else prop(p,key,0,0,t)
     if(z&&open&&!choice&&key!=='bridge'){
       p.circle(-30,23,13,night,gold,1.8)
       artPart(p,'shield',-30,23,19)
     }
     c.restore()
+    if(open&&choice){
+      const aimed=aimEffect(u)
+      const knot=by+13*S
+      braid(p,X,by-9*S,X,knot,4,true,t)
+      for(const dir of [-1,1]){
+        const mark=dir<0?r.pull:r.steady
+        const tint=dir<0?gold:mint,lit=aimed?aimed===mark:u.mechanismPeek
+        const end=X+dir*56*S,foot=knot+29*S
+        const arc=[X,knot,end,foot]
+        p.line(arc,night,10*S);p.line(arc,tint,(lit?7:5)*S)
+        for(const k of [.25,.5,.75]){
+          const cx=X+(end-X)*k,cy=knot+(foot-knot)*k
+          p.line([cx-dir*S,cy+2*S,cx+dir*S,cy-2*S],night,1.3)
+        }
+        const q=u.reduced?1:(t*.94)%1
+        if(lit||!aimed)glow(p,X+(end-X)*q,knot+(foot-knot)*q,10*S,tint,.88)
+        p.line([end-dir*10*S,foot+4*S,end,foot,end-dir*3*S,foot-10*S],tint,4*S)
+      }
+      artPart(p,'ring',X,knot,24*S)
+    }
     if(open&&!choice&&!tug)finger(p,X+19,Y+6+(physical?Math.sin(t*3)*7:0),t)
   }
   const planned=focusMove(u),next=planned?.rescue
@@ -696,7 +722,12 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     }
     if(r.heavy&&key!=='rope'){
       breaker(p,xx-5,yy,Math.min(44,h*.47),t)
-      p.text('!',xx+6,yy-6,24,'#fff8a8','center',40,900,'#bf412a')
+      if(r.left&&r.last!=='guard'){
+        const lift=p.button('brace','守击挡浪',xx-29,yy-30,58,60)
+        glow(p,xx,yy+lift,34,gold)
+        p.circle(xx,yy+lift,20,'#103859',gold,2)
+        emblem(p,m.player.id,1,xx,yy+lift+16,34)
+      }else p.text('!',xx+6,yy-6,24,'#fff8a8','center',40,900,'#bf412a')
     }
   }
   if(!z&&r.left&&r.object&&key!=='rope'&&!open&&m.party.length>1&&m.phase==='choose')recipe(p,u,X-82,Y)
@@ -765,23 +796,30 @@ function recipe(p:Paint,u:Frame,x:number,y:number){
   })
   p.icon('go',x+b/2-17,y,17,gold)
 }
-function linkEffect(p:Paint,u:Frame,mid:number,y:number,x:number,top:number,side:number){
+function linkEffect(p:Paint,u:Frame,mid:number,y:number,x:number,top:number,side:number,quay:number){
   const tint=side?mint:gold,aim=aimEffect(u),r=u.model.reef!
-  const active=!!aim&&aim===(side?r.steady:r.pull)
-  const path=[mid,y+50,mid,y+55,x,y+55,x,top+3]
+  const active=aim?aim===(side?r.steady:r.pull):u.mechanismPeek
+  // A stacked deck starts exactly at the ends of the two ropes in
+  // waterfront(). In landscape the controls occupy a separate pane.
+  const s=Math.min(1,quay/101)
+  const start=quay?mid+(side?1:-1)*56*s:mid
+  const from=quay?y-quay*.48-3+42*s:y+55
+  const turn=quay?y+8:y+55
+  const path=quay?[start,from,x,turn,x,top+3]:[mid,y+50,mid,y+55,x,turn,x,top+3]
   p.line(path,night,7)
-  p.line(path,tint,active?4:2)
-  if(active){
-    const v=u.reduced?1:(Date.now()/720)%1
-    const px=mid+(x-mid)*Math.min(1,v*1.25),py=y+55+Math.max(0,v*5-4)*(top-y-52)
+  p.line(path,tint,active?4:2.7)
+  if(active||!aim&&!u.reduced){
+    const v=u.reduced?1:(Date.now()/920)%1
+    const t=Math.min(1,v*1.6)
+    const px=start+(x-start)*t,py=from+(turn-from)*t+Math.max(0,(v-.625)/.375)*(top+3-turn)
     glow(p,px,py,13,tint,.9);p.star(px,py,6,white)
   }
   p.circle(x,top+3,active?6:4,active?white:tint,tint,1)
 }
-export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
+export function helm(p:Paint,u:Frame,w:number,y:number,h:number,quay=0){
   const m=u.model,r=m.reef!,t=u.reduced?0:Date.now()*.001
   const W=Math.min(640,w-20),x=(w-W)/2,mid=w/2,cy=y+35
-  const hint=!!u.compass||!!r.current?.drift||m.total===0&&m.round===1||m.aid>0&&m.round<4||(r.current?r.current.stalls>=2:r.n>=5&&!!r.object)
+  const hint=!!r.hunt&&m.round<=2||!!u.compass||!!r.current?.drift||m.total===0&&m.round===1||m.total===1&&m.index===1&&m.round===1||m.aid>0&&m.round<4||(r.current?r.current.stalls>=2:r.n>=5&&!!r.object)
   const cx=x+W-24
   if(!r.ready){
     const off=p.button('compass','看一招',cx-24,cy-24,48,48)
@@ -792,7 +830,7 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
     }else p.text('?',cx,cy+off,23,gold)
   }
   if(r.ready){
-    if(r.current)return lockChoice(p,u,x,y,W,h,t)
+    if(r.current)return lockChoice(p,u,x,y,W,h,t,quay)
     const final=!hasMechanismChoice(r)
     const W2=final?Math.min(r.ready==='rope'?190:330,r.ready==='rope'?W*.62:W):W/2-5
     const pullable=['rope','bubble','anchor','bridge'].includes(r.ready)
@@ -836,9 +874,9 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       const benefit=gain?(gain.fog?'，消雾 '+gain.fog:'')+(gain.energy?'，蓄力加 '+gain.energy:gain.health?'，回复 '+gain.health:''):''
       const yy=top+p.button((j?'steady-':'lift-')+r.ready,title+benefit,xx-W2/2,top,W2,H)
       const lit=aimEffect(u)===gain&&!!gain
-      tablet(p,xx-W2/2,yy,W2,H,j?'#24887d':'#24699f',j?'#0d5356':'#123969',j?mint:gold,lit)
+      tablet(p,xx-W2/2,yy,W2,H,j?'#24887d':'#24699f',j?'#0d5356':'#123969',j?mint:gold,lit||!!u.mechanismPeek&&!aimEffect(u))
       if(!final){
-        linkEffect(p,u,mid,y,xx,yy,j)
+        linkEffect(p,u,mid,y,xx,yy,j,quay)
         const both=!!(gain?.fog&&(gain.energy||gain.health)),gap=Math.min(36,W2*.22)
         const iy=yy+H*.37,tx=both?xx-gap:xx
         if(gain?.fog){
@@ -976,16 +1014,16 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       return
     }
     if(m.energy>0){
-      // Stored energy is visible but is not a second action.
+      // Preserve the charged move in its normal column. Both halves only open the lamp.
       const tile=(W-16)/3,l=x+W-tile,mx=l+tile/2,bw=W-tile-8
-      const off=p.button('charge',m.duel?'点灯接力':m.energy===2?'大招已满，答题点灯补两招':'答题点灯补两招，保留蓄力',x,top,bw,H)
+      const off=p.button('charge',m.duel?'点灯接力':m.energy===2?'大招已满，答题点灯补两招':'答题点灯补两招，保留蓄力',x,top,W,H)
       const y0=top+off,yy=y0+H*.48,full=m.energy===2
       const sz=Math.min(57,H*.47),center=y0+sz*.5+4
       keySkin(p,x,y0,bw,H,true,p.hover==='charge')
       const lampX=x+bw*.26
       p.circle(lampX,yy,25,night,paper,2)
       cabin(p,lampX,yy+1,.72,false,t)
-      p.text(m.duel?'答对接力':'答对出两招',x+bw*.68,yy-13,17,oak,'center',bw*.49)
+      p.text('答题点灯',x+bw*.68,yy-13,19,oak,'center',bw*.49)
       const q=x+bw*.68
       for(const j of [-1,1]){
         p.circle(q+j*16,yy+15,13,night,paper,1)
@@ -994,30 +1032,36 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       const fly=u.reduced?1:Math.min(1,(t*1.08)%1.48)
       if(fly<1)stream(p,x+114,cy+7,lampX,yy-22,fly,20,gold,3)
       if(hint||!m.total)finger(p,lampX+16,yy+5,t)
+      tablet(p,l,y0,tile,H,'#183953',night,full?gold:'#6387a0',false)
+      if(full)glow(p,mx,center,sz*.79,'#ffb741',.36)
       p.c.save();p.c.globalAlpha=full?.86:.48
       emblem(p,m.player.id,2,mx,y0+sz+4,sz);p.c.restore()
       ring(p,mx,center,sz*.51,m.energy)
-      p.text(full?'蓄力 2/2':'蓄力 1/2',mx,y0+H*.78,15,full?gold:paper,'center',tile-8)
+      p.text(full?'先点灯':'蓄力 1/2',mx,y0+H*.78,15,full?gold:paper,'center',tile-8)
       sparkToMove(p,u,x,top,tile,H)
       return
     }
     const B=Math.min(330,W-6),hh=Math.min(83,H-4),l=mid-B/2
     const base=top+H/2-hh/2
-    const oy=base+p.button('charge',m.duel?'答题点灯，答对后接力':'答题点灯，答对后出两招',l,base,B,hh)
+    const oy=base+p.button('charge',m.duel?'点灯，答对后接力':'点灯，答对后出两招',l,base,B,hh)
     const yy=oy+hh/2
     keySkin(p,l,oy,B,hh,true,p.hover==='charge')
     const lampX=mid-94
     glow(p,lampX,yy,46,'#fffcb5',.86)
     p.circle(lampX,yy,28,'#083252','#fffcc2',2)
     cabin(p,lampX,yy+4,.8,false,t)
-    p.text(m.duel?'答对接力':'答对出两招',mid-6,yy,19,oak,'center',97)
+    p.text('点灯',mid-32,yy-10,21,oak)
+    p.text(m.duel?'答对接力':'答对出两招',mid-32,yy+14,13,oak)
+    const q=mid+17
+    p.circle(q,yy,16,'#12576a',paper,1.6);p.icon('book',q,yy,20,white)
+    p.icon('go',mid+43,yy,16,oak)
     for(const j of [0,1]){
-      const xx=mid+70+j*32
+      const xx=mid+69+j*32
       p.circle(xx,yy,14,'#123c59',paper,1.4)
       flameSlot(p,xx,yy,true,1)
     }
     flare(p,l+22+(B-44)*(.5+.49*Math.sin(t*1.58)),oy+1,5+2*Math.cos(t*2),gold)
-    if(!m.total||hint)finger(p,mid-95,yy+9,t)
+    if(!m.total||hint)finger(p,mid-76,yy+5,t)
     return
   }
   if(r.winch){
@@ -1101,19 +1145,19 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       return
     }
     const guiding=badges&&m.onTrack
-    const lit=guiding?!off&&watchMove(m,id):!off&&(m.tricks[m.player.id]?.relay?m.tricks[m.player.id]?.skill===id:r.hint===id&&hint)
+    const lit=guiding?!off&&watchMove(m,id):!off&&(m.tricks[m.player.id]?.relay?m.tricks[m.player.id]?.skill===id:r.hint===id&&(hint||!!r.current))
     const jewel=!off&&(delta>0||a.rescue?.relay||a.scene==='传火'||a.scene==='压绳')
     const trick=guiding?undefined:m.tricks[m.player.id]
     const focus=trick&&trick.skill===id&&!off
     const title=focus&&trick.relay?trick.name:moveName(m,id)
     const result=m.options.find(o=>o.skill===id)
-    const locked=j===1?'盾歇一招':'还差 '+(2-m.energy)+' 蓄力'
+    const locked=j===1?'盾歇一招':'蓄力 '+m.energy+'/2'
     const warning=j===1&&showWave&&result?'，下一浪 '+r.next+'，盾歇一招':''
     const Y=top+p.button(id,result?describeMove(m,result)+warning+(result.bonus?'，可合击带贝':''):title+'，'+locked,l,top,B,H,off)
     const [from,to,rim]=colors[j]
     tablet(p,l,Y,B,H,from,to,lit||jewel?gold:rim,!!(lit||jewel),off)
     const size=Math.min(H*.47,57)
-    if(jewel||lit){
+    if(id==='burst'||jewel||lit){
       glow(p,mx,Y+size*.52,size*.78,id==='burst'?'#ffb731':j===0?'#70dfff':mint,.50)
       const ang=t*2+j
       for(let e=0;e<5;e++){
@@ -1136,22 +1180,21 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number){
       const hp=result.health-m.hp,danger=!!result.rescue?.drift||!result.health
       const scene=sharedRope(m)?'':result.duet?.combo||result.duet?.broken&&!m.duet?.broken&&result.object?eventName(m,result):
         result.object?'可'+labels[result.object]:result.held?'星弓出击':r.current?eventName(m,result):''
-      const cut=m.fog-result.fog
-      const shield=hp===0&&a.incoming>0&&a.shield>0
-      if(scene&&hp){
-        p.box(l+3,Y+4,39,20,9,night)
-        p.icon('heart',l+11,Y+14,13,hp<0?'#ff978a':mint)
-        p.text(shift(hp),l+29,Y+14,13,hp<0?'#ffb7a9':mint,'center',22)
-      }
       if(scene){
         const gain=delta>0?' +'+delta:''
         p.text(scene+gain,mx,ey,15,danger?'#ffc1ad':result.object||delta?gold:mint,'center',B-7)
+        if(hp){
+          p.box(l+3,Y+4,39,20,9,night)
+          p.icon('heart',l+11,Y+14,13,hp<0?'#ff978a':mint)
+          p.text(shift(hp),l+29,Y+14,13,hp<0?'#ffb7a9':mint,'center',21)
+        }
       }else{
-        cloud(p,mx-B*.35,ey,8)
-        p.text(shift(-cut),mx-B*.16,ey,13,paper,'center',B*.23)
-        if(shield)artPart(p,'shield',mx+B*.07,ey,14)
-        else p.icon('heart',mx+B*.07,ey,13,hp<0?'#ff8d87':mint)
-        p.text(shield?'挡住':hp?shift(hp):'不变',mx+B*.28,ey,13,hp<0?'#ffb699':mint,'center',B*.26)
+        cloud(p,mx-32,ey,9)
+        p.text(shift(-Math.min(m.fog,a.damage)),mx-13,ey,13,paper,'center',23)
+        const shield=hp===0&&a.incoming>0&&a.shield>0
+        if(shield)artPart(p,'shield',mx+8,ey,15)
+        else p.icon('heart',mx+8,ey,14,hp<0?'#ff8d87':mint)
+        p.text(shield?'挡住':hp?shift(hp):'安全',mx+26,ey,13,hp<0?'#ffb699':mint,'center',B*.29)
       }
       if(!off&&actionMark(p,m,id,l+B-15,Y+15)){/* paired with the portrait */}
       else if(result.bonus&&!off)pearlMark(p,l+B-15,Y+15,12)
@@ -1252,7 +1295,7 @@ function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
     if(u.compass&&r.hint===id)finger(p,cx+25,Y+h*.4,t)
   }
 }
-function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
+function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number,quay:number){
   const m=u.model,r=m.reef!,key=r.ready!,bonus=r.steady
   const one=!hasMechanismChoice(r)
   const width=one?Math.min(w,342):(w-10)/2,mid=x+w/2
@@ -1272,7 +1315,7 @@ function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number
     const guest=r.visitor?.choice===(j?'steady':'pull')
     const route=key==='ferry'?(r.current?.route==='fast'?'客船先过，':'两船同过，'):''
     const Y=top+p.button(id,route+title+'，推进一格'+(one?key==='bridge'?'':'，下招护盾 +2':'，'+(j?label+(gain?' +'+gain:''):'下招护盾 +2')),l,top,width,H)
-    tablet(p,l,Y,width,H,j?'#167d75':'#24699f',j?'#083e47':'#103457',j?mint:gold,guest||one||aimEffect(u)===(j?bonus:r.pull))
+    tablet(p,l,Y,width,H,j?'#167d75':'#24699f',j?'#083e47':'#103457',j?mint:gold,guest||one||!!u.mechanismPeek&&!aimEffect(u)||aimEffect(u)===(j?bonus:r.pull))
     if(one){
       artPart(p,part,cx-50,Y+H*.51,44)
       p.text(title,cx+24,Y+H*(key==='bridge'?.5:.38),22,white)
@@ -1283,7 +1326,7 @@ function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number
 
       continue
     }
-    linkEffect(p,u,mid,y,cx,Y,j)
+    linkEffect(p,u,mid,y,cx,Y,j,quay)
     const yy=Y+H*.38,benefit=Y+H*.75
     const radius=Math.min(H*.26,30),tint=j?mint:gold
     const icon=cx-(guest?14:0)

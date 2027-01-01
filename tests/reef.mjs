@@ -84,7 +84,7 @@ for(const [width,height,starter,solo] of [[390,844,'F02',false],[320,568,'F01',t
      if(m.index===1&&m.moves.length===1)await reload()
      if(m.boss)await snap('boss-'+m.moves.length)
      const escort=m.boss&&r.object==='ferry'&&!r.current.route&&!solo
-     await hit(escort?'light':r.hint,solo?315:850)
+     await hit(escort?'light':r.heavy&&r.hint==='guard'?'brace':r.hint,solo?315:850)
      moves++
    }
    assert.equal((await read()).activity.phase,'won')

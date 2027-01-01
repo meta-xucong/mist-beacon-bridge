@@ -161,7 +161,7 @@ test('T177 全彩后六次连续夺冠，错过一轮不掉收藏，下一巡可
  assert.equal(records.size,8)
 })
 test('T178 旧档、重复命令、多余参数和无效席位',()=>{
- const old=inspectArchive(archive(six).replace('"version":"0.99.4"','"version":"0.76.0"'),six.mode)
+ const old=inspectArchive(archive(six).replace('"version":"0.99.6"','"version":"0.76.0"'),six.mode)
  assert.deepEqual(at(old),at(six))
  const g=nextBow(old),prev=g.state
  const ok=ringArgs(prev,0)

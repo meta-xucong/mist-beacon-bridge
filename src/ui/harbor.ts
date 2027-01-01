@@ -374,12 +374,12 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
   p.c.restore()
   if(!first&&!wide&&my-topH>20){
     const pad=my-topH
-    if(pad>=46&&meet&&route<5){
-      const who=person(target.family),xx=side/2-76,yy=topH+pad/2
-      p.circle(xx,yy,21,ink,gold,1.5)
+    if(pad>=46&&!complete&&!m.suspended&&route<5){
+      const who=ally??person(target.family),xx=side/2-76,yy=topH+pad/2
+      p.circle(xx,yy,21,ink,meet?gold:mint,1.5)
       p.sprite(who.index===1?4:who.index,xx,yy+19,39)
-      p.icon('heart',xx+15,yy+11,16,'#ff90a4')
-      p.text('可捕捉  ·  '+who.name,side/2+24,yy,16,paper,'center',side-120)
+      p.icon(meet?'heart':'bolt',xx+15,yy+11,16,meet?'#ff90a4':gold)
+      p.text(meet?'可捕捉  ·  '+who.name:ally?'已结伴  ·  '+who.name:land.task,side/2+24,yy,16,paper,'center',side-120)
     }else if(pad>=30)p.text(m.all?ending(m):m.suspended?m.story.title:route===5?land.goal:land.task,side/2,topH+pad/2,15,paper,'center',side-30)
   }
   const points=[[.19,.766],[.165,.435],[.325,.21],[.575,.546],[.571,.236],[.862,.186]]

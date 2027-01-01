@@ -133,6 +133,6 @@ try{
  assert.equal(fresh.card,7);assert.equal(fresh.pilot,starDuo(7)[1])
  console.log('PASS uneven relay 0/2/0 returns to the middle with the shorter par')
  await close()
- writeFileSync('artifacts/v0994/replay/screens.json',JSON.stringify(screens,null,2))
+ writeFileSync(process.argv.includes('--accept996')?'artifacts/v0996/replay/screens.json':'artifacts/v0994/replay/screens.json',JSON.stringify(screens,null,2))
  console.log('PASS '+screens.length+' browser states')
 }finally{await br.close()}

@@ -1,3 +1,4 @@
+import {rematch} from './rematch.ts'
 import {previewRun,pilotAllowed} from '../domain/homeward.ts'
 import {watchScreen,guidingLights} from './changeWatch.ts'
 import {waveTable} from './waveSwap.ts'
@@ -81,6 +82,17 @@ function medal(p:Paint,x:number,y:number,lit:boolean[],r=9){
   lit.forEach((on,j)=>p.star(x+(j-1)*r*2.35,y+(j===1?-r*.28:0),r,on?gold:'#567188'))
 }
 
+// A view is replaced after every transaction. Keep search out of the
+// animation loop and never put the suggested line into the save.
+const linesByView=new WeakMap<Frame['model'],WeakMap<object,ReturnType<typeof rematch>>>()
+function nextLine(u:Frame,i:number){
+  const m=u.model,pick=u.tideReview?.alternative
+  if(!pick||u.challenge||pick.after.i!==i)return
+  let lines=linesByView.get(m)
+  if(!lines){lines=new WeakMap();linesByView.set(m,lines)}
+  if(!lines.has(pick))lines.set(pick,rematch(i,m.homeward,m.roster.map(x=>codeOf(x.id)),m.total,pick))
+  return lines.get(pick)
+}
 export function homeward(p:Paint,u:Frame,w:number,h:number){
   if(u.panel==='sky'||u.panel==='wings'||u.panel==='twins'||u.panel==='twinBook'||u.panel==='ledger'){skyScreen(p,u,w,h);return true}
   if(u.panel==='sandbox'){laboratory(p,u,w,h);return true}
@@ -202,10 +214,8 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
   }else{
     const final=pending&&!map&&!net&&isBossPort(i)?board(i,pending):undefined
     const saved=final?.won&&final.rescue&&!u.tideReview
-    const pick=u.tideReview?.routes&&u.tideReview.alternative
-    const savedTurns=pick?.after.won&&stars(pick.after)===3?u.tideReview!.steps-pick.after.step:0
-    const name=u.tideReview?.routes?'第 '+u.tideReview.actual.after.step+' 招'+(savedTurns>0?'  ·  少 '+savedTurns+' 招':''):title
-    p.text(name,c,Y+(saved?21:33),22,gold,'center',b-(savedTurns?34:116),800,ink)
+    const name=u.tideReview?.routes?'上局  ·  第 '+u.tideReview.actual.after.step+' 招':title
+    p.text(name,c,Y+(saved?21:33),22,gold,'center',b-116,800,ink)
     if(saved)rescueBanner(p,u,final,c,Y+53,b-111)
   }
   if(map&&!m.collection.next){
@@ -353,7 +363,10 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       (u.tideReview.extra?'，第 '+u.tideReview.extra.actual.after.step+' 招，'+u.tideReview.extra.actual.hit.label:'')
     const sprite=(id:number)=>(m.roster.find(a=>a.id===familyId(id))??person(familyId(id))).index
     if(u.tideReview.routes)p.heading='第 '+(u.tideReview.before.step+1)+' 招，'+'原招，'+u.tideReview.actual.hit.label+(u.tideReview.alternative?'，试招，'+u.tideReview.alternative.hit.label:'')
-    if(u.tideReview.routes)raceTurn(p,u.tideReview,l,Y,b,dx,sprite,age(u,'recast',620,Date.now()))
+    if(u.tideReview.routes){
+      const plan=nextLine(u,i)
+      raceTurn(p,u.tideReview,l,Y,b,dx,sprite,age(u,'recast',620,Date.now()),plan)
+    }
     else reprise(p,u.tideReview,l,Y,b,sprite)
     return true
   }
@@ -617,11 +630,13 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const focusHammer=lesson&&!tool&&hovered<0&&!relay&&active===f
   if(!demo&&!wind&&!settling)branches(p,xs,Y+219,target,preview.damage)
   // A shared shield is already beside the captain. Never hide individual costs.
+  const quiet=late&&hovered<0&&!relay&&!tool&&!u.tideTeam&&!u.relicDrag&&!settling&&active===f
   const sharedWard=!relay&&active===f&&tool<7&&preview.shields>0&&
     state.left.every((hp,k)=>!hp||forecast(state,f,k,tool).shields===preview.shields)
   for(let j=0;j<3;j++){
     const xx=xs[j],power=state.left[j],hot=danger===j&&!settling
     if(!power){
+      if(quiet){p.icon('check',xx,Y+217,18,'#6a91ac');continue}
       if(!settling||!cast?.damage[j]){
         glow(p,xx,Y+219,30,mint,.42)
         p.icon('check',xx,Y+217,25,mint)
@@ -633,7 +648,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     // change the preview or accessible cost of tapping this crystal.
     const mark=affinity(state,j),a=forecast(state,f,j,tool),catchable=a.pearl
     const focus=relay&&fork.some(m=>m.id===relay.id)
-    if(!wind&&catchable&&!settling&&a.hearts>=0)glints(p,xx+14*size,Y+219-30*size,l+b-13-state.pearls*20,l+b-5)
+    if(!quiet&&!wind&&catchable&&!settling&&a.hearts>=0)glints(p,xx+14*size,Y+219-30*size,l+b-13-state.pearls*20,l+b-5)
     const link=links.includes(j)
     const bounce=link?forecast(state,f,target,tool+links.indexOf(j)):undefined
     const hint=bounce?'接力 '+bounce.label:first===j?'重选':a.label
@@ -646,6 +661,9 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     const yy=Y+219+down
     ctx.save();ctx.translate(xx,yy);ctx.scale(size,size);ctx.translate(-xx,-yy)
     if(lesson&&!state.step&&!tool&&!hot&&hovered!==j)ctx.globalAlpha=.71
+    // At rest, keep costs and outcomes on every rope. Secondary effects
+    // come back while comparing partners, tools, or a particular crystal.
+    const details=!quiet||hot||j===target
     const dangerHit=hot&&!settling&&!selecting&&!cancel&&!blocked&&!focus&&own.spill&&own.hurt
     if(hot){
       breaker(p,xx-24,yy-42+2*Math.sin(3*t),18,t)
@@ -662,15 +680,15 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       if(!dangerHit&&!demo&&!focusHammer)p.line([xx-8,yy-50,xx,yy-40,xx+8,yy-50],gold,4)
     }
     const n=settling?0:preview.damage[j],echo=n>0&&j!==target
-    if(!settling&&j===target&&!hot)p.circle(xx,yy,32,'#194b6855',white,2)
+    if(!quiet&&!settling&&j===target&&!hot)p.circle(xx,yy,32,'#194b6855',white,2)
     if(echo)p.circle(xx,yy,31,'#0c345980',mint,2)
     if(wind&&n>0)focusCrystal(p,xx,yy,echo)
     crystal(p,xx,yy,hot?30:26,settling&&u.gated?affinity(cast.before,j):mark)
-    if(own.brace&&!settling&&!state.ward){
+    if(details&&own.brace&&!settling&&!state.ward){
       p.circle(xx+25,yy-22,12,ink,mint,1.6)
       artPart(p,'shield',xx+25,yy-22,20)
     }
-    if(a.trick==='反击'&&!settling&&!hot){
+    if(details&&a.trick==='反击'&&!settling&&!hot){
       const dx=xx-23
       p.circle(dx,yy-18,13,ink,'#75ebff',1.5)
       p.icon('bolt',dx,yy-18,18,gold)
@@ -681,7 +699,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     }
     if(catchable&&!settling&&!focus){
       pearl(p,xx+14,yy-22+2*Math.sin(3*t),11)
-      if(a.hearts>=0&&!a.sheltered){
+      if(details&&a.hearts>=0&&!a.sheltered){
         if(!a.ward){
           p.line([xx+17,yy-33,xx+26,yy-40,xx+31,yy-30],mint,2)
           glow(p,xx+24,yy-12,26,mint,.5)
@@ -695,20 +713,20 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
         p.line([xx+27,yy-15,xx+24,yy-8,xx+28,yy-8,xx+25,yy-1],ink,1.8)
       }
     }
-    if(!a.sheltered&&!sharedWard&&a.trick&&!echo&&!settling&&a.trick!=='反击'&&a.trick!=='回弹'){
+    if(details&&!a.sheltered&&!sharedWard&&a.trick&&!echo&&!settling&&a.trick!=='反击'&&a.trick!=='回弹'){
       const tx=xx-22
       p.circle(tx,yy-13,12,ink,mint,1.5)
       if(tool>=7)p.icon('bolt',tx,yy-13,16,gold)
       else if(a.trick==='破冰')p.icon('sword',tx,yy-13,16,gold)
       else artPart(p,'shield',tx,yy-13,16)
     }
-    if(a.wind&&!echo&&!settling){
+    if(details&&a.wind&&!echo&&!settling){
       for(let k=0;k<2;k++){
         const q=xx-26+k*9
         p.line([q-5,yy+12,q+2,yy+17,q-5,yy+22],gold,3)
       }
     }
-    if(!settling&&own.help&&!blocked&&!selecting&&!cancel)gem(p,own.help,xx+24,yy+13,13,true)
+    if(details&&!settling&&own.help&&!blocked&&!selecting&&!cancel)gem(p,own.help,xx+24,yy+13,13,true)
     cells(p,xx,yy+33,power,n,echo,b/(3*size))
     if(settling){ctx.restore();continue}
     const yy2=yy+52

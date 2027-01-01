@@ -21,7 +21,7 @@ test('V093 护绳首招对照两位队长和两招，重载不重放，旧档不
      assert.equal(m.squad[0].id,captain)
      assert.deepEqual([m.guest.shield,m.guest.damage],[6,3])
      g.act('land',{option:'coast76',...withCrab?{family:'F04'}:{}})
-     const old=archive(g.state).replace('"version":"0.99.4"','"version":"1.0.0-rc.1"')
+     const old=archive(g.state).replace('"version":"0.99.6"','"version":"1.0.0-rc.1"')
      const before=inspectArchive(old,g.state.mode)
      assert.deepEqual(before.activity,g.state.activity)
      assert.equal(present(before).helper?.pet,withCrab?'F04':undefined)

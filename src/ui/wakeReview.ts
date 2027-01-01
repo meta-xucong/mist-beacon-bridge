@@ -43,9 +43,9 @@ export function wakeReview(p:Paint,m:Frame['model'],w:number,h:number,hud:number
   if(tryHand){
     p.text('第 '+(focus+1)+' 招',c-r*3.5,cy,size,paper)
     face(hands[focus],c-r*1.2,cy,r*.74,false)
-    p.icon('swap',c+r*.11,cy,r*.85,mint)
+    p.icon('go',c+r*.11,cy,r*.85,mint)
     face(tryHand,c+r*1.5,cy,r*.74,true)
-    p.text('试试',c+r*3.65,cy,size,mint)
+    p.star(c+r*3,cy,.46*r,gold)
   }else{
     p.icon('check',c-r*2.1,cy,1.05*r,mint)
     p.text(clean?'三人接力！':'接上了！',c+r*.56,cy,size,gold)

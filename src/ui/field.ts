@@ -186,8 +186,8 @@ export function field(p:Paint,u:Frame,w:number,h:number){
   c.restore()
   const dy=Y+243
   if(locked){
-    const target=nextPrint(m)
-    p.pill('seekReady','去找'+(m.roster.find(a=>a.id===target.id)??person(target.id)).name,l,dy,b,47,true)
+    p.pill('seekReady','回海图',l,dy,b,47,true)
+    p.icon('go',x+51,dy+24,19,ink)
   }else if(v.next){
     if(u.destination===v.id)p.pill('findSail','出发   '+v.next,l,dy,b,47,true)
     else p.pill('findRoute','看航线',l,dy,b,47,false)

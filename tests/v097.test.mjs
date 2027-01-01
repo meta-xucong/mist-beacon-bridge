@@ -152,7 +152,7 @@ test('0.97 · 换档再回来，旧备份保留本人的题与求助，第二份
  const first=make('F02','math_3a_rjb')
  first.act('lessonHint')
  const copy=JSON.parse(archive(first.state))
- assert.equal(copy.version,'0.99.4')
+ assert.equal(copy.version,'0.99.6')
  for(const version of ['0.97.0','0.98.0','0.99.0']){
    const restored=inspectArchive(JSON.stringify({...copy,version}),'island')
    assert.deepEqual(restored.voyage.school.card,first.state.voyage.school.card)

@@ -102,7 +102,7 @@ export function album(p:Paint,u:Frame,m:Hero,x:number,y:number,w:number,h:number
 export function nightResult(p:Paint,u:Frame,run:Outing,b:Water,m:Hero,x:number,y:number,w:number,h:number){
   const c=b.course!,cx=x+w*.5,D=h-55,prior=u.model.lanterns!.night!.album[ringId(m.id,run.card!)]
   const f=u.ringFinish,win=b.completed,crown=win&&b.steps===c.par
-  const relay=!!c.mate,done=relay&&run.card!%3===2
+  const relay=!!c.mate,done=relay&&win&&u.model.lanterns?.relay?.rows.length===3
   const title=!win?'差一点':f==='first'?(done?'三站到齐！':relay?'接力成功':'合影留念'):f==='better'?'新纪录':f==='tie'?'追平最佳':'送到啦'
   p.text(title,cx,y+D*.094,21,gold)
   const cy=y+D*.41,r=Math.min(D*.205,46)
@@ -120,6 +120,10 @@ export function nightResult(p:Paint,u:Frame,run:Outing,b:Water,m:Hero,x:number,y
     !b.hoop?'从金环里划过去':b.caught.length<3?'还有灯在水上':'送到'+coasts[c.side]
   p.heading=title+'，'+sub
   p.text(sub,cx,y+D*.915,16,paper)
+  if(done){
+    p.pill('ringAgain','看本程  ›',x,y+h-49,w,49,true,17)
+    return
+  }
   p.pill('nightShelf',relay?'看航程':'看合影',x,y+h-49,w*.44-4,49,false,16)
-  p.pill('ringAgain',win?(done?'看奖牌  ›':relay?'下一站  ›':'下一张  ›'):'再划一次',x+w*.44+4,y+h-49,w*.56-4,49,true,16)
+  p.pill('ringAgain',win?(relay?'下一站  ›':'下一张  ›'):'再划一次',x+w*.44+4,y+h-49,w*.56-4,49,true,16)
 }

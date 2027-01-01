@@ -177,6 +177,18 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
     }
     glow(p,fx,cy,size*.68,edge,.33)
     emblem(p,hero.id,index[id],fx,cy+size*.46,size)
+    if(m.route?.armored&&!m.route.saved&&!m.route.stored&&(id==='light'||id==='burst')){
+      const x=fx+size*.34,y=cy-size*.28,r=Math.max(9,size*.19)
+      if(id==='light'){
+        p.circle(x,y,r,ink,'#80ebff',1.8)
+        p.line([x-r*.6,y+r*.32,x+r*.54,y-r*.42],white,3)
+        if(thaw)p.line([x-r*.48,y+r*.69,x+r*.69,y-r*.08],gold,2)
+      }else{
+        p.star(x,y,1.27*r,gold)
+        p.circle(x,y,r*.62,'#cc4717')
+        p.icon('bolt',x,y,1.19*r,white)
+      }
+    }
     if(hit&&!risk&&!u.reduced)flare(p,fx-size*.35,cy-size*.27,5+2*Math.sin(time*3),gold)
     const word=id==='guard'&&!m.guard.shield?'守击无盾':id==='burst'&&wide?hero.burst:label
     p.text(word,wide?mid+width*.13:mid,wide?sy+H*.36:sy+H*.636,wide?21:17,white,'center',wide?width*.37:width-10,800,ink)
@@ -189,14 +201,28 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
       p.icon('ship',mid+k-5,Y,18,loss?'#ff9d91':mint)
       if(loss)p.line([mid+k-13,Y+7,mid+k+3,Y-8],'#ff857e',3)
       else p.icon('check',mid+k+10,Y,12,mint)
-    }else if(hp){
+    }else if(hp||peek&&o.health!==actual.health){
       p.icon('heart',mid+k-7,Y,13,'#ff8995')
-      p.text((hp>0?'+':'−')+Math.abs(hp),mid+k+10,Y,13,hp>0?mint:paper,'center',26)
+      p.text(hp?(hp>0?'+':'−')+Math.abs(hp):'0',mid+k+10,Y,13,hp>0?mint:paper,'center',26)
     }else if(o.energy!==m.energy){
       const gain=o.energy>m.energy
       p.icon('bolt',mid+k-7,Y,15,gold)
       p.text((gain?'+':'−')+Math.abs(o.energy-m.energy),mid+k+10,Y,14,gain?gold:'#ffb896')
     }else p.icon('check',mid+k+4,Y,18,mint)
+    if(peek){
+      // Compare the very same move before committing the swap. No extra
+      // prompt or number. The two markers share the existing outcome row.
+      for(const [side,diff] of [[-1,actual.fog-o.fog],[1,o.health-actual.health]]){
+        if(!diff)continue
+        const X=mid+side*k,d=diff>0?1:-1
+        p.line([X-10,Y+12+d*2,X,Y+12-d*2,X+10,Y+12+d*2],d>0?mint:'#ff967e',2.6)
+      }
+    }
+    if(peek&&o.health&&(o.energy>=2)!==(actual.energy>=2)){
+      const x=mid,cy=sy+13,full=o.energy>=2
+      p.box(x-16,cy-9,32,18,9,ink,full?gold:'#56778a',1.5)
+      for(let k=0;k<2;k++)p.icon('bolt',x-7+k*14,cy,14,k<o.energy?gold:'#496988')
+    }
     if(hp&&helper&&!loss){
       p.circle(x+width-16,sy+15,11,ink,mint,1.5)
       p.icon('ship',x+width-16,sy+15,16,mint)
@@ -204,7 +230,7 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
       p.circle(x+width-16,sy+15,11,ink,gold,1.5)
       p.icon('go',x+width-16,sy+15,14,gold)
     }
-    if((hp||loss||helper)&&!o.object&&o.energy!==m.energy&&(!helper||loss)){
+    if((hp||loss||helper)&&!o.object&&o.energy!==m.energy&&(!helper||loss)&&(!peek||(o.energy>=2)===(actual.energy>=2))){
       const xx=x+width-20,yy=sy+15
       p.box(xx-18,yy-10,36,20,10,ink)
       p.icon('bolt',xx-10,yy,13,gold)

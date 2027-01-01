@@ -85,7 +85,7 @@ test('换头像不改阵位，慢收没有虚假带练或双箭，第四手不�
 test('新旧战斗各自回读，不能单独删除或伪造开战标记，带练不随射手转移',()=>{
  const old=normal('3-3',undefined,'coast991'),g=fresh('3-3')
  for(const b of beats(g.state.activity)){use(g,...b);use(old,...b)}
- const restored=inspectArchive(archive(old.state).replace('"version":"0.99.4"','"version":"0.99.1"'),old.state.mode)
+ const restored=inspectArchive(archive(old.state).replace('"version":"0.99.6"','"version":"0.99.1"'),old.state.mode)
  assert.ok(valid(restored))
  assert.equal(field(restored.activity).rival.tactics,undefined)
  for(const game of [old,g]){
@@ -187,14 +187,14 @@ test('三舵回浪的开局、旧记录、少人、试航和重复提交分开',
  g.reload()
 })
 
-test('首次一幕交代回家、熄灯、救蟹与修桥，回看可以找回整段来龙去脉',async()=>{
+test('首次四幕保留断桥、熄灯、小蟹，回看可以找回整段来龙去脉',async()=>{
  const {departure,sequenceFor}=await import('../src/ui/plot.ts')
  const {marks}=await import('./v025-fixtures.mjs')
  const m=present(marks.get('story-1-1')),live=departure(m),retell=sequenceFor(m,'retell')
- assert.equal(live.length,1)
- assert.equal(live[0][0],'signal')
- assert.match(live[0].join(''),/小蟹.*暴风吹灭四座灯塔.*妈妈.*回家.*答对出两招.*小蟹.*修桥/)
- assert.match(retell.flat().join(''),/红旗客船.*妈妈.*桥绳.*巨蟹.*雾怪.*小蟹/)
+ assert.equal(live.length,4)
+ assert.deepEqual(live.map(row=>row[0]),['red','green','storm','signal'])
+ assert.match(live[2].join(''),/风吹灭四座灯塔.*桥绳.*巨蟹/)
+ assert.match(live[3].join(''),/小蟹.*雾怪.*修桥/)
  assert.equal(retell.length,6)
  assert.equal(retell[3][0],'lamps')
  assert.match(retell[3].join(''),/客船.*走一程/)

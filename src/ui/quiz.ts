@@ -1,5 +1,5 @@
 import {lessonCue} from '../domain/lessonCue.ts'
-import {studySketch} from './studySketch.ts'
+import {boardCue,studySketch} from './studySketch.ts'
 import {mapProblem,ruler,barriers} from './mapProblem.ts'
 import {relation} from '../domain/relations.ts'
 import {keyLimits} from '../domain/desks.ts'
@@ -76,7 +76,7 @@ export function originalTask(p:Paint,u:Frame,s:string,hint:string,level:number,x
   if(kit)return learningBoard(p,u,kit,s,hint,x,y,w,h,paragraph)
   const aid=a?.kind==='groups'?undefined:(u.model.lesson??u.model.task)?.ref?.aid
   const card=(u.model.lesson??u.model.task)?.id
-  const cue=lessonCue(card,s)
+  const cue=boardCue(card,s)
   if(cue&&!(cue.art==='aid'&&aid)){
     const help=hint?Math.min(h*.49,Math.max(34,lines(hint,(w-32)/16).length*20+10)):0
     const need=Math.max(28,lines(s,(w-8)/18).length*22+4),room=h-help-need
@@ -305,7 +305,7 @@ export function sideQuiz(p:Paint,u:Frame,w:number,h:number){
   p.line([12,58,cut-12,58],'#49869c',1)
   const box={x:12,y:64,w:cut-24,h:h-71}
   if(single){
-    const tag=!t.skill?'结伴':m.reef?(m.duel?'答对接力':'答对出两招'):t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
+    const tag=!t.skill?'结伴':m.reef?(m.duel?'点灯接力':'点灯得两招'):t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
     const banner=Math.min(75,Math.max(51,h*.19))
     if(pendingCast(u))casting(p,u,x,banner/2-23,r)
     else{
@@ -326,7 +326,7 @@ export function sideQuiz(p:Paint,u:Frame,w:number,h:number){
 }
 export function quizHeight(ui:Frame,w:number,h:number){
   const t=ui.model.task!,width=Math.min(w-28,740)
-  if(lessonCue(t.id,t.prompt)?.art)return Math.min(h-174,t.format==='single'?(t.hintLevel?426:360):458)
+  if(boardCue(t.id,t.prompt)?.art)return Math.min(h-174,t.format==='single'?(t.hintLevel?426:360):458)
   if(t.format!=='single')return Math.min(h-174,t.hintLevel?458:410)
   if(t.kit)return Math.min(h-174,446)
   if(paperTool(t.prompt))return Math.min(h-174,t.hintLevel?422:374)
@@ -339,7 +339,7 @@ export function quizHeight(ui:Frame,w:number,h:number){
 import {jobWord} from './actionGuide.ts'
 export function battleQuiz(p:Paint,u:Frame,w:number,y:number,h:number){
   const m=u.model,t=m.task!,ref=t.ref!,width=Math.min(w-26,752),x=(w-width)/2
-  const kind=t.purpose==='diagnostic'?'摸底':m.work&&t.skill?jobWord(m.job!.id,t.skill):m.reef&&t.skill?(m.duel?'答对接力':'答对出两招'):t.purpose==='mail'?'来信':t.purpose==='transfer'?'迁移':t.purpose==='tower'?'守塔':!t.skill?'结伴':
+  const kind=t.purpose==='diagnostic'?'摸底':m.work&&t.skill?jobWord(m.job!.id,t.skill):m.reef&&t.skill?(m.duel?'点灯接力':'点灯得两招'):t.purpose==='mail'?'来信':t.purpose==='transfer'?'迁移':t.purpose==='tower'?'守塔':!t.skill?'结伴':
     ref.rank&&ref.rank<m.area*6||m.limited?'复习':t.skill==='light'?'轻击':t.skill==='guard'?'守击':'大招'
   const short=t.format==='match'&&h<405
   const lr=t.skill?0:75
