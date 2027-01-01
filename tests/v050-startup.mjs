@@ -12,9 +12,10 @@ const allowed=pages?new Set(await readdir(pages)):null
 const env=pages?null:{...process.env,MIST_WEB:'dist/public-game',MIST_BASE_PATH:'/game/',MIST_ORIGIN:'',
   MIST_DATA:await mkdtemp(resolve(tmpdir(),'mist-load-')),PORT:'0'}
 const local=pages?null:spawn(process.execPath,['dist/accounts.mjs'],{env,windowsHide:true})
+const listening=pages?null:once(local.stdout,'data',{signal:AbortSignal.timeout(20000)})
 const b=await launch()
 try{
-  const url=pages?'https://pages.test/mist-beacon-bridge/':(await once(local.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0].toString().trim()
+  const url=pages?'https://pages.test/mist-beacon-bridge/':(await listening)[0].toString().trim()
   if(!pages)assert(url.startsWith('http://127.0.0.1:'))
   const html=pages?null:await fetch(url,{headers:{'Accept-Encoding':'br'}})
   const text=pages?await readFile(resolve(pages,'index.html'),'utf8'):await html.text()
@@ -24,7 +25,7 @@ try{
   assert.equal(policy.match(/'sha256-/g)?.length,expected)
   assert(!policy.includes('unsafe'))
   assert(text.includes('id="sketch"')&&!text.includes('data:image/webp;base64,'))
-  for(const scenario of ['healthy','stalled','reset','tampered','offline',...(pages?['badCourse']:[])]){
+  for(const scenario of ['healthy','legacy','trickle','stalled','reset','tampered','offline',...(pages?['badCourse']:[])]){
     const p=await b.newPage({viewport:{width:360,height:661},isMobile:true,hasTouch:true})
     p.setDefaultTimeout(10000)
     const errors=[],api=[]
@@ -45,7 +46,7 @@ try{
         const u=new URL(input instanceof Request?input.url:input,location.href)
         if(!/\/(identity\.js|game-[a-f0-9]{12}\.js|lessons-[a-f0-9]{12}\.json)$/.test(u.pathname))return original(input,init)
         const backup=u.searchParams.has('resume')
-        window.testReads.push({path:u.pathname,backup,credentials:init.credentials,redirect:init.redirect,method:init.method||'GET'})
+        window.testReads.push({at:performance.now(),path:u.pathname,backup,credentials:init.credentials,redirect:init.redirect,method:init.method||'GET'})
         if(mode==='offline'||(mode==='reset'&&!backup))throw new TypeError('test failure')
         if(mode==='stalled'&&!backup){
           // Simulate a late completion despite cancellation.
@@ -55,6 +56,21 @@ try{
           return new Response(body)
         }
         const response=await original(input,init)
+        if(mode==='legacy'){
+          return {status:response.status,body:null,arrayBuffer:()=>response.arrayBuffer()}
+        }
+        if(mode==='trickle'&&!backup){
+          if(u.pathname.includes('/game-'))return new Promise((_,no)=>init.signal.addEventListener('abort',()=>no(Error('stopped'))))
+          if(u.pathname.endsWith('.json')){
+            const body=new Uint8Array(await response.arrayBuffer())
+            let i=0
+            return new Response(new ReadableStream({async pull(c){
+              await new Promise(r=>setTimeout(r,300))
+              c.enqueue(body.slice(i,i+=Math.ceil(body.length/13)))
+              if(i>=body.length)c.close()
+            }}))
+          }
+        }
         if((mode==='tampered'&&(location.hostname==='pages.test'?u.pathname.endsWith('.js'):u.pathname.endsWith('/identity.js')))||
            (mode==='badCourse'&&u.pathname.endsWith('.json'))){
           const body=new Uint8Array(await response.arrayBuffer())
@@ -85,7 +101,12 @@ try{
     }
     const reads=await p.evaluate(()=>window.testReads)
     assert.equal(reads.filter(r=>!r.backup).length,expected)
-    assert.equal(reads.filter(r=>r.backup).length,scenario==='healthy'?0:['tampered','badCourse'].includes(scenario)?1:expected)
+    assert.equal(reads.filter(r=>r.backup).length,['healthy','legacy'].includes(scenario)?0:['trickle','tampered','badCourse'].includes(scenario)?1:expected)
+    if(scenario==='trickle'){
+      const spare=reads.find(r=>r.backup)
+      assert.match(spare.path,/game-[a-f0-9]+\.js$/)
+      assert(spare.at-reads[0].at<3700)
+    }
     assert.equal(new Set(reads.map(r=>r.path+':'+r.backup)).size,reads.length)
     assert(reads.every(r=>r.method==='GET'&&r.redirect==='error'&&r.credentials===(r.backup?'omit':'same-origin')))
     assert.deepEqual(errors,[])

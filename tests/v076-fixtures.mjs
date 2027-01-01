@@ -10,9 +10,9 @@ import {tell} from '../src/domain/duel.ts'
 import {move} from './v070-fixtures.mjs'
 
 export const nodes=campaign.filter(d=>/^(1-[345]|[234]-[1-5])$/.test(d.node)).map(t=>t.node)
-export function normal(node,from=marks.get('story-'+node)){
+export function normal(node,from=marks.get('story-'+node),option='coast76'){
  const g=play(from),extra=guest(from)
- g.act('land',{option:'coast76',...extra?{family:extra.pet}:{}})
+ g.act('land',{option,...extra?{family:extra.pet}:{}})
  if(g.state.activity.reef)g.act('charge')
  if(g.state.activity.issued)g.pick()
  return g

@@ -1,6 +1,6 @@
 import {twinBoard} from './starSail.ts'
 import {linedUp,watch,twinTurn} from './pennants.ts'
-import {intercept,type Crew} from './relay.ts'
+import {inCurrent,intercept,type Crew} from './relay.ts'
 import type {Skill} from './content.ts'
 import {memoryOf,patternFor,type Memory} from './feint.ts'
 import type {Game} from './model.ts'
@@ -24,6 +24,10 @@ export const teamBlock=(a:Fight,turns=a.turns)=>!!(turns?.[2]&&spare(a,turns)===
 export function freePair(a:Fight,turns=a.turns){
   if(!turns||!spare(a,turns))return false
   const f=watch(a)
+  if(f&&a.sea?.rival?.shore){
+    const first=turns[0]
+    return inCurrent(a,turns)&&first.skill!=='burst'&&f[first.skill]===first.active&&spare(a,turns)===f.back
+  }
   if(f)return linedUp(f,turns)
   const [one,two]=turns
   return one.skill!==two.skill&&one.skill!=='burst'&&two.skill!=='burst'&&!intercept(a,[one,two])

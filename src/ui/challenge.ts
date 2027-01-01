@@ -1,10 +1,10 @@
 import {readTool,method} from '../domain/sigils.ts'
-import type {Frame} from './model.ts'
+import {person,type Frame} from './model.ts'
 import {spread,type Paint,gold,ink,mint,paper,white} from './paint.ts'
 import {panel,tablet,artPart} from './atelier.ts'
 import {flare,glow} from './shine.ts'
 import {tideCrown} from './keepsakes.ts'
-import {canLink,board,trialBest,fire,surge,affinity,codeOf,gearFor,goal,havens,pearlAt,pennants,pennantCount,tools,type Crossing,type Pennant} from '../domain/homeward.ts'
+import {familyId,canLink,board,trialBest,fire,surge,affinity,codeOf,gearFor,goal,havens,pearlAt,pennants,pennantCount,tools,type Crossing,type Pennant} from '../domain/homeward.ts'
 import {earned,forecast} from './portGuide.ts'
 import {cells,crystal,pearl} from './tideFeedback.ts'
 import {relic} from './tideArt.ts'
@@ -115,7 +115,7 @@ export function laboratory(p:Paint,u:Frame,w:number,h:number){
   }
   if(kind)pennant(p,c-74,Y+33,kind,true,.72)
   p.text((b.edition===22?'旧 · ':'')+'试招    '+(lab.turn+1)+' / '+run.log.length/3,c,Y+33,20,gold)
-  const avatar=(f:number)=>m.roster.find(a=>codeOf(a.id)===f)!
+  const avatar=(f:number)=>m.roster.find(a=>codeOf(a.id)===f)??person(familyId(f))
   for(const [r,s] of [original,trial].entries()){
     const y=Y+64+r*48
     p.box(l,y,width,44,10,r?'#0d474e':'#142f4e',r?mint:'#677f99')

@@ -11,7 +11,7 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
   const {title,btn,link,hero,icon,small,plain,list,time,submit,form,password,row,deviceType,raceDoor}=ui
   const id=()=>session().ship.id
   let rows=[],drafts=[],locals=[],book=[],pending,choice,source,plan,journey,permit,who,proof,lease,selected
-  let shell,ended=false,lastBeat=0,disconnected=false
+  let shell,ended=false,lastBeat=0,disconnected=false,verifying=false
   const available=()=>alive()&&!ended
   const api=async(op,data={})=>{
     ensure(available()&&!session().cold,'OFFLINE')
@@ -79,6 +79,7 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     if(!available())return
     if(!localPermit())return lock('暂时连不上')
     disconnected=true
+    verifying=false
     journey?.offline()
   }
   async function launch(r,d,claim){
@@ -96,7 +97,7 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     setInterval(()=>{
       if(!available()||document.hidden)return
       if(Date.now()-lastBeat>=20000&&!journey.away){lastBeat=Date.now();void journey.sync()}
-      if(journey.away&&!localPermit())lock('请联网再登船')
+      if(!verifying&&journey.away&&!localPermit())lock('请联网再登船')
     },2000)
   }
   async function refresh(){
@@ -304,11 +305,13 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
       lost()
       return true
     },
-    verify(r){
+    pause(){if(journey){verifying=true;journey.pause()}},
+    async verify(r){
       if(!journey)return
       if(!r.ship?.cloud||r.ship.id!==id())return invalidate('DISABLED')
       rememberPass(r,selected)
-      if(disconnected||journey.away){disconnected=false;void journey.resume()}
+      if(disconnected||journey.away){disconnected=false;await journey.resume()}
+      if(!journey.away)verifying=false
     },
     leave:async()=>{if(journey)await journey.leave();ended=true;restart()}}
 }

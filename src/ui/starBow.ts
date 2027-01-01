@@ -1,6 +1,6 @@
 import {lifeline} from './fogling.ts'
 import {cloud} from './weather.ts'
-import {starShield,pupil} from './signalArt.ts'
+import {starShield,progressSteps,pupil} from './signalArt.ts'
 import {ringField} from './ringField.ts'
 import {pennant} from './flagDeck.ts'
 import {artPart} from './atelier.ts'
@@ -188,7 +188,7 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
     }
     const centerY=monsterY+Math.sin(t*3)*3
     const arrow=(from:number,to:number,x:number,X:number,tint:string,live:boolean)=>{
-      const a=t*1.1%1
+      const a=u.reduced?.36:t*1.1%1
       p.line([x,from,X,to],live?tint+'af':'#d2ebff69',live?3:1.5)
       if(!done){
         const d=a*.72+.14
@@ -333,7 +333,8 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
         ring(p,x,yy,R+7,col,3.5)
       }
       if(!done||picked){
-        arrow(bow+10,yy,mid,x,col,live)
+        // A single growth arc on the pupil, a single arrow behind the label.
+        arrow(bow+10,yy,mid,x,col,live||mentoring&&!left&&!joint&&side!==-1)
         arrow(yy,centerY+(yy-centerY)*.29,x,mid+(x-mid)*.29,col,live)
       }
       choice(x,yy,R,col)
@@ -371,6 +372,7 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
           glow(p,x,yy,R*.87,mint,.47)
           const g=other!.growth
           pupil(p,x,yy,R*.78,other!.index,g.wins-Number(done),done&&g.before!==g.level?g.wins:g.goal??10,done)
+          progressSteps(p,x,yy+R*.82,R*1.38,g.wins-Number(done),done&&g.before!==g.level?g.wins:g.goal??10,done)
           if(done&&f<1)flare(p,x+R*.59,yy+(1-f)*R*.34,9*Math.sin(f*Math.PI),gold)
         }else if(old){
           // No new star on this side. Never cover the cost or promise a duplicate.
@@ -409,27 +411,23 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
       p.text(text,x,yy+R+18,17,ink,'center',labelW-8)
       if(!done&&watch&&net){
         if(left){
-          p.line([x-34,yy+19,x-23,yy+35,x+23,yy+35,x+34,yy+19],ink,7)
-          p.line([x-34,yy+19,x-23,yy+35,x+23,yy+35,x+34,yy+19],mint,4)
+          const hull=[x-36,yy+17,x-23,yy+36,x+23,yy+36,x+36,yy+17]
+          p.line(hull,ink,10)
+          p.line(hull,mint,5)
+          p.icon('heart',x,yy+29,16,'#ff829b')
         }else{
           const travel=u.reduced?1:(Math.sin(t*2.7)+1)/2
-          const X=x+R-4,Y=yy+R-23
+          const X=x+R-6,Y=yy+R-20
           p.box(X-28,Y-18,59,40,18,ink,paper)
           p.sprite(foe,X-10+travel*9,Y+12,32)
           p.icon('go',X+19,Y,15,paper)
           p.line([X-22,Y+11,X-9,Y+14,X+4,Y+11,X+18,Y+14],mint,2)
         }
       }
-      if(mentoring&&!left&&!done&&other){
-        const g=other.growth,goal=Math.max(1,g.goal??1)
-        p.box(x-31,yy+24,62,10,4,ink)
-        p.box(x-29,yy+26,58*Math.min(1,(g.wins+1)/goal),6,3,gold)
-        p.box(x-29,yy+26,58*Math.min(1,g.wins/goal),6,3,mint)
-      }
-      if(risk&&(left||!protecting)){
-        const X=x+(left?6:-6),Y=yy-R*.78
+      if(risk&&(protecting||joint)&&left){
+        const X=x,Y=yy-R*.87
         p.box(X-50,Y-14,100,28,12,'#301f32','#ffa78a',1.7)
-        artPart(p,'shield',X-36,Y,19)
+        p.star(X-36,Y,10,gold)
         p.text(String(m.race!.current),X-13,Y,16,gold,'center',25)
         p.icon('go',X+10,Y,16,paper)
         p.text('0',X+32,Y,19,'#ffad8a')
@@ -460,6 +458,14 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
         p.icon('check',x+R*.72,yy+R*.62,18,mint)
       }
       c.restore()
+    }
+    if(risk&&!protecting&&!joint){
+      // The lost streak is shared by both shots when the guard leaves.
+      const Y=wide?y+6:y+17
+      p.box(mid-43,Y-16,86,32,14,'#301f32','#ffa78a',1.8)
+      starShield(p,mid-25,Y,13,m.race!.current)
+      p.icon('go',mid,Y,14,paper)
+      starShield(p,mid+24,Y,13,0)
     }
     if(joint){
       p.circle(mid,y,22,ink,tint,2.5)

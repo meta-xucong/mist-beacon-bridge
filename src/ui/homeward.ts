@@ -12,7 +12,7 @@ import {duoMark} from './bond.ts'
 import {gameIcon} from './arcade.ts'
 import {gem,portrait} from './wildArt.ts'
 import {visitors} from '../domain/wild.ts'
-import {duetFlash,duoButton,duoScreen,spoils,rescueBanner} from './duo.ts'
+import {partners,duetFlash,duoButton,duoScreen,spoils,rescueBanner} from './duo.ts'
 import {flagChart,laboratory,pennant} from './challenge.ts'
 import {pennants,pennantCount,qualifies,weaveAt,weaveGoal} from '../domain/homeward.ts'
 import {skyScreen} from './starSea.ts'
@@ -202,7 +202,10 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
   }else{
     const final=pending&&!map&&!net&&isBossPort(i)?board(i,pending):undefined
     const saved=final?.won&&final.rescue&&!u.tideReview
-    p.text(title,c,Y+(saved?21:33),22,gold,'center',b-116,800,ink)
+    const pick=u.tideReview?.routes&&u.tideReview.alternative
+    const savedTurns=pick?.after.won&&stars(pick.after)===3?u.tideReview!.steps-pick.after.step:0
+    const name=u.tideReview?.routes?'第 '+u.tideReview.actual.after.step+' 招'+(savedTurns>0?'  ·  少 '+savedTurns+' 招':''):title
+    p.text(name,c,Y+(saved?21:33),22,gold,'center',b-(savedTurns?34:116),800,ink)
     if(saved)rescueBanner(p,u,final,c,Y+53,b-111)
   }
   if(map&&!m.collection.next){
@@ -211,7 +214,7 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     p.text(text,c,Y+54,13,mint,'center',b-108)
   }
   const report=u.fold==='port'&&u.panel==='breakers'&&!u.tideReview&&!!pending&&board(i,pending)?.won
-  if(report||u.panel!=='breakers'||!pending||!board(i,pending)?.won||u.tideReview){
+  if(!u.tideReview?.routes&&(report||u.panel!=='breakers'||!pending||!board(i,pending)?.won||u.tideReview)){
     const bx=report?l+25:l+b-19,by=Y+33+p.button(report?'foldBack':'close',report?'收起战报':map?'回港':'返回',bx-24,Y+9,48,48)
     medallion(p,bx,by,18,false);p.icon(map?'exit':'back',bx,by,20)
   }
@@ -349,6 +352,7 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
       (u.tideReview.alternative?'，换一招，'+u.tideReview.alternative.hit.label:'')+
       (u.tideReview.extra?'，第 '+u.tideReview.extra.actual.after.step+' 招，'+u.tideReview.extra.actual.hit.label:'')
     const sprite=(id:number)=>(m.roster.find(a=>a.id===familyId(id))??person(familyId(id))).index
+    if(u.tideReview.routes)p.heading='第 '+(u.tideReview.before.step+1)+' 招，'+'原招，'+u.tideReview.actual.hit.label+(u.tideReview.alternative?'，试招，'+u.tideReview.alternative.hit.label:'')
     if(u.tideReview.routes)raceTurn(p,u.tideReview,l,Y,b,dx,sprite,age(u,'recast',620,Date.now()))
     else reprise(p,u.tideReview,l,Y,b,sprite)
     return true
@@ -507,7 +511,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const tracking=m.tideCrown&&i>=5&&state.edition!==22&&u.challenge
   const good=!state.pair&&!state.friend&&!/[mnop]/.test(run.log)&&Array.from({length:state.step},(_,n)=>n*3).every(n=>tracking==='solo'?run.log[n]===run.log[0]:run.log[n+2]==='0')
   const solo=tracking==='solo'&&good,bare=tracking==='bare'&&good
-  const locked=solo&&state.step>0
+  const late=i>=5,locked=solo&&state.step>0
   if(locked)spread=false
   const chosen=m.roster.find(a=>a.id===familyId(f))!
   const plan=stagePlan(w,h,spread),{l,b,c,size}=plan,t=p.time,ctx=p.c
@@ -594,7 +598,8 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   const pinned=trackingDuo(u,state,tool)
   const fork=pinned||tool||u.challenge||u.tideTeam?[]:sailingChoices(state,f,available,m.homeward,u.sailWish)
   const relays=fork.length||pinned||solo||u.tideTeam&&!spread&&!plan.wide?[]:relayOptions(state,f,tool,available,!!u.challenge)
-  const relay=fork.find(a=>a.id===pointed)??relays.find(a=>a.id===pointed||'shadow-'+a.id===pointed)
+  const joinTrial=!!((late?state.edition===33&&relays.length>0:state.precision&&relays.length===1)&&!u.waveHint&&!u.challenge&&!boss&&!u.tideTeam&&!locked&&plan.dockW>=270)
+  const relay=fork.find(a=>a.id===pointed)??relays.find(a=>a.id===pointed||'shadow-'+a.id===pointed||'weigh-'+a.id===pointed)
   const candidate=pointed.startsWith('bring-')?Number(pointed.slice(6)):f
   const active=relay?.f??(available.includes(candidate)?candidate:f)
   const safePearl=pearlLane>=0&&forecast(state,active,pearlLane,tool).hearts>=0
@@ -641,18 +646,30 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     const yy=Y+219+down
     ctx.save();ctx.translate(xx,yy);ctx.scale(size,size);ctx.translate(-xx,-yy)
     if(lesson&&!state.step&&!tool&&!hot&&hovered!==j)ctx.globalAlpha=.71
+    const dangerHit=hot&&!settling&&!selecting&&!cancel&&!blocked&&!focus&&own.spill&&own.hurt
     if(hot){
       breaker(p,xx-24,yy-42+2*Math.sin(3*t),18,t)
       crestWave(p,xx,yy+27,54,t)
-      p.circle(xx,yy,36,'#0e47677f',demo?mint:gold,2.5)
-      if(!demo&&!focusHammer)corona(p,xx,yy,38,t,gold)
-      if(!demo&&!focusHammer)p.line([xx-8,yy-50,xx,yy-40,xx+8,yy-50],gold,4)
+      p.circle(xx,yy,36,'#0e47677f',dangerHit?rose:demo?mint:gold,2.5)
+      if(dangerHit){
+        // The single cost lives in the crystal footer. The broken crest
+        // signals risk without charging the same heart a second time.
+        for(const d of [-1,1]){
+          p.line([xx+d*29,yy-18,xx+d*40,yy-24],rose,2.5)
+          p.line([xx+d*32,yy-9,xx+d*42,yy-11],rose,2.5)
+        }
+      }else if(!demo&&!focusHammer)corona(p,xx,yy,38,t,gold)
+      if(!dangerHit&&!demo&&!focusHammer)p.line([xx-8,yy-50,xx,yy-40,xx+8,yy-50],gold,4)
     }
     const n=settling?0:preview.damage[j],echo=n>0&&j!==target
     if(!settling&&j===target&&!hot)p.circle(xx,yy,32,'#194b6855',white,2)
     if(echo)p.circle(xx,yy,31,'#0c345980',mint,2)
     if(wind&&n>0)focusCrystal(p,xx,yy,echo)
     crystal(p,xx,yy,hot?30:26,settling&&u.gated?affinity(cast.before,j):mark)
+    if(own.brace&&!settling&&!state.ward){
+      p.circle(xx+25,yy-22,12,ink,mint,1.6)
+      artPart(p,'shield',xx+25,yy-22,20)
+    }
     if(a.trick==='反击'&&!settling&&!hot){
       const dx=xx-23
       p.circle(dx,yy-18,13,ink,'#75ebff',1.5)
@@ -746,7 +763,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     artPart(p,'shield',b,y+3,25)
   }
   const beat=Math.min(1,timer*850/(cast&&cast.tool>=10?270:115))
-  const row=!!(relays.length||fork.length)
+  const row=!!(!late&&relays.length&&!joinTrial||fork.length)
   onDeck(p,u,plan,actor,state,xs,settling?cast:undefined,beat,row)
   if(state.wing){
     // The upper corners belong to the crew actions. Fly beside the
@@ -787,17 +804,25 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   if(intro)ctx.globalAlpha=.69
   if(!settling&&fork.length){
     sailCards(p,u,state,fork,xs,plan.crystalY,size,c,b)
-  }else if(!settling||!u.gated)for(const move of relays){
+  }else if(!late&&!joinTrial&&(!settling||!u.gated))for(const move of relays){
     const xx=xs[move.j],mate=m.roster[team.indexOf(move.f)]
     const y=plan.crystalY+size*66+25
     const compare=!boss&&!u.challenge&&state.edition===33
-    const dy=p.button((compare?'weigh-':'shadow-')+move.id,mate.name+(compare?'试接，':'接力，')+move.hit.label,xx-43,y-22,86,44)
+    const risk=move.j===danger&&forecast(state,f,danger,tool)
+    const rescue=!!(risk&&risk.spill&&risk.hurt&&!move.hit.hurt)
+    const dy=p.button((compare?'weigh-':'shadow-')+move.id,mate.name+(rescue?'接住回浪，':'')+(compare?'试接，':'接力，')+move.hit.label,xx-43,y-22,86,44)
     if(compare){
       const yy=y+dy
       p.box(xx-43,yy-21,86,42,15,'#0a374f',mint,1.6)
       p.sprite(mate.index,xx-20,yy+18,39)
-      p.icon('play',xx+3,yy,15,mint)
+      p.icon(rescue?'shield':'play',xx+3,yy,16,mint)
       p.text('试',xx+24,yy,16,mint)
+    }else if(rescue){
+      const cy=y+dy
+      p.box(xx-41,cy-20,82,40,17,'#0b4250',mint,1.8)
+      p.sprite(mate.index,xx-20,cy+17,37)
+      p.icon('go',xx+1,cy,14,paper)
+      artPart(p,'shield',xx+21,cy,23)
     }else reflection(p,xx,y+dy,mate.index,state.left[move.j],move.hit.damage[move.j],relay===move)
   }
   if(intro)ctx.restore()
@@ -809,8 +834,13 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
   }
   const own=mate(chosen),assist=state.trained&&!own.ok&&!solo?m.roster.filter(q=>available.includes(codeOf(q.id))).map(mate).find(a=>a.ok):undefined
   const {a,special,stamped,ok}=assist??own
-  if(special&&state.edition===33&&!bare){
-    const x=l+3,top=Math.max(80,Math.min(sail-27,plan.crystalY-58*size-63)),on=tool>=5
+  const kitOpen=late&&boss&&!!u.tideKit&&!bare&&!state.spent
+  const powerHere=!!(special&&state.edition===33&&!bare&&(!late||ok)&&!kitOpen)
+  const duoHere=!settling&&!u.tideTeam&&!kitOpen&&(!late||!state.link&&!u.challenge&&state.edition===33&&
+    (state.step?!!partners(u,state).length:boss&&m.roster.length>1))
+  const dockEnd=plan.dock+plan.dockW
+  if(special&&powerHere){
+    const x=late?dockEnd-(duoHere?165:80):l+3,top=late?plan.top:Math.max(80,Math.min(sail-27,plan.crystalY-58*size-63)),on=tool>=5
     const name=special<7?'护航':'追浪',call=!!(state.trained&&ok)
     const y=top+p.button('petPower-'+a.id,a.name+' '+name+(!ok?' 已使用':on?' 收起':call?' 接力':' 一次'),x,top,80,56,!ok)
     ctx.save()
@@ -825,10 +855,11 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     else if(!call)p.text('1',x+66,y+13,14,gold)
     ctx.restore()
   }
-  if(!settling&&!u.tideTeam){
-    const top=Math.max(i>=5||i===0?105:79,Math.min(sail-24,plan.crystalY-58*size-56))
-    duoButton(p,u,state,l+b-80,top)
-    if(pinned)finger(p,l+b-12,top+45,t)
+  if(duoHere){
+    const top=late?plan.top+4:Math.max(i===0?105:79,Math.min(sail-24,plan.crystalY-58*size-56))
+    const edge=late?dockEnd:l+b
+    duoButton(p,u,state,edge-80,top)
+    if(pinned)finger(p,edge-12,top+45,t)
   }
   if(settling)impact(p,cast,xs,Y,beat,false,true)
   if(settling)duetFlash(p,u,cast.before,cast.f,cast.j,cast.tool,l,b,Y+219,beat)
@@ -847,11 +878,26 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     if(state.ward)artPart(p,'shield',c+avatar*.42,cy+avatar*.27,34)
     p.line([l,plan.top-10,l+b,plan.top-10],'#528293',1.4)
   }
-  if(plan.wide){
+  if(plan.wide&&late&&!u.tideTeam){
+    const y=plan.top*.47,r=Math.min(149,plan.top*.4)
+    glow(p,c,y,r,'#49c8c5',.32)
+    p.circle(c,y,r*.56,'#144257','#508aa1',1.5)
+    p.sprite(chosen.index,c,y+r*.46,r)
+    for(let n=0;n<chosen.form;n++)p.star(c+(n-(chosen.form-1)/2)*20,y-r*.59,8,gold)
+    if(!locked&&m.roster.length>1){
+      const top=y+r*.6,v=top+p.button('teamTide','出战 '+chosen.name+'，换伙伴',l+12,top,b-24,56)
+      tablet(p,l+12,v,b-24,56,'#1c5473',ink,'#5593ae')
+      p.icon('swap',l+42,v+28,23,mint)
+      p.text(chosen.name,l+64,v+28,17,paper,'left',b-195)
+      const others=m.roster.filter(z=>z.id!==chosen.id&&available.includes(codeOf(z.id)))
+      others.slice(0,3).forEach((z,j)=>p.sprite(z.index,l+b-99+28*j,v+46,37))
+    }
+  }else if(plan.wide){
     const by=plan.top-18,cols=m.roster.length===1?1:2
     const rows=Math.ceil(m.roster.length/cols),rw=(b-(cols-1)*7)/cols
     const rh=Math.min(81,(by-112)/Math.max(rows,4))
-    p.text('出战伙伴',c,48,20,gold)
+    if(late)p.pill('foldTide','收起',c-55,17,110,45,false,17)
+    else p.text('出战伙伴',c,48,20,gold)
     for(let n=0;n<chosen.form;n++)p.star(c+(n-(chosen.form-1)/2)*20,73,7,gold)
     const top=88+(by-96-rows*rh)*.5
     m.roster.forEach((pet,j)=>{
@@ -882,9 +928,26 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     p.star(c,by+4,8,gold)
   }
   const spent=spentTool(state,run.log)
-  const list=gearFor(i),bw=(b-6*(list.length-1))/list.length
-  for(const [j,a] of list.entries()){
-    const lock=!!bare||state.spent||m.total<6*a,x=l+j*(bw+6),on=a===tool
+  const list=gearFor(i)
+  const room=late?b-85*Number(duoHere)-86*Number(powerHere):b
+  const inset=kitOpen?51:0
+  const bw=(room-inset-6*(list.length-1))/list.length
+  if(kitOpen){
+    const y=plan.top+p.button('foldKit','收起工具',l,plan.top,45,56)
+    tablet(p,l,y,45,56,'#1b4568',sea,mint)
+    p.icon('back',l+22,y+28,22,mint)
+  }
+  if(late&&boss&&!kitOpen){
+    const off=!!(bare||state.spent||m.total<6),sel=tool>0&&tool<5?tool:0
+    const label=sel?tools[sel-1]:'工具'
+    const y=plan.top+p.button('tideKit',label+(off?' 不可用':'，选工具'),l,plan.top,room,56,off)
+    tablet(p,l,y,room,56,sel?'#24796e':'#183b5b',sea,sel?gold:'#52839a',!!sel)
+    if(sel)relic(p,sel,l+24,y+28,33)
+    else artPart(p,'chest',l+24,y+28,35)
+    p.text(label,l+45,y+28,16,off?'#9caebd':sel?gold:paper,'left',room-76)
+    p.icon(off?(state.spent?'check':'lock'):'go',l+room-17,y+28,16,off?'#9caebd':mint)
+  }else for(const [j,a] of list.entries()){
+    const lock=!!bare||state.spent||m.total<6*a,x=l+inset+j*(bw+6),on=a===tool
     const y=Y+294+p.button('relic-'+a,tools[a-1]+(lesson?'，敲珠回弹挡浪':'')+(on?' 收起':spent===a?' 已使用':lock?' 不可用':' 装备'),x,Y+294,bw,56,lock)
     tablet(p,x,y,bw,56,on?'#298f82':lock?'#22394c':'#245979',sea,on?gold:lock?'#41536a':'#80c9d3',on)
     ctx.globalAlpha=lock?.46:1
@@ -901,9 +964,9 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       breaker(p,px+53,y+25,14,t)
       artPart(p,'shield',px+71,y+29,19)
     }else{
-      relic(p,a,x+31,y+28,38)
-      p.text(tools[a-1],x+61,y+28,18,on?gold:paper,'left')
-      p.text(['','重击 +2','双击','全体 +1','挡浪'][a],x+bw-42,y+28,15,gold,'right')
+      relic(p,a,x+25,y+28,34)
+      p.text(tools[a-1],x+47,y+28,17,on?gold:paper,'left',bw<204?bw-72:bw-137)
+      if(bw>=204)p.text(['','重击 +2','双击','全体 +1','挡浪'][a],x+bw-42,y+28,15,gold,'right')
     }
     ctx.globalAlpha=1
     if(!state.spent&&lock||on||spent===a)p.icon(lock&&!state.spent?'lock':'check',x+bw-14,y+(boss?14:28),17,lock?paper:gold)
@@ -921,12 +984,12 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     p.text(cast?.tandem||preview.tandem?pairName(a):ready?'接力':'先手',l+width+2,Y+370,15,gold,'left',b*.48-width)
   }else p.text(name,l+4,Y+370,16,preview.gift?gold:paper,'left',b*.49)
   const result=preview.total
-  const badge=preview.pearl?'捞珠':target===danger?'拦浪':preview.release?'拉绳':'出击'
+  const badge=preview.brace?'留盾':preview.spill&&preview.hurt?'回浪':preview.pearl?'捞珠':target===danger?'拦浪':preview.release?'拉绳':'出击'
   const equation=split?[preview.damage[target],...preview.damage.filter((n,k)=>n&&k!==target)].join('+')+'='+result:'×'+result
-  const warn=preview.hurt||preview.heal||preview.shields
+  const warn=!(preview.spill&&preview.hurt)&&(preview.hurt||preview.heal||preview.shields)
   const reserve=warn?preview.hearts&&preview.shields?56:40:4
   if(warn)balance(p,preview,l+b-reserve/2,Y+370)
-  p.text(badge+'  '+equation,l+b-reserve,Y+370,16,mint,'right',b*.49-reserve)
+  p.text(badge+'  '+equation,l+b-reserve,Y+370,16,preview.hurt?rose:mint,'right',b*.49-reserve)
   if(locked){
     // A single runner stays on the deck. Track all three parts of a perfect rescue.
     const yy=plan.top+(plan.wide?172:148)
@@ -938,7 +1001,7 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
     p.icon('sword',l+b-83,yy,18,paper)
     p.text(state.step+' / '+goal(i),l+b-40,yy,16,gold)
     if(!plan.wide&&best)p.text('最佳  '+best.log.length/3+' 招',c,yy+50,15,mint)
-  }else if((!crewOpen||spread)&&m.roster.length>1)bench(p,u,state,run.log,f,tool,l,Y,b,plan.wide,!!solo)
+  }else if((!crewOpen||spread)&&m.roster.length>1)bench(p,u,state,run.log,f,tool,l,Y,b,plan.wide,!!solo,joinTrial,late&&!!fork.length)
   if(!locked&&!plan.wide&&(crewOpen||m.roster.length===1)){
     const count=Math.min(5,m.roster.length),ww=Math.min((b-(count-1)*6)/count,75)
     m.roster.forEach((pet,j)=>{
@@ -957,7 +1020,10 @@ function battlefield(p:Paint,u:Frame,w:number,h:number,spread:boolean){
       else if(id===nextPartner(state))p.icon('go',x+ww-9,y+11,16,gold)
       if(!many)p.text(pet.name,xx,y+82,14,on?gold:paper,'center',ww-3)
       const d=test.damage.reduce((sum,a)=>sum+a,0)
-      if(d>result){p.circle(x+ww-8,y+h-9,9,mint);p.text('↑',x+ww-8,y+h-9,15,ink)}
+      if(preview.spill&&preview.hurt&&available.includes(id)&&!test.hurt){
+        p.circle(x+ww-9,y+h-10,10,ink,mint,1.4)
+        p.icon('shield',x+ww-9,y+h-10,14,mint)
+      }else if(d>result&&!test.hurt){p.circle(x+ww-8,y+h-9,9,mint);p.text('↑',x+ww-8,y+h-9,15,ink)}
       ctx.restore()
     })
   }

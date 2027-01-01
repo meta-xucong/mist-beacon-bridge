@@ -51,9 +51,11 @@ export async function tap(p,id,wait=340){
  const box=await b.boundingBox()
  assert.ok(box,id)
  const x=box.x+box.width/2,y=box.y+box.height/2
+ if(p.mirror)await p.mirror(id,x,y)
  if(p.useTouch)await p.touchscreen.tap(x,y)
  else await p.mouse.click(x,y)
  await p.waitForTimeout(wait)
+ if(p.verifyMini)await p.verifyMini(id)
  // Follow each new scene via its actual primary action. Story tests turn
  // pages themselves in order to check backward navigation and speech.
  if(!p.manualPlot&&!id.startsWith('plot-'))await readScenes(p)

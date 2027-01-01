@@ -18,7 +18,14 @@ const routes=process.argv.includes('--island-routes')
 import {circuit,freePair} from '../src/domain/prism.ts'
 import {tell,inDuel} from '../src/domain/duel.ts'
 import {watch as tideWatch} from '../src/domain/pennants.ts'
-const web95=process.argv.includes('--v095')
+const web99=process.argv.includes('--v099')
+const web98=web99||process.argv.includes('--v098')
+const web97=web98||process.argv.includes('--v097')
+const learn97=web97&&process.argv.includes('--third-grade')
+const reviewed97=learn97?new Set(Object.keys(JSON.parse(readFileSync('tests/v097-review.json','utf8')))):null
+const examples97=[]
+const web96=web97||process.argv.includes('--v096')
+const web95=web96||process.argv.includes('--v095')
 const web94=web95||process.argv.includes('--v094')
 const web93=web94||process.argv.includes('--v093')
 const candidate=web93||process.argv.includes('--v100')
@@ -97,15 +104,16 @@ const nextVersion=newest||process.argv.includes('--v025')
 const manipulativeRun=familyRoutes&&process.argv.includes('--repeat')
 const escorted=passage33&&process.argv.includes('--escort')
 const confirm34=passage34&&process.argv.includes('--confirm')
-const folder=web67?(web95?(published?'artifacts/publish095/campaign/':'artifacts/v095/verified/'):web94?(process.argv.includes('--verified94')?'artifacts/v094/verified/':desktop?'artifacts/v094/desktop/':'artifacts/v094/campaign/'):web93?(desktop?'artifacts/v093/desktop/':'artifacts/v093/campaign/'):candidate?(published?'artifacts/publish100/campaign/':'artifacts/v100/campaign/'):web913?main65?'artifacts/v0913/packaged/':'artifacts/v0913/':web912?main65?'artifacts/v0912/packaged/':'artifacts/v0912/':web911?main65?'artifacts/v0911/packaged/':'artifacts/v0911/':web91?main65?'artifacts/v091/packaged/':'artifacts/v091/':web90?main65?'artifacts/v090/packaged/':'artifacts/v090/':web80?main65?'artifacts/v080/packaged/':'artifacts/v080/':web79?main65?'artifacts/v079/packaged/':'artifacts/v079/':web78?main65?'artifacts/v078/packaged/':'artifacts/v078/':web77?main65?'artifacts/v077/packaged/':'artifacts/v077/':web76?main65?'artifacts/v076/packaged/':'artifacts/v076/':web75?main65?'artifacts/v075/packaged/':'artifacts/v075/':web74?main65?'artifacts/v074/packaged/':'artifacts/v074/':web73?main65?'artifacts/v073/packaged/':'artifacts/v073/':web72?main65?'artifacts/v072/packaged/':'artifacts/v072/':web71?main65?'artifacts/v071/packaged/':'artifacts/v071/':web70?main65?'artifacts/v070/packaged/':'artifacts/v070/':web69?main65?'artifacts/v069/packaged/':'artifacts/v069/':web68?'artifacts/v068/':'artifacts/v067/')+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):web66?'artifacts/v066/'+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):verify65?'artifacts/v065/verified/'+(desktop?'desktop-escort/':'touch-fast/'):main65?'artifacts/v065/packaged/'+(desktop?'desktop-escort/':'touch-fast/'):observe?(web65?'artifacts/v065/inputs/':web64?'artifacts/v064/inputs/':web63?'artifacts/v063/inputs/':'artifacts/v062/inputs/')+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--web-guest')?'artifacts/mob/'+(process.argv.includes('--published')?'live-':'local-')+(desktop?'desktop/':short?'wide/':'touch/'):learning37?(web61?(web65?'artifacts/v065/':web64?'artifacts/v064/':web63?'artifacts/v063/':web62?'artifacts/v062/':'artifacts/v061/')+(process.argv.includes('--rerun')?'final/':'release/'):web60?'artifacts/v060/'+(process.argv.includes('--rerun')?'final/':'release/'):web59?'artifacts/v059/'+(process.argv.includes('--rerun')?'final/':''):web58?'artifacts/v058/'+(process.argv.includes('--rerun')?'final/':''):web57?(process.argv.includes('--rerun')?'artifacts/v057/final/':'artifacts/v057/'):web56?(process.argv.includes('--rerun')?'artifacts/v056/final/':'artifacts/v056/'):web55?'artifacts/v055/':web54?'artifacts/v054/':web53?'artifacts/v053/':web521?'artifacts/v0521/':adaptive?'artifacts/v052/adaptive/':web52?recovery?'artifacts/v052/recovery/':'artifacts/v052/':web51?recovery?'artifacts/v051/recovery/':'artifacts/v051/':web50?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v050/cloud/':'artifacts/v050/'):honor49?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v0491/cloud/':'artifacts/v0491/'):fleet48?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v048/cloud/':'artifacts/v048/'):league47?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v047/cloud/':'artifacts/v047/'):cloud46?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v046/cloud/':'artifacts/v046/'):account45?'artifacts/v045/':cup44?'artifacts/v044/':fair43?'artifacts/v043/':bond42?'artifacts/v042/':study41?'artifacts/v041/':wild40?'artifacts/v040/':combo39?'artifacts/v039/':transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
+const folder=process.argv.includes('--accept994')?'artifacts/v0994/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept993')?'artifacts/v0993/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept992')?'artifacts/v0992/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept991')?'artifacts/v0991/accepted/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--balance')?'artifacts/v0991/verified/final/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--mini98')?web99?'artifacts/v099/mini/':'artifacts/v098/mini/':learn97?(web99?'artifacts/v099/third-grade-13/':web98?'artifacts/v098/third-grade-13/':'artifacts/v097/third-grade-13/'):web67?(web99?'artifacts/v099/verified/':web98?'artifacts/v098/verified/':web97?(published?'artifacts/publish097/campaign/':'artifacts/v097/verified/'):web96?(published?'artifacts/publish096/campaign/':'artifacts/v096/verified/'):web95?(published?'artifacts/publish095/campaign/':'artifacts/v095/verified/'):web94?(process.argv.includes('--verified94')?'artifacts/v094/verified/':desktop?'artifacts/v094/desktop/':'artifacts/v094/campaign/'):web93?(desktop?'artifacts/v093/desktop/':'artifacts/v093/campaign/'):candidate?(published?'artifacts/publish100/campaign/':'artifacts/v100/campaign/'):web913?main65?'artifacts/v0913/packaged/':'artifacts/v0913/':web912?main65?'artifacts/v0912/packaged/':'artifacts/v0912/':web911?main65?'artifacts/v0911/packaged/':'artifacts/v0911/':web91?main65?'artifacts/v091/packaged/':'artifacts/v091/':web90?main65?'artifacts/v090/packaged/':'artifacts/v090/':web80?main65?'artifacts/v080/packaged/':'artifacts/v080/':web79?main65?'artifacts/v079/packaged/':'artifacts/v079/':web78?main65?'artifacts/v078/packaged/':'artifacts/v078/':web77?main65?'artifacts/v077/packaged/':'artifacts/v077/':web76?main65?'artifacts/v076/packaged/':'artifacts/v076/':web75?main65?'artifacts/v075/packaged/':'artifacts/v075/':web74?main65?'artifacts/v074/packaged/':'artifacts/v074/':web73?main65?'artifacts/v073/packaged/':'artifacts/v073/':web72?main65?'artifacts/v072/packaged/':'artifacts/v072/':web71?main65?'artifacts/v071/packaged/':'artifacts/v071/':web70?main65?'artifacts/v070/packaged/':'artifacts/v070/':web69?main65?'artifacts/v069/packaged/':'artifacts/v069/':web68?'artifacts/v068/':'artifacts/v067/')+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):web66?'artifacts/v066/'+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):verify65?'artifacts/v065/verified/'+(desktop?'desktop-escort/':'touch-fast/'):main65?'artifacts/v065/packaged/'+(desktop?'desktop-escort/':'touch-fast/'):observe?(web65?'artifacts/v065/inputs/':web64?'artifacts/v064/inputs/':web63?'artifacts/v063/inputs/':'artifacts/v062/inputs/')+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--web-guest')?'artifacts/mob/'+(process.argv.includes('--published')?'live-':'local-')+(desktop?'desktop/':short?'wide/':'touch/'):learning37?(web61?(web65?'artifacts/v065/':web64?'artifacts/v064/':web63?'artifacts/v063/':web62?'artifacts/v062/':'artifacts/v061/')+(process.argv.includes('--rerun')?'final/':'release/'):web60?'artifacts/v060/'+(process.argv.includes('--rerun')?'final/':'release/'):web59?'artifacts/v059/'+(process.argv.includes('--rerun')?'final/':''):web58?'artifacts/v058/'+(process.argv.includes('--rerun')?'final/':''):web57?(process.argv.includes('--rerun')?'artifacts/v057/final/':'artifacts/v057/'):web56?(process.argv.includes('--rerun')?'artifacts/v056/final/':'artifacts/v056/'):web55?'artifacts/v055/':web54?'artifacts/v054/':web53?'artifacts/v053/':web521?'artifacts/v0521/':adaptive?'artifacts/v052/adaptive/':web52?recovery?'artifacts/v052/recovery/':'artifacts/v052/':web51?recovery?'artifacts/v051/recovery/':'artifacts/v051/':web50?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v050/cloud/':'artifacts/v050/'):honor49?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v0491/cloud/':'artifacts/v0491/'):fleet48?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v048/cloud/':'artifacts/v048/'):league47?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v047/cloud/':'artifacts/v047/'):cloud46?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v046/cloud/':'artifacts/v046/'):account45?'artifacts/v045/':cup44?'artifacts/v044/':fair43?'artifacts/v043/':bond42?'artifacts/v042/':study41?'artifacts/v041/':wild40?'artifacts/v040/':combo39?'artifacts/v039/':transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
 const log=journey?.tripLog(routes?folder:undefined)
 if(web58&&routes)writeFileSync(folder+'flow.ndjson','')
 const browser=await launch()
 try{
   const p=await page(await browser.newContext({reducedMotion:escorted?'no-preference':'reduce',hasTouch:!desktop,isMobile:!desktop}),desktop?1366:short?771:390,desktop?768:short?221:844)
   p.useTouch=!desktop
+  if(process.argv.includes('--mini98')||web99&&process.argv.includes('--mirror99'))await (await import('./v098-mini.mjs')).mirrorMini(browser,p,folder)
   if(published||learning37){
-    assert.match(await p.title(),web95?/0\.95\.0/:web94?/0\.94\.0/:web93?/0\.93\.0/:candidate?/1\.0\.0-rc\.1/:web913?/0\.91\.3/:web912?/0\.91\.2/:web911?/0\.91\.1/:web91?/0\.91\.0/:web90?/0\.90\.0/:web80?/0\.80\.0/:web79?/0\.79\.0/:web78?/0\.78\.0/:web77?/0\.77\.0/:web76?/0\.76\.0/:web75?/0\.75\.0/:web74?/0\.74\.0/:web73?/0\.73\.0/:web72?/0\.72\.0/:web71?/0\.71\.0/:web70?/0\.70\.0/:web69?/0\.69\.0/:web68?/0\.68\.0/:web67?/0\.67\.0/:web66?/0\.66\.0/:web65?/0\.65\.0/:web64?/0\.64\.0/:web63?/0\.63\.0/:web62?/0\.62\.0/:web61?/0\.61\.0/:web60?/0\.60\.0/:web59?/0\.59\.0/:web58?/0\.58\.0/:web57?/0\.57\.0/:web56?/0\.56\.0/:web55?/0\.55\.0/:web54?/0\.54\.0/:web53?/0\.53\.0/:web521?/0\.52\.1/:web52?/0\.52\.[01]/:web51?/0\.(?:51\.0|52\.[01])/:web50?/0\.(?:50\.2|51\.0|52\.[01])/:honor49?/0\.(49\.1|50\.0)/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wild40?/0\.40\.0/:combo39?/0\.39\.0/:transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
+    assert.match(await p.title(),web99?/0\.99\.4/:web98?/0\.98\.0/:web97?/0\.97\.0/:web96?/0\.96\.0/:web95?/0\.95\.0/:web94?/0\.94\.0/:web93?/0\.93\.0/:candidate?/1\.0\.0-rc\.1/:web913?/0\.91\.3/:web912?/0\.91\.2/:web911?/0\.91\.1/:web91?/0\.91\.0/:web90?/0\.90\.0/:web80?/0\.80\.0/:web79?/0\.79\.0/:web78?/0\.78\.0/:web77?/0\.77\.0/:web76?/0\.76\.0/:web75?/0\.75\.0/:web74?/0\.74\.0/:web73?/0\.73\.0/:web72?/0\.72\.0/:web71?/0\.71\.0/:web70?/0\.70\.0/:web69?/0\.69\.0/:web68?/0\.68\.0/:web67?/0\.67\.0/:web66?/0\.66\.0/:web65?/0\.65\.0/:web64?/0\.64\.0/:web63?/0\.63\.0/:web62?/0\.62\.0/:web61?/0\.61\.0/:web60?/0\.60\.0/:web59?/0\.59\.0/:web58?/0\.58\.0/:web57?/0\.57\.0/:web56?/0\.56\.0/:web55?/0\.55\.0/:web54?/0\.54\.0/:web53?/0\.53\.0/:web521?/0\.52\.1/:web52?/0\.52\.[01]/:web51?/0\.(?:51\.0|52\.[01])/:web50?/0\.(?:50\.2|51\.0|52\.[01])/:honor49?/0\.(49\.1|50\.0)/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wild40?/0\.40\.0/:combo39?/0\.39\.0/:transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
     assert.equal(await p.locator('[data-action="start"]').count(),1)
     console.log('Fresh',p.url(),await p.title(),p.viewportSize(),browser.version())
   }
@@ -161,7 +169,11 @@ try{
   if(personal){
     await hit('keep-book')
     assert.equal((await read()).voyage.school.library,'math_1a_rjb')
-    if(escorted){
+    if(learn97){
+      // A third, separate save starts at the real book picker. Chapter progress stays at 1-1.
+      for(const step of ['books','adult-94','readcourse-math_3a_rjb','placement-math_3a_rjb','startAt-13','select-math_3a_rjb'])await hit(step)
+      assert.equal((await read()).voyage.school.library,'math_3a_rjb')
+    }else if(escorted){
       for(const step of ['books','adult-94','readcourse-math_2b_rjb','select-math_2b_rjb'])await hit(step)
       assert.equal((await read()).voyage.school.library,'math_2b_rjb')
     }
@@ -198,6 +210,19 @@ try{
       if(a.issued.skill&&q.ref.rank)draws.push([a.node,q.ref.rank])
       if(a.roundsDone===0&&a.issued.skill)await pic('card-'+a.node)
     }
+    if(learn97)console.log('BOOK',a.node,q.id,q.ref.rank)
+    if(reviewed97?.has(q.id)){
+      const shot=part=>p.screenshot({path:folder+a.node+'-'+q.id+'-'+part+'.png',scale:'css'})
+      await shot('start')
+      await hit('hint');await shot('look')
+      await hit('hint');await shot('method')
+      await hit('original');await shot('zoom');await hit('back')
+      const help=await read()
+      assert.equal(help.activity.issued.item,q.id)
+      assert.equal(help.study.history.at(-1).support,2)
+      examples97.push(q.id)
+      console.log('GUIDE',a.node,q.prompt)
+    }
     if(manipulativeRun&&q.id==='Q_math_1a_rjb_exe12'){
       const before=await read()
       for(const id of [0,1,2,3])await hit('pad-cell-'+id,150)
@@ -227,6 +252,7 @@ try{
   }
   for(const [i,d] of campaign.entries()){
     const area=Math.floor(i/6)
+    if(learn97&&i===6)break
     if(i%6===0){
       if(i)await hit('area-'+area)
       await pic('map-'+area)
@@ -351,7 +377,9 @@ try{
       if(web70&&!escorted&&a.roundsDone<2&&!a.issued&&!a.outcome){
         const tide=web74&&inDuel(a)&&tideWatch(a)
         if(tide&&(!a.reef||lamp(a)&&!exposed(a))){
-          const skill=(i+a.roundsDone)%2?'guard':'light',actor=tide[skill]
+          const shore=a.sea?.rival?.shore
+          const skill=shore?shoreStroke(a,a.roundsDone):(i+a.roundsDone)%2?'guard':'light'
+          const actor=shore&&a.turns[0]?.active===tide[skill]?tide[skill==='guard'?'light':'guard']:tide[skill]
           if(actor!==a.active)await hit((a.sea?'quickCrew-':'swap-')+actor,340)
           await p.screenshot({path:folder+'choose-'+a.node+'-'+a.roundsDone+'.png',scale:'css'})
           await hit(skill,375)
@@ -414,10 +442,9 @@ try{
         if(learning37&&a.node==='1-6'&&await p.locator('[aria-label^="护送"][data-action="light"]').count())await pic('route-fork')
         if(exposed(a)){
           const target=exposed(a),choose=web79&&await p.locator('[data-action="steady-'+target+'"]:enabled').count()
-          if(choose&&process.argv.includes('--preview-fork')){
-            const before=await read()
-            await hit('secure-'+target,155)
-            assert.deepEqual(await read(),before,'touching the fork does not choose')
+          if(choose){
+            assert.equal(await p.locator('[data-action="secure-'+target+'"]').count(),0)
+            assert.equal(await p.locator('[data-action="lift-'+target+'"]:enabled').count(),1)
           }
           await hit((escorted&&a.node==='1-6'&&target==='ferry'?'steady-':choose?'lift-':'secure-')+target,430)
         }
@@ -433,7 +460,7 @@ try{
           await hit(a.roundsDone===4?'guard':'light',360)
         }
         else if(web53&&finisher(a))await hit('burst',550)
-        else if(escorted&&a.node==='1-2'&&!a.roundsDone&&lamp(a))await hit('brace',435)
+        else if(escorted&&a.node==='1-2'&&!a.roundsDone&&lamp(a))await hit('guard',435)
         else if(escorted&&lamp(a))await hit((a.node==='1-6'&&await p.locator('[aria-label^="护送"][data-action="light"]:enabled').count())?'light':pathHint(a),330)
         else if(lamp(a))await hit(errands&&a.node==='1-2'?'light':pathHint(a),330)
         else {await hit('charge');await answer()}
@@ -623,6 +650,14 @@ try{
     await pic('shop-'+area);await hit('harbor')
     console.log('PASS',d.node,(await read()).growth.xp)
   }
+  if(learn97){
+    const final=await read()
+    assert.equal(final.growth.clears.length,6)
+    assert.ok(examples97.length>0)
+    assert.deepEqual(errors,[])
+    writeFileSync(folder+'items.ndjson',items.map(v=>JSON.stringify(v)).join('\n')+'\n')
+    console.log('PASS three-A first island',items.length,examples97)
+  }else{
   await hit('crew')
   if(passage34){
     await hit('arcade');await hit('findMoreCrew');await hit('seek-F04');await pic('greet')
@@ -715,7 +750,7 @@ try{
   if(web67)await (await import('./v067-route.mjs')).harborLights({p,read,folder,desktop})
   if(main65){
     assert.deepEqual(errors,[])
-    console.log('PASS shipped HTML from new game to all 24 island battles, 10 pets, 11 ports and 9 ordinary port trials')
+    console.log('PASS shipped HTML from new game to all 24 island battles, 10 pets and 11 ports')
   }else{
   if(web58)await (await import('./v058-route.mjs')).surfRoute({p,hit,read,pic,log,solo:escorted})
   if(web59&&!escorted)await (await import('./v059-route.mjs')).starJourney({p,read,pic,hit,folder})
@@ -728,4 +763,7 @@ try{
   console.log(desktop?'PASS 桌面鼠标、四岛、全收集、重访':personal?'PASS 个人题库手机触控、四岛、全收集、重访':'PASS 手机触控全流程、家庭设置、短练恢复与退出、全收集、重访',final.rev)
   }
   }
+  }
 }finally{await browser.close()}
+
+import {shoreStroke} from '../src/domain/relay.ts'

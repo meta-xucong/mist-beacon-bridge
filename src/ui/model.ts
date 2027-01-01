@@ -1,3 +1,4 @@
+import {shoreStroke} from '../domain/relay.ts'
 import {watchReward} from '../domain/mentoring.ts'
 import {admitsFlight,ownedSky,liftStar,target as skyGoal,actor as skyActor} from '../domain/voyageStars.ts'
 import {chartSail,emptySail,twinHits,type Sail} from '../domain/starSail.ts'
@@ -8,7 +9,7 @@ import {achieved as festivalCups} from '../domain/festival.ts'
 import {knownSkills} from '../domain/sigils.ts'
 import {ringOffer,bowView,lights,wing,reserve} from '../domain/starBow.ts'
 import {moments} from '../domain/moments.ts'
-import {finishers,inDuel,reaction} from '../domain/duel.ts'
+import {coveredPair,finishers,inDuel,needsChase,reaction} from '../domain/duel.ts'
 import {intercept,crewOf,nextTrick,nativePath} from '../domain/relay.ts'
 import {scaleBook} from '../domain/scales.ts'
 import {duet} from '../domain/encounter.ts'
@@ -63,7 +64,6 @@ export interface Frame {
   nightEdit?:'mate'|'chart'
   selectTide?:boolean
   crewFocus?:string
-  bookTools?:boolean
   keepsakes?:boolean
   changeGoal?:boolean
   standIn?:string
@@ -90,7 +90,6 @@ export interface Frame {
   cloud?:boolean
   honor?:boolean
   honorWear?:number
-  mechanismPeek?:boolean
   lockedShelf?:number
   cupMode?:'home'|'local'|'file';cup?:CupState
   model:ReturnType<typeof present>
@@ -127,7 +126,7 @@ export interface Frame {
   lightFrom?:number
   scout?:string
   challenge?:import('../domain/homeward.ts').Pennant
-  lab?:{turn:number;f:number;tool:number;j?:number;current?:boolean;seal?:import('../domain/sigils.ts').Seal}
+  lab?:{restore?:ReturnType<typeof import('./portGuide.ts').example>;turn:number;f:number;tool:number;j?:number;current?:boolean;seal?:import('../domain/sigils.ts').Seal}
   // Optional local views never enter a save, a replay or the action log.
   fold?:'routes'|'loot'|'port'
   helmRoster?:{i:number;log:string}
@@ -140,6 +139,7 @@ export interface Frame {
   skyRing?:'now'|'last'
   waveSwap?:import('./waveSwap.ts').Comparison
   tideTeam?:boolean
+  tideKit?:boolean
   sailRoute?:boolean
   sailWish?:number
   polished?:number
@@ -211,6 +211,26 @@ export interface Frame {
 export const person=(id:string,form=1)=>({id,form,index:spriteIndex[id]>=16?spriteIndex[id]+form-1:form===3?({F01:34,F02:35,F03:36,F04:12} as Record<string,number>)[id]:spriteIndex[id]+(form===2?8:0),name:family(id).forms[form-1],role:family(id).role,element:family(id).element,burst:family(id).burst})
 export const modes=(Object.keys(profiles) as Profile[]).map((mode,i)=>({mode,title:profiles[mode][0],subtitle:profiles[mode][1],image:[0,2,0,1,2,3][i]}))
 import {guest,debut,debutId,canRetarget} from '../domain/debut.ts'
+// Compare one stroke only. Never extrapolate a reaction after changing its prefix.
+export function reviewHands(a:Game['activity']){
+  const f=watch(a),turns=a.turns
+  if(!a.outcome||!f||!turns?.[2]||a.mission)return
+  const hands=turns.map(({skill,active})=>({skill,active}))
+  const [one]=hands
+  const shore=a.sea?.rival?.shore
+  const start=shore?shoreStroke(a,0):one.skill==='guard'?'guard':'light'
+  const next=start==='light'?'guard':'light'
+  const targets=[
+    {active:f[start],skill:start},
+    {active:f[next],skill:shore?shoreStroke(a,1):next},
+    {active:f.back,skill:patternFor(a)!.skill}
+  ]
+  const index=targets.findIndex(({active,skill},i)=>hands[i].active!==active||hands[i].skill!==skill)
+  // A fourth hit can legitimately be needed after a different opening.
+  const focus=index<0?2:index
+  return {hands,focus,tryHand:index<0?undefined:targets[index],clean:sweep(a)}
+}
+
 export function present(s:Game) {
   const a=s.activity,i=a.phase==='choose'?null:a.issued
   const q=i?question(i.item):null
@@ -253,6 +273,8 @@ export function present(s:Game) {
   const library=courseFor(s),visible=availablePoints(s)
   const basics=cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&allowed(s,q))
   const remaining=Object.entries(s.study.mail).filter(([k,m])=>visible.some(p=>p.id===k)&&m.step<3)
+  const trends=familyReport(s,visible),oldAttempts=mistakes(s)
+  const reportRedo=trends.next&&trends.next.first!=='right'&&oldAttempts.some(r=>r.id===trends.next!.id)?trends.next.id:undefined
   const details=visible.map(p=>({...reportFor(s,p.id),remedy:prerequisiteFor(s,p.id),guide:p.guide,visual:p.visual,tip:p.tip,example:p.example,worked:p.worked,capacity:p.capacity&&{...p.capacity,base:p.capacity.base+cardsFor(school.library).filter(q=>q.point===p.id&&q.kind==='base'&&/^H(?:2[06]|33|41)_/.test(q.id)).length,diagnostic:cardsFor(school.library).filter(q=>q.kind==='diagnostic'&&q.point===p.id).length},usable:basics.filter(q=>q.point===p.id).length,allowed:s.selection.points.includes(p.id),known:s.selection.learned.includes(p.id),
     target:s.selection.mode==='fixed'&&s.selection.target===p.id,
     hands:(()=>{const q=taskFor(s,p.id,'hands');return q&&apparatus(q)?.type})(),
@@ -261,12 +283,14 @@ export function present(s:Game) {
   const suggestion=eligible.find(q=>q.tasks.includes('mail'))??eligible.find(q=>q.needs&&q.tasks.includes('remedy'))??
     eligible.find(q=>q.target)??eligible.find(q=>!q.stars)??eligible.find(q=>q.tasks.includes('transfer'))??eligible[0]
   const card=school.card,lesson=card?question(card.item):null,summary=school.result?question(school.result):null
-  const formation=watch(a),previous=memoryOf(a)?.race
+  const formation=watch(a),rival=memoryOf(a),previous=rival?.race
   const brief=screen==='story'&&a.volley&&a.party.length===3&&!a.mission&&/^(1-[345]|[234]-[1-5])$/.test(a.node)
     ?assignWatch(a.node,a.party,t?.rivals?.[a.node]?.wins??0):undefined
-  const onTrack=!!formation&&(!turns.length||turns.length===1&&matches(formation,turns[0])||
+  const onTrack=rival?.shore?!!formation&&(!turns.length||turns.length===1&&
+    turns[0].skill===shoreStroke(a,0)&&matches(formation,turns[0])||turns.length>=2&&freePair(a)):
+    !!formation&&(!turns.length||turns.length===1&&matches(formation,turns[0])||
     turns.length>=2&&linedUp(formation,turns))
-  const incomingPair=patternFor(a),rival=memoryOf(a)
+  const incomingPair=patternFor(a)
   const settled=a.outcome?t?.rivals?.[a.node]?.race:undefined
   const draft=rival?.twin&&previous&&scores(previous).best>=12?previous.sail??emptySail():undefined
   const starPaths=Object.fromEntries(roster.map(p=>[p.id,t?.fieldbook?.paths[p.id]??nativePath(p.id)]))
@@ -308,11 +332,14 @@ export function present(s:Game) {
   const previews=(active:string)=>{
     const acting=active===a.active
     return optionsFor(acting?a:{...a,active,swapped:true},acting?reef:undefined).map(move=>({...move,
+      cover:coveredPair(a,active,move.skill),
       bonus:canEarn&&move.health>0&&freePair(a,[...turns,{skill:move.skill,active}])}))
   }
   const options=canPreview?previews(a.active):[]
   return {
+    chasing:a.roundsDone===2?a.party.filter(id=>needsChase(a,id)):[],
     watchReward:a.roundsDone===2?watchReward(s,true):undefined,
+    wake:a.phase==='won'?reviewHands(a):undefined,
     formation,brief,skyPort,onTrack,firstHand:turns[0]?.active,race,flags,again74,
     duel:inDuel(a),rival:(a.reef??a.sea)?.rival,
     crossed:crossOn(a),lines:a.roundsDone===2?circuit(a,a.active):undefined,
@@ -320,7 +347,7 @@ export function present(s:Game) {
     freePair:!t?.scales?.[a.node+'~']&&freePair(a),
     gathering:!t?.scales?.[a.node+'~']&&caughtPearl(a),
     finishers:a.roundsDone===2?finishers(a).filter(active=>
-      !a.sea||duet(a,{active,skill:reaction(a)!.skill})?.combo):[],
+      !needsChase(a,active)&&(!a.sea||duet(a,{active,skill:reaction(a)!.skill})?.combo)):[],
     reply:screen==='fight'&&a.phase==='choose'&&!a.issued&&!a.volley?.held&&!reef?.ready&&a.fog>0?reaction(a):undefined,
     lanterns:t?.lanterns,
     moments:screen==='crew'||screen==='shop'?moments(s):[],
@@ -359,7 +386,7 @@ export function present(s:Game) {
     lap:s.lap??1,canReplay:total===24&&!t?.suspended&&['finish','map'].includes(screen)&&!school.active&&!school.pending&&!a.issued&&!s.waiting,
     count:courses.length,bookSteps:school.steps,independentPace:!!(library&&school.custom?.[library.id]),
     boardingBook:library??courses.find(b=>b.subject===(s.mode==='pinyin'?'Y':'M'))??courses[0],
-    library,trends:familyReport(s,visible),mistakes:mistakes(s),hold:!!s.dateHold,pace:courseStep(s),hasLibrary:!!courses.length,step:library&&a.courseStep?'学习第'+a.courseStep+'/24站':stageLabel(d.node),limited:!!library&&basics.length<6,
+    library,trends,reportRedo,mistakes:oldAttempts,hold:!!s.dateHold,pace:courseStep(s),hasLibrary:!!courses.length,step:library&&a.courseStep?'学习第'+a.courseStep+'/24站':stageLabel(d.node),limited:!!library&&basics.length<6,
     lastSource:s.study.history.slice().reverse().map(h=>question(h.id)?.ref).find(r=>r?.book===library?.id&&!!r),
     canCheck:!!school.check?.length||cardsFor(s.voyage?.school?.library).some(q=>q.kind==='diagnostic'&&(!!library||s.selection.learned.includes(q.point))&&allowed(s,q)&&!s.study.seen.includes(q.evidenceId)),
     supply:library?library.title+'    ·    可练基础题 '+basics.length+' 道':['M','Y'].map((subject,i)=>(i?'语文 ':'数学 ')+supply(cardsFor(s.voyage?.school?.library).filter(q=>q.kind==='base'&&q.subject===subject&&allowed(s,q)).length)).join('    ·    '),

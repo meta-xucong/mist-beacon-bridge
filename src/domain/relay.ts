@@ -15,7 +15,7 @@ export function rosterFor(s:Game){
   const paths=s.voyage?.fieldbook?.paths
   return Object.fromEntries(s.activity.party.map(id=>[id,paths?.[id]??nativePath(id)])) as Crew
 }
-export function launchCrew(s:Game){
+export function launchCrew(s:Game,relay=false){
   const a=s.activity,v=s.voyage!,b=a.reef??a.sea
   if(v.relay62&&b?.sync===55&&a.volley){
     b.sync=v.coast71?71:v.coast70?70:62
@@ -25,6 +25,9 @@ export function launchCrew(s:Game){
       const race=v.pennants&&a.party.length===3&&flagsReady(v.scales,a.node)
       b.rival={...row,...v.cross73?{prism:true}:{},...v.pennants?{tide:true}:{},...race?{race:row.race??freshFlags(),...v.twin75?{twin:true}:{}}:{}}
       const m=b.rival
+      if(relay&&m.tide&&!m.race&&a.party.length===3)m.relay=true
+      if(v.tactics992&&m.relay)m.tactics=true
+      if(v.shore993&&m.tactics&&a.sea)m.shore=true
       if(v.sky76&&m.race&&scores(m.race).best>=12&&admitsFlight(m.race.sail))
         m.orbit=ownedSky(s.growth.families)
     }
@@ -33,7 +36,7 @@ export function launchCrew(s:Game){
 export const crewOf=(a:Run)=>(a.reef??a.sea)?.crew
 export function validCrew(a:Run){
   const field=a.reef??a.sea,c=field?.crew
-  if(field?.rival!==undefined&&(field.sync!==71||!validMemory(field.rival,a.node)))return false
+  if(field?.rival!==undefined&&(field.sync!==71||field.rival?.relay&&a.party?.length!==3||!validMemory(field.rival,a.node)))return false
   if(field?.sync!==62&&field?.sync!==70&&field?.sync!==71)return c===undefined
   const team=a.party,forms=field.forms
   return !!team?.length&&!!forms&&!!c&&typeof c==='object'&&!Array.isArray(c)&&
@@ -65,6 +68,19 @@ export function opener(a:Run):Skill{
   if(node[0]==='2')return mirrorAt(+node[2],a.sea?.signal,0)
   if(node[0]==='4')return windAt(+node[2],a.sea?.coast)[0]
   return 'light'
+}
+// Only the two real stroke instants matter. A late beacon cannot rewrite
+// an earlier reflection, thaw or gust. The recommended route is optional.
+export function shoreStroke(a:Run,i:0|1):'light'|'guard'{
+  const node=a.node!,level=+node[2],signal=a.sea?.signal
+  if(node[0]==='2')return mirrorAt(level,signal,i)
+  if(node[0]==='3')return i===0||level%2===0&&(signal===undefined||signal>1)?'light':'guard'
+  if(signal!==undefined&&signal<=i&&a.sea?.coast)return 'light'
+  return windAt(level,a.sea?.coast)[i]
+}
+export function inCurrent(a:Run,pair=a.turns){
+  return !!(a.sea?.rival?.shore&&pair?.[1]&&pair[0].active!==pair[1].active&&
+    pair[0].skill===shoreStroke(a,0)&&pair[1].skill===shoreStroke(a,1))
 }
 export const firstWatch=(a:Run)=>((a.reef??a.sea)?.sync??0)>=70
 const furnace=(a:Run)=>a.node==='3-2'||a.node==='3-4'

@@ -21,9 +21,10 @@ export function wheelOptions(u:Frame,b:SeaBoard,r:Crossing){
       if(!hp||!resting.length)return []
       const [pick]=resting.map(f=>{
         const hit=forecast(b,f,j,0)
+        const drafted=h?.i===b.i&&h.log===r.log&&h.j===j&&h.f===f
         const value=hit.hearts*30+hit.total*2+Number(hit.match)+Number(hit.release)*3-Number(used.has(f))*.5
-        return {f,hit,value}
-      }).sort((a,b)=>b.value-a.value)
+        return {f,hit,value,drafted}
+      }).sort((a,b)=>Number(b.drafted)-Number(a.drafted)||b.value-a.value)
       const {f,hit}=pick
       used.add(f)
       const name=hit.pearl?'捞珠':hit.release?'救船':hit.hearts>0?'回心':['打左边','打中间','打右边'][j]
@@ -153,7 +154,11 @@ export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
   p.icon('go',x+(pilot?71:64),y+28,16,mint)
   artPart(p,need?water.icon:'wheel',x+90,y+28,30)
   const showLife=fieldH<129
-  p.text(title,x+111,y+29,17,gold,'left',W-(showLife?221:177))
+  if(held&&j>=0){
+    p.sprite(held.index,x+130,y+48,40)
+    p.icon('go',x+161,y+29,16,mint)
+    crystal(p,x+190,y+29,14,affinity(b,j))
+  }else p.text(title,x+111,y+29,17,gold,'left',W-(showLife?221:177))
   if(showLife){
     p.icon('heart',x+W-97,y+29,19,'#ff759c')
     p.text(String(b.hearts),x+W-78,y+29,17,paper)
@@ -187,6 +192,10 @@ export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
     tablet(p,l,Y,B,D,q.hearts<0?'#783a50':q.pearl?'#593f71':'#155c70','#071e38',focus?gold:tag,focus||a.tool===0)
     const r=Math.min(38,B*.231,(D-77)*.39),ax=mid-Math.min(B*.228,48)
     const cy=Y+(D-34)/2,bx=2*mid-ax
+    if(a.id.startsWith('continueWave-')){
+      p.circle(l+15,Y+17,10,ink,mint,1.6)
+      p.text('2',l+15,Y+17,14,mint)
+    }
     const name=a.name==='钩珠'?'捞珠':a.name
     p.text(name,mid,Y+19,18,tag,'center',B-8)
     glow(p,ax,cy,r*1.34,tag,.35)

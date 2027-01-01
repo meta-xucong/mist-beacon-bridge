@@ -11,6 +11,8 @@ import {present} from '../src/ui/model.ts'
 import {watchReward} from '../src/domain/mentoring.ts'
 import {scores} from '../src/domain/pennants.ts'
 const br=await launch(),counts={},older=resolve('dist/雾海灯塔队-V0.91.0.html')
+const stagedBow=['--v094','--v095','--v096','--v097','--v098','--v099'].some(flag=>process.argv.includes(flag))
+const holdPreview=stagedBow||process.argv.includes('--v093')
 const compare=process.argv.includes('--compare')&&existsSync(older)
 try{
  for(const version of compare?['before','after']:['after']){
@@ -21,7 +23,7 @@ try{
  const shoot=async(key,ms)=>{
    const saved=await read()
    await hit('shoot-'+key,240)
-   if(!old&&process.argv.includes('--v094')){
+   if(!old&&stagedBow){
      const fire=(await ids()).find(x=>x.startsWith('fireBow-')&&x.endsWith('-'+key))
      assert.ok(fire)
      assert.deepEqual(await read(),saved)
@@ -31,7 +33,7 @@ try{
  const metric=counts[version]={}
  const view=async n=>{await snap(n);metric[n]=await ids()}
  const preview=async(id,name)=>{
-   if(!process.argv.includes('--v093')||old)return
+   if(!holdPreview||old)return
    const saved=await read(),keys=await ids()
    const r=await btn(id).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2
    await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(260)
@@ -129,7 +131,7 @@ try{
    await hit('archer-'+alt);await view(tag+'-changed')
    const text=await btn('shoot-star').getAttribute('aria-label')
    assert.ok(!text.includes(label??'保住'))
-   if(!old&&tag==='streak'&&process.argv.includes('--v094')){
+   if(!old&&tag==='streak'&&stagedBow){
      await hit('shoot-star',250)
      const staged=(await ids()).find(id=>id.startsWith('fireBow-'+alt+'-'))
      assert.ok(staged,'alternate archer can confirm')
@@ -140,7 +142,7 @@ try{
      assert.deepEqual(await read(),held)
    }
    await hit('archer-'+plan.mentor)
-   if(process.argv.includes('--v094'))assert.ok(!(await ids()).some(k=>k.startsWith('fireBow-')))
+   if(stagedBow)assert.ok(!(await ids()).some(k=>k.startsWith('fireBow-')))
    assert.deepEqual(await read(),held)
    await shoot('star',710)
    const won=await read()

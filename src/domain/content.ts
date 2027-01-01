@@ -1,3 +1,4 @@
+import {prepareLessons,type TutorData} from './lessonCue.ts'
 import {soundFormat} from './response.ts'
 import {expand,type Compact} from './compact.ts'
 import {extras} from './extraCards.ts'
@@ -15,7 +16,7 @@ export type Question = (typeof book.items)[number] & {ref?:Source;reasons?:strin
 export interface Capacity {base:number;extra:number;diagnostic:number;transfer:number;reserve:number;families:number;stars:number}
 export type Point=Omit<(typeof book.points)[number],'prerequisites'> & {prerequisites:string[];guide?:string;visual?:string;tip?:string;example?:string;worked?:string;capacity?:Capacity}
 export interface Course {id:string;subject:Subject;title:string;book:string;stage:string;name:string;points:Point[]}
-export interface Library {version:string;attribution:string;courses:Course[];items:Question[]}
+export interface Library {tutors?:TutorData;version:string;attribution:string;courses:Course[];items:Question[]}
 export const courses:Course[]=[]
 export type Family = (typeof world.families)[number]
 export type Skill = 'light' | 'guard' | 'burst'
@@ -80,14 +81,17 @@ export function installLibrary(lib:Library){
   if(courses.length||!['personal-1.7.3-2','personal-1.7.3-3','personal-1.7.3-4','personal-1.7.3-5'].includes(lib.version)||!unique(lib.courses.map(c=>c.id))||
     !unique([...points,...pts].map(p=>p.id))||!unique([...allQuestions,...lib.items].map(q=>q.id))||
     !unique(lib.items.filter(q=>!q.ref?.recipe).map(q=>q.evidenceId))||!unique(lib.items.map(q=>q.prompt)))throw Error('题库版本或身份冲突')
+  const groups=new Map(pts.map(p=>[p.id,[] as Question[]]))
+  const books=new Map(lib.courses.flatMap(c=>c.points.map(p=>[p.id,{c,p}] as const)))
+  for(const q of lib.items)groups.get(q.point)?.push(q)
   for(const c of lib.courses){
     if(!/^[a-z0-9_]+$/.test(c.id)||c.id==='demo'||!['M','P','C','B'].includes(c.subject)||
       !c.points.length||c.points.length>4||c.points.some(p=>p.subject!==c.subject||!p.capacity||p.unit!=='U'+c.id||
-      !lib.items.some(q=>q.point===p.id&&q.kind==='base'&&!q.mailOrder)))throw Error('课程缺少可用主题 '+c.id)
+      !groups.get(p.id)!.some(q=>q.kind==='base'&&!q.mailOrder)))throw Error('课程缺少可用主题 '+c.id)
   }
   const aliases:Record<string,string>={math_1a_rjb_exe32:'E-M02',math_1a_rjb_exe36:'E-M11',math_1a_rjb_exe34:'E-M01'}
   for(const q of lib.items){
-    const r=q.ref,p=lib.courses.find(c=>c.id===r?.book)?.points.find(p=>p.id===q.point)
+    const r=q.ref,entry=books.get(q.point),p=entry&&entry.c.id===r?.book?entry.p:undefined
     const bounded=(v=0)=>Number.isInteger(v)&&v>0&&v<=24
     const extra=r?.variant!==undefined
     if(!r||!p||!r.adapted||!r.raw||!r.chapter.startsWith(r.book+'_')||
@@ -101,12 +105,12 @@ export function installLibrary(lib:Library){
       r.recipe&&/^v[67]p/.test(r.recipe)&&(q.format==='single'||q.kind!=='transfer'||q.family!==q.point+'-'+r.recipe||r.variant!==1))throw Error('检查个人题 '+q.id)
   }
   for(const c of lib.courses){
-    const local=lib.items.filter(q=>q.ref?.book===c.id)
     for(const p of c.points){
-      const rows=local.filter(q=>q.point===p.id&&q.kind==='base')
+      const local=groups.get(p.id)!
+      const rows=local.filter(q=>q.kind==='base')
       if(['personal-1.7.3-4','personal-1.7.3-5'].includes(lib.version)){
         const required=lib.version==='personal-1.7.3-5'?6:4
-        const t=local.filter(q=>q.point===p.id&&q.kind==='transfer')
+        const t=local.filter(q=>q.kind==='transfer')
         if(!p.tip||!p.visual||!p.example||!p.worked||t.length!==required||p.capacity!.transfer!==required||p.capacity!.families!==required||p.capacity!.stars!==3||
           new Set(t.map(q=>q.family)).size!==required||new Set(t.map(q=>q.evidenceId)).size!==required||
           t.some(q=>!q.changedContext||q.difficulty!==2))throw Error('迁移数据异常 '+p.id)
@@ -118,9 +122,14 @@ export function installLibrary(lib:Library){
   const extra=(typeof WITH_WORKSHOP==='undefined'||WITH_WORKSHOP)&&lib.version==='personal-1.7.3-5'?extras(lib.courses):[]
   if(extra.some(q=>!soundFormat(q))||!unique([...lib.items,...extra].map(q=>q.id)))throw Error('自编练习异常')
   // Two points would always be collinear. These exercises compare vector components.
-  const installed=[...lib.items,...extra].map(q=>q.ref?.recipe==='collinear'&&/^\(\d+,\d+\)与\(\d+,y\)共线/.test(q.prompt)
+  const initial=[...lib.items,...extra].map(q=>q.ref?.recipe==='collinear'&&/^\(\d+,\d+\)与\(\d+,y\)共线/.test(q.prompt)
     ?{...q,prompt:'向量'+q.prompt.replace('与','与向量')}:q)
-  for(const c of lib.courses)shelves.set(c.id,installed.filter(q=>q.ref?.book===c.id))
+  const {rendered:installed,commit}=prepareLessons(initial,lib.tutors)
+  if(!unique(installed.map(q=>q.prompt))||installed.some(q=>q.prompt.length>56||q.explanation.length>65||!soundFormat(q)))throw Error('复核后的题面不完整')
+  commit()
+  const byBook=new Map(lib.courses.map(c=>[c.id,[] as Question[]]))
+  for(const q of installed)if(q.ref)byBook.get(q.ref.book)?.push(q)
+  for(const [id,items] of byBook)shelves.set(id,items)
   courses.push(...lib.courses)
   points.push(...pts)
   for(const q of installed){allQuestions.push(q);index.set(q.id,q)}

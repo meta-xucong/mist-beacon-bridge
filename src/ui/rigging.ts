@@ -1,4 +1,3 @@
-import {sight} from './signalArt.ts'
 import {artPart} from './atelier.ts'
 import {type Paint,gold,paper,white,mint,ink,clamp} from './paint.ts'
 import {age,glow,flare,ring,stream,spray,unit,ease} from './shine.ts'
@@ -60,7 +59,6 @@ export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
   const s=clamp(Math.min(h/460,w/420),.72,1.12)
   const k=age(u,'lit',640,now)
   const c=p.c;c.save()
-  if(!spent&&!open&&!lit&&m.phase==='choose'&&u.panel==='play')p.button('wick',m.duel?'点灯，答对后接力':'点灯，答对后出两招',x-25,y-26,50,54)
   const mount=r.night!==undefined?Math.min(127,h*.30)+47:0
   const zoom=s*(1+Math.sin(k*Math.PI)*.14),pin=y-33*zoom
   p.line([x,mount,x,pin],'#533a2b',3.4)
@@ -70,8 +68,7 @@ export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
     c.strokeStyle='#ffe9aa';c.lineWidth=1.25;c.stroke();c.restore()
   }
   c.translate(x,pin);c.rotate(Math.sin(t*2)*.079);c.translate(0,y-pin)
-  if(!spent&&!open&&!lit&&!r.finisher)sight(p,0,1*s,36*s,'ready',t)
-  else if(lit)glow(p,0,5*s,44*s,'#ffbd28',.56)
+  if(lit)glow(p,0,5*s,44*s,'#ffbd28',.56)
   cabin(p,0,0,zoom,lit,t,open)
   if(spent){
     const target=Math.min(130,h*.24)

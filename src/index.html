@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#082539">
-<title>雾海灯塔队 V0.95.0 · 逆潮归航</title>
+<title>雾海灯塔队 V0.99.4 · 逆潮归航</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c3649'/%3E%3Cpath d='M8 26h16L20 11h-8Z' fill='%23fff2cb'/%3E%3Cpath d='M7 9h18L16 3Z M11 16h10l1 4H10Z' fill='%23fa8050'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
 #wrap:is([data-view=map],[data-view=arcade],[data-view=hub],[data-view=homeward])~.honor-flash{clip-path:inset(50%)}
 body{margin:0;background:#082437;color:#fff4d7;overflow:hidden;font-family:"Microsoft YaHei",sans-serif}
-body:before{content:"";position:fixed;inset:-40px;background:linear-gradient(#092b40ad,#051d32e0),url(__COVE__) center/cover;filter:blur(22px)}
-#wrap{display:grid;place-items:center;position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body:before{content:"";position:fixed;top:-40px;right:-40px;bottom:-40px;left:-40px;inset:-40px;background:linear-gradient(#092b40ad,#051d32e0),url(__COVE__) center/cover;filter:blur(22px)}
+#wrap{display:grid;place-items:center;position:fixed;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #play{position:relative;overflow:hidden;box-shadow:0 0 70px #021726a6;touch-action:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-touch-callout:none}
-#targets{position:absolute;inset:0;pointer-events:none}
+#targets{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;pointer-events:none}
 button{position:absolute;box-shadow:none;color:transparent;background:transparent;border:0;pointer-events:auto;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 button:disabled{pointer-events:none;cursor:default}
 button:focus-visible{outline:4px solid #ffe179;outline-offset:-5px;border-radius:14px}

@@ -459,7 +459,7 @@ try{
     }
     await load('1-1-0')
     await snap('harbor')
-    if(mobile)await hit('wick')
+    if(mobile)await hit('charge')
     else {await p.keyboard.press('Enter');await p.waitForTimeout(351)}
     await snap('pending')
     const q=question((await read()).activity.issued.item)

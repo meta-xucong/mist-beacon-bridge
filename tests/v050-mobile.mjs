@@ -90,14 +90,14 @@ try{
     assert.deepEqual(errors,[])
     await photo('cold')
   }else{
-    await check('title',['start','profiles','pause'])
+    await check('title',['start'])
     await tap(page,'start')
     await check('choose',['adopt-F01','sample-F03'])
     await tap(page,'adopt-F01')
     await check('enroll',['keep-book','books'])
     await tap(page,'keep-book')
     await page.waitForTimeout(1600)
-    await check('map',['sail-1-1','books','crew'])
+    await check('map',['dest-1-1','books','crew'])
     page.manualPlot=true
     await tap(page,'dest-1-1')
     if(await page.locator('[data-action^=plot-next]').count()){
@@ -155,7 +155,7 @@ try{
       await stalled.route('**/*.webp',route=>{held.push(route)})
       await stalled.goto(url,{waitUntil:'commit'})
       await enter(stalled)
-      for(const id of ['start','adopt-F01','keep-book','sail-1-1','charge'])await tap(stalled,id)
+      for(const id of ['start','adopt-F01','keep-book','dest-1-1','charge'])await tap(stalled,id)
       await stalled.waitForSelector('[data-action="option-B"]')
       assert(held.length>0&&held.length<=2)
       const issued=await boardRead(stalled,'personal-v1/island')

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>雾海灯塔队 · 逐题复核手册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2eb;color:#163941;font:16px/1.65 "Microsoft Yahei","PingFang SC",sans-serif}
+main{width:min(1060px,94%);margin:auto;padding:32px 0 64px}
+header{background:#103444;color:#fff8de;padding:32px 4%;border-radius:20px;box-shadow:0 4px 12px #09262c18}
+header small{color:#76ebd9;letter-spacing:.12em}h1{font-size:clamp(25px,4vw,37px);line-height:1.3;margin:9px 0}
+header p{margin:0;color:#c7dede}header section{display:flex;gap:12px 32px;flex-wrap:wrap;margin-top:18px}
+header b{font-size:22px;color:#ffdd96;font-variant-numeric:tabular-nums}
+form,nav,aside{display:flex;gap:10px;align-items:center;flex-wrap:wrap}form{margin:24px 0 10px}nav{justify-content:space-between;color:#4f666a;font-size:14px;padding:4px 0}
+input,select,button{border:1px solid #b5cbc7;background:white;color:#183f46;border-radius:10px;font:inherit;min-height:44px;padding:8px 14px;max-width:100%}
+input{flex:1 1 270px;min-width:0}select{flex:1 0 auto}button,summary{cursor:pointer}button:hover:not(:disabled),button[aria-pressed=true]{background:#126960;border-color:#126960;color:white}button:disabled{opacity:.5;cursor:default}
+article{background:#fffef9;border:1px solid #d5ded6;border-radius:15px;padding:22px 25px;margin:14px 0;overflow-wrap:anywhere}
+small{color:#4a696e;font-size:14px}article>small{display:block}code{font-size:12px;color:#608285}
+article section{display:grid;grid-template-columns:1fr minmax(295px,43%);align-items:center;gap:20px;margin:10px 0 16px}
+h2{font-size:20px;margin:3px 0 8px}p{margin:4px 0}article section p{color:#526869;font-size:15px}
+canvas{display:block;margin:auto;background:#0e3346;border-radius:11px;width:100%;max-width:368px;height:auto}
+ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:3.9em 1fr;gap:6px;border-top:1px solid #dee7e1;padding:9px 0}
+li b{color:#0c716c}li:last-child b{color:#935e16}summary{color:#116864;padding:8px 0}details{font-size:15px}details p{padding:2px 0 2px 1em;border-left:3px solid #c9ddda}
+footer{margin:18px 0;color:#50676c;font-size:14px}
+@media(max-width:660px){main{padding-top:12px}header{padding:22px 18px}header section{display:grid;grid-template-columns:1fr 1fr;gap:5px}article{padding:16px}article section{display:block}canvas{margin-top:14px}h2{font-size:18px}nav{gap:5px}nav button{padding:4px 10px}input{flex-basis:100%}select{max-width:100%;min-width:0;padding-left:8px}header p{font-size:14px}li{font-size:15px;grid-template-columns:3.5em 1fr}}
+</style>
+<main>
+<header><small>雾海灯塔队　/　V0.97　/　家庭与学习</small>
+<h1>从读题到会做</h1><p>逐题查看旧版的提示、现在的三步讲解和游戏中的题图。</p><section id="figures"></section></header>
+<form role="search">
+<input type="search" id="q" aria-label="查找题目" placeholder="搜题干、主题、题号或讲解">
+<select id="book" aria-label="选择教材"><option value="">全部教材</option></select>
+<select id="type" aria-label="筛选范围"><option value="">全部复核题</option><option value="art">有新题图</option><option value="pair">判断配理由</option><option value="fix">题面或讲解修订</option><option value="check">独立复算</option><option value="transfer">迁移题</option></select>
+<button type="reset">清除</button>
+</form>
+<nav id="top"></nav>
+<div id="list"></div>
+<nav id="bottom"></nav>
+<footer>本页仅列 V0.96 使用通用读题策略的题。新题图展示第二步，游戏里每次只显示当前一步。独立复算代表另用公式或条件验证的子集。其余题经内容复核与程序一致性检查，未经过外部教师审定。各类可以重叠。</footer>
+</main>
+<script>/*APP*/</script>
+<script>
+const data=/*DATA*/, $=id=>document.getElementById(id)
+const make=(tag,text,parent)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;parent.appendChild(el);return el}
+let start=0,rows=data
+const size=10, books=new Map(data.map(d=>[d.book,d.tag]))
+for(const [key,label] of books)make('option',label,$('book')).value=key
+for(const [count,label] of [[data.length,'道复核题'],[books.size,'册教材'],[data.filter(x=>x.art).length,'道配图'],[data.filter(x=>x.checked).length,'道独立复算']]){
+ const item=make('div',undefined,$('figures'))
+ make('b',count.toLocaleString('zh-CN'),item)
+ item.append(' '+label)
+}
+function update(reset=false){
+ if(reset){
+  start=0
+  const match=$('q').value.trim().toLowerCase(),book=$('book').value,kind=$('type').value
+  rows=data.filter(q=>(!book||q.book===book)&&(!kind||({art:q.art,pair:q.reason,fix:q.prior,check:q.checked,transfer:q.transfer})[kind])&&
+     (!match||[q.prompt,q.id,q.tag,q.topic,q.prior?.prompt,...q.hints,...q.choices,...q.reasons??[]].join(' ').toLowerCase().includes(match)))
+ }
+ for(const nav of [$('top'),$('bottom')]){
+  nav.replaceChildren()
+  make('span',(rows.length?(start+1)+'–'+Math.min(rows.length,start+size)+' / ':'')+rows.length+' 题',nav).setAttribute('aria-live','polite')
+  const controls=make('aside',undefined,nav)
+  for(const [label,n] of [['上一页',-size],['下一页',size]]){
+    const btn=make('button',label,controls)
+    btn.disabled=start+n<0||start+n>=rows.length
+    btn.onclick=()=>{start+=n;update();$('top').scrollIntoView()}
+  }
+  nav.hidden=nav.id==='bottom'&&!rows.length
+ }
+ const list=$('list');list.replaceChildren()
+ if(!rows.length)make('article','没有找到匹配的题目，可以更换教材或清除筛选。',list)
+ for(const q of rows.slice(start,start+size)){
+  const el=make('article',undefined,list)
+  make('small',[q.tag,q.topic,q.kind,q.transfer?'迁移题':'基础题',q.checked?'独立复算':'',q.edits.length?q.edits.join('、')+'有修订':''].filter(Boolean).join('　·　'),el)
+  const body=make('section',undefined,el),copy=make('div',undefined,body)
+  if(!q.art)body.style.display='block'
+  make('h2',q.prompt,copy)
+  make('p',q.choices.join('　/　'),copy)
+  if(q.reason)make('p','理由　'+q.reasons.join('　/　'),copy)
+  if(q.art){
+   const c=make('canvas',undefined,body);c.width=600;c.height=160;c.setAttribute('aria-label',q.hints[1])
+   window.drawLesson(c,q)
+  }
+  const steps=make('ol',undefined,el)
+  q.hints.forEach((text,i)=>{
+    const step=make('li',undefined,steps)
+    make('b',['看条件','试一试','核对'][i],step)
+    make('span',text,step)
+  })
+  const past=make('details',undefined,el)
+  make('summary',q.prior?'对照旧提示与修订前的题目':'对照旧提示',past)
+  make('p','旧提示　'+q.oldMethod,past)
+  if(q.prior){
+    make('p',q.prior.prompt,past)
+    make('p',q.prior.choices.join('　/　'),past)
+    if(q.prior.reasons)make('p','理由　'+q.prior.reasons.join('　/　'),past)
+    make('p','旧讲解　'+q.prior.solution,past)
+  }
+  make('code',q.id+'　v'+q.revision,el)
+ }
+}
+document.querySelector('form').onsubmit=e=>e.preventDefault()
+document.querySelector('form').onreset=()=>requestAnimationFrame(()=>update(true))
+for(const key of ['q','book','type'])$(key).oninput=()=>update(true)
+update()
+</script>
+</html>

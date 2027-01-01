@@ -1,7 +1,7 @@
 import type {Frame} from './model.ts'
 import {type Paint,gold,ink,mint,paper,white} from './paint.ts'
 import {tablet} from './atelier.ts'
-import {festivalMark,riverLamp} from './lampArt.ts'
+import {quay,festivalMark,riverLamp} from './lampArt.ts'
 import {drift,drifts,litQuay,reach,shores,shortestCatch,startPier,type Outing,type Water} from '../domain/lanterns.ts'
 
 type Mate=Frame['model']['roster'][number]
@@ -70,21 +70,27 @@ export function cast(p:Paint,u:Frame,m:Mate,x:number,y:number,w:number,h:number)
     }
     p.star(X(n),Y(n),e*.33,caught?gold:'#99b4c8')
   }
+  for(const i of [0,1]){
+    const n=3+8*i,r=Math.min(e*.43,d*.41)
+    if(u.lampTarget===i)p.circle(X(n),Y(n),r*1.12,ink,gold,1.7)
+    festivalMark(p,X(n),Y(n),r*.94,!i)
+  }
   p.sprite(m.index,X(startPier),Y(startPier)+e*.48,e*1.16)
 }
 
 export function destinations(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
   const water=u.tab
   const q=u.lampPeek??u.lampTarget
-  const W=Math.min(138,Math.max(90,w*.3))
+  const W=Math.min(132,Math.max(89,w*.28)),map=quay(w,h)
   for(let i=0;i<2;i++){
-    const left=x+w-W-7,hot=q===i
+    const left=x+map.x-map.S*.88-W,hot=q===i
     const record=u.model.lanterns?.best?.[2*water+i],saved=record&&drift(record)
     const tone=hot?gold:mint
     const title=coasts[i]+(saved?'，回看最佳，'+describe(saved):'，看去向')
-    const cy=y+(i?h-73:77)
-    if(hot)current(p,x+w*.5,y+h*.68,left+W*.34,cy,mint,2)
-    const dy=u.lampPeek!==undefined||u.lampReset||u.lampEdit?0:p.button('bank-'+i,title,left,cy-23,W,46)
+    const cy=y+(i?map.boatY:map.treeY)
+    if(hot)current(p,x+map.X(4)+w*.092,y+map.Y(4),left,cy,gold,2)
+    p.line([left+W-5,cy,left+W+map.S*.4,cy],tone,2)
+    const dy=u.lampPeek!==undefined||u.lampReset||u.lampEdit?0:p.button('bank-'+i,title,left,cy-23,x+w-left-1,46)
     const ay=cy+dy
     tablet(p,left,ay-22,W,44,hot?'#765233':'#1c475a','#0a223b',tone,hot)
     festivalMark(p,left+19,ay+1,15,i===0)

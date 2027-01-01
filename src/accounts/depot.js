@@ -2,7 +2,7 @@
 // Changing players also changes the database. A late callback must still own that exact record.
 import {validId} from '../domain/identity.mjs'
 
-export const nonce=()=>crypto.randomUUID().replaceAll('-','')
+export const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
 const prefix='personal-v1/sail/'
 const store='bridge'
 const badge='mist-v46-offline'
@@ -41,12 +41,14 @@ function database(pid){
     const r=indexedDB.open('mist-harbor-demo-v1'+(pid?'-ship-'+pid:''),1)
     r.onupgradeneeded=()=>r.result.createObjectStore(store)
     let failed=false
+    const timer=setTimeout(()=>{failed=true;no(Error('STORAGE'))},12000)
     r.onsuccess=()=>{
+      clearTimeout(timer)
       if(failed){r.result.close();return}
       r.result.onversionchange=()=>r.result.close()
       ok(r.result)
     }
-    r.onerror=r.onblocked=()=>{failed=true;no(Error('STORAGE'))}
+    r.onerror=r.onblocked=()=>{clearTimeout(timer);failed=true;no(Error('STORAGE'))}
   })
 }
 async function records(pid,action){
@@ -145,29 +147,34 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
   let live=true,away=!claim,pumping,again=false,until=0,connection=0
   const current=r=>live&&allowed()&&r?.owner===owner
   const check=r=>ensure(current(r),'STALE_WRITER')
-  async function drain(){
-    while(live&&!away&&allowed()){
+  const valid=ticket=>live&&allowed()&&ticket===connection
+  async function drain(ticket){
+    while(valid(ticket)&&!away){
       const r=await readSlot(pid,id)
+      if(!valid(ticket))return
       check(r)
       const step=r.pending[0]
       if(!step){
         if(Date.now()>=until){
           const ack=await api('beat',{slot:id,term:r.term})
-          ensure(ack.rev===r.rev)
+          if(!valid(ticket))return
+          ensure(ack.rev===r.rev&&ack.term===r.term)
           until=Date.now()+20000
         }
         if(!again&&!away&&live&&allowed())report('synced')
         return
       }
       const result=await api('push',{slot:id,base:r.rev,term:r.term,...step})
+      if(!valid(ticket))return
       await editSlot(pid,id,now=>{
+        ensure(valid(ticket))
         check(now)
-        ensure(now.pending[0]?.rid===step.rid&&result.rev===now.rev+1&&result.term===now.term)
+        ensure(now.rev===r.rev&&now.term===r.term&&now.pending[0]?.rid===step.rid&&result.rev===now.rev+1&&result.term===now.term)
         now.pending.shift()
         now.rev=result.rev
         return now
       })
-      until=Date.now()+20000
+      if(valid(ticket))until=Date.now()+20000
     }
   }
   function fail(e){
@@ -184,7 +191,8 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
   function sync(){
     if(away||!live)return
     if(pumping){again=true;return pumping}
-    pumping=drain().catch(fail).finally(()=>{
+    const ticket=connection
+    pumping=drain(ticket).catch(e=>{if(valid(ticket))fail(e)}).finally(()=>{
       pumping=undefined
       if(again){again=false;void sync()}
     })
@@ -193,16 +201,19 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
   async function resume(){
     if(!live||!away||!allowed())return
     const ticket=connection
-    if(pumping)await pumping
-    if(!live||!away||pumping||!allowed()||ticket!==connection)return
+    while(pumping&&valid(ticket))await pumping
+    if(!valid(ticket)||!away)return
     pumping=(async()=>{
       let r=await readSlot(pid,id)
+      if(!valid(ticket))return
       check(r)
       // Don't alter a local pending revision while an action is still being saved.
       if(r.pending.length){
         const rid=r.pending[0].rid
         const answer=await api('receipt',{slot:id,rid})
+        if(!valid(ticket))return
         if(answer.rev)r=await editSlot(pid,id,now=>{
+          ensure(valid(ticket))
           check(now)
           ensure(now.pending[0]?.rid===rid&&now.rev+1===answer.rev)
           now.pending.shift();now.rev=answer.rev
@@ -211,11 +222,18 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
       }
       if(ticket!==connection||!live||!allowed())return
       const result=await api('open',{slot:id,term:r.term,base:r.rev,take:false})
-      await editSlot(pid,id,now=>{check(now);ensure(now.rev===result.rev);now.term=result.term;return now})
+      if(!valid(ticket))return
+      await editSlot(pid,id,now=>{
+        ensure(valid(ticket))
+        check(now)
+        ensure(now.rev===result.rev&&now.term===r.term&&Number.isSafeInteger(result.term)&&result.term>=r.term)
+        now.term=result.term
+        return now
+      })
       if(ticket!==connection||!live||!allowed())return
       away=false
       until=Date.now()+20000
-    })().catch(fail).finally(()=>{pumping=undefined;void sync()})
+    })().catch(e=>{if(valid(ticket))fail(e)}).finally(()=>{pumping=undefined;void sync()})
     await pumping
   }
   const cloud={mode:start.mode,lap:start.lap||1,store:{
@@ -250,7 +268,8 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
       void sync()
     }
   },sync,resume,get away(){return away},
-  offline(){connection++;away=true;report('local')},
+  pause(){connection++;away=true;again=false},
+  offline(){cloud.pause();report('local')},
   async leave(){
     await Promise.race([sync()||Promise.resolve(),new Promise(done=>setTimeout(done,2200))])
     if(!away&&live&&allowed()){

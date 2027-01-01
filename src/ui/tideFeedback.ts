@@ -293,62 +293,95 @@ export function compareTurn(p:Paint,r:Review,l:number,y:number,w:number,sprite:(
   p.icon('play',l+w/2+1,cy,18,gold)
 }
 
-// Plot progress by actual crystal cells removed in this step. No simulated
-// future turns, scores or star estimates. Both boats use the same origin.
+// One replayable prefix, one target per visible lane. Route cards are the
+// crystals themselves. Nothing on this board can start a ranked run.
 export function raceTurn(p:Paint,r:Review,l:number,y:number,w:number,dx:number,sprite:(id:number)=>number|undefined,t:number){
-  const {actual,alternative}=r
-  const origin=r.before,total=origin.left.reduce((a,b)=>a+b,0),routes=r.routes!
-  const L=l+dx,Y=y+(dx?0:244),progress=ease(t)
-  const row=(a:typeof actual,yy:number,old:boolean)=>{
-    const color=old?gold:mint,hero=sprite(a.f)
-    p.box(l,yy,w,88,15,'#082946',color,1.7)
-    p.text(old?'原来':'试招',l+11,yy+19,15,color,'left')
-    if(hero!==undefined)p.sprite(hero,l+65,yy+35,34)
-    if(a.tool)relic(p,a.tool,l+94,yy+19,26)
-    for(let i=0;i<3;i++)p.icon('heart',l+w-94+16*i,yy+17,15,i<a.after.hearts?rose:'#4b647f')
-    pearl(p,l+w-36,yy+17,8)
-    p.text(String(a.after.pearls),l+w-17,yy+17,15,paper)
-    if(a.after.ward)artPart(p,'shield',l+w-117,yy+18,18)
-    const line=yy+64,end=l+Math.max(85,w*.46),x=l+21+(end-l-21)*a.hit.total/total*progress
-    p.line([l+12,line,end,line],'#598fba',2)
-    p.line([l+12,line,x,line],color,3)
-    crestWave(p,x,line+5,42,p.time)
-    artPart(p,'boat',x,line-8,43)
-    for(let i=0;i<3;i++){
-      const cx=l+w*(.58+i*.16),hit=a.hit.damage[i]
-      if(!origin.left[i]){p.icon('check',cx,yy+53,16,'#6896ad');continue}
-      if(i===a.target)p.circle(cx,yy+48,16,'#115074',color,1.7)
-      crystal(p,cx,yy+48,12,affinity(origin,i))
-      if(hit)p.text('−'+hit,cx,yy+75,14,color)
-      if(i===pearlAt(origin))pearl(p,cx+11,yy+38,6)
-    }
-  }
-  row(actual,y+65,true)
-  if(alternative)row(alternative,y+161,false)
-  p.text('第 '+actual.after.step+' 招  ·  换条路',L+w/2,Y+34,18,gold)
-  const size=(w-12)/3
+  const {actual,alternative,routes,before:b}=r,pick=alternative??actual
+  const side=dx>0,L=l+dx,Y=y+(side?0:260),progress=ease(t),gap=7,W=(w-2*gap)/3
+  const home=!alternative,color=home?gold:mint,center=l+w/2
+  const top=y+64,H=side?111:145,water=y+(side?231:307)
+  const lane=(j:number)=>l+(W+gap)*j+W*.5
+  const hero=sprite(pick.f)
+  p.box(l-2,top-3,w+4,water-top+24,17,p.grad(top,water-top+24,'#154765','#061d36'),'#4983a4',1.5)
   for(let j=0;j<3;j++){
-    const x=L+j*(size+6),ix=routes.findIndex(a=>a.target===j),a=routes[ix]
-    const active=!!a&&a===alternative,color=active?mint:a?paper:'#6384a1'
-    const off=a?p.button('recast-'+ix,'试走'+['左','中','右'][j]+'路，'+a.hit.label,x,Y+62,size,87):0
-    const top=Y+62+off
-    p.box(x,top,size,87,14,active?'#165b69':'#092844',color,active?3:1)
-    const center=x+size/2
-    if(origin.left[j]){
-      crystal(p,center,top+26,16,affinity(origin,j))
-      if(j===pearlAt(origin))pearl(p,center+16,top+15,8)
-      if(j===surge(origin))crestWave(p,center,top+38,33,p.time)
-    }else p.icon('check',center,top+24,20,color)
-    if(a){
-      const hero=sprite(a.f)
-      if(hero!==undefined)p.sprite(hero,center-15,top+79,32)
-      if(a.tool)relic(p,a.tool,center+14,top+64,26)
-      else p.icon('play',center+15,top+64,17,color)
-    }else p.text(j===actual.target?'原路':'已解开',center,top+62,14,color)
+    if(!b.left[j]||!pick.hit.damage[j])continue
+    const X=lane(j),lit=pick.target===j,edge=lit?color:'#88c6e2'
+    p.line([center,water-9,X,top+H-8],'#041c34',8)
+    p.line([center,water-9,X,top+H-8],edge,lit?3:1.6)
+    if(t<1)flare(p,center+(X-center)*progress,water-9+(top+H+1-water)*progress,6,white)
   }
-  p.pill('endReview','回战果',L,Y+187,size,54,true,15)
-  p.pill('probeReview','试一招',L+size+6,Y+187,size,54,false,15)
-  p.pill('retryPort','再挑战',L+2*size+12,Y+187,size,54,false,15)
+  for(let j=0;j<3;j++){
+    const cx=lane(j),x=cx-W*.5,h=pick.hit.damage[j],lit=pick.target===j
+    const ix=routes!.findIndex(a=>a.target===j),a=routes![ix]
+    const key='recast-'+ix
+    const off=a?p.button(key,'试走'+['左','中','右'][j]+'路，'+a.hit.label,x,top,W,H):0
+    const yy=top+off,active=!!a&&a===alternative
+    const edge=active?mint:lit&&home?gold:a?'#81c6df':'#34638a'
+    p.box(x+1,yy+1,W-2,H-2,14,active?'#155662':a?'#0c2944':'#0b223a',edge,lit?2.5:1.2)
+    if(!b.left[j]){p.icon('check',cx,yy+H*.5,24,'#557593');continue}
+    const cy=yy+(side?24:33),rr=side?16:21
+    if(j===surge(b))crestWave(p,cx,cy+rr*.78,rr*2.6,p.time)
+    if(lit)glow(p,cx,cy,rr*1.7,color,.55)
+    crystal(p,cx,cy,rr,affinity(b,j))
+    if(j===pearlAt(b))pearl(p,cx+rr*.85,cy-rr*.5,9)
+    cells(p,cx,cy+rr+5,b.left[j],Math.round(h*progress),!lit,W)
+    if(h)p.text('−'+h,cx,cy+rr+23,15,lit?color:paper)
+    const py=yy+H-(side?23:27)
+    if(a){
+      const id=sprite(a.f)
+      if(id!==undefined)p.sprite(id,cx-12,py+(side?16:19),side?30:39)
+      if(a.tool)relic(p,a.tool,cx+15,py,side?21:25)
+      else p.icon('play',cx+14,py,17,edge)
+    }else if(j===actual.target)p.text('原路',cx,py,14,paper)
+  }
+  const size=side?48:68
+  crestWave(p,center,water+5,size+18,p.time)
+  artPart(p,'boat',center,water-8,size)
+  if(hero!==undefined)p.sprite(hero,center,water-8,size*.60)
+  if(pick.tool>0&&pick.tool<=4)relic(p,pick.tool,center+size*.66,water-14,23)
+  for(let j=0;j<3;j++)p.icon('heart',l+15+18*j,water-5,16,j<pick.after.hearts?rose:'#466582')
+  if(pick.after.ward)artPart(p,'shield',l+70,water-5,18)
+  pearl(p,l+w-46,water-5,9)
+  p.text('×'+pick.after.pearls,l+w-19,water-5,16,paper)
+  const changes=[pick.after.hearts-actual.after.hearts,pick.after.pearls-actual.after.pearls,
+    Number(pick.after.ward)-Number(actual.after.ward),pick.hit.total-actual.hit.total,Number(actual.after.spent)-Number(pick.after.spent)]
+  const differences=changes.map((v,i)=>({v,i})).filter(a=>a.v)
+  const mid=L+w*.5
+  if(side){
+    p.text(home?'原招':'试招',mid,Y+36,18,gold)
+    if(hero!==undefined)p.sprite(hero,mid-51,Y+97,42)
+    p.icon('go',mid-19,Y+76,17,paper)
+    crystal(p,mid+12,Y+76,17,affinity(b,pick.target))
+    if(pick.tool>0&&pick.tool<=4)relic(p,pick.tool,mid+49,Y+76,27)
+  }
+  const by=Y+(side?134:105)
+  const off=p.button('recastOriginal','重看原来第'+actual.after.step+'招',L,by-25,85,50)
+  p.box(L,by-23+off,85,46,14,home?'#704422':'#12344f',gold,home?2.3:1.2)
+  const owner=sprite(actual.f)
+  if(owner!==undefined)p.sprite(owner,L+20,by+15+off,32)
+  p.text('原招',L+56,by+off,15,gold)
+  const mark=lane(actual.target)
+  p.line([mark-8,top-6,mark+8,top-6,mark,top+4],gold,1,true)
+  const space=w-91,cx=L+91+space/2
+  if(!differences.length)p.text((home?'原招':'试招')+'  ·  '+['左','中','右'][pick.target]+'路',cx,by,16,paper)
+  else {
+    const shown=differences.slice(0,Math.max(3,Math.floor(space/46)))
+    const width=Math.min(65,space/shown.length)
+    shown.forEach(({v,i},k)=>{
+      const x=cx+(k-(shown.length-1)*.5)*width
+      if(i===4){
+        p.text(v>0?'留':'用',x-11,by,15,paper)
+        relic(p,v>0?actual.tool:pick.tool,x+10,by,20)
+        return
+      }
+      else if(i===1)pearl(p,x-11,by,8)
+      else if(i===2)artPart(p,'shield',x-11,by,18)
+      else p.icon(i?'sword':'heart',x-11,by,17,i?paper:rose)
+      p.text((v>0?'+':'−')+Math.abs(v),x+9,by,16,v>0?mint:rose,'center',width-17)
+    })
+  }
+  p.pill('endReview','看战果',L,Y+181,(w-gap)*.5,54,true,16)
+  p.pill('probeReview','换招试试',L+(w+gap)*.5,Y+181,(w-gap)*.5,54,false,16)
 }
 
 export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:(id:number)=>number|undefined){
@@ -381,7 +414,12 @@ export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:
       if(k===pearlAt(before))pearl(p,x+15,t-17,9)
       if(k===surge(before))crestWave(p,x,t+15,25,p.time)
       cells(p,x,t+30,before.left[k],hit,k!==a.target,w/3)
-      if(hit)p.text('−'+hit,x,t+50,15,k===a.target?gold:mint)
+      if(hit){
+        const start=before.left[k],end=a.after.left[k]
+        const used=start-end
+        const label=used>0&&used<=hit?start+'−'+used+'＝'+end:'−'+hit
+        p.text(label,x,t+50,15,k===a.target?gold:mint,'center',w/3-6)
+      }
       if(a.hit.pearl&&k===a.target)pearl(p,x+21,t+50,7)
       if(k===a.target&&a.hit.ward)artPart(p,'shield',x-22,t+50,17)
     }
@@ -390,7 +428,7 @@ export function reprise(p:Paint,review:Review,l:number,y:number,w:number,sprite:
   if(alternative)frame(alternative,y+269,true)
   else if(extra)frame(extra.actual,y+269,false,extra)
   const span=(w-12)/3
-  p.pill('endReview','回战果',l,y+441,span,54,false,15)
+  p.pill('endReview','看战果',l,y+441,span,54,false,15)
   p.pill('probeReview',alternative&&alternative.f!==review.f?'换宠试试':'试一招',l+span+6,y+441,span,54,true,15)
-  p.pill('retryPort','再挑战',l+2*span+12,y+441,span,54,false,15)
+  p.pill('retryPort','重赛',l+2*span+12,y+441,span,54,false,15)
 }

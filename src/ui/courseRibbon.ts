@@ -139,18 +139,33 @@ export function routeWater(p:Paint,u:Frame,w:number,top:number,H:number,now:numb
         p.circle(left+22*s,y+(k*6-7)*s,4*s,caught?mint:ink,paper,1.5)
       }
     }else if(r.area===2){
-      for(let k=0;k<2;k++){
-        const q=a+(k?1:-1)*span*.32,hot=r.heat>k
-        const v=y+4*s
-        if(!hot){
-          floe(p,q,v,s*.87,k?1:-1)
+      // A single thaw for a stored spark. Two adjacent slabs on the unsignalled route.
+      const pair=r.armored&&!r.stored||r.heat===2
+      const n=pair?2:1,base=x+span*.13
+      const aim=Math.min(r.heat,n)
+      const gap=Math.min(span*.24,24*s)
+      if(pair)p.line([base-gap,y+9*s,base+gap,y+9*s],r.heat?gold:'#9bdff7',3*s)
+      for(let k=0;k<n;k++){
+        const q=base+(pair?2*k-1:-1)*gap,v=y+2*s
+        if(r.heat>k){
+          glow(p,q,v-15*s,29*s,'#ff5412',.86)
+          artPart(p,'flame',q,v-17*s,30*s,(36+4*Math.sin(t*5))*s)
+          p.line([q-11*s,v+2*s,q+11*s,v+2*s],gold,2)
+          p.icon('check',q,v-11*s,17*s,white)
         }else{
-          glow(p,q,v-12*s,34*s,'#ff5412',.95)
-          artPart(p,'flame',q,v-17*s,29*s,(36+4*Math.sin(t*5))*s)
-          for(let j=0;j<3;j++)p.line([q-12*s,v+j*3,q+11*s,v+j*3],gold,1.3)
+          floe(p,q,v,s*.96,k?1:-1)
+          if(k===aim){
+            const cy=v-21*s
+            glow(p,q,cy,28*s,'#99efff',.75)
+            p.circle(q,cy,16*s,ink,gold,2*s)
+            emblem(p,m.player.id,0,q,cy+13*s,28*s)
+          }
         }
       }
-      if(r.armored&&!r.stored){p.circle(left+17*s,y-6*s,10*s,ink,gold,1.5);p.icon('lock',left+17*s,y-6*s,16*s,gold)}
+      if(!pair&&r.heat){
+        p.circle(base+gap,y-14*s,17*s,ink,mint,2*s)
+        emblem(p,m.player.id,1,base+gap,y,29*s)
+      }
     }else{
       for(let j=0;j<3;j++){
         const shift=(Math.sin(t*2+j)+1)*6*s
@@ -160,8 +175,10 @@ export function routeWater(p:Paint,u:Frame,w:number,top:number,H:number,now:numb
       }
       for(let k=0;k<2;k++)p.star(x+(k?1:-1)*span*.35,y+2*s,8*s,k<r.span?gold:'#846aa5')
     }
-    p.circle(a,y-11*s,16*s,ink,tone,2)
-    emblem(p,m.player.id,mark,a,y+2*s,27*s)
+    if(r.area!==2){
+      p.circle(a,y-11*s,16*s,ink,tone,2)
+      emblem(p,m.player.id,mark,a,y+2*s,27*s)
+    }
   }else{
     braid(p,left+12*s,y,right-13*s,y,6,true,t)
     const q=(left+right)*.5

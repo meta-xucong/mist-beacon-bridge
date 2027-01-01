@@ -50,7 +50,7 @@ export function weather(p:Paint,w:number,h:number,area:number,t:number,night=fal
 export function battleLight(p:Paint,u:Frame,w:number,h:number,x:number,y:number,s:number,X:number,Y:number,b:number,now:number){
   const m=u.model,c=p.c,col=islandLight[m.area],t=u.reduced?0:now*.001
   const hue=elementLight(m.player.element)
-  if(!m.task)weather(p,w,h,m.area,t,m.reef?.night!==undefined)
+  if(!m.task&&(!m.reef||m.reef.night!==undefined||m.index!==0&&m.index!==3))weather(p,w,h,m.area,t,m.reef?.night!==undefined)
   glow(p,x,y-s*.38,s*.85,hue,m.task?.15:.36)
   const enemyY=Y-b*.46
   // The bridge keeper holds the ropes. Only the wave is a threat here.

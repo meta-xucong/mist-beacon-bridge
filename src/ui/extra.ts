@@ -1,5 +1,5 @@
 import {talentAtSea} from '../domain/tactics.ts'
-import {pathKeys,pathPreview} from './paths.ts'
+import {pathKeys,pathPreview,pathPose} from './paths.ts'
 import {personalResult,type Weekly} from '../platform/week.ts'
 import {harborBadge,helped} from './harborLife.ts'
 import {relic} from './tideArt.ts'
@@ -16,6 +16,7 @@ import {familyPanel} from './family.ts'
 import {guidePage} from './guide.ts'
 import {dispatch} from './missions.ts'
 import {coach} from '../domain/coaching.ts'
+import {lessonCue} from '../domain/lessonCue.ts'
 import {answers,paragraph,handsOn,helpLabel,originalTask,zoomLabel} from './quiz.ts'
 import {Paint,gold,paper,white,mint,ink} from './paint.ts'
 import {type Frame,person} from './model.ts'
@@ -67,7 +68,7 @@ const jobs=[
 ]
 const tips=['先读完题目，圈出问的是哪一个量。','用珠子摆出数量，再看每一部分。','先找已知条件，再看问题。','做完一步，把用过的数划掉。','把得到的答案放回题里试一试。','慢慢读一遍，不用抢时间。']
 export function extra(p:Paint,u:Frame,w:number,h:number){
-  const m=u.model,split=h===400&&(u.panel==='transform'||u.panel==='trends'||u.panel==='trail'||u.panel==='lesson'&&!!m.summary)
+  const m=u.model,split=h===400&&(['hub','transform','trends','trail','bookmark','confirmEnd','mistakes','report','tag'].includes(u.panel)||u.panel==='lesson'&&!!m.summary)
   const W=Math.min(split?864:490,w-18),x=(w-W)/2,B=split?(W-62)/2:W-36
   let L=x+18,c=split?L+B/2:w/2,Y=split?8:(h-512)/2
   const second=(top:number)=>{
@@ -151,14 +152,15 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       const links:[string,string,boolean?][]=[['collection','我的收藏']]
       if(u.honor)links.push(['adventureBoard',u.shipAccount?'冒险榜':'我的成绩'])
       if(m.area&&m.cleared)links.push(['manifest','护航记录',locked])
-      const more:[string,string,boolean?][]=[['go-permit','家长']]
-      if(m.hasLibrary)more.push(['books','教材'])
+      const more:[string,string,boolean?][]=[['go-permit',m.hasLibrary?'家长与教材':'家长']]
       if(u.shipAccount)more.push(['account',u.cloud?'云档':'换船'])
+      // Align the two right-hand rows with the route cards. The exit remains visible.
+      second(-166)
       for(const [row,list] of [links,more].entries()){
         const width=(B+6)/list.length
         list.forEach(([key,name,off],i)=>p.pill(key,name,L+i*width,Y+272+row*60,width-6,48,false,16,off))
       }
-      btn(m.suspended?'resume':'home',m.suspended?'继续战斗':'回到海图',439,true)
+      btn(m.suspended?'resume':'home',m.suspended?'继续战斗':'回到海图',split?469:439,true)
       break
     }
     case 'collection':{
@@ -383,12 +385,14 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     }
     case 'original':{
       const raw=m.lesson?.title??m.task?.prompt??''
+      const cue=lessonCue(m.lesson?.id??m.task?.id,raw)
+      const hint=cue?(m.lesson?.hint??m.task?.hint??''):'',step=cue?(m.lesson?.level??m.task?.hintLevel??0):0
       if(h<530){
         const W=Math.min(w-20,900),l=c-W/2,top=(h-284)/2
         p.heading='原题'
         panel(p,l,top,W,284)
         p.text(p.heading,c,top+27,21,gold)
-        originalTask(p,u,raw,'',0,l+20,top+47,W-40,162)
+        originalTask(p,u,raw,hint,step,l+20,top+47,W-40,162)
         const read=u.voice&&!u.muted
         if(read)p.pill('listen','听原题',l+20,top+217,W*.38,50)
         const b=read?W*.55:W-40
@@ -396,7 +400,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         return true
       }
       title('原题')
-      originalTask(p,u,raw,'',0,L,Y+79,B,287)
+      originalTask(p,u,raw,hint,step,L,Y+79,B,287)
       if(u.voice&&!u.muted)btn('listen','听原题',382)
       btn('back','继续',443,true)
       break
@@ -406,6 +410,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       p.sprite(m.player.index,c,Y+202,120)
       p.icon('book',c,Y+234,38,gold)
       paragraph(p,m.lesson?.title??'',c,Y+298,B,70,white,18)
+      second(-236)
       btn('back','继续这题',355,true)
       half('go-confirmEnd','结束这轮',425)
       if(m.hasLibrary)half('books','家长换书',425,true)
@@ -415,6 +420,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       title('结束这轮？')
       p.icon('book',c,Y+169,74,gold)
       msg(m.lesson?.kind==='verify'?'本轮两题进度会中断':'会保留作答记录',259)
+      second(-214)
       btn('home','继续这题',337,true)
       btn('leaveLesson','确认结束',411)
       break
@@ -437,8 +443,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       p.text(titleSkill,c,Y+231,14,gold)
       p.icon(reef?'fog':ico,c-23,Y+251,17,mint)
       p.text(reef?'+2':'+'+(talent.value-prev.value),c+9,Y+251,16,mint)
-      p.circle(L+B*.804,Y+209,size*.50,'#2f6873',gold,2)
-      p.sprite(next.index,L+B*.804,Y+268,size)
+      pathPose(p,u,a.id,a.form+1,L+B*.804,Y+209,size)
       if(a.id==='F04'&&m.pets.crown==='worn'){
         crown(p,L+B*.196,Y+268,size*.94)
         crown(p,L+B*.804,Y+268,size)
@@ -497,6 +502,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       if(!row){
         p.icon(help?'book':'check',c,Y+241,60,mint)
         msg(help?'还没有主动求助。':'还没有错题。',310,mint,16)
+        second(-245)
         btn('back','返回',428,true)
         break
       }
@@ -504,6 +510,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       msg(points.find(p=>p.id===row.point)?.name??'',188,mint,16)
       paragraph(p,row.title,c,Y+257,B,100,white,19)
       msg(row.transfer?'再练不计三星。':help?'主动求助':'首答有误',328,help?gold:paper,15)
+      second(-240)
       btn('redo-'+row.id,'再做这道题',365,true,locked)
       if(records.length>1)pages(records.length)
       else btn('back','返回',435)
@@ -517,7 +524,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       msg('作答轨迹   '+(u.tab+1)+' / '+Math.max(1,Math.ceil(rows.length/3)),91,mint,16)
       rows.slice(u.tab*3,u.tab*3+3).forEach((row,j)=>{
         const top=115+j*82
-        const status=row.recovered?'隔日独立答对':row.first==='right'?'独立答对':row.first==='help'?'先求助':'首答错'
+        const status=row.recovered?'隔日独立答对':row.redone?'重做答对':row.first==='right'?'独立答对':row.first==='help'?'先求助':'首答错'
         const helped=row.support?' · '+['','线索','方法','讲解'][row.support]:''
         const done=row.done&&row.first!=='right'?' · '+row.done.slice(5)+(row.first==='wrong'?' 订正':' 完成'):''
         const q=question(row.id)
@@ -531,42 +538,54 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       if(!rows.length)msg('本周还没有作答',201)
       second(-211)
       const ok=target?.allowed&&target.tasks.includes('practice')
-      btn('learn-practice',locked?'回海图再练':ok?'练一道同类题':'本范围暂无练习',368,true,locked||!ok)
+      btn('learn-practice',locked?'回海图再练':ok?'练这个主题':'本范围暂无练习',368,true,locked||!ok)
       if(rows.length>3)pages(Math.ceil(rows.length/3),434)
       else btn('back','返回报告',434)
       break
     }
     case 'trends':{
-      title(m.trends.span?'学习报告 · '+m.trends.span+' 天':'学习报告')
+      title('七天学习报告')
       const {recent,now,before,recovered,next}=m.trends
       const target=next?m.details.find(a=>a.id===next.point&&a.allowed):undefined
       const rate=(v:typeof now)=>v.independent?v.right+' / '+v.independent:'暂无首答'
-      msg((m.library?.title??'内部体验题')+'   ·   '+recent[7-(m.trends.span||1)].day.slice(5)+' 至 '+m.day.slice(5),87,mint,14)
+      msg((m.library?.title??'内部体验题')+'   ·   '+recent[0].day.slice(5)+' 至 '+m.day.slice(5),87,mint,14)
       if(!u.tab){
-        const breakdown=[['独立答对',now.right,mint],['先答错',now.wrong,'#ff977c'],['先求助',now.help,gold]] as const
-        const total=now.right+now.wrong+now.help
-        let left=L
-        breakdown.forEach(([label,n,color],i)=>{
-          const x=L+B*(i+.5)/3
-          p.text(String(n),x,Y+130,26,color,'center',B/3-8)
-          p.text(label,x,Y+160,15,paper,'center',B/3-5)
-          const span=total?B*n/total:0
-          if(n)p.box(left,Y+182,span,6,2,color)
-          left+=span
-        })
-        msg(now.active?'完成 '+now.done+' 题    ·    订正 '+now.corrected+' 题    ·    隔日答对 '+recovered+' 组':'这七天还没有作答',212,paper,15)
+        const {pending,consolidate}=m.trends
+        if(now.active){
+          const num=(n:number,s:string,i:number,color:string)=>{
+            const x=L+B*(i+.5)/3
+            p.text(String(n),x,Y+(split?184:136),27,color)
+            p.text(s,x,Y+(split?215:162),15,paper,'center',B/3-6)
+          }
+          num(now.done,'已完成',0,mint)
+          num(now.corrected,'其中订正',1,gold)
+          num(recovered,'隔天答对',2,mint)
+          const cell=B/7
+          recent.forEach((v,i)=>{
+            const on=v.right+v.wrong+v.help+v.done>0
+            const x=L+cell*(i+.5),y=Y+(split?276:195)
+            p.circle(x,y,on?9:5,on?'#20786f':'#38647a',on?mint:undefined,1)
+            if(on)p.icon('check',x,y,13,mint)
+            p.text(i===6?'今天':v.day.slice(8),x,y+20,12,i===6?gold:paper)
+          })
+        }else{
+          p.icon('book',c,Y+(split?185:139),48,mint)
+          msg('本册近七天还没作答',split?244:190,paper,16)
+        }
         second(-151)
         if(m.hold)btn('go-calendar','核对日期',267,true)
         else if(next&&target){
-          const label=next.recovered?'隔日已答对':next.first==='right'?'独立答对':!next.done?'还没做完':next.first==='wrong'?'已订正':'借助提示完成'
+          const label=next.first==='right'?(next.recovered?'隔天自己答对':next.redone?'重做 → 自己答对':'自己答对'):!next.done?'还没做完':next.first==='wrong'?'答错 → 已订正':'求助 → 已完成'
+          const action=pending?'待完成 '+pending+' 组':consolidate?'可巩固 '+consolidate+' 组':'最近练习'
           const top=Y+235+p.button('trail-'+target.id,label+' · '+next.prompt+' · 看过程',L,Y+235,B,128)
           p.box(L,top,B,128,14,'#10384e','#59a5ad')
-          p.text(label,L+14,top+21,16,next.first==='right'?mint:gold,'left',B*.55)
-          p.text('看过程  ›',L+B-14,top+21,15,mint,'right',B*.39)
-          paragraph(p,next.prompt,c,top+65,B-24,57,white,18)
-          p.text(target.name,c,top+107,14,paper,'center',B-26)
-        }else if(now.active)msg('这周的记录在其他主题里',293)
-        else p.icon('book',c,Y+285,59,mint)
+          p.text(label,L+14,top+21,16,next.first==='right'?mint:gold,'left',B*.60)
+          p.text('看过程  ›',L+B-14,top+21,15,mint,'right',B*.32)
+          paragraph(p,next.prompt,c,top+64,B-24,55,white,17)
+          p.text(target.name,L+14,top+107,14,paper,'left',B*.53)
+          p.text(action,L+B-14,top+107,14,mint,'right',B*.39)
+        }else if(now.active)msg('记录在其他主题里',293)
+        else if(split)p.icon('book',c,Y+290,44,mint)
         half('page-1','查看进展  ›',381)
         half('go-report','逐主题详情',381,true)
       }else if(u.tab===1){
@@ -584,7 +603,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
           if(count)p.text(String(count),x,top-12,14,white,'center',cell-2)
           p.text(v.day.slice(5).replace('-','/'),x,Y+204,12,i===6?gold:paper,'center',cell-3)
         })
-        ;['独立答对','先答错','先求助'].forEach((s,i)=>p.text(s,L+B*(i+.5)/3,Y+229,14,[mint,'#ff977c',gold][i]))
+        ;['独立答对 '+now.right,'先答错 '+now.wrong,'先求助 '+now.help].forEach((s,i)=>p.text(s,L+B*(i+.5)/3,Y+229,14,[mint,'#ff977c',gold][i]))
         msg('独立首答对    本周 '+rate(now)+'    前周 '+rate(before),259,mint,14)
         msg('练了 '+now.active+' 天    新题组 '+now.fresh+'    旧题组 '+now.repeat,288)
         msg('隔日答对 '+recovered+' 组     复验通过 '+m.trends.checks+' 轮',319,gold,16)
@@ -613,13 +632,13 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
           ;[a,b,d].forEach((n,i)=>p.text(String(n),L+B*(.49+i*.20),y,16,n?gold:'#80a2b3','center',B*.19))
         })
         if(!rows.length)msg('这七天没有记录到手动求助。',237,mint,15)
-        paragraph(p,'每次作答按首答日计一次。答错后自动出现的提示和旧档未记录的步骤不计。',c,Y+348,B,50,paper,14)
+        paragraph(p,'按首次作答日统计，只记手动打开的最深一步。',c,Y+348,B,50,paper,14)
         second(-226)
         half('page-0','‹  七天概况',381)
         half('go-report','逐主题详情',381,true)
       }
       if(m.mistakes.length)half('go-mistakes','错题与求助',441,false,false,locked)
-      if(target?.tasks.includes('practice'))half(u.tab?'study-'+target.id:'reportPractice',u.tab?'查看主题':'练一道',441,true,true,locked||!!m.hold)
+      if(target?.tasks.includes('practice'))half(u.tab?'study-'+target.id:'reportPractice',u.tab?'查看主题':locked?'回海图再练':m.reportRedo?'重做这题':'练这个主题',441,true,true,locked||!!m.hold)
       else if(m.mistakes.length)half('back','返回',441,true,true)
       else btn('back','返回',441)
       break
@@ -627,7 +646,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     case 'report':{
       const a=m.details[u.tab]??m.details[0]
       title(a.name)
-      p.text((u.tab+1)+' / '+m.details.length,L+7,Y+34,14,mint)
+      p.text((u.tab+1)+' / '+m.details.length,split?x+W-B-14:L+7,Y+34,14,mint)
       msg(a.allowed?(m.reviewed?'已复核':'本档累计')+'    ·    '+a.stars+' 星':'暂停练习，保留历史记录',97,gold,19)
       const summary=[a.todayDone||a.todayTotal||a.todayHelp?'今天独立答对 '+(a.todayTotal?a.todayRight+' / '+a.todayTotal:'—')+'   求助 '+a.todayHelp+'   完成 '+a.todayDone:'今天还没有练习',
         '独立首答正确    '+(a.total?a.right+' / '+a.total:'暂无独立作答'),
@@ -637,6 +656,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         '帮助方向    '+(a.reason??'未标记')]
       summary.forEach((x,i)=>msg(x,135+34*i))
       if(m.library&&a.latest)msg('题号  '+(question(a.latest).ref?.raw??a.latest),327,mint,13)
+      second(-208)
       msg(!a.total&&!a.help?'暂无作答记录':a.reason?tips[reasons.indexOf(a.reason)]:a.needs?'建议先去学习小屋补一步，再试原题型。':'根据近期首答记录，按原路线练习。',347,mint,15)
       half('tagFor-'+a.id,'调整帮助方向',372,false,false,locked||!a.allowed)
       half('study-'+a.id,'去练本主题',372,true,true,locked||!a.allowed||!a.tasks.length)
@@ -646,8 +666,11 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     }
     case 'tag':
       title(cur.name+' · 帮助方向')
-      reasons.forEach((k,i)=>btn('tag-'+i,k,83+i*58,k===cur.reason))
-      msg('只记录需要的帮助，不修改答题结果。',456,mint,15)
+      reasons.forEach((k,i)=>{
+        if(split&&i===3)second(8)
+        btn('tag-'+i,k,split?98+(i%3)*62:83+i*58,k===cur.reason)
+      })
+      msg('只记录需要的帮助，不修改答题结果。',split?313:456,mint,15)
       break
     case 'study':{
       title('学习小屋')

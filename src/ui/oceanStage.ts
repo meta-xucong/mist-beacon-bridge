@@ -123,8 +123,18 @@ export function cables(p:Paint,s:Plan,b:SeaBoard,xs:number[],hot:number){
       p.line([a-r*1.8,v-r*2,a+r*1.8,v+r*2],'#854d23',1.6)
     }
     if(j===hot){
-      const [a,v]=at(1-(t*1.29)%1)
-      flare(p,a,v,7*r,white)
+      // A wave runs from the threatened knot towards the hull. The
+      // intercept sits on the rope even if motion is switched off.
+      const len=Math.hypot(x-ax,ey-ay)
+      const [a,v]=at(.78-((t*.85)%1)*.43)
+      if(len>78*r){
+        const [X,Y]=at(.32)
+        const col=b.backwash==='rolling'&&b.step>=3&&b.hearts===3?'#ff9465':mint
+        p.c.save();p.c.translate(X,Y);p.c.rotate(Math.atan2(ey-ay,x-ax)-Math.PI*.5)
+        for(const d of [0,6])p.line([-8*r,(d+2)*r,0,(d-5)*r,8*r,(d+2)*r],col,2.8*r)
+        p.c.restore()
+        crestWave(p,a,v,20*r,t)
+      }else flare(p,a,v,7*r,white)
     }
     p.circle(x,ey,8*r,ink,gold,2.5)
   }

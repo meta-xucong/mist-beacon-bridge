@@ -41,7 +41,7 @@ export function starPicker(p:Paint,u:Frame,L:number,Y:number,B:number,F:number,X
     if(t&&!detour(t))medal(p,cx,my,R)
     else if(locked)p.icon('lock',cx,my,R*1.73,'#748aa4')
     else halo(p,cx,my,R,!!t)
-    p.text(t?t.path.length+' 步':'第 '+(k+1)+' 站',cx,top+h*.78,15,a?gold:locked?'#91adbd':paper)
+    p.text(t?t.path.length+' 步':'第 '+(k+1)+' 站',cx,top+h*.78,15,a?gold:locked?'#91adbd':paper,'center',width-6)
   }
   const top=Y+55+h,step=Math.min((F-h-102)/3.45,(B-42)/4.3,67)
   const mid=(Y+F-43+top)*.5
@@ -81,7 +81,8 @@ export function starPicker(p:Paint,u:Frame,L:number,Y:number,B:number,F:number,X
   else p.text('穿环换网',x+w-5,A+25,16,gold,'right')
   pair.forEach((pilot,i)=>{
     const mate=pair[1-i],on=pilot.id===u.focus,H=slot-6,y=A+48+i*slot
-    const t=y+p.button('order-'+i,pilot.name+'先划，过环换'+mate.name,x,y,w,H)
+    const par=ringCourse(pilot.id,selected)!.par
+    const t=y+p.button('order-'+i,pilot.name+'先划，过环换'+mate.name+'，'+par+' 步夺金',x,y,w,H)
     tablet(p,x,t,w,H,on?'#215f76':'#183455','#081a32',on?gold:'#4b7290',on)
     const cy=t+H*.5,s=Math.min(w*.188,H*.85,96)
     for(const [idx,a] of [pilot,mate].entries()){
@@ -90,8 +91,13 @@ export function starPicker(p:Paint,u:Frame,L:number,Y:number,B:number,F:number,X
       p.sprite(a.index,xx,cy+s*.48,s)
       net(p,a,xx+w*.158,cy,Math.min(s*.195,w*.038))
     }
-    halo(p,x+w*.486,cy,Math.min(19,w*.046))
-    p.icon('go',x+w*.486,cy,15,gold)
+    const mid=x+w*.486
+    const previous=rows[stage]?.pilot===pilot.id?rows[stage]:undefined
+    halo(p,mid,cy-H*.115,Math.min(19,w*.046))
+    p.icon('go',mid,cy-H*.115,15,gold)
+    const text=previous&&detour(previous)?previous.path.length+'→'+par+'步':par+'步'
+    p.text(text,mid,cy+H*.245,15,on?gold:paper,'center',w*.218)
+    if(previous&&!detour(previous))medal(p,x+w-16,cy,9)
     if(on)p.icon('check',x+15,cy,18,mint)
   })
   p.pill('launchRing','送到'+coasts[map.side]+'    ·    '+map.par+' 步夺金   ›',x,A+T-60,w,49,true,17)

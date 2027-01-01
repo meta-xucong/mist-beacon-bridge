@@ -32,6 +32,20 @@ export function sight(p:Paint,x:number,y:number,r:number,mode:'wait'|'ready'|'do
   c.restore()
 }
 
+// Show only the steps to the next actual milestone. The open slot is a
+// forecast. Only a recorded stamp may close it and turn it into a check.
+export function progressSteps(p:Paint,x:number,y:number,width:number,at:number,goal:number,earned:boolean){
+  const since=goal>6?6:goal>3?3:goal>1?1:0,n=goal-since,unit=Math.min(15,(width-8)/n)
+  const span=unit*n
+  p.box(x-span/2-4,y-6,span+8,12,6,ink)
+  for(let i=0;i<n;i++){
+    const xx=x+(i-(n-1)*.5)*unit,next=since+i===at
+    const col=next?gold:since+i<at?mint:'#406180'
+    p.box(xx-unit*.39,y-3.5,unit*.78,7,2,next&&!earned?ink:col,col,next?1.8:1)
+    if(next&&earned)p.icon('check',xx,y,8,ink)
+  }
+}
+
 // A shell-shaped pin follows the trainee from the reserve to the arrow
 // and back to the training book. The bright segment is exactly one win.
 export function pupil(p:Paint,x:number,y:number,r:number,index:number,at:number,goal:number,earned=false){

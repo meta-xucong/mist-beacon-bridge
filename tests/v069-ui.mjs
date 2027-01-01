@@ -101,6 +101,7 @@ try{
  await hit(id)
  await matrix('duel')
  for(let k=0;k<2;k++){
+   if(await p.locator('[data-action="wavePick-'+k+'"]:enabled').count())await hit('wavePick-'+k)
    const id=await act('testWave-'+k+'-')
    await hit(id);await hit('undoWave-'+k);await hit(id)
  }
@@ -122,6 +123,7 @@ try{
  }
  const result=await read()
  await snap('lost-star')
+ if(await btn('showPort').count())await hit('showPort')
  assert.equal(await btn('compareTurn').count(),1)
  await hit('compareTurn')
  await hit(await act('testWave-0-'))

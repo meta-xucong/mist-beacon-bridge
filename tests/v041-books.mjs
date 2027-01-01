@@ -69,7 +69,7 @@ fs.mkdirSync(out,{recursive:true})
 const prior=fs.existsSync(out+'before.json')&&JSON.parse(fs.readFileSync(out+'before.json'))
 const data=allQuestions.filter(q=>q.ref)
 assert.equal(courses.length,48)
-assert.equal(data.length,12326)
+assert.equal(data.length,12650)
 function longest(types){
   let run=0,max=0
   for(const k of types){run=k==='single'?run+1:0;max=Math.max(max,run)}

@@ -180,7 +180,7 @@ export function honorPanel(images,api){
         (v?.archive.length?v.archive.map(r=>'<div class="ticket"><div class="bar"><b>'+date(r.start)+' · '+['赛季','月','周'][r.k]+'</b>'+r.points+' 分</div>'+
           '<div class="chips">'+(r.closed?(r.trial?'试航季':r.final?Object.entries(r.final).map(([k,[pos]])=>chips(['综合',...titles][['points','a','b','c','d','e'].indexOf(k)],'第 '+pos)).join(''):'个人纪念'):'结算中')+'</div>'+
           (r.prize?'<div class="flow">'+img('wear'+(r.prize+5),35)+ornaments[r.prize-1]+'</div>':'')+'</div>').join(''):'<div class="ticket">本季　'+d.windows[0].points+' 分</div>')+
-        (old&&(old.week||old.fleet||old.old.length)?'<h2>往日航程</h2><div class="chips">'+chips('双潮奖',old.week)+chips('四港与星野',old.fleet)+old.old.map(r=>chips(date(r.start),'船徽 × '+r.mask.toString(2).replaceAll('0','').length)).join('')+'</div>':'')+'</section>'
+        (old&&(old.week||old.fleet||old.old.length)?'<h2>往日航程</h2><div class="chips">'+chips('双潮奖',old.week)+chips('四港与星野',old.fleet)+old.old.map(r=>chips(date(r.start),'船徽 × '+r.mask.toString(2).replace(/0/g,'').length)).join('')+'</div>':'')+'</section>'
     }
     return '<section class="panel"><h2>冒险足迹</h2>'+
       (d.skew?'<small>旧季已结束，未计入的挑战可再玩一次</small>':'')+

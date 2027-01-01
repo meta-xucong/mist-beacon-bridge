@@ -155,7 +155,7 @@ export function effect(a:Battle,skill:Skill,powered=true){
   // A held gate never lets damage spill into the next phase.
   const shore=!!object&&a.id.includes('/buoy15/')
   const floor=object==='anchor'?34:object==='ferry'?17:object&&!shore&&!inDuel(a)?1:0
-  const left=inDuel(a)?a.fog-impact(a,a.fog,skill,out.damage):duet(a,{active:id,skill})?.combo?0:a.fog-out.damage
+  const left=inDuel(a)?a.fog-impact(a,a.fog,skill,out.damage,id):duet(a,{active:id,skill})?.combo?0:a.fog-out.damage
   const fog=shore&&left<=1?0:Math.max(floor,left)
   const reveal=!!object&&((shore||inDuel(a))&&fog===0||key&&(object!=='bridge'||fog<=6))
   const incoming=fog>0?hit:0

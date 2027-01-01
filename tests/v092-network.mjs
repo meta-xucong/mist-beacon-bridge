@@ -53,7 +53,12 @@ try{
      await start.waitFor()
      const playable=Date.now()-begin
      assert.ok((await p.title()).includes('V'+version))
-     const q={name,trial,bps,latency,cold,entrance,playable}
+     const transfer=await p.evaluate(()=>{
+       const rows=performance.getEntriesByType('resource').filter(r=>/\/(identity\.js|game-[a-f0-9]+\.js|lessons-[a-f0-9]+\.json)(\?|$)/.test(r.name))
+       return {files:rows.length,backup:rows.filter(r=>r.name.includes('resume=')).length,
+         encoded:rows.reduce((n,r)=>n+r.encodedBodySize,0),wire:rows.reduce((n,r)=>n+r.transferSize,0)}
+     })
+     const q={name,trial,bps,latency,cold,entrance,playable,...transfer}
      data.push(q)
      console.log('OPEN',JSON.stringify(q))
      await p.waitForFunction(()=>navigator.serviceWorker?.controller!=null,null,{timeout:90000})
@@ -63,7 +68,7 @@ try{
    }
    // The third pair also exercises offline reload of an unanswered task.
    if(trial===3){
-     for(const id of ['start','adopt-F02','keep-book','dest-1-1','land','charge'])await tap(p,id)
+     for(const id of ['start','adopt-F02','keep-book','dest-1-1','charge'])await tap(p,id)
      const read=()=>boardRead(p,'personal-v1/island')
      const before=await read()
      assert.ok(before.activity.issued)
@@ -78,7 +83,7 @@ try{
      await p.screenshot({path:resolve(dir,name+'-offline.png')})
      await tap(p,'option-A',540)
      const after=await read()
-     assert.ok(after.rev>before.rev)
+     assert.equal(after.rev,before.rev+1)
      await ctx.setOffline(false)
      await p.reload({waitUntil:'commit'})
      await enter()

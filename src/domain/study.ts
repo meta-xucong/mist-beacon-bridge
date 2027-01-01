@@ -152,52 +152,93 @@ function rotateCards(s:Game,ordered:Question[],target:number,ease:boolean,seen:M
     }
   }
   if(!recent.length)return ordered
-  const shapes=recent.map(structure),methods=recent.slice(0,3).map(procedure),opening=!s.activity.roundsDone
+  // Keep the method apart on first exposure. On replay prefer unused prompts.
+  const replay=!!s.recentBase?.length||s.growth.clears.length===campaign.length
+  const example=new Map<string,string>()
+  const used=new Set<string>()
+  const completed=s.study.history.filter(h=>h.done&&h.kind!=='invite').map(h=>h.id)
+  for(const id of [...s.recentBase??[],...completed]){
+    const q=question(id)
+    if(q?.ref?.book!==s.voyage.school.library||q.kind!=='base')continue
+    const form=structure(q)
+    if(!example.has(q.evidenceId))example.set(q.evidenceId,form)
+    used.add(form)
+  }
+  const variety=(q:Question)=>q.ref?.recipe&&q.kind==='base'&&!/^v[67]p|^harbour|^reserve/.test(q.ref.recipe)?q.ref.recipe:structure(q)
+  const strategy=(q:Question)=>procedure(q)===structure(q)?variety(q):procedure(q)
+  const patterns=recent.slice(0,6).map(structure)
+  const shapes=recent.map(variety),methods=recent.slice(0,3).map(strategy),opening=!s.activity.roundsDone
   const first=ordered[0],rank=first.ref?.rank??1
   const span=!opening&&target>=18&&target%6===0?8:4
-  // Keep a fresh opener at the current step ahead of method rotation.
-  const near=opening&&rank===target?target:Math.max(1,Math.min(rank,target-span))
+  // Keep new course openers at the current step. A completed book may revisit
+  // eligible earlier tasks. Never change the open pool or the relief queue.
+  const near=replay&&!s.recentBase?.length?Math.max(1,target-8):
+    opening&&rank===target&&s.activity.courseStep===target?target:Math.max(1,Math.min(rank,target-span))
   let pick=0,best=Infinity
   for(const [index,q] of ordered.entries()){
     if(seen.has(q.id)||(q.ref?.rank??1)<near)continue
     // Keep current-lap unseen evidence ahead of repeated methods when
     // a compatible alternative is available. Don't consume the mail reserve.
-    const shape=structure(q),ago=shapes.indexOf(shape)
+    const shape=variety(q),ago=shapes.indexOf(shape)
     const copies=shapes.filter(t=>t===shape).length
     const clash=ago<0?0:([950,645,400,205,110,65][ago]??28)+55*copies
     const topic=recent[0].point===q.point?(recent[1]?.point===q.point?116:44):0
     const action=recent[0].format===q.format?(recent[1]?.format===q.format?57:26):0
     const repeat=s.recentBase?.includes(q.id)?1100:0
-    const methodGap=methods.indexOf(procedure(q))
+    const methodGap=methods.indexOf(strategy(q))
     const sameMethod=methodGap<0?0:[760,425,180][methodGap]
-    const score=clash+sameMethod+topic+action+repeat+Math.min(75,index*3)+Math.abs(target-(q.ref?.rank??1))*17
+    const firstForm=example.get(q.evidenceId),form=structure(q)
+    const changed=firstForm&&firstForm!==form
+    // Spread distinct tasks across visits. Keep a different numeric version
+    // for review when a contextual alternative is already available.
+    const familiar=replay?(firstForm===form?3600:used.has(form)?900:0):(changed&&deskFor(q)?890:0)
+    const old=familiar+(patterns.includes(form)?760:0)
+    const score=old+clash+sameMethod+topic+action+repeat+Math.min(75,index*3)+Math.abs(target-(q.ref?.rank??1))*17
     if(score<best){best=score;pick=index}
   }
   // Only break long runs with a fresh item at the very same rank. Do not
   // prefer a repeated question or consecutive evidence for its controls.
   if(!opening&&target%6===0&&s.activity.review&&!s.recentBase?.length&&
     !s.study.history.some(h=>(h.battleRun===s.activity.id||h.lampRun===s.activity.id)&&question(h.id)?.ref?.rank===target)){
-    const exact=ordered.findIndex(q=>!seen.has(q.id)&&q.ref?.rank===target&&q.evidenceId!==recent[0].evidenceId)
+    const matches=(q:Question)=>!seen.has(q.id)&&q.ref?.rank===target&&q.evidenceId!==recent[0].evidenceId
+    const fresh=ordered.findIndex(q=>matches(q)&&!used.has(structure(q)))
+    const exact=fresh>=0?fresh:ordered.findIndex(matches)
     if(exact>=0)pick=exact
   }
   const lead=ordered[pick]
   if(singles>=3&&lead.format==='single'&&!deskFor(lead)&&!s.recentBase?.length){
     const alternate=ordered.findIndex(q=>q.ref?.rank===lead.ref?.rank&&!seen.has(q.id)&&
-      q.evidenceId!==recent[0].evidenceId&&!methods.includes(procedure(q))&&!!deskFor(q))
+      q.evidenceId!==recent[0].evidenceId&&!methods.includes(procedure(q))&&!!deskFor(q)&&(!replay||!used.has(structure(q))))
     if(alternate>=0)pick=alternate
   }
   if(pick)ordered.unshift(...ordered.splice(pick,1))
   return ordered
 }
 export function stagePool(s:Game,base:Question[],tower=false){
-  const target=s.activity.courseStep??station(s.activity.node),fixed=s.selection.mode==='fixed'
+  const ceiling=s.activity.courseStep??station(s.activity.node),fixed=s.selection.mode==='fixed'
+  const library=s.voyage?.school?.library
+  let target=ceiling
+  const ranks=new Set<number>()
+  // After the last lesson, revisit practised ranks without changing progress.
+  if(library&&ceiling===24&&s.voyage?.school?.custom?.[library]&&!fixed){
+    for(const h of s.study.history){
+      if(!h.done||h.kind==='invite'||h.kind!=='tower'&&!h.purposeSlot||
+        h.battleRun===s.activity.id||h.lampRun===s.activity.id)continue
+      const q=question(h.id)
+      if(q?.kind==='base'&&q.ref?.book===library&&q.ref.rank&&q.ref.rank<=ceiling)ranks.add(q.ref.rank)
+    }
+    if(ranks.has(ceiling)){
+      const studied=[...ranks].sort((a,b)=>a-b)
+      target=studied[(station(s.activity.node)-1)%studied.length]??ceiling
+    }
+  }
   const filtered=base.filter(q=>!fixed||q.point===s.selection.target)
   const scope=filtered.length?filtered:base
   const pool=practicePool(s,scope)
   const rank=(q:Question)=>q.ref?.rank??1
   if(!pool.length)return []
   const floor=Math.min(...pool.map(rank))
-  const open=pool.filter(q=>rank(q)<=Math.max(floor,target)&&(!q.id.startsWith('H41_')||tower&&s.study.seen.includes(q.evidenceId)))
+  const open=pool.filter(q=>(rank(q)<=Math.max(floor,target)||ranks.has(rank(q)))&&(!q.id.startsWith('H41_')||tower&&s.study.seen.includes(q.evidenceId)))
   if(!open.length)return []
   const {history,seen}=s.study
   const last=new Map(history.map((h,i)=>[h.id,i]))

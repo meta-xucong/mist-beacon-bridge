@@ -6,6 +6,7 @@ import {cardsFor,courses,installLibrary,question} from '../src/domain/content.ts
 import {answerCode,response,soundFormat} from '../src/domain/response.ts'
 import {canWrite,deskValue,keyLimits} from '../src/domain/desks.ts'
 import {apparatus,blankSlate} from '../src/domain/manipulatives.ts'
+import {lessonCue} from '../src/domain/lessonCue.ts'
 import {coach,guidance} from '../src/domain/coaching.ts'
 import {relation} from '../src/domain/relations.ts'
 import {picture} from '../src/ui/pictures.ts'
@@ -14,11 +15,11 @@ import {Paint} from '../src/ui/paint.ts'
 import {extra} from '../src/ui/extra.ts'
 import {quizHeight,battleQuiz,sideQuiz} from '../src/ui/quiz.ts'
 
-const dir='artifacts/v091/bank/'
+const dir=process.argv.includes('--v099')?'artifacts/v099/bank/':process.argv.includes('--v097')?'artifacts/v097/bank/':'artifacts/v091/bank/'
 mkdirSync(dir,{recursive:true})
 installLibrary(JSON.parse(readFileSync('.local-bank/bank.json','utf8')))
 const all=courses.flatMap(c=>cardsFor(c.id))
-assert.equal(all.length,12326)
+assert.equal(all.length,12650)
 assert.equal(courses.length,48)
 const data=[],issues=[],frames=new Map()
 const canvas=new Proxy({}, {get:(obj,key)=>obj[key]??(()=>({addColorStop(){},width:10}))})
@@ -155,7 +156,8 @@ function render(q,work,level,wide,panel='play'){
  const t={...q,format:work?'number':q.format,work,kit:apparatus(q),skill:'light',purpose:'practice',issue:1,hintLevel:level,hint:coach(q,level),explanation:'',rejected:[],choices:work?[]:q.choices.map(c=>({key:c.id,label:c.label,removed:false}))}
  const u={model:{task:t,player:{id:'F03'},library:{id:q.ref.book},area:3},draft:'',marks:[],sketch:blankSlate(),reduced:true,since:0}
  p.buttons=[]
- p.text=()=>{}
+ const shown=[]
+ p.text=v=>shown.push(String(v))
  if(panel==='play'){
    const h=quizHeight(u,W,H)
    if(wide)sideQuiz(p,u,W,H)
@@ -171,6 +173,11 @@ function render(q,work,level,wide,panel='play'){
  }
  const seen=new Set()
  const fail=msg=>reject(q,work||t.format,[panel,W,H,level,msg])
+ if(lessonCue(q.id,q.prompt)){
+   const copy=shown.join('')
+   if(!copy.includes(q.prompt))fail('missing condition')
+   if(level&&!copy.includes(t.hint))fail('missing hint')
+ }
  for(const [j,b] of p.buttons.entries()){
   const {id,x,y,w,h}=b
   if(seen.has(id))fail(id+' duplicate')
@@ -216,7 +223,7 @@ function artCheck(q){
     if(n!==v)reject(q,'diagram-math',[aid,label(q),n])
    }
  }
- return apparatus(q)?.type||paperTool(s)||aid||pic?.kind||(relation(s)?'relation':/^H/.test(q.id)?'workshop':'')
+ return lessonCue(q.id,s)?.art||apparatus(q)?.type||paperTool(s)||aid||pic?.kind||(relation(s)?'relation':/^H/.test(q.id)?'workshop':'')
 }
 for(const q of all){
  const w=canWrite(q,'practice'),rec=solve(q),art=artCheck(q)
@@ -236,7 +243,7 @@ for(const q of all){
   if(!process.argv.includes('--quick'))for(let level=0;level<4;level++)for(const wide of [false,true]){
     render(q,work,level,wide)
     if(!wide||!q.id.startsWith('H26_'))render(q,work,level,wide,'lesson')
-    if(!level)render(q,work,level,wide,'original')
+    if(!level||lessonCue(q.id,q.prompt))render(q,work,level,wide,'original')
   }
  }
  data.push({book:q.ref.book,id:q.id,format:q.format,work:w||'',art,verified:rec!==undefined,source:guidance(q).source})

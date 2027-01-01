@@ -6,7 +6,7 @@ import {chartSail} from './starSail.ts'
 import type {Skill} from './content.ts'
 import type {Game} from './model.ts'
 
-export type Memory={orbit?:string;twin?:true;tide?:true;race?:FlagLog;prism?:true;wins:number;last:Skill;played:Skill;trail?:string}
+export type Memory={shore?:true;tactics?:true;relay?:true;orbit?:string;twin?:true;tide?:true;race?:FlagLog;prism?:true;wins:number;last:Skill;played:Skill;trail?:string}
 type Move={active:string;skill:Skill}
 type Field={rival?:Memory;crew?:Record<string,string>}
 type Match={party?:string[];volley?:{shot?:Arrow};node?:string;turns?:Move[];reef?:Field;sea?:Field}
@@ -49,10 +49,13 @@ export function cooled(a:Match,turns=a.turns){
 
 export function validMemory(m:Memory,node?:string){
   return !!m&&!Array.isArray(m)&&typeof m==='object'&&
+    (m.shore===undefined||m.shore===true&&!!m.tactics&&!!node&&/^[234]-[1-5]$/.test(node))&&
+    (m.tactics===undefined||m.tactics===true&&!!m.relay)&&
+    (m.relay===undefined||m.relay===true&&!!m.tide&&!m.race)&&
     (m.orbit===undefined||!!m.twin&&skyRoster(m.orbit)&&!!m.race&&validFlags(m.race,m.wins)&&scores(m.race).best>=12&&admitsFlight(m.race.sail)&&knownStars(m.race.sail,m.orbit))&&
     (m.tide===undefined||m.tide===true&&m.prism===true)&&
     (m.twin===undefined||m.twin===true&&m.tide===true&&!!m.race)&&
-    (m.race===undefined||validFlags(m.race,m.wins)&&(!m.race.sail||!!node&&!!chartSail(node,m.race.sail)&&validRing(m.race.sail,node)))&&(m.prism===undefined||m.prism===true)&&Object.keys(m).length===(m.trail===undefined?3:4)+Number(!!m.prism)+Number(!!m.tide)+Number(!!m.race)+Number(!!m.twin)+Number(!!m.orbit)&&
+    (m.race===undefined||validFlags(m.race,m.wins)&&(!m.race.sail||!!node&&!!chartSail(node,m.race.sail)&&validRing(m.race.sail,node)))&&(m.prism===undefined||m.prism===true)&&Object.keys(m).length===(m.trail===undefined?3:4)+Number(!!m.prism)+Number(!!m.tide)+Number(!!m.race)+Number(!!m.twin)+Number(!!m.orbit)+Number(!!m.relay)+Number(!!m.tactics)+Number(!!m.shore)&&
     (m.wins<=1?m.trail===undefined:typeof m.trail==='string'&&m.trail.length===Math.min(5,m.wins-1)&&
       /^[glb]+$/.test(m.trail)&&!/(.)\1/.test(m.trail+m.last?.[0]))&&
     Number.isSafeInteger(m.wins)&&m.wins>=0&&m.wins<Number.MAX_SAFE_INTEGER&&
@@ -96,6 +99,9 @@ export function validRivals(s:Game){
       !!row.race!==!!flags?.[node]||!row.wins||row.wins>s.rev)return false
   }
   if(!m)return (a.reef??a.sea)?.sync!==71
+  if(!!m.shore!==!!(v.shore993&&m.tactics&&a.sea))return false
+  if(!!m.tactics!==!!(v.tactics992&&m.relay))return false
+  if(!!m.relay!==!!(v.balance991&&m.tide&&!m.race&&a.party.length===3))return false
   if(!validMemory(m,a.node)||!!m.twin!==!!(m.race&&v.twin75)||!!m.tide!==!!flags||m.prism!==v.cross73||(a.reef??a.sea)?.sync!==71||m.wins>s.rev)return false
   const sky=v.sky76&&m.race&&scores(m.race).best>=12&&admitsFlight(m.race.sail)
   if(!!sky!==!!m.orbit||m.orbit&&m.orbit!==book&&!a.outcome||m.orbit&&[...m.orbit].some(c=>!book.includes(c)))return false

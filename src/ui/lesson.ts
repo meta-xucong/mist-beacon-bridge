@@ -16,7 +16,7 @@ export function openingMoves(m:Pick<View,'index'|'route'|'area'>){
   if(!m.area)return harbour[m.index]??[]
   if(!r)return [light]
   if(m.area===1)return [r.lane,r.lane===light?guard:light]
-  if(m.area===2)return r.armored?[light,light,burst]:[light,guard]
+  if(m.area===2)return r.armored&&!r.stored?[light,light,burst]:[light,guard]
   return r.wind??[]
 }
 
@@ -39,7 +39,11 @@ export function seaLesson(p:Paint,m:View,x:number,y:number){
   p.icon('go',x-21,y,14,mint)
   draw(1,10)
   p.icon('go',x+50,y,16,mint)
-  if(path[2]){
+  if(path[2]&&m.rival?.wins){
+    // The third action depends on the monster's actual reply in a rematch.
+    p.sprite(m.enemy,x+91,y+21,43)
+    p.icon('shield',x+107,y+11,20,mint)
+  }else if(path[2]){
     move(p,m.player.id,path[2],x+91,y,37)
     p.circle(x+107,y+11,11,ink,gold,1)
     p.icon('book',x+107,y+11,15,paper)

@@ -2,6 +2,7 @@
 import {readFileSync as read,writeFileSync as write,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {installLibrary,allQuestions,courses} from '../src/domain/content.ts'
+if(!process.argv.includes('--fixture'))throw Error('历史审校已封存。请用 node scripts/review99.mjs 从当前发行版生成盲解和复核材料。')
 const dir=process.argv.includes('--fixture')?'artifacts/v020/review-fixture/':'artifacts/v020/review/'
 mkdirSync(dir,{recursive:true})
 installLibrary(JSON.parse(read('.local-bank/bank.json','utf8')))

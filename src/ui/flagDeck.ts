@@ -78,7 +78,7 @@ export function waiting(m:Model,id:string){
 export function flagCrew(p:Paint,m:Model,left:number,cy:number,step:number,reef=false){
   const f=m.formation!
   m.party.forEach((v,i)=>{
-    const guard=v.id===f.guard,back=v.id===f.back,active=v.id===m.player.id,used=v.id===m.firstHand
+    const guard=v.id===f.guard,back=v.id===f.back,active=v.id===m.player.id,used=(!m.rival?.tactics||m.onTrack)&&v.id===m.firstHand
     const x=left+step*(i+.5),can=waiting(m,v.id),next=m.round===2&&can
     const two=(m.firstHand??v.id)===f.gold
     const text=(active?'出战中':'换上')+v.name+(back?'，收弓':guard?'，守击':'，轻击')+
@@ -96,7 +96,8 @@ export function flagCrew(p:Paint,m:Model,left:number,cy:number,step:number,reef=
     }else{
       const k=x+11,b=y+11
       p.circle(k,b,11,ink,back?blue:guard?mint:gold,1.5)
-      if(back)doubleArrow(p,k,b)
+      if(back&&m.rival?.tactics&&!m.onTrack)p.icon('sword',k,b,15,mint)
+      else if(back)doubleArrow(p,k,b)
       else emblem(p,v.id,guard?1:0,k,b+10,20)
     }
     if(reef&&can&&!m.openings[0]?.route&&m.race?.weave)gift(p,x-11,y+11,10,m.race.weave,two)
@@ -108,6 +109,7 @@ export function flagCrew(p:Paint,m:Model,left:number,cy:number,step:number,reef=
   })
 }
 export function watchMove(m:Model,skill:string){
+  if(m.rival?.shore)return false
   return !!m.formation&&waiting(m,m.player.id)&&(skill==='light'||skill==='guard')&&m.formation[skill]===m.player.id
 }
 export function actionMark(p:Paint,m:Model,skill:string,x:number,y:number){

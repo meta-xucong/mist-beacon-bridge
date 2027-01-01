@@ -65,7 +65,7 @@ try{
  await hit('crew');await snap('party');await hit('harbor')
  await hit('sail-1-2');await snap('rope');await hit(relay?'land':'landGuest')
  await hit('charge');await answer();await snap('claw')
- await hit('brace',620);await snap('pull')
+ await hit('guard',620);await snap('pull')
  assert.equal(exposed((await read()).activity),'rope')
  if(relay){
    await hit('secure-rope');await hit('light',690);await sizes('relay')

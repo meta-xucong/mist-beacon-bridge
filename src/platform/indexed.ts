@@ -7,19 +7,39 @@ type Pair={current:Snapshot;previous?:Snapshot;owner:string;epoch:number}
 export async function indexed(space='',allowed=()=>true,honor?:import('./honors.js').Honors):Promise<Saves>{
   const guard=()=>{if(!allowed())throw Error('STALE_WRITER')}
   guard()
-  const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+  const connect=()=>new Promise<IDBDatabase>((resolve,reject)=>{
     const req=indexedDB.open('mist-harbor-demo-v1'+space,1)
     let blocked=false
+    const timer=setTimeout(()=>{blocked=true;reject(Error('BLOCKED'))},12000)
     req.onupgradeneeded=()=>req.result.createObjectStore('bridge')
     req.onsuccess=()=>{
+      clearTimeout(timer)
       const conn=req.result
       if(blocked){conn.close();return}
       conn.onversionchange=()=>conn.close()
       resolve(conn)
     }
-    req.onerror=()=>reject(req.error)
-    req.onblocked=()=>{blocked=true;reject(new Error('BLOCKED'))}
+    req.onerror=()=>{clearTimeout(timer);reject(req.error)}
+    req.onblocked=()=>{clearTimeout(timer);blocked=true;reject(new Error('BLOCKED'))}
   })
+  let db=await connect(),opening:Promise<IDBDatabase>|undefined
+  // A suspended browser may have discarded its IDB connection. Retry only
+  // transaction creation. Never replay an action after the first request.
+  async function begin<T>(mode:IDBTransactionMode,run:(tx:IDBTransaction,ok:(v:T)=>void,no:(e:unknown)=>void)=>void):Promise<T>{
+    guard()
+    let tx:IDBTransaction
+    try{tx=db.transaction('bridge',mode)}catch(e){
+      if((e as Error).name!=='InvalidStateError')throw e
+      opening??=connect().finally(()=>{opening=undefined})
+      db=await opening
+      guard()
+      tx=db.transaction('bridge',mode)
+    }
+    return new Promise<T>((resolve,reject)=>{
+      tx.onabort=()=>reject(tx.error??Error('SAVE_FAILED'))
+      try{run(tx,resolve,reject)}catch(e){try{tx.abort()}catch{}reject(e)}
+    })
+  }
   const owner=Date.now()+'-'+Math.random().toString(36).slice(2)
   const ch=typeof BroadcastChannel==='function'?new BroadcastChannel('mist-bridge-owner-v1'+space):null
   const namespace=courses.length?'personal-v1/':''
@@ -38,9 +58,7 @@ export async function indexed(space='',allowed=()=>true,honor?:import('./honors.
     })
   }
   function transact<T>(mode:string,fn:(data:Pair|undefined,put:(p:Pair)=>void,table:IDBObjectStore)=>T):Promise<T>{
-    return new Promise((resolve,reject)=>{
-      guard()
-      const tx=db.transaction('bridge','readwrite')
+    return begin<T>('readwrite',(tx,resolve,reject)=>{
       const store=tx.objectStore('bridge'),key=courses.length?'personal-v1/'+mode:mode,req=store.get(key)
       let result:T
       req.onsuccess=()=>{
@@ -54,8 +72,8 @@ export async function indexed(space='',allowed=()=>true,honor?:import('./honors.
   return {
     async copies(mode){
       guard()
-      return new Promise((resolve,reject)=>{
-        const req=db.transaction('bridge').objectStore('bridge').get(namespace+'copies/'+mode)
+      return begin<Copy[]>('readonly',(tx,resolve,reject)=>{
+        const req=tx.objectStore('bridge').get(namespace+'copies/'+mode)
         req.onsuccess=()=>{
           try{guard();resolve(req.result??[])}catch(e){reject(e)}
         }
@@ -64,8 +82,8 @@ export async function indexed(space='',allowed=()=>true,honor?:import('./honors.
     },
     async addCopy(game){
       const current=pack(game),mode=game.mode
-      return new Promise((resolve,reject)=>{
-        const tx=db.transaction('bridge','readwrite'),store=tx.objectStore('bridge')
+      return begin<Copy>('readwrite',(tx,resolve,reject)=>{
+        const store=tx.objectStore('bridge')
         const k=namespace+'copies/'+mode,req=store.get(k)
         let row:Copy
         req.onsuccess=()=>{
@@ -95,8 +113,8 @@ export async function indexed(space='',allowed=()=>true,honor?:import('./honors.
       })
       const live=last && !force && await online(last,key)
       if(copy&&last===undefined&&!fresh)throw Error('MISSING_COPY')
-      const seed=!copy&&lap===1&&courses.length&&!last?await new Promise<Pair|undefined>((resolve,reject)=>{
-        const req=db.transaction('bridge').objectStore('bridge').get(mode)
+      const seed=!copy&&lap===1&&courses.length&&!last?await begin<Pair|undefined>('readonly',(tx,resolve,reject)=>{
+        const req=tx.objectStore('bridge').get(mode)
         req.onsuccess=()=>resolve(req.result)
         req.onerror=()=>reject(req.error)
       }):undefined

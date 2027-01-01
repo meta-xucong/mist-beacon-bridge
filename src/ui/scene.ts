@@ -1,3 +1,5 @@
+import {harbourSky,clawLine} from './mossHarbour.ts'
+import {skiff,waitingFleet} from './waterfront.ts'
 import {choosingDuel,duelPreview} from './duelMoves.ts'
 import {aimEffect} from './mechanism.ts'
 import {beasts,bonds} from '../domain/encounter.ts'
@@ -15,12 +17,14 @@ import {cloud,shroud} from './weather.ts'
 import {threat} from './counterDeck.ts'
 import {labels} from '../domain/reef.ts'
 import {perform,bellResponse} from './poses.ts'
+import {islandScene,foothold} from './islandLight.ts'
 import {channelHeight} from './courseRibbon.ts'
 import {keeperField,escort} from './escort.ts'
 import {bridgeWork,furnaceY} from './transfer.ts'
 import {lanternField} from './rigging.ts'
 import {battleLight} from './surge.ts'
 import {answerLight} from './coast.ts'
+import {wakeReview} from './wakeReview.ts'
 import {exchange} from './exchange.ts'
 import {celebration,spray,elementLight,islandLight,rays,stream,glow} from './shine.ts'
 import {beacon} from './beacons.ts'
@@ -156,6 +160,16 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     nav()
     return
   }
+  harbourSky(p,ui,w,h,time)
+  if(ui.fold==='loot'&&m.wake&&!m.canInvite&&h<395){
+    p.box(0,0,w,h,0,p.grad(0,h,'#08163267','#051932c2','#092843ba'))
+    c.restore()
+    wakeReview(p,m,w,h,hud,true)
+    escort(p,ui,w,h,now)
+    nav()
+    return
+  }
+  islandScene(p,ui,w,h-channelHeight(ui,h),time)
   if(m.reef&&!m.task){
     const haze=m.reef.night!==undefined?'#233d73':'#61dbce'
     p.box(0,h-29,w,30,0,p.grad(h-29,30,haze+'00',haze+'53',haze+'e8'))
@@ -189,7 +203,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     }
   }
   // Light on the water, fireflies under the arch.
-  for(let j=0;j<31;j++){
+  for(let j=0;j<(m.stage.node==='1-1'?6:31);j++){
     const x=w*(.17+(j*137%67)/100),y=by+bh*(.412+(j*97%14)/100)
     const pulse=Math.sin(time*2.45+j*3.25)
     if(pulse>.44){c.globalAlpha=.85*pulse;p.star(x,y,pulse*(j%3+1)*(mobile?1.6:2.65))}
@@ -251,6 +265,8 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
     jetty(sx,sy,size)
     if(!m.joined)jetty(ex,ey,foe)
   }
+  foothold(p,ui,sx,sy,size,time)
+  if(!m.joined)foothold(p,ui,fx,fy,foe,time)
   shadow(fx,fy-1,foe*(.53-.12*arrived));shadow(sx,sy-1,size*.48)
   if(m.reef?.current)glow(p,fx,fy-foe*.42,foe*.61,gold,.29)
   else shroud(p,ui,fx,fy,foe,time,t,false)
@@ -290,6 +306,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   if(!m.reef?.current)shroud(p,ui,fx,fy,foe,time,t,true)
   if(m.wild){
     c.save();c.translate(fx,fy-bob*(.5+.5*fidget)-joinJump*foe*.13)
+    if(m.stage.node==='1-1'&&!m.owned&&!m.joined&&!reveal)clawLine(p,foe,time)
     prisoner(p,ui,foe*(1-.23*arrived),reveal)
     c.restore()
   }
@@ -424,6 +441,14 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   }
   if(!m.joined)meter(ex,ey+5,false)
   else p.icon('heart',ex,ey+21,32,'#ff9197')
+  if(m.task&&m.stage.node==='1-1'&&!m.job&&h>210){
+    const s=Math.min(.86,w/405,(h-ey-64)/80)
+    if(s>.4){
+      const x=w*.67
+      waitingFleet(p,x,h-19,s,time)
+      c.save();c.translate(x,h-19);c.scale(s,s);skiff(p,0,0,time);c.restore()
+    }
+  }
   // Read back a committed turn, including when animation is off or after reload.
   const last=m.lastMoves.at(-1),seal=last?.secured,ry=ey+(mobile?72+(zoom-1)*53:86)
   if(!m.reply&&!m.reef?.ready&&(m.reef||m.sea&&!m.lighting)&&last&&!m.task&&m.phase==='choose'&&ry+12<=h){
@@ -501,6 +526,7 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   c.restore()
   // Navigation stays in the artwork, outside the play surface.
   escort(p,trial,w,h+channel,now)
+  if(ui.fold==='loot'&&m.wake)wakeReview(p,m,w,h,hud)
   nav()
 }
 function navigation(p:Paint,ui:Frame,w:number,mobile:boolean,time:number,short=false){

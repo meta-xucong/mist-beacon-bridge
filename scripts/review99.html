@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>雾海灯塔队 · 教材审校</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2ee;color:#173846;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#113a4b;color:#fff;border-bottom:4px solid #edae54}header>div,.shell{width:min(1120px,95%);margin:auto;padding:16px 6px}
+header>div,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:24px}h2{font-size:18px;margin-bottom:9px}small,footer{font-size:14px;color:#50696f}header small{color:#f8daa0}
+button,.open,select,input{background:white;min-height:44px;padding:8px 13px;border:1px solid #b8cecb;border-radius:10px;font:inherit;color:#114e54;min-width:0;max-width:100%}
+button,.open{cursor:pointer;font-weight:600}button:hover,.open:hover,input:focus,select:focus{outline:2px solid #df9c3b}
+.open{overflow:hidden;position:relative}.open input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}button[aria-pressed=true],#save{background:#10675d;color:white}
+small{overflow-wrap:anywhere}.panel{padding:20px;border:1px solid #d1dedc;background:white;border-radius:16px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+canvas{display:block;width:100%;height:auto;border-radius:10px;margin-top:12px}
+#prompt{font-weight:600;margin:10px 0}#items p{padding:4px 0}
+#solution,#reason{display:grid;gap:8px;margin:12px 0}
+#solution button,#reason button{text-align:left}strong{color:#10675d}
+#notice{min-height:33px;color:#813d1d;padding:4px 0}#result{background:#e6f4ec;padding:10px;border-radius:9px}
+#checks .bar{flex-wrap:nowrap;gap:4px;margin:10px 0}#checks span{flex:auto}
+#checks button{padding:6px 9px}#checks button:last-child[aria-pressed=true]{background:#943c27}
+#steps{margin:12px auto}#filters{justify-content:flex-start}#question{flex:1 1 200px}footer{margin-top:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.panel{padding:13px}h1{font-size:20px}header>div,.shell{padding:12px 3px}button,.open,select{padding-inline:9px}}
+</style></head><body>
+<header><div><div><small id="version"></small><h1 id="title"></h1></div><div class="bar">
+<label class="open" id="open">读入盲答<input id="import" type="file" accept=".json"></label>
+<label class="open" id="resume" hidden>续上复核<input id="more" type="file" accept=".json"></label>
+<button id="export" disabled>导出进度</button></div></div></header>
+<main class="shell"><div class="bar" id="filters">
+<select id="book" aria-label="教材"></select><select id="question" aria-label="题目"></select>
+<button id="previous">上一题</button><button id="next">下一题</button><button id="pending">下个待做</button></div>
+<p role="status" id="notice"></p>
+<div class="grid" id="body" hidden><article class="panel">
+<div class="bar"><h2 id="format"></h2><strong id="progress"></strong></div>
+<small id="ref"></small><div id="items"></div>
+<canvas id="canvas" width="960" height="536" aria-label="游戏原题预览"></canvas>
+<div class="bar" id="steps" hidden></div><details><summary>文字版</summary><p id="prompt"></p><p id="hint"></p></details>
+</article><section class="panel">
+<h2 id="action"></h2><p id="result" hidden></p>
+<div id="solution"></div><div id="reason"></div><div id="checks"></div>
+<div class="bar"><button id="reset">重选</button><button id="save">记下并继续</button></div></section></div>
+<footer>仅保存在本页，离开前请导出。交给下一位审校者时只传本阶段所需文件。</footer></main>
+<!--TEXTURES-->
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*RENDER*/</script><script>/*UI*/</script>
+</body></html>

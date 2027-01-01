@@ -35,7 +35,8 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
   const draft=u.plan,checked=u.checked
   switch(u.panel){
     case 'shelves':{
-      title('教材与报告')
+      const fromFamily=u.stack?.at(-1)?.panel==='family'
+      title(fromFamily?'换教材':'教材与报告')
       const {choices,selected,books:list}=shelf(group,u.subject??(m.scheduled??m.library)?.subject)
       const has=!!m.scheduled
       const filterWidth=wide?Math.min(300,.46*B):B
@@ -73,8 +74,9 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
         if(current||pending)p.text(pending?'→':'✓',bx+bw-14,top+24,16,pending?gold:mint)
       })
       const count=(stages.find(a=>a[0]===group)?.[1]??'')+(choices.find(a=>a[0]===selected)?.[1]??'')+'  ·  '+list.length+' 册'
-      // Keep report and settings in the same place with or without a reservation.
+      // A picker opened by the family panel already has an exit back to it.
       const footer=(dy:number)=>{
+        if(fromFamily)return
         const span=(filterWidth+6)/2
         p.pill('go-trends','七天报告',x,y+dy,span-6,48,false,16,!m.isVoyage)
         p.pill('go-family','家庭设置',x+span,y+dy,span-6,48,false,16)
@@ -87,7 +89,9 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
         break
       }
       if(multi)line(count,427)
-      if(has){
+      if(fromFamily){
+        if(has)row('unqueue','取消换书',460)
+      }else if(has){
         const span=(B+5)/3
         ;['取消换书','七天报告','家庭设置'].forEach((s,i)=>p.pill(['unqueue','go-trends','go-family'][i],s,x+i*span,y+460,span-5,48,false,15,i===1&&!m.isVoyage))
       }else footer(460)
@@ -102,7 +106,7 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
         const bx=x+(bw+34)*j
         p.box(bx,y+65,bw,80,10,j?'#17706e':'#13354a',j?mint:'#4e7183')
         p.box(bx+6,y+74,3,62,2,j?mint:'#4e7183')
-        p.text(j?(m.locked?'下场':'换成'):'当前',bx+bw/2,y+86,14,j?mint:'#b2d1e1')
+        p.text(j?(m.locked?'下场':'换成'):(m.locked?'本场':'当前'),bx+bw/2,y+86,14,j?mint:'#b2d1e1')
         p.text(s,bx+bw/2,y+120,18,white,'center',bw-22)
       })
       p.icon('go',x+span/2,y+104,24,gold)
@@ -135,25 +139,16 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
           })
         }
       }
-      const note=m.locked?'本场继续用原书，结束后切换':'各册进度分开保存，地图不变'
+      const note=m.locked&&m.scheduled&&m.scheduled.id!==a.id?'替换预约 · '+m.scheduled.title:m.locked?'本场不换题':'原进度保留'
       const change=empty||u.resetRange
       const placement=change?'restoreBook':'placement-'+a.id
       const name=change?(u.resetRange?'✓ 已选全册范围':'恢复全册范围'):'第 '+v!.step+' 站 · 调整起点  ›'
-      if(!u.bookTools&&!empty&&!u.resetRange&&!u.bookSample){
-        if(wide){
-          p.text(note,x+span*1.5+12,y+100,16,paper,'center',span-10)
-          p.pill('bookTools','例题与起点   ›',x+span+12,y+141,span,51,false,16)
-        }else{
-          line(note,204,paper,16)
-          row('bookTools','例题与起点   ›',271)
-        }
-        half('back','‹  重选',wide?276:403)
-      }else if(wide){
+      if(wide){
         if(u.bookSample){
           example(x+span+12,y-86,span)
           p.pill('foldSample','收起例题',x,y+222,span,46)
         }else{
-          p.pill('bookSample','看例题  ›',x+span+12,y+65,span,80,false,17,empty)
+          p.pill('bookSample','看例题  ›',x+span+12,y+82,span,64,false,17,empty)
           p.text(note,x+span/2+span+12,y+188,15,paper,'center',span-10)
         }
         p.pill(placement,name,x,y+166,span,48)
@@ -163,14 +158,17 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
           example(x,y,B)
           row('foldSample','收起例题',dense?348:306)
         }else{
-          line(note,186,paper)
-          if(!empty)row('bookSample','看例题  ›',232)
-          row(placement,name,296)
+          p.icon('book',c-10,y+200,42,mint)
+          p.icon('go',c+14,y+203,18,gold)
+          line(note,252,m.scheduled?gold:paper,15)
+          if(!empty)half('bookSample','看例题  ›',294)
+          if(empty)row(placement,name,294)
+          else half(placement,change?name:'起点 · 第 '+v!.step+' 站  ›',294,true)
         }
         half('back','‹  重选',403)
       }
       const booked=m.locked&&m.waiting?.id===a.id&&m.waiting.option===u.option&&m.waiting.restore===!!u.resetRange
-      half('select-'+a.id,booked?'已预约':m.locked?'下场换书':'应用这本',wide?276:403,true,true,empty||booked||m.locked&&a.id===m.library?.id&&u.option==='keep'&&!u.resetRange)
+      half('select-'+a.id,booked?'已预约':m.locked?'下场换书':'用这本',wide?276:403,true,true,empty||booked||m.locked&&a.id===m.library?.id&&u.option==='keep'&&!u.resetRange)
       line('K12-KGraph · Hao Liang 等 · CC BY-NC-SA 4.0',wide?353:481,'#a4c4ce',12)
       break
     }
@@ -194,15 +192,43 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
     case 'family':{
       const no=m.locked||m.screen!=='map'
       const advanced=u.tab===1
-      title(advanced?'练习设置':'家庭区')
+      const fromBooks=u.stack?.at(-1)?.panel==='shelves'
+      title(advanced?'练习设置':fromBooks?'家庭设置':'家庭区')
       line(old+(m.scheduled?' → '+m.scheduled.title:''),84,gold,17)
+      if(!advanced&&fromBooks){
+        // The book picker behind this panel already owns reports and book changes.
+        const top=wide?182:263
+        const profile=m.player.name+'   ·   '+(checked?.count??0)+' 道可练'
+        if(wide){
+          p.sprite(m.player.index,c-111,y+159,53)
+          p.text(profile,c+29,y+133,16,mint,'center',Math.min(B-90,222))
+        }else{
+          p.sprite(m.player.index,c,y+197,84)
+          line(profile,224)
+        }
+        if(no)row('manage','档案管理',top)
+        else if(wide){
+          half('page-1','练习设置',top)
+          half('manage','档案管理',top,true)
+        }else{
+          row('page-1','练习设置',top)
+          row('manage','档案管理',top+60)
+        }
+        const next=wide?244:384
+        if(m.hold)row('go-calendar','核对日期',next,true,m.screen!=='map')
+        else if(no&&m.suspended)row('resume','回原题',next,true)
+        else if(!no&&!checked?.count)row('restoreRange','恢复全册主题和难度',next,true)
+        else if(!no)line('每次 '+(draft?.minutes??m.minutes)+' 分钟',next+21)
+        row('home',no&&!m.suspended?'返回本场':'回到海图',wide?308:445,true)
+        break
+      }
       if(wide){
         if(!advanced){
           if(m.hasLibrary)half('books',m.scheduled?'查看预约':'换教材',112,false,true,no&&!m.locked)
-          half('go-trends','七天报告',112,true,false,!m.isVoyage)
-          half('page-1','练习设置',170,false,false,no)
-          half('go-report','主题与来源',170,true)
-          half('manage','档案管理',228)
+          if(m.isVoyage)half('go-trends','七天报告',112,true,false)
+          else half('go-report','主题与来源',112,true)
+          if(!no)half('page-1','练习设置',176)
+          half('manage','档案管理',176,true)
           if(m.hold)half('go-calendar','核对日期',228,true,true,m.screen!=='map')
           else if(no&&m.suspended)half('resume','回原题',228,true,true)
           else if(!no&&!checked?.count)half('restoreRange','恢复全册主题和难度',228,true,true)
@@ -213,9 +239,9 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
       }
       if(!advanced){
         if(m.hasLibrary)row('books',m.scheduled?'查看预约':'换教材',116,true,no&&!m.locked)
-        half('go-trends','七天报告',177,false,!m.hasLibrary,!m.isVoyage)
-        half('go-report','主题与来源',177,true)
-        row('page-1','练习设置',239,false,no)
+        if(m.isVoyage)row('go-trends','七天报告',177,!m.hasLibrary)
+        else row('go-report','主题与来源',177)
+        if(!no)row('page-1','练习设置',239)
         row('manage','档案管理',301)
         if(m.hold)row('go-calendar','核对日期',365,true,m.screen!=='map')
         else if(no&&m.suspended)row('resume','回原题',365,true)
@@ -234,7 +260,7 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
       p.text('休息 '+rules.study.breakSeconds/60+' 分钟',x+B*.76,y+(wide?285:348),15,mint)
       if(!checked?.count)row('restoreRange','恢复全册主题和难度',wide?332:394,true)
       else if(u.dirtyPlan)row('applyPlan','保存并返回游戏',wide?332:394,true)
-      else row('page-0','‹  家庭区',wide?332:394)
+      else row('page-0',fromBooks?'‹  家庭设置':'‹  家庭区',wide?332:394)
       break
     }
     case 'manage':

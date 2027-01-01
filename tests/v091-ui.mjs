@@ -11,7 +11,8 @@ import {today} from '../src/platform/save.ts'
 import {solveIssued} from './answer-ui.mjs'
 
 const previous=resolve('dist/雾海灯塔队-V0.90.0.html'),b=await launch(),metrics={}
-const v95=process.argv.includes('--v095')
+const v99=process.argv.includes('--v099'),v98=v99||process.argv.includes('--v098'),v97=v98||process.argv.includes('--v097')
+const v95=(v97||process.argv.includes('--v096')||process.argv.includes('--v095'))
 const v94=v95||process.argv.includes('--v094')
 const v93=v94||process.argv.includes('--v093')
 const rc=process.argv.includes('--v100')
@@ -25,7 +26,7 @@ try{
   const ids=()=>p.locator('button[data-action]:enabled').evaluateAll(items=>items.map(el=>el.dataset.action))
   const buttons=async()=> (await ids()).filter(k=>k!=='close'&&k!=='home')
   await load(undefined,file)
-  assert.match(await p.title(),old?/0\.90\.0/:v95?/0\.95\.0/:v94?/0\.94\.0/:v93?/0\.93\.0/:rc?/1\.0\.0-rc\.1/:/0\.91\.0/)
+  assert.match(await p.title(),old?/0\.90\.0/:v99?/0\.99\.4/:v98?/0\.98\.0/:v97?/0\.97\.0/:process.argv.includes('--v096')?/0\.96\.0/:v95?/0\.95\.0/:v94?/0\.94\.0/:v93?/0\.93\.0/:rc?/1\.0\.0-rc\.1/:/0\.91\.0/)
   await go('start','adopt-F02','keep-book')
   await snap('map')
   const start=await read()
@@ -33,6 +34,7 @@ try{
   await go(...route);await snap('shelf')
   await hit('go-family');await snap('family')
   const primary=await buttons()
+  if(!old&&v99)assert.deepEqual(primary,['page-1','manage'])
   if(!old){
    await go('page-1','set-rest','set-rest','set-rest')
    assert.equal(await btn('applyPlan').count(),0)
@@ -45,7 +47,7 @@ try{
   await snap('preview')
   if(!old&&v93){
     assert.equal(await btn('example-next').count(),0)
-    if(v94)await hit('bookTools')
+    if(v94&&!v97)await hit('bookTools')
     await hit('bookSample');await snap('sample')
   }
   await go('example-next');await snap('later')
@@ -97,6 +99,7 @@ try{
   await go(...drill)
   const d=await read()
   assert.equal(question(d.voyage.school.card.item).point,cube.point)
+  if(!old&&v97)assert.equal(d.voyage.school.card.item,cube.id)
   assert.equal(d.study.history.length,1)
   await snap('practice')
   metrics[folder]={change:[...route,'readcourse-math_2a_rjb','select-math_2a_rjb'].length,report:report.length,drill:drill.length,primary,firstQuestion:d.voyage.school.card.item}
@@ -116,7 +119,7 @@ try{
    await go('page-2');await snap('wide-support')
    await go('close','go-family','page-1','go-scope');await snap('wide-range')
    await go('stageScope');await snap('wide-settings')
-   await go('page-0','books','readcourse-math_2a_rjb');await snap('wide-preview')
+   await go('page-0',v99?'close':'books','readcourse-math_2a_rjb');await snap('wide-preview')
    assert.deepEqual(await read(),clean)
    await screen(320,530);await snap('narrow-preview')
    await go('back','go-trends')
@@ -163,8 +166,9 @@ try{
   assert.equal(after.change,before.change)
   assert.ok(after.primary.length<before.primary.length)
   assert.equal(after.report+after.drill,before.report+before.drill-2)
-  assert.equal(after.firstQuestion,before.firstQuestion)
+  if(v97)assert.equal(after.firstQuestion,'Q_math_1a_rjb_exe12')
+  else assert.equal(after.firstQuestion,before.firstQuestion)
  }
  console.log('PASS',JSON.stringify(metrics))
- writeFileSync(v95?'artifacts/v095/learning-metrics.json':v94?'artifacts/v094/learning-metrics.json':v93?'artifacts/v093/learning-metrics.json':rc?'artifacts/v100/learning-metrics.json':'artifacts/v091/metrics.json',JSON.stringify(metrics,null,2))
+ writeFileSync(v99?'artifacts/v099/learning-metrics.json':v98?'artifacts/v098/learning-metrics.json':v97?'artifacts/v097/learning-metrics.json':process.argv.includes('--v096')?'artifacts/v096/learning-metrics.json':v95?'artifacts/v095/learning-metrics.json':v94?'artifacts/v094/learning-metrics.json':v93?'artifacts/v093/learning-metrics.json':rc?'artifacts/v100/learning-metrics.json':'artifacts/v091/metrics.json',JSON.stringify(metrics,null,2))
 }finally{await b.close()}

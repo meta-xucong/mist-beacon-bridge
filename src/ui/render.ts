@@ -88,7 +88,7 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
           if(m.bow?.draft)all('harbor','先回港',y+220)
           else pair('harbor','先回港',m.phase==='lost'?'again':'restart',m.phase==='lost'?'再试一次':'重开本场',y+220,false)
         }else words(m.land.number+'  ·  '+m.land.name,y+242,gold)
-        if(m.hasLibrary&&(fighting||m.screen==='story'||m.screen==='map'))pair('go-permit','家长设置','books','换教材',y+283,false)
+        if(m.hasLibrary&&(fighting||m.screen==='story'||m.screen==='map'))all('books','家长与教材',y+283)
         else all('go-permit','家长设置',y+283)
         if(m.lap>(u.minLap??1)||m.canReplay||m.lap<(u.furthest??1)){
           const next=m.lap<(u.furthest??1)
@@ -345,8 +345,7 @@ function quickPanel(p:Paint,u:Frame,w:number,h:number){
   const cells=[['back','继续游戏'],['profiles',u.cloud?'我的航程':'切换试玩档'],['help','怎么玩'],['sound',u.muted?'声音  关':'声音  开'],
     ['motion',u.reduced?'动效  弱':'动效  开']]
   if(m.isVoyage){
-    cells.push(['go-permit','家长设置'])
-    if(m.hasLibrary&&['story','map','fight'].includes(m.screen))cells.push(['books','换教材'])
+    cells.push(m.hasLibrary&&['story','map','fight'].includes(m.screen)?['books','家长与教材']:['go-permit','家长设置'])
     if(m.screen==='fight'&&m.bow?.draft)cells.push(['harbor','先回港'])
     else if(m.screen==='fight'&&!m.afterWin)cells.push(['harbor','先回港'],m.phase==='lost'?['again','再试一次']:['restart','重开本场'])
     if(m.lap>(u.minLap??1))cells.push(['prevLap','上一轮'])

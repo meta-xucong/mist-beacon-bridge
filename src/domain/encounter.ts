@@ -1,6 +1,6 @@
 import {validTwin} from './pennants.ts'
 import {memoryOf,validRivals,type Memory} from './feint.ts'
-import {inDuel,parried,tell} from './duel.ts'
+import {coveredPair,inDuel,needsChase,parried,tell} from './duel.ts'
 import {firstWatch,intercept,crewOf,opening,validCrew,rosterFor,type Crew} from './relay.ts'
 import {family,stage,type Skill} from './content.ts'
 import {tidePath} from './currents.ts'
@@ -173,9 +173,16 @@ export function encounterEffect(out:Gain,a:Board,id:string,skill:Skill,hit:numbe
     labels.push(starNames[star])
   }
   if(inDuel(a)){
+    if(coveredPair(a,id,skill)){
+      out.shield=Math.max(hit,out.shield)
+      labels.push('合挡')
+    }
     if(steps.length===1&&(skill!=='burst'||memoryOf(a)?.wins))out.energy=Math.max(out.energy,2-(a.energy??0))
     if(steps.length>=2){
-      if(steps.length===2&&skill===tell(a))labels.push(skill==='guard'?'盾反':skill==='light'?'截击':'破甲')
+      if(steps.length===2&&skill===tell(a)&&needsChase(a,id)){
+        out.shield=Math.max(hit,out.shield)
+        labels.push('挡下')
+      }else if(steps.length===2&&skill===tell(a))labels.push(skill==='guard'?'盾反':skill==='light'?'截击':'破甲')
       else labels.push(steps.length===2?'闪身':'追击')
     }
   }

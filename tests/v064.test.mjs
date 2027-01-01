@@ -95,8 +95,8 @@ test('T136 满印记重游可清雾，不重复承诺未增加的历练、星与
 })
 test('T136 旧版有蛋存档恢复、破壳拒绝重入，结伴沿用原来的主动跟随规则',()=>{
  const s=eggMap(),d=archive(s)
- assert.equal(JSON.parse(d).version,'0.95.0')
- const g=play(inspectArchive(d.replace('"version":"0.95.0"','"version":"0.63.0"'),s.mode))
+ assert.equal(JSON.parse(d).version,'0.99.4')
+ const g=play(inspectArchive(d.replace('"version":"0.99.4"','"version":"0.63.0"'),s.mode))
  assert.equal(pendingStar(present(g.state)),1)
  const args={area:1,key:'touch',action:0}
  g.no('starPet',args);g.act('crew')

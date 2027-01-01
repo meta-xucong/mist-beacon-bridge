@@ -8,9 +8,11 @@ import {resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {launch,tap} from './browser.mjs'
 
-const output=resolve('artifacts/v046/run')
+const output=resolve(process.argv.includes('--v099')?'artifacts/v099':'artifacts/v098',process.env.SECOND_BROWSER==='webkit'?'cloud-webkit':'cloud-chrome')
 await mkdir(output,{recursive:true})
-const child=spawn(process.execPath,[resolve(process.env.TEST_IDENTITY_SCRIPT||'dist/accounts.mjs')],{
+const webKit=process.env.SECOND_BROWSER==='webkit'
+const child=spawn(process.execPath,[...(webKit?['--import',new URL('./v098-origin.mjs',import.meta.url).href]:[]),resolve(process.env.TEST_IDENTITY_SCRIPT||'dist/accounts.mjs')],{
+  ...(webKit?{stdio:['ignore','pipe','pipe','ipc']}:{}),
   env:{...process.env,MIST_DATA:await mkdtemp(resolve(tmpdir(),'mist-ui-')),MIST_ORIGIN:'',PORT:'0'},
   cwd:resolve(process.env.TEST_ROOT||'.'),windowsHide:true
 })
@@ -97,7 +99,9 @@ const current=(p,id)=>p.evaluate(async id=>{
 },id)
 const first=async p=>{
   await play(p)
-  for(const id of ['start','adopt-F02','keep-book','dest-1-1','land','charge'])await tap(p,id)
+  for(const id of ['start','adopt-F02','keep-book','dest-1-1'])await tap(p,id)
+  if(await p.locator('[data-action="land"]:enabled').count())await tap(p,'land')
+  await tap(p,'charge')
 }
 const board=async(p,player,enable=false,remember=true)=>{
   await click(p,'board-'+player)
@@ -116,7 +120,9 @@ try{
   if(process.env.SECOND_BROWSER){
     const original=process.env.BROWSER
     process.env.BROWSER=process.env.SECOND_BROWSER
-    try{second=await launch()}finally{
+    try{
+      second=process.env.SECOND_BROWSER==='webkit'?await (await import('playwright')).webkit.launch():await launch()
+    }finally{
       if(original)process.env.BROWSER=original
       else delete process.env.BROWSER
     }
@@ -163,6 +169,15 @@ try{
   assert.deepEqual(await shipData(desk,player),start)
   console.log('PASS import existing browser, V045 account save unchanged')
   await desk.evaluate(()=>navigator.serviceWorker.ready.then(()=>1))
+  await desk.evaluate(()=>{
+    window.dispatchEvent(new Event('pagehide'))
+    window.dispatchEvent(new Event('pagehide'))
+    window.dispatchEvent(new Event('pageshow'))
+  })
+  await desk.waitForSelector('#wrap',{state:'visible'})
+  await synced(desk)
+  assert.deepEqual((await current(desk,player))[0].body,start)
+  console.log('PASS repeated suspend, verified lease and restored question')
   const phone=await open(320,568)
   await login(phone,name)
   await board(phone,player)
@@ -303,7 +318,21 @@ try{
   await synced(solo)
   let lost=false
   const endpoint='**/api/v1/cloud'
-  await solo.route(endpoint,async route=>{
+  // A controlling service worker can hide the request from Playwright's
+  // route interception on WebKit. Drop the reply at the fetch boundary.
+  if(process.env.SECOND_BROWSER==='webkit')await solo.evaluate(()=>{
+    const fetch=window.fetch
+    window.fetch=async (input,init)=>{
+      const r=await fetch(input,init)
+      if(!window.lost&&String(input).includes('/api/v1/cloud')&&JSON.parse(init.body).op==='push'&&r.ok){
+        await r.text()
+        window.lost=true
+        throw new TypeError('reply dropped after commit')
+      }
+      return r
+    }
+  })
+  else await solo.route(endpoint,async route=>{
     if(!lost&&route.request().postDataJSON().op==='push'){
       const res=await route.fetch()
       assert(res.ok())
@@ -314,7 +343,7 @@ try{
   })
   await tap(solo,'start')
   await solo.waitForSelector('#tideflash[data-state=local]')
-  assert(lost)
+  assert(lost||await solo.evaluate(()=>window.lost===true))
   const retry=(await current(solo,sid))[0]
   assert.equal(retry.steps,1)
   await solo.unroute(endpoint)
@@ -330,7 +359,7 @@ try{
   await solo.context().setOffline(true)
   await solo.waitForSelector('#tideflash[data-state=local]')
   assert.equal(await solo.locator('#tideflash canvas').getAttribute('data-art'),'device1')
-  for(const action of ['adopt-F02','keep-book','dest-1-1','land','charge'])await tap(solo,action)
+  for(const action of ['adopt-F02','keep-book','dest-1-1','charge'])await tap(solo,action)
   const queued=(await current(solo,sid))[0]
   assert(queued.steps>=5)
   await solo.context().setOffline(false)
@@ -370,9 +399,22 @@ try{
     })
     db.close()
   },sid)
+  async function origin(value){
+    const reply=once(child,'message',{signal:AbortSignal.timeout(5000)})
+    child.send(value)
+    assert.equal((await reply)[0],value)
+  }
+  if(webKit){
+    // WebKit's offline emulation can reject top-level navigation before its
+    // service worker sees the request. A real 503 tests the worker itself.
+    await origin('down')
+    await solo.context().setOffline(false)
+    assert.equal((await solo.context().request.get(url)).status(),503)
+  }
   await solo.reload()
   await see(solo,'reload')
   assert.equal(await button(solo,'seaCold').count(),0)
+  if(webKit)await origin('up')
   await solo.context().setOffline(false)
   await click(solo,'reload')
   await see(solo,'seaSave')
@@ -386,6 +428,50 @@ try{
   await play(solo)
   assert.deepEqual((await current(solo,sid))[0].body,after.body)
   console.log('PASS expired offline entry, damaged pending copy isolated, export and confirm, healthy cloud remains')
+  const ephemeral=await open(1366,768)
+  const tempName='temporary@example.org'
+  await click(ephemeral,'register')
+  await fill(ephemeral,'email',tempName)
+  await setPassword(ephemeral,pass)
+  await backup(ephemeral)
+  await login(ephemeral,tempName)
+  const eid=await getId(ephemeral,'晴汐号')
+  await board(ephemeral,eid,true,false)
+  await click(ephemeral,'seaStart')
+  await play(ephemeral)
+  await synced(ephemeral)
+  await ephemeral.evaluate(()=>{
+    const original=window.fetch
+    window.fetch=async (input,init)=>{
+      if(String(input).includes('/api/v1/cloud')&&JSON.parse(init.body).op==='open'){
+        await new Promise(r=>setTimeout(r,2600))
+        window.checked=true
+      }
+      return original(input,init)
+    }
+    window.dispatchEvent(new Event('pagehide'))
+    window.dispatchEvent(new Event('pageshow'))
+  })
+  await ephemeral.waitForFunction(()=>window.checked)
+  await ephemeral.waitForSelector('#wrap',{state:'visible'})
+  await tap(ephemeral,'start')
+  await synced(ephemeral)
+  assert.equal((await current(ephemeral,eid))[0].body.voyage.screen,'starter')
+  console.log('PASS temporary player, slow lease verification, resumed and saved after heartbeat')
+  await ephemeral.evaluate(()=>window.dispatchEvent(new Event('pagehide')))
+  const next=await open(390,844)
+  await login(next,tempName)
+  await board(next,eid)
+  await click(next,'seaPlay-0')
+  await click(next,'seaTake')
+  await play(next)
+  await synced(next)
+  const recovered=(await current(next,eid))[0]
+  await ephemeral.evaluate(()=>window.dispatchEvent(new Event('pageshow')))
+  await see(ephemeral,'seaPlay-0')
+  assert.equal(await ephemeral.locator('#wrap').isVisible(),false)
+  assert.deepEqual((await current(next,eid))[0],recovered)
+  console.log('PASS sleeping tab cannot take back a voyage resumed by a second device')
   assert.deepEqual(problems,[])
 }catch(e){
   if(latest&&!latest.isClosed()){

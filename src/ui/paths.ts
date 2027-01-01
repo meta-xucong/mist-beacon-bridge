@@ -8,7 +8,7 @@ import {clamp,gold,ink,mint,paper,white,type Paint} from './paint.ts'
 import {crystal} from './tideFeedback.ts'
 import {breaker} from './weather.ts'
 import {finger} from './pictures.ts'
-import {flare,stream} from './shine.ts'
+import {flare,stream,elementLight,glow,ring} from './shine.ts'
 import {starPrint} from './field.ts'
 
 export const chosenPath=(u:Frame)=>u.branch??u.model.field.find(a=>a.id===u.focus)?.path??nativePath(u.focus)
@@ -55,6 +55,33 @@ export function pathKeys(p:Paint,u:Frame,l:number,y:number,b:number,form:number)
     }
     if(active)p.icon('check',x+width-17,yy+25,16,gold)
   }
+}
+// Use the actual evolved sprite and element. Branch previews do not change
+// its species talent, consume resources or queue an attack.
+export function pathPose(p:Paint,u:Frame,id:string,form:number,x:number,y:number,size:number){
+  const pet=person(id,form),shield=chosenPath(u)==='guard',c=p.c
+  const t=u.reduced?.25:p.time*.65%1,hit=Math.sin(Math.PI*t)**4
+  const tint=elementLight(pet.element),r=size*.5
+  const offset=shield?0:-hit*r*.18,lift=shield?0:hit*r*.12
+  c.save();c.translate(x,y)
+  p.circle(0,0,r,shield?'#16556a':'#4f3453',shield?mint:gold,2)
+  glow(p,0,2,r,tint,.43)
+  if(!shield){
+    for(let j=0;j<3;j++){
+      const h=(j-1)*r*.43
+      p.line([r*1.05,h-9,-r*.44+offset,h+6],j===1?gold:tint,2.6)
+      flare(p,r*(.8-t)+offset,h,4,tint)
+    }
+  }
+  p.sprite(pet.index,offset,r*.93-lift,size)
+  if(shield){
+    ring(p,0,0,r*(.88+.1*hit),mint,2.5,1,Math.PI*.62,2.48)
+    artPart(p,'shield',-.59*r,.42*r,size*.37,size*.45)
+    flare(p,-.81*r,.28*r,4+4*hit,mint)
+  }else{
+    for(const d of [-1,1])p.star(-r*.72+offset*.5,d*r*.17,size*.09,d<0?gold:tint)
+  }
+  c.restore()
 }
 export function pathPreview(p:Paint,u:Frame,c:number,y:number,form:number){
   const path=chosenPath(u),yy=y+p.button('previewSkill','试试进化后的招式',c-116,y-25,232,50)

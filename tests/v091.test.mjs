@@ -1,10 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
+import {expand} from '../src/domain/compact.ts'
+import {edition} from '../scripts/edition.mjs'
 import {play} from './seas-fixtures.mjs'
 import {initial,command} from '../src/domain/model.ts'
 import {apply} from '../src/domain/game.ts'
 import {courses,question,cardsFor} from '../src/domain/content.ts'
+import cues from '../src/domain/studyCues.json' with {type:'json'}
 import {coach,guidance} from '../src/domain/coaching.ts'
 import {deskValue,canWrite} from '../src/domain/desks.ts'
 import {response} from '../src/domain/response.ts'
@@ -34,13 +37,22 @@ test('0.91 · 保持原值，负号、小数、单位、分数留在同一行',(
  }
 })
 test('0.91 · 按安装后的题库检查 48 册，原资料不变，六道向量条件齐全，填数与选择判分相同',personal,()=>{
- const raw=JSON.parse(readFileSync('.local-bank/bank.json','utf8')).items
+ const raw=existsSync('.local-bank/bank.json')?JSON.parse(readFileSync('.local-bank/bank.json','utf8')).items:
+  expand(edition(readFileSync('雾海灯塔队.html','utf8')).bank).items
  const installed=courses.flatMap(c=>cardsFor(c.id))
- assert.equal(installed.length,12326)
+ assert.equal(installed.length,12326+324)
  let replacements=0,desk=0,zero=0
  for(const row of raw){
   const q=question(row.id)
-  if(q.prompt!==row.prompt){
+  // V2.5 already stores one complete vector stem. Check all six, including it.
+  if(q.prompt!==row.prompt||row.ref.recipe==='collinear'){
+   const revision=cues[row.id]?.[4]
+   if(revision?.p){
+    assert.equal(q.prompt,revision.p)
+    assert.equal(q.answer,row.answer)
+    assert.equal(q.evidenceId,row.evidenceId)
+    continue
+   }
    assert.equal(row.ref.recipe,'collinear')
    assert.deepEqual({...q,prompt:row.prompt},row)
    assert.match(q.prompt,/^向量.+与向量/)
@@ -61,7 +73,7 @@ test('0.91 · 按安装后的题库检查 48 册，原资料不变，六道向�
   desk++
  }
  assert.equal(replacements,6)
- assert.equal(desk,9252)
+ assert.equal(desk,9252+82)
  assert.equal(zero,35)
 })
 test('0.91 · 预览不记题，锁题不能重约，撤销和重载保留题目，晚到命令失败',personal,()=>{
@@ -160,6 +172,12 @@ test('0.91 · 家长门槛、书架、预约、报告、草稿与热区在横竖
   assert.ok(frame('trends').includes('reportPractice'))
   for(const i of [1,2])frame('trends',i)
   frame('trail',0,{reviewRow:0})
+  assert.ok(frame('bookmark').includes('books'))
+  assert.ok(frame('confirmEnd').includes('leaveLesson'))
+  assert.ok(frame('mistakes',0,{focus:'help'}).includes('redo-'+card.id))
+  assert.ok(frame('mistakes',0,{focus:'wrong'}).includes('back'))
+  assert.ok(frame('report').some(id=>id.startsWith('tagFor-')))
+  assert.equal(frame('tag').filter(k=>k.startsWith('tag-')).length,6)
  }
 })
 
@@ -186,11 +204,7 @@ test('0.91 · 48 册五个起点，当前与后续预览逐项不遗漏，正常
     p.text=(s)=>text.push(String(s))
     const frame={model:{...model,locked:h===400},focus:id,panel:'contents',preview,laterExample,option}
     familyPanel(p,frame,w,h)
-    assert.ok(p.buttons.some(b=>b.id==='bookTools'&&!b.disabled))
-    assert.ok(p.buttons.some(b=>b.id==='select-'+id))
-    assert.ok(!p.buttons.some(b=>b.id.startsWith('placement-')||b.id==='bookSample'))
-    p.buttons=[]
-    familyPanel(p,{...frame,bookTools:true},w,h)
+    assert.ok(!p.buttons.some(b=>b.id==='bookTools'))
     assert.ok(p.buttons.some(b=>b.id==='bookSample'&&!b.disabled))
     assert.ok(!p.buttons.some(b=>b.id.startsWith('example-')))
     assert.ok(p.buttons.some(b=>b.id==='placement-'+id))

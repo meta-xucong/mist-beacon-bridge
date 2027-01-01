@@ -12,7 +12,7 @@ import {boardRead} from './voyage-state.mjs'
 const dir=resolve(process.argv[2]||'.')
 const game='雾海灯塔队.html'
 const read=name=>readFileSync(resolve(dir,name))
-const v95=process.argv.includes('--v095')
+const v95=((process.argv.includes('--v099')||process.argv.includes('--v098')||process.argv.includes('--v097'))||process.argv.includes('--v096')||process.argv.includes('--v095'))
 const v94=process.argv.includes('--v094')
 for(const name of [game,'题库来源与许可.txt']){
   const reference=v95&&name===game?'dist/account-game.html':v94&&name===game?'dist/雾海灯塔队-V0.94.0.html':name
@@ -20,7 +20,7 @@ for(const name of [game,'题库来源与许可.txt']){
 }
 const html=read(game)
 const ids=new Set(html.toString().match(/Q_[a-z0-9_]+_rjb_[a-z0-9_]+/g))
-assert.equal(ids.size,12272)
+assert.equal(ids.size,12596)
 assert.equal(JSON.parse(read('package.json')).scripts.start,'node scripts/accounts.mjs')
 const slot=createServer().listen(0,'127.0.0.1')
 await once(slot,'listening')

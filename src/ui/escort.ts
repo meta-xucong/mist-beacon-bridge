@@ -41,7 +41,7 @@ export function pier(p:Paint,x:number,y:number,mature:boolean,t:number,width=52)
 function returnBoats(p:Paint,u:Frame,w:number,h:number,now:number){
   const m=u.model,d=m.duet!,c=p.c
   const k=u.reduced||!u.fx?.win?1:ease(clamp((now-u.fx.start)/680,0,1))
-  const size=Math.min(1.3,w/351,(h-64)/266),t=p.time
+  const size=Math.min(1.3,w/351,(h-64)/266,h<355?Math.max(.51,(h-194)/188):1.3),t=p.time
   c.save();c.translate(w/2,h-21*size);c.scale(size,size)
   const a=d.escorted?-60:-120,b=d.escorted?60:106
   const bob=Math.sin(t*2)*1.4
@@ -80,18 +80,24 @@ export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
   if(channel)return routeWater(p,u,w,h-channel,channel,now,launchBoat)
   const duo=prize||b?.boats===2,win=m.phase==='won'
   const c=p.c,room=h>314,large=win&&room
-  const x=w*.5,y=h-(large?20:room?14:9)
-  const f=prize?1.42:large?1:.73
+  const convoy=!!(m.boss&&b&&!m.task&&!win&&h>=414)
+  const x=w*.5,y=h-(large||convoy?20:room?14:9)
+  const f=prize?1.42:convoy?1.07:large?1:.73
   const lift=prize?ease(age(u,u.fx?.type??'pick',820,now)):1
   const k=u.reduced?1:ease(age(u,u.fx?.type??'pick',580,now))
   c.save();c.beginPath();c.rect(0,65,w,Math.max(0,h-65));c.clip()
   c.translate(x,y);c.scale(f,f)
   if(!room)c.scale(.67,.67)
   const col=prize?gold:duo?mint:islandLight[m.area]
-  const space=large?40:26
+  const space=convoy?63:large?40:26
   const alpha=win?1:.92
   c.globalAlpha=alpha
-  p.box(-space-32,-4,2*space+64,15,7,'#092d4caa')
+  if(convoy){
+    p.box(-space-50,-40,2*space+100,60,0,p.grad(-40,60,'#06254a00','#092d4cad','#092d4c'))
+    if(!duo){
+      for(let i=0;i<3;i++)p.line([-23,-10+i*4,0,-15+i*4,23,-10+i*4],'#8ccde8',1.65)
+    }
+  }else p.box(-space-32,-4,2*space+64,15,7,'#092d4caa')
   for(let j=0;j<2;j++){
     const safe=!j||duo
     // Keep the tender at the berth if only the passenger boat sailed.
@@ -112,7 +118,10 @@ export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
       p.line([dx-22,5,dx-10,-6,dx,0,dx+13,-12],mint,2)
       p.text('!',dx+13,-23,17,gold,'center',20,900,ink)
     }
-    if(j)cargo(p,m.area,dx-11,bob-6,26)
+    if(j&&convoy){
+      p.circle(dx-24,bob-13,14,ink,duo?mint:gold,1.4)
+      cargo(p,m.area,dx-24,bob-13,23)
+    }else if(j)cargo(p,m.area,dx-11,bob-6,26)
     else passenger(p,dx,bob,.64)
   }
   if(duo){

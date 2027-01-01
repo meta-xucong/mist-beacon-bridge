@@ -21,9 +21,9 @@ export function forecast(b:SeaBoard,f:number,j:number,tool:number){
   const total=a.damage.reduce((s,d)=>s+d,0)
   const pearl=j===pearlAt(b),hearts=Number(a.heal&&b.hearts<3)-Number(a.hurt)
   const parts=a.damage.map((n,k)=>n?['左','中','右'][k]+n:'').filter(Boolean)
-  const label=((tool===22||tool===24)&&!b.ward?'留盾，':'')+(j===surge(b)?'拦浪 ':pearl?'捞珠 ':'')+parts.join('，')+
+  const label=((a.brace||tool===22||tool===24)&&!b.ward?'留盾，':'')+(a.spill?(a.hurt?b.precision?'回浪，找盾牌 ':'回浪，换人可挡 ':'回浪已挡 '):j===surge(b)?'拦浪 ':pearl?'捞珠 ':'')+parts.join('，')+
     (a.trick?'，'+a.trick:'')+(parts.length>1?'，共'+total:'')+(a.release?'，断缆拦浪':'')+(a.sheltered?'，避风':'')+(a.wind?'，顺风':'')+(a.ward?'，用盾':'')+(hearts>0?'，回一心':hearts<0?'，受击一心':a.heal?'，回春抵消受击':'')+(a.help?'，'+visitors[a.help-1]+'助战':'')
-  const shields=isLead(b,f)||tool===22||tool===24?Number(!b.ward):-Number(a.ward)||0
+  const shields=a.brace||isLead(b,f)||tool===22||tool===24?Number(!b.ward):-Number(a.ward)||0
   return {...a,hearts,shields,pearl,total,label}
 }
 
@@ -62,6 +62,7 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
   if(!final?.won||!trial&&earned(final)[star])return
   // The rerun uses the participants in this log, not pets acquired later.
   if(trial)owned=[...new Set(run.log.match(/.../g)!.map(code=>+code[0]))]
+  const full=stars(final)===3
   const needPearl=star===2&&final.pearls<pearlGoal(final)
   let before=board(i,{...run,log:''})!,bestScore=0
   type Pick={f:number;target:number;tool:number;hit:ReturnType<typeof forecast>;after:SeaBoard}
@@ -79,10 +80,11 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
       else if(before.step===goal(i)&&deadline)deadline.extra={before,f,actual}
     }
     if(!best||star===1&&actual.hit.hurt&&!best.alternative)best={before,f,actual,steps:final.step}
+    if(full){before=actual.after;continue}
     const actors=!owned||challenge==='solo'?[f]:owned.filter(k=>Number.isInteger(k)&&k>=0&&k<=9)
     const tools=before.spent||challenge==='bare'?[0]:[0,...gearFor(i).filter(t=>total>=6*t)]
     for(let j=0;j<3;j++)if(before.left[j])for(const tool of tools)for(const actor of actors){
-      if(run.helm&&!board(i,{...run,log:run.log.slice(0,n)+actor+j+tool},undefined,total))continue
+      if((trial||run.helm)&&!board(i,{...run,log:run.log.slice(0,n)+actor+j+tool},undefined,total))continue
       const alt=take(j,tool,actor)
       if(!alt.after.hearts||!needPearl&&alt.after.hearts<actual.after.hearts||alt.after.pearls<actual.after.pearls)continue
       const gain=star===1?alt.after.hearts-actual.after.hearts:
@@ -96,6 +98,22 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
   }
   if(!trial)return !best?.alternative&&deadline?.extra?deadline:best
   const focus=earned(final)[star]?undefined:best?.alternative?best:deadline??best
+  // A missing star takes precedence. At three stars look for a real trade
+  // across the whole log, with the crew that actually took part.
+  const value=(a:Pick,p:Pick)=>{
+    const heart=p.after.hearts-a.after.hearts,pearl=p.after.pearls-a.after.pearls
+    const shield=Number(p.after.ward)-Number(a.after.ward)
+    const hit=p.hit.total-a.hit.total
+    const keep=Number(a.after.spent)-Number(p.after.spent)
+    if(!p.after.hearts||a.after.won&&!p.after.won||p.after.won&&stars(p.after)<3)return -1
+    const win=Number(p.after.won&&!a.after.won)
+    if(!win&&Math.max(heart,pearl,shield,hit,keep)<=0)return -1
+    const axes=[heart,pearl,shield,hit,keep].filter(Boolean).length
+    return win*10000+Number(heart>=0)*1000+Number(axes>1)*200+
+      Number(keep>=0)*100+Number(a.after.step>1)*45+
+      Number(p.target!==a.target)*80+Math.max(0,pearl)*40+Math.max(0,shield)*25+
+      Math.max(0,keep)*20+Math.max(0,hit)*5+Number(a.f!==p.f)
+  }
   const choices=(r:Review)=>{
     const {before:b,actual:a}=r,all:Pick[]=[]
     // Replaying the prefix also enforces spent tools and cleared lanes.
@@ -103,13 +121,19 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
       if(!b.left[j]||a.f===f&&a.target===j&&a.tool===tool)continue
       const log=run.log.slice(0,b.step*3)+f+j+tool
       const after=board(i,{...run,log},undefined,total)
-      if(!after)continue
+      if(!after||!after.hearts||challenge==='solo'&&f!==a.f)continue
       const hit=forecast(b,f,j,tool)
-      if(hit.damage.join()===a.hit.damage.join()&&a.after.hearts===after.hearts&&a.after.pearls===after.pearls&&a.after.ward===after.ward)continue
+      if(hit.damage.join()===a.hit.damage.join()&&a.after.hearts===after.hearts&&a.after.pearls===after.pearls&&a.after.ward===after.ward&&a.after.spent===after.spent)continue
       all.push({f,target:j,tool,hit,after})
     }
     const score=(p:Pick)=>Number(p.after.hearts>0)*10000+Number(p.after.hearts>=a.after.hearts)*300+
       (star===1?p.after.hearts*100:p.after.pearls*100)+p.hit.total*5+Number(p.f===a.f)*2-Number(!!p.tool)
+    if(full){
+      all.sort((p,q)=>value(a,q)-value(a,p)||score(q)-score(p))
+      const routes=all.filter((p,i)=>all.findIndex(q=>p.target===q.target)===i)
+      const first=routes[0],worth=first?value(a,first):-1
+      return {...r,routes,alternative:worth<0?undefined:first,worth}
+    }
     all.sort((a,b)=>score(b)-score(a))
     const routes:Pick[]=[]
     if(r.alternative)routes.push(r.alternative)
@@ -117,7 +141,12 @@ export function example(i:number,run:Crossing,total:number,star:1|2,owned?:numbe
       const other=all.find(p=>p.target===j)
       if(other&&!routes.some(p=>p.target===j))routes.push(other)
     }
-    return {...r,routes,alternative:routes[0]}
+    return {...r,routes,alternative:routes[0],worth:0}
+  }
+  if(full){
+    // A dominated move can be explored manually, never suggested.
+    return moments.map(choices).sort((a,b)=>b.worth-a.worth||
+      b.routes.length-a.routes.length||b.before.step-a.before.step)[0]
   }
   if(focus){
     const focused=choices(focus)
@@ -144,7 +173,7 @@ export function relayOptions(b:SeaBoard,lead:number,tool:number,owned:number[],c
   return targets.flatMap(j=>{
     const choices=owned.map(f=>{
       const hit=forecast(b,f,j,tool)
-      const score=hit.total+hit.hearts*12-Number(hit.ward)*6+Number(!!hit.trick)
+      const score=hit.total+hit.hearts*12-Number(hit.ward)*6+Number(!!hit.trick)+Number(!!hit.brace&&!b.ward)*2
       return {f,hit,score}
     })
     const base=choices.find(c=>c.f===lead)!

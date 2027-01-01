@@ -120,7 +120,7 @@ test('T142 · archive a ninth crown on replacement and recover its exact origina
 test('T142 · old editions use proven crews only. Wrong sign, duplicates, invalid records, bad rosters and extra statuses are rejected',()=>{
  const old=structuredClone(ninth)
  delete journal(old).gallery
- const newFile=inspectArchive(archive(old).replace('"version":"0.95.0"','"version":"0.65.0"'),old.mode)
+ const newFile=inspectArchive(archive(old).replace('"version":"0.99.4"','"version":"0.65.0"'),old.mode)
  assert.deepEqual(newFile,old)
  const early=representatives(sea(newFile)).find(x=>x.page.lap===0).page
  for(const [i,team] of early.teams.entries())assert.equal(team,[...new Set(early.path.slice(0,i+1).flatMap(r=>r.log.match(/./g).filter((_,n)=>!(n%2))))].sort().join(''))

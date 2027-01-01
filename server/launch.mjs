@@ -5,15 +5,18 @@ const digest=bytes=>createHash('sha256').update(bytes).digest('base64')
 // Serialized into the small public HTML. Only release-pinned static files enter
 // this loader. It does not know the account, save or competition endpoints.
 async function launch(files){
-  const tasks=new Set()
-  let timer
-  function progress(){
-    clearTimeout(timer)
-    if(tasks.size)timer=setTimeout(()=>{
-      for(const retry of [...tasks])retry()
-    },2450)
-  }
+  // A trickling textbook must not keep a different stalled file alive.
+  const meter=document.querySelector('#loading progress')
+  const total=files.reduce((s,f)=>s+f[2],0)
+  let received=0
   function load([path,expected,size]){
+    let idle,high=0
+    const note=n=>{
+      if(n<=high)return
+      received+=n-high
+      high=n
+      if(meter&&meter.value<1)meter.value=.95*received/total
+    }
     const main=new AbortController(), spare=new AbortController()
     return new Promise((resolve,reject)=>{
       let done=false,started=false,failed=0
@@ -21,8 +24,8 @@ async function launch(files){
       function finish(value){
         if(done)return
         done=true
-        tasks.delete(retry)
-        if(!tasks.size)clearTimeout(timer)
+        clearTimeout(idle)
+        window.removeEventListener('online',retry)
         clearTimeout(limit)
         main.abort()
         spare.abort()
@@ -32,8 +35,13 @@ async function launch(files){
       function retry(){
         if(started||done)return
         started=true
-        tasks.delete(retry)
+        clearTimeout(idle)
         void read(true)
+      }
+      function progress(){
+        if(done||started)return
+        clearTimeout(idle)
+        idle=setTimeout(retry,2450)
       }
       async function read(other){
         try{
@@ -43,18 +51,30 @@ async function launch(files){
             priority:path===files[0][0]?'high':'auto'
           })
           if(response.status!==200)throw Error('HTTP')
-          const bytes=new Uint8Array(size)
-          let offset=0
-          const reader=response.body.getReader()
-          for(;;){
-            const part=await reader.read()
-            if(done)return
-            if(part.done)break
-            bytes.set(part.value,offset)
-            offset+=part.value.length
-            if(part.value.length)progress()
+          if(done)return
+          let bytes
+          if(typeof response.body?.getReader!=='function'){
+            // No byte progress signals in older WebViews. Don't double the download.
+            clearTimeout(idle)
+            bytes=new Uint8Array(await response.arrayBuffer())
+          }else{
+            bytes=new Uint8Array(size)
+            let offset=0
+            const reader=response.body.getReader()
+            for(;;){
+              const part=await reader.read()
+              if(done)return
+              if(part.done)break
+              bytes.set(part.value,offset)
+              offset+=part.value.length
+              if(part.value.length){note(offset);progress()}
+            }
+            if(offset!==size)throw Error('SIZE')
           }
-          if(offset!==size)throw Error('SIZE')
+          if(done)return
+          if(bytes.byteLength!==size)throw Error('SIZE')
+          clearTimeout(idle)
+          note(size)
           const hash=await crypto.subtle.digest('SHA-256',bytes)
           if(btoa(String.fromCharCode(...new Uint8Array(hash)))!==expected)throw Error('CONTENT')
           finish(bytes)
@@ -65,7 +85,7 @@ async function launch(files){
           else retry()
         }
       }
-      tasks.add(retry)
+      window.addEventListener('online',retry)
       progress()
       void read(false)
     }).catch(()=>null)

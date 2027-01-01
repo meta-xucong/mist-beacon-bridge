@@ -28,7 +28,7 @@ export function validFlight(s:Sail){
   for(let i=0;i<k.album.length;i+=3)
     if(new Set(k.album.slice(i,i+3).toUpperCase()).size!==3)return false
   if(new Set(k.trail.toUpperCase()).size!==k.trail.length)return false
-  const caught=k.stars.replaceAll('-','')
+  const caught=k.stars.replace(/-/g,'')
   return new Set(caught).size===caught.length&&(!s.clean||!s.path||k.stars[0]!=='-')&&
     (k.help===0||k.help===2&&caught.length===2)
 }

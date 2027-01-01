@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雾海灯塔队 · V0.99.1 玩法复评</title>
+<style>
+*{box-sizing:border-box}html{background:#eff4f1;color:#133347;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+body,h1,h2,h3,p,figure{margin:0}
+header{background:linear-gradient(110deg,#0c273c,#09495a);border-bottom:4px solid #dbab59;color:#fff}
+main,.inner{width:min(1090px,92%);margin:auto}.inner{padding:36px 0 30px}
+small{color:#f6d192;font-size:14px;letter-spacing:.08em;font-weight:bold}
+h1{font-size:clamp(25px,4vw,38px);line-height:1.4;margin:8px 0 10px}h2{font-size:21px}h3{font-size:16px}section{border:1px solid #d7e2e0;padding:clamp(13px,2.4vw,28px);margin:24px 0;background:white;border-radius:17px}
+p{margin:8px 0}.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+a{color:#035e63;text-decoration-thickness:1px;text-underline-offset:3px}header a{display:inline-block;background:#f5ce81;color:#183746;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:9px;margin-top:11px}
+select,button{border:1px solid #a1c6c2;background:#eef6f3;color:#14524f;border-radius:9px;padding:8px 12px;font:inherit;font-weight:bold;min-height:44px;cursor:pointer}
+figure img{width:100%;display:block;border:1px solid #19373c;border-radius:10px}
+figcaption,.note,footer{font-size:14px;color:#4a646a}figcaption{margin-top:10px}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:15px 0 6px}
+table{border-collapse:collapse;font-size:15px;width:100%;text-align:center;font-variant-numeric:tabular-nums;margin:15px 0}
+th,td{padding:9px 6px;border-bottom:1px solid #e5ebea}td:first-child,th:first-child{text-align:left}
+th{color:#154847;background:#ebf4f1}tr.hot{background:#fff6df}tr.teal{background:#eff8f6}td b{color:#08756f}td span{color:#57717a}td strong{color:#994c14}
+article{border-left:4px solid #218579;padding:13px 17px;background:#eff7f5;margin:13px 0}
+.over{overflow:auto}.bar{display:grid;grid-template-columns:repeat(11,1fr);gap:5px}
+.bar button{padding:6px 0 8px;font-size:14px;background:#f8faf9;border-color:transparent;font-weight:500}
+.bar button[aria-pressed=true]{background:#e3f2ed;border-color:#035e63}
+.plot{height:92px;display:flex;align-items:flex-end;gap:4px;justify-content:center;margin-bottom:6px}
+.plot i{display:block;width:22%;background:#ba7027}.plot i+i{background:#137972}
+footer{padding:0 0 36px;word-break:break-all}
+@media(max-width:670px){.gallery{grid-template-columns:1fr 1fr;gap:10px}.bar{grid-template-columns:repeat(6,1fr)}td,th{font-size:13px;padding:7px 3px}h2{font-size:19px}.scroll{min-width:395px}main,.inner{width:94%}}
+@media(max-width:510px){
+small{letter-spacing:.02em;font-size:13px}h1{font-size:24px}
+.scroll,.scroll tbody{display:block;min-width:0}
+.scroll thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.scroll tbody tr{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #deebe7;border-radius:9px;margin-top:9px;padding:6px}
+.scroll td{display:block;border:0;font-size:14px;padding:5px 0;line-height:1.4}
+.scroll td:first-child{grid-column:1/-1;text-align:center;color:#0f545b;font-weight:bold}
+.scroll td:not(:first-child):before{content:attr(data-head);display:block;color:#456769;font-size:12px}
+.scroll #pair tr{grid-template-columns:1fr 1fr}
+}
+</style>
+<header><div class="inner"><small>雾海灯塔队　·　V0.99.1 玩法复评</small>
+<h1>换个打法，战果差多少？</h1>
+<p>只想过关，认准来招，换个人接手就够了。想多拿灯贝、练伙伴、捞珍珠，就得挑对出手时机。</p>
+<a href="../../dist/雾海灯塔队-V0.99.1.html">打开本地游戏　↗</a>
+</div></header>
+<main>
+<section><h2>两条独立新档都完成了两章</h2><div class="over"><table class="scroll">
+<thead><tr><th>路线</th><th>陆战招数</th><th>作答</th><th>海战招数</th><th>满心港</th><th>星</th><th>珍珠</th></tr></thead><tbody id="runs"></tbody></table></div>
+<p class="note">两条浏览器自动化路线各过 24 关、收齐 10 位伙伴、走完 11 港，完成 9 港试招和灯会回访。题目和答题控件与旧版相同。箭头表示从 V0.99 到 V0.99.1 的变化。两条路线的伙伴和策略不同。</p></section>
+<section><div class="head"><h2>同一份进关存档，八种打法</h2><select id="node" aria-label="普通关"></select></div>
+<p>用 17 个三人普通关的存档，两个版本各重算 136 条分支。每关保留入场时的养成，答一题、操作机关，最后统一射星。</p>
+<div class="over"><table class="scroll"><thead><tr><th>打法</th><th>第二招后余雾</th><th>出招</th><th>余血</th><th>灯贝</th><th>带练</th></tr></thead><tbody id="turns"></tbody></table></div>
+<article id="effect" aria-live="polite"></article>
+<p class="note">箭头左边是旧版，右边是本版。相同结果只列一次。单人反制前两手均为轻击。除始终轻击和反制失误两组外，第三手都认对来招。固定换人只在第三手换第一位可选伙伴。留场带练与接双箭使用同一对开局。受益伙伴的一格成长未必会立即升级。</p>
+<h3>看懂来招后，还能不能照搬开局？</h3>
+<table><thead><tr><th>17 关里三招完成</th><th>V0.99</th><th>V0.99.1</th></tr></thead><tbody id="howMany"></tbody></table>
+<p>单人也能用一次免费追击收尾。按阵型配合并认对来招仍可稳定三招通关。</p></section>
+<section><h2>只记换人顺序有用吗？</h2>
+<p>额外试了 51 条固定换人路线。沿队伍顺序换人，第三手都认对来招。三招通关很稳，想同时多消雾、多拿灯贝，仍然需要看伙伴和出手时机。</p>
+<div class="over"><table class="scroll"><thead><tr><th>17 关合计</th><th>三招完成</th><th>第二招后余雾</th><th>灯贝</th><th>带练次数</th></tr></thead><tbody id="pair"></tbody></table></div>
+<p class="note">每组都在过关时射星。两个伙伴轻击后留场能让后备成长，换第三位接箭能争取更多灯贝。两个结果各有用途。</p></section>
+<section><div class="head"><h2>只打浪头，还是在有危险时换人？</h2><select id="pilot" aria-label="首发伙伴"></select></div>
+<p>使用同一支十人队伍，各位伙伴分别首发跑十一港。两种打法都不带主动工具，强制换人时选第一位合法伙伴。应变路线在预见扣心时选该路能安全清除最多晶格的伙伴。两种打法始终只瞄准浪头。</p>
+<div id="bars" class="bar"></div><p class="note">柱高代表出招次数。左侧棕色是固定追浪，右侧绿色是遇险换人。点选港口查看具体差异。</p>
+<article id="port" aria-live="polite"></article>
+<table><thead><tr><th>当前首发 · 十一港</th><th>出招</th><th>满心</th><th>星</th><th>珍珠</th></tr></thead><tbody id="sea"></tbody></table>
+<p>旧版固定追浪满心 110 次，本版 66 次，本版遇险换人 110 次。三种路线都能到港。当前培养下，F02 带队固定追浪仍能十一港满心，但无法包揽星星与珍珠。</p></section>
+<section><h2>从玩家会点的地方看改变</h2><div class="gallery">
+<figure><a href="../v099/verified/release/touch-fast/line-3-3.png"><img alt="旧版反制" src="../v099/verified/release/touch-fast/line-3-3.png"></a><figcaption>旧版 3-3，三个弓按钮外观一样，要沿交叉线找出口。</figcaption></figure>
+<figure><a href="accepted/touch-fast/line-3-3.png"><img alt="新版反制" src="accepted/touch-fast/line-3-3.png"></a><figcaption>初见只显示本次来招，招式位置固定。复战仍能挑战光路。</figcaption></figure>
+<figure><a href="focus/mentor-390.png"><img alt="带练受益伙伴" src="focus/mentor-390.png"></a><figcaption>留场时，箭头指向后备伙伴。空格预告即将获得的成长。</figcaption></figure>
+<figure><a href="accepted/touch-fast/two-review-0.png"><img alt="单海面试招" src="accepted/touch-fast/two-review-0.png"></a><figcaption>点晶石换招，原招按钮旁只报发生变化的项目。</figcaption></figure>
+</div>
+<p class="note"><a href="accepted/breaker-10-7.png">风眼第八手的两种代价</a>　·　<a href="accepted/original-touch-0.png">榕桥原招</a>　·　<a href="focus/sea-568.png">短横屏试招</a>　·　<a href="focus/bow-320.png">窄屏带练与捕捉</a></p></section>
+<section><h2>还需要真人回答的两个问题</h2>
+<p>初次接触的孩子能不能看懂后备头像与空格，在浪头反扑前主动换人？熟练玩家拿到三星后，会不会主动再打一局尝试别的搭配？</p>
+<p>本次验证确认了每种选择的结果和操作出口。尚无真实分龄样本，也没有使用实体手机。下一次观察只记录自发行为，不示范答案。</p>
+</section>
+<footer><a href="evidence.json">汇总数据</a>　·　<a href="simulated.json">分支对照</a>　·　<a href="fixed-pairs.json">固定换人</a>　·　<a href="touchAccepted.log">触控试玩</a>　·　<a href="deskAccepted.log">桌面试玩</a>　·　<a href="suiteFinal.log">自动化回归</a>　·　<a href="targeted.log">操作与恢复</a><p id="hash"></p></footer>
+</main>
+<script>
+const data=/*DATA*/
+const $=k=>document.getElementById(k)
+const row=(cells,style='')=>'<tr class="'+style+'">'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>'
+const decorate=()=>document.querySelectorAll('.scroll').forEach(table=>{
+ const head=table.tHead.rows[0].cells
+ for(const r of table.tBodies[0].rows)for(const c of r.cells)c.dataset.head=head[c.cellIndex].textContent
+})
+const diff=(a,b)=>a===b?String(b):'<span>'+a+'</span> → <b>'+b+'</b>'
+const labels={plain:'始终轻击',respond:'单人反制',guardFirst:'先守后轻',guardSecond:'先轻后守',vary:'第三手固定换人',team:'第二位留场',teamStar:'三人接双箭',miss:'接力反制失误'}
+const routes=data.evidence.routes
+$('runs').innerHTML=routes.map(({before:a,after:b},i)=>row([i?'桌面护送':'触控争星',...['turns','questions','casts','full','stars','pearls'].map(k=>diff(a[k],b[k]))])).join('')
+for(const k of new Set(data.land.map(r=>r.node)))$('node').add(new Option('第 '+k+' 关',k))
+$('node').value='3-3'
+function fight(){
+ const selected=$('node').value
+ const rows=data.land.filter(r=>r.node===selected)
+ $('turns').innerHTML=rows.map(r=>{
+  const a=data.legacy.find(p=>p.node===selected&&r.mode===p.mode)
+  return row([labels[r.mode],...['mid','turns','hp','gain'].map(k=>diff(a[k],r[k])),r.extra?'+1 格':'—'],r.mode==='team'?'teal':r.mode==='teamStar'?'hot':'')
+ }).join('')
+ const [s,t,u]=['respond','teamStar','team'].map(k=>rows.find(r=>r.mode===k))
+ $('effect').textContent=selected+' 关，初始雾量 '+s.initialFog+'。第二手后，单人轻击剩 '+s.mid+'，接力剩 '+t.mid+'。三人接双箭可多得 '+(t.gain-s.gain)+' 灯贝。'+(u.extra?'如果第二位留场，后备伙伴有一次成长机会。':'本关未触发带练。')
+}
+$('node').onchange=()=>{fight();decorate()};fight()
+$('howMany').innerHTML=Object.entries(labels).filter(([k])=>!['miss','team'].includes(k)).map(([k,v])=>row([v,...[data.legacy,data.land].map(a=>a.filter(r=>r.mode===k&&r.turns===3).length)])).join('')
+const fixedNames={firstTwo:'两人各轻击一次，第二人留场',allThree:'两人各轻击一次，第三人接箭',alternating:'固定先轻后守，第三人接箭',teamStar:'按阵型出手，第三人接箭'}
+$('pair').innerHTML=Object.entries(fixedNames).map(([k,label])=>{
+ const a=(k==='teamStar'?data.land:data.extra).filter(x=>x.mode===k)
+ const total=field=>a.reduce((v,x)=>v+x[field],0)
+ return row([label,a.filter(x=>x.turns===3).length,total(k==='teamStar'?'mid':'fog'),total(k==='teamStar'?'gain':'shells'),a.filter(x=>x.extra).length],k==='teamStar'?'teal':'')
+}).join('')
+for(const x of [...data.ports].sort((a,b)=>a.starter-b.starter))$('pilot').add(new Option('首发 F'+String(x.starter+1).padStart(2,'0'),x.starter))
+$('pilot').value='4'
+let port=10
+function refresh(){
+ const [old,basic,swap]=[data.legacyPorts,data.ports,data.alternatives].map(a=>a.find(r=>r.starter===+$('pilot').value))
+ $('sea').innerHTML=[old,basic,swap].map((r,k)=>row([['旧版追浪','本版追浪','本版遇险换人'][k],r.stepSum,r.full,r.starSum,r.pearlSum],k===2?'teal':'')).join('')
+ const chart=$('bars')
+ chart.replaceChildren()
+ basic.trials.forEach(([i,m],k)=>{
+  const button=document.createElement('button'),n=swap.trials[k][1]
+  button.setAttribute('aria-label',data.names[i])
+  button.setAttribute('aria-pressed',String(i===port))
+  button.innerHTML='<span class="plot"><i style="height:'+m*4+'px"></i><i style="height:'+n*4+'px"></i></span>'+(i+1)+' 港'
+  button.onclick=()=>{port=i;refresh();chart.children[i].focus({preventScroll:true})}
+  chart.append(button)
+ })
+ const r=basic.trials[port],s=swap.trials[port]
+ $('port').textContent=data.names[port]+'。固定追浪 '+r[1]+' 招、剩 '+r[2]+' 心、得 '+r[3]+' 星。遇险换人 '+s[1]+' 招、剩 '+s[2]+' 心、得 '+s[3]+' 星。'
+}
+$('pilot').onchange=refresh;refresh()
+decorate()
+$('hash').textContent='本地版文件 SHA-256　'+data.evidence.sha256
+</script></html>

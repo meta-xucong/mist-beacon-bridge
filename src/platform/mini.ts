@@ -1,3 +1,4 @@
+import "./compat.ts"
 import {expand,type Compact} from '../domain/compact.ts'
 declare const WX_LESSONS:boolean
 declare const GameGlobal:{lessonData?:Compact}
@@ -13,10 +14,10 @@ let left=0,offset=0,w=0,h=0,unit=1
 function measure(){
   const info=wx.getWindowInfo?wx.getWindowInfo():wx.getSystemInfoSync()
   const safe=info.safeArea
-  const top=Math.max(safe?.top||0,wx.getMenuButtonBoundingClientRect?.().bottom||0)+4
+  const top=Math.max(safe?.top||0,wx.getMenuButtonBoundingClientRect?.()?.bottom||0)+4
   const height=(safe?.bottom??info.windowHeight)-top
   const width=safe?.width||info.windowWidth,dpi=Math.min(info.pixelRatio||2,2)
-  if(!(width>0&&height>0))return
+  if(!(width>0&&height>0&&info.windowWidth>0&&info.windowHeight>0))return false
   canvas.width=Math.round(info.windowWidth*dpi);canvas.height=Math.round(info.windowHeight*dpi)
   ctx.fillStyle='#102d44';ctx.fillRect(0,0,canvas.width,canvas.height)
   const size=viewport(width,height)
@@ -24,12 +25,23 @@ function measure(){
   left=(safe?.left||0)+(width-unit*w)/2;offset=top+(height-h*unit)/2
   ctx.scale(dpi,dpi);ctx.translate(left,offset);ctx.scale(unit,unit)
   ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
+  return true
 }
 measure()
 async function fetchPack(name:string){
   for(;;){
     try{
-      await new Promise<void>((resolve,reject)=>wx.loadSubpackage({name,success:()=>resolve(),fail:reject}))
+      await new Promise<void>((resolve,reject)=>{
+        let ended=false
+        const finish=(ok:boolean)=>{
+          if(ended)return
+          ended=true;clearTimeout(timer)
+          if(ok)resolve()
+          else reject(Error('SUBPACKAGE'))
+        }
+        const timer=setTimeout(()=>finish(false),90000)
+        wx.loadSubpackage({name,success:()=>finish(true),fail:()=>finish(false)})
+      })
       return true
     }catch{
       const again=await new Promise<boolean>(resolve=>wx.showModal({
@@ -44,7 +56,9 @@ const images={} as Images
 function load(name:keyof Images){
   return new Promise<void>((resolve,reject)=>{
     const img=wx.createImage()
-    img.onload=()=>{images[name]=img;resolve()};img.onerror=reject
+    const timer=setTimeout(()=>{img.onload=img.onerror=null;reject(Error('IMAGE'))},30000)
+    img.onload=()=>{clearTimeout(timer);images[name]=img;resolve()}
+    img.onerror=()=>{clearTimeout(timer);reject(Error('IMAGE'))}
     img.src=packDir(name)+'assets/'+name+(landscape(name)?'.jpg':'.png')
   })
 }
@@ -81,24 +95,32 @@ async function main(){
     },
     pref(key,value){try{if(value!==undefined)wx.setStorageSync('pref-'+key,value);return wx.getStorageSync('pref-'+key)||''}catch{return ''}}
   })
-  measure();app.resize(w,h)
-  let active:number|undefined
-  wx.onWindowResize?.(()=>{active=undefined;app.cancel();measure();app.resize(w,h);app.draw(true)})
+  let active:number|undefined,sleep=false,valid=false
+  function resize(){
+    active=undefined;app.cancel()
+    valid=!sleep&&measure()
+    if(valid)app.resize(w,h)
+  }
+  resize()
+  wx.onWindowResize?.(resize)
   function coords(t:any):[number,number]{return [(t.clientX-left)/unit,(t.clientY-offset)/unit]}
   wx.onTouchStart((e:any)=>{
-    if(active!==undefined||e.touches.length!==1)return
+    if(sleep||active!==undefined||e.touches.length!==1)return
+    if(!valid)resize()
+    if(!valid)return
     const t=e.touches[0];active=t.identifier;app.down(...coords(t))
   })
-  wx.onTouchMove((e:any)=>{const t=e.touches.find((v:any)=>v.identifier===active);if(t)app.move(...coords(t))})
+  wx.onTouchMove((e:any)=>{if(sleep||active===undefined)return;const t=e.touches.find((v:any)=>v.identifier===active);if(t)app.move(...coords(t))})
   wx.onTouchEnd((e:any)=>{
+    if(sleep||active===undefined)return
     const t=e.changedTouches.find((v:any)=>v.identifier===active)
     if(t){active=undefined;app.up(...coords(t))}
   })
   wx.onTouchCancel(()=>{active=undefined;app.cancel()})
-  wx.onHide(()=>{active=undefined;app.hide()})
-  wx.onShow(()=>app.resume())
+  wx.onHide(()=>{sleep=true;active=undefined;app.hide()})
+  wx.onShow(()=>{sleep=false;resize();app.resume()})
   await app.start()
-  const loop=()=>{app.draw();requestAnimationFrame(loop)}
+  const loop=()=>{if(!sleep&&valid)app.draw();requestAnimationFrame(loop)}
   loop()
 }
 main().catch(()=>wx.showModal({title:'苔桥港还没准备好',content:'检查本地资源后重新进入。',showCancel:false}))

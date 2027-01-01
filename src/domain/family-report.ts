@@ -3,7 +3,7 @@ import type {Game} from './model.ts'
 import {after,validDate} from './study.ts'
 
 interface Trace {
-  id:string;point:string;evidence:string;day:string;done?:string;prompt:string;first:'right'|'wrong'|'help';support?:number;recovered:boolean
+  id:string;point:string;evidence:string;day:string;done?:string;prompt:string;first:'right'|'wrong'|'help';support?:number;recovered:boolean;redone?:boolean
 }
 function period(day:string){
   return {day,right:0,wrong:0,help:0,done:0,corrected:0,repeat:0}
@@ -33,7 +33,8 @@ export function familyReport(s:Game,points:Point[]){
       if(seen.has(row.issue))continue
       seen.add(row.issue)
     }
-    if(span<7)span=Math.max(span,7-Math.max(0,days.slice(7).findIndex(d=>d.day===row.day)))
+    // span measures the available window, not the number of active days.
+    if(span<7)span=Math.max(span,row.day<days[7].day?7:14-days.findIndex(d=>d.day===row.day))
     const start=calendar.get(row.day),end=row.done&&row.done>=row.day&&row.done<=s.day&&validDate(row.done)?row.done:undefined
     const done=calendar.get(end??'')
     const trace:Trace={id:q.id,point:q.point,evidence:q.evidenceId,day:row.day,done:end,prompt:q.prompt,first:row.first,
@@ -76,17 +77,23 @@ export function familyReport(s:Game,points:Point[]){
     return {...total,active,independent,fresh:independent+total.help-total.repeat}
   }
   const recent=days.slice(7)
-  const focus=Array.from(needs).filter(([id])=>s.selection.points.includes(id)).sort((a,b)=>b[1]-a[1])[0]
   const bonds=(s.study.bonds??[]).filter(b=>visible(b.item))
   for(const rows of traces.values())rows.reverse()
   // Keep weekly totals historical. Only a later independent success retires a need.
   const latest=new Map<string,Trace>()
   for(const row of candidates){
     const previous=latest.get(row.evidence)
-    if(previous&&previous.day===row.day&&previous.first!=='right'&&row.first==='right')continue
+    if(previous&&previous.day===row.day&&row.first==='right'){
+      row.redone=previous.first!=='right'||previous.redone
+      // Do not count a second success as a second recovery.
+    }
     latest.set(row.evidence,row)
   }
-  const priority=(row:Trace)=>row.first==='right'?(row.recovered?1:0):row.done?2:3
+  const priority=(row:Trace)=>row.first==='right'?(row.recovered||row.redone?1:0):row.done?2:3
   const next=Array.from(latest.values()).reverse().sort((a,b)=>priority(b)-priority(a)||b.day.localeCompare(a.day))[0]
-  return {span,traces,next,cards:bonds.filter(b=>b.method==='card').length,receipts:bonds.filter(b=>b.method==='receipt').length,recent,checks,support,byTopic,now:sum(recent),before:sum(days.slice(0,7)),recovered:recovered.size,focus:focus?.[0],trouble:focus?.[1]??0}
+  const open=Array.from(latest.values()).filter(v=>v.first!=='right')
+  // Weekly high-frequency topic remains historical, the action follows unresolved evidence.
+  const focus=Array.from(needs).filter(([id])=>s.selection.points.includes(id)).sort((a,b)=>b[1]-a[1])[0]?.[0]
+  const pending=open.filter(v=>!v.done).length
+  return {span,traces,next,pending,consolidate:open.length-pending,cards:bonds.filter(b=>b.method==='card').length,receipts:bonds.filter(b=>b.method==='receipt').length,recent,checks,support,byTopic,now:sum(recent),before:sum(days.slice(0,7)),recovered:recovered.size,focus,trouble:focus?needs.get(focus)??0:0}
 }

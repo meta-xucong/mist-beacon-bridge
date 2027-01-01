@@ -31,7 +31,7 @@ export function fogling(p:Paint,ui:Pick<Frame,'model'|'motion'|'reduced'>,size:n
     c.translate(0,-size*.4+Math.sin(t*3)*size*.025)
     c.scale(scale,scale)
     glow(p,0,0,82,ready?'#ff5661':lit,.8)
-    if(m.pose)monster(p,m.pose,t)
+    if(m.pose)monster(p,m.reply&&m.pose.mimic?{...m.pose,mimic:undefined}:m.pose,t)
     else{
     const line=(w:number,color:string|CanvasGradient)=>{
       c.lineJoin='round';c.strokeStyle=deep;c.lineWidth=w;c.stroke()

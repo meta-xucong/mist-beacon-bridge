@@ -203,7 +203,13 @@ const cues:[RegExp,string,string][]=[
 const negative=/不正确|不属于|错误的是|不符合|不能|不可能|不合理|不成立|不包括|不适合|不变的是/
 const ask=/几|多少|哪|为[？?]|什么|怎样|是否|如何|为什么|能否|怎么|可否/
 import {workedMethod} from './workedMethods.ts'
+import {lessonCue} from './lessonCue.ts'
 export function guidance(q:Question){
+  const cue=q.ref&&lessonCue(q.id,q.prompt)
+  if(cue&&cue.revision===q.revision)return {source:'逐题',look:'看一看「'+cue.focus+'」',method:cue.method}
+  return originalGuidance(q)
+}
+export function originalGuidance(q:Question){
   const kit=apparatus(q)
   if(kit?.type==='blocks')return {source:'拼块',look:'每排一样长，不留空。',method:'把长条转个方向，还是同一种。'}
   if(kit?.type==='share')return {source:'均分',look:'每次都给每份一样多。',method:'剩下的够不够再分一圈？'}
@@ -240,7 +246,7 @@ export function coach(q:Question,level:number){
   if(q.id?.startsWith('H26_')&&level===1)return ({angle:'先把角拼在一起。',scale:'两边哪些积木一样？',beam:'从支点向两边数格。',split:'点拆项，找相反的两项。'} as Record<string,string>)[q.id.slice(4,-1)]??q.hint
   if(level>=3){
     const choice=q.choices.find(c=>c.id===q.answer)
-    return choice?choice.label+'。'+q.explanation:q.explanation
+    return choice&&!q.explanation.startsWith(choice.label+'。')?choice.label+'。'+q.explanation:q.explanation
   }
   const cue=guidance(q)
   return level===1?cue.look:cue.method

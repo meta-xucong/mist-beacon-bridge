@@ -1,12 +1,24 @@
 {
   "name": "mist-beacon-bridge",
-  "version": "0.95.0",
+  "version": "0.99.4",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "test:v099": "node --test tests/v099.test.mjs && node tests/v100-observe.mjs && node scripts/review99.mjs && node tests/v099-review.mjs && node tests/v099-receive.mjs && node tests/v099-family.mjs --v099 && node tests/v091-ui.mjs --v099 && node tests/v097-ui.mjs --v099",
+    "test:balance": "node --test tests/v0991.test.mjs tests/v0911.test.mjs tests/v0912.test.mjs && node tests/v0991-ui.mjs --balance",
+    "campaign:balance": "node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --adaptive --all-stars --mirror99 --balance --accept991 && node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --desktop --escort --balance --accept991",
+    "campaign:v099": "node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --adaptive --all-stars --mirror99 && node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --desktop --escort",
+    "test:v098": "node --test tests/v098.test.mjs && node tests/v050-startup.mjs && node tests/v050-mobile.mjs && node tests/v092-journal.mjs && node tests/v098-upgrade.mjs && node tests/v092-network.mjs --cycle && node tests/v046-ui.mjs",
+    "mini:v098": "node tests/full.mjs --personal --homeward --island-routes --v098 --main65 --adaptive --all-stars --mini98",
+    "campaign:v098": "node tests/full.mjs --personal --homeward --island-routes --v098 --main65 --save-states --rerun --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v098 --main65 --save-states --rerun --desktop --escort",
+    "test:v097": "node --experimental-strip-types scripts/audit-lessons97.mjs && node tests/v097-review.mjs && node --experimental-strip-types scripts/audit-study.mjs --v097 && node --test tests/v097.test.mjs && node tests/v097-ui.mjs --v097 && node tests/v100-observe.mjs && node tests/v096-ui.mjs --v097 && node tests/v095-ui.mjs --v097 && node tests/v0911-ui.mjs --v097 && node tests/v091-ui.mjs --v097 && node tests/arcade-ui.mjs --v097",
+    "class:v097": "node tests/full.mjs --personal --homeward --island-routes --v097 --main65 --adaptive --third-grade && node scripts/compare-learning97.mjs",
+    "campaign:v097": "node tests/full.mjs --personal --homeward --island-routes --v097 --main65 --save-states --rerun --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v097 --main65 --save-states --rerun --desktop --escort",
+    "test:v096": "node --test tests/v096.test.mjs && node tests/v100-observe.mjs && node tests/v096-ui.mjs --v096 && node tests/v095-ui.mjs --v096 && node tests/v0911-ui.mjs --v096 && node tests/v091-ui.mjs --v096 && node tests/arcade-ui.mjs --v096",
+    "campaign:v096": "node tests/full.mjs --personal --homeward --island-routes --v096 --main65 --save-states --rerun --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v096 --main65 --save-states --rerun --desktop --escort",
     "test:v080": "node --test tests/v080.test.mjs && node tests/v080-ui.mjs --v080",
     "test:v090": "node --test tests/v090.test.mjs tests/v080.test.mjs && node tests/v080-ui.mjs --v090 && node tests/v090-ui.mjs --v090",
     "test:v091": "node --test tests/v091.test.mjs && node scripts/audit-clarity.mjs --v091 && node scripts/audit-study.mjs && node tests/v091-ui.mjs --v091",

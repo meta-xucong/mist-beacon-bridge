@@ -51,12 +51,16 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
   const slot=Math.min(62,(W-(pending?145:Number(plans)*78+Number(signal)*54))/team.length)
   const cy=y+33
   const free=!moves.some(o=>o.card)
-  const roles=m.onTrack&&m.round<=2?m.formation:undefined
+  const roles=(m.onTrack||m.rival?.tactics)&&m.round<=2?m.formation:undefined
   p.heading=routes?'接力选路':hero.name+(free?'连招':m.pending?'，接上题':'，出招点灯')
   for(const [i,a] of team.entries()){
     const active=a.id===m.player.id,lit=a.id===hero.id,x=l+slot*(i+.5)
     const X=i===hand&&peek?2:0
-    const role=!roles?'':a.id===m.firstHand?'，已出手':a.id===roles.back?'，收弓':a.id===roles.guard?'，守击':'，轻击'
+    // Once the first stroke lands, portraits identify hands, not the answer
+    // to the second stroke. Read the mirror, ice or wind on the channel.
+    const handoff=!!(m.rival?.shore&&m.firstHand)
+    const used=(m.onTrack||handoff)&&a.id===m.firstHand
+    const role=!roles?'':used?'，已出手':a.id===roles.back?'，收弓':handoff?'，接手':a.id===roles.guard?'，守击':'，轻击'
     const off=swappable&&!active&&!routes?p.button(quick+a.id,'换上'+a.name+role,l+i*slot+1,y+6,slot-2,53):0
     const Y=cy+off+(lit?-1:2)
     if(pending&&active)p.button('cancelMate','换回'+a.name,l+i*slot+1,y+6,slot-2,53)
@@ -69,8 +73,10 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
     if(roles&&(swappable||active)){
       const bx=x+13,by=Y+12,back=a.id===roles.back
       p.circle(bx,by,11,ink,back?'#92dfff':lit?gold:mint,1.4)
-      if(a.id===m.firstHand)p.icon('check',bx,by,14,mint)
+      if(used)p.icon('check',bx,by,14,mint)
+      else if(back&&!m.onTrack)p.icon('sword',bx,by,15,mint)
       else if(back)doubleArrow(p,bx,by)
+      else if(handoff)p.icon('swap',bx,by,15,mint)
       else emblem(p,a.id,a.id===roles.guard?1:0,bx,by+10,20)
       if(active)p.line([x-7,Y-24,x+7,Y-24,x,Y-16],gold,1,true)
     }else if(active||swappable&&!routes){
@@ -148,17 +154,27 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
     const o=peek?m.swaps[hand].find(o=>o.skill===actual.skill)!:actual
     const id=actual.skill,x=l+i*(width+gap),mid=x+width/2
     const [label,from,to,edge]=palette[id]
-    const sy=top+(pending?0:p.button(id,describeMove(m,actual)+(actual.bonus?'，可合击带贝':''),x,top,width,H))
+    const sy=top+(pending?0:p.button(id,describeMove(m,actual)+(actual.cover?'，合挡并破雾':'')+(actual.bonus?'，可合击带贝':''),x,top,width,H))
     const hp=o.health-m.hp,loss=losesFireBoat(m,o)
     const trick=m.tricks[hero.id],tag=trick?.relay&&trick.skill===id
     const helper=!shared&&helps(o)
     const risk=loss||!o.health,hit=(u.pressed||u.hover)===id
+    const thaw=id==='light'&&m.route?.armored&&!m.route.saved&&!m.route.stored&&m.moves==='l'
     if(pending){
       if(!i)p.box(l,sy,W,H,13,'#092e48','#496f83',1.4)
       else p.line([x-gap/2,sy+9,x-gap/2,sy+H-9],'#57899e',1.5)
-    }else tablet(p,x,sy,width,H,from,to,risk?'#ff997f':hit?gold:edge,!!hit)
+    }else tablet(p,x,sy,width,H,from,to,risk?'#ff997f':hit||thaw?gold:edge,!!hit||!!thaw)
     const size=Math.min(H*.5,width*.53,69),cy=sy+H*.32
     const wide=width>154,fx=wide?mid-width*.19:mid
+    if(thaw&&!pending&&!risk){
+      const R=size*.49
+      p.circle(fx,cy,R,ink,gold,2)
+      for(const d of [-1,1]){
+        const X=fx+d*R
+        p.line([X-d*3,cy+R*.44,X+d*R*.35,cy+R*.19,X+d*R*.17,cy-R*.26,X,cy-R*.32],'#81d7ff',1,true)
+        p.line([X,cy+R*.27,X+d*R*.13,cy,X,cy-R*.24],white,1.6)
+      }
+    }
     glow(p,fx,cy,size*.68,edge,.33)
     emblem(p,hero.id,index[id],fx,cy+size*.46,size)
     if(hit&&!risk&&!u.reduced)flare(p,fx-size*.35,cy-size*.27,5+2*Math.sin(time*3),gold)
@@ -195,6 +211,16 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
       p.text((o.energy>m.energy?'+':'−')+Math.abs(o.energy-m.energy),xx+6,yy,13,o.energy<m.energy?'#ffb896':gold)
     }
     if(!peek&&!u.gated&&(m.reef?.hint===id&&u.compass||route===id))finger(p,fx+16,cy+7,time)
+    if(o.cover&&o.bonus){
+      pearlMark(p,x+16,sy+15,12)
+      continue
+    }
+    if(o.cover){
+      p.circle(x+16,sy+16,13,ink,mint,1.6)
+      p.icon('shield',x+16,sy+15,18,mint)
+      p.icon('check',x+24,sy+22,12,gold)
+      continue
+    }
     const reward=actionMark(p,identity,id,x+16,sy+15)
     if(!reward&&o.bonus)pearlMark(p,x+16,sy+15,11)
     else if(!reward&&(tag||o.duet?.combo)){

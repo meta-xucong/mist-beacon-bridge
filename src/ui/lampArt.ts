@@ -76,8 +76,15 @@ export function festivalMark(p:Paint,x:number,y:number,s:number,tree:boolean){
 
 // The shore is one continuous vista. The tower has its own light, even
 // when the oil tender and its cargo are still tied to the left pier.
+// One projection for the landscape, the two shore controls and the wake.
+export function quay(w:number,h:number){
+  const water=h*.504,S=Math.min(w*.136,h*.172),x=w*.876
+  const low=h-66-S*.19,row=Math.min(water+S*.51,low-Math.min(h*.21,2*S))
+  return {water,S,x,treeY:water-S*.60,boatY:low,
+    X:(n:number)=>w*(.207+n%4*.165),Y:(n:number)=>row+(low-row)*Math.floor(n/4)/2}
+}
 export function bay(p:Paint,w:number,h:number,oil:boolean,tree:boolean,boats:boolean,t:number){
-  const water=h*.62,Y=water-10,S=Math.min(w*.146,h*.21)
+  const {water,S,x,treeY,boatY}=quay(w,h),Y=water-10
   p.box(0,0,w,water,0,p.grad(0,water,'#080e33b0','#41336091','#fe9c7969'))
   const mx=w*.715,my=h*.258,moon=Math.min(23,h*.066)
   glow(p,mx,my,moon*3.2,'#ffb47b',.55)
@@ -129,9 +136,14 @@ export function bay(p:Paint,w:number,h:number,oil:boolean,tree:boolean,boats:boo
   artPart(p,'tower',tx,water-S*.86,S*.63,S*1.87)
   glow(p,tx,water-S*1.56,S*.61,gold,.74)
   flare(p,tx,water-S*1.56,S*.16,paper)
-  lampTree(p,w*.86,water-S*.48,S*.91,tree,t)
-  if(boats)for(let j=0;j<5;j++){
-    const f=(.18+j*.14+t*.027)%1,xx=w*(.06+f*.88),yy=water+(h-water-48)*(.62+j%2*.18)+Math.sin(t*2+j)*2
+  lampTree(p,x,treeY,S*.91,tree,t)
+  const bob=boatY+Math.sin(t*2)*1.6
+  glow(p,x,bob,S*.93,boats?'#ffd087':'#639fc4',.57)
+  p.line([x-S*.8,bob+S*.37,x+S*.7,bob+S*.37],'#83e6fe',1.6)
+  paperBoat(p,x,bob,S*.75,boats)
+  if(!boats)p.line([x-S*.61,bob-S*.1,x,bob+S*.12,x+S*.61,bob-S*.1],'#bfddfa',1.8)
+  if(boats)for(let j=0;j<3;j++){
+    const f=(.18+j*.19+t*.027)%1,xx=w*(.76+f*.214),yy=boatY-S*(.65+j%2*.25)+Math.sin(t*2+j)*2
     paperBoat(p,xx,yy,S*(.21+j%3*.068))
   }
 }

@@ -9,9 +9,9 @@ import {present} from '../src/ui/model.ts'
 import {pennants} from '../src/domain/homeward.ts'
 import {finishNet,routeOf} from './nets.mjs'
 
-const currentMenu=process.argv.includes('--v095')
+const currentMenu=((process.argv.includes('--v099')||process.argv.includes('--v098')||process.argv.includes('--v097'))||process.argv.includes('--v096')||process.argv.includes('--v095'))
 const exitMenu=currentMenu?'close':'back'
-const dir=currentMenu?'artifacts/v095/menu/':process.argv.includes('--v094')?'artifacts/v094/menu/':'artifacts/nav-review/'
+const dir=process.argv.includes('--v099')?'artifacts/v099/menu/':process.argv.includes('--v098')?'artifacts/v098/menu/':process.argv.includes('--v097')?'artifacts/v097/menu/':process.argv.includes('--v096')?'artifacts/v096/menu/':currentMenu?'artifacts/v095/menu/':process.argv.includes('--v094')?'artifacts/v094/menu/':'artifacts/nav-review/'
 await mkdir(dir,{recursive:true})
 const browser=await launch()
 try{

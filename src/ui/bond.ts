@@ -142,8 +142,8 @@ export function partnersView(p:Paint,u:Frame,w:number,h:number){
   }
   if(before.friend)portrait(p,before.friend,l+b-25,top+23,36,p.time)
   const move=pairName(pair)
-  const suffix=({撞浪:' +2',破晶:' +3',护心:'',双响:' +1 +1'})[move]
-  p.text(move+(hit?'':suffix),c,top+22,17,used||!hit?accent:'#b6d5e2')
+  const suffix=({撞浪:' 浪头最多＋2',破晶:' 本路最多＋3',护心:' 挡浪或补心',双响:' 另两路各＋1'})[move]
+  p.text(move+(hit?'':suffix),c,top+22,hit?17:15,used||!hit?accent:'#b6d5e2','center',b-139)
   if(used)p.icon('check',c+29,top+22,16,accent)
   else if(hit)p.icon('reset',c+29,top+22,14,paper)
   for(let k=0;k<3;k++){
@@ -164,7 +164,7 @@ export function partnersView(p:Paint,u:Frame,w:number,h:number){
         stream(p,c+gap,top+19,x,cy,q,32,accent,4)
         if(q>.45)flare(p,x,cy,29,accent)
       }
-      p.text('−'+dmg,x,cy-35-4*q,18,gold)
+      p.text(before.left[k]+'−'+dmg+'＝'+remaining,x,cy-35-4*q,16,gold,'center',b/3-9)
     }else if(k===hot&&used&&move==='护心')artPart(p,'shield',x,cy-29,25,29)
     const extra=dmg-(solo?.damage[k]??0)
     for(let n=0;n<before.left[k];n++){

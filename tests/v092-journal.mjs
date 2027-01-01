@@ -82,8 +82,33 @@ try{
    const after=await readSlot(pid,a)
    assert(stamp(after)===stamp(newer)&&after.pending.length===1&&events.includes('STALE_WRITER'),'stale receipt')
    results.push('takeover cannot clear a newer local queue')
+   for(const hold of ['receipt','push','beat','open']){
+     const queued=['receipt','push'].includes(hold)
+     const row=await copy(queued?draft:seed)
+     const claim=['push','beat'].includes(hold)?{body:'one',rev:6,term:1}:undefined
+     let stop,go
+     const started=new Promise(ok=>go=ok)
+     const list=[]
+     const m=await journal({...opts,tools:{...tools,inspect:()=>({mode:'island'}),pack:()=>seed.save},
+       expected:row,claim,report:s=>list.push(s),changed:s=>list.push(s),disconnect:s=>list.push(s),
+       api:async(op)=>{
+         if(op!==hold)throw Error('unexpected '+op)
+         go()
+         await new Promise(r=>stop=r)
+         return {rev:queued?7:6,term:hold==='open'?2:1}
+       }})
+     const running=claim?m.sync():m.resume()
+     await started
+     m.offline()
+     stop()
+     await running
+     const now=await readSlot(pid,a)
+     assert(now.term===1&&now.rev===6&&now.pending.length===Number(queued),'late '+hold)
+     assert(list.join()==='local'&&m.away,'bad status '+hold)
+     results.push('discard stale '+hold+' across disconnect')
+   }
    return results
  })
- assert.equal(result.length,5)
+ assert.equal(result.length,9)
  for(const name of result)console.log('PASS',name)
 }finally{await b.close()}

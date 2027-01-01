@@ -10,6 +10,7 @@ import {reconcile} from '../src/domain/updates.ts'
 import {after,issue} from '../src/domain/study.ts'
 import {answerCode,soundFormat} from '../src/domain/response.ts'
 import {coach} from '../src/domain/coaching.ts'
+import cues97 from '../src/domain/studyCues.json' with {type:'json'}
 import {familyReport} from '../src/domain/family-report.ts'
 import {unpack,pack} from '../src/platform/save.ts'
 import {Paint} from '../src/ui/paint.ts'
@@ -61,7 +62,7 @@ function promote(point){
 }
 function nextDay(point,n=1){step('settings',{key:'target',point},after(s.day,n))}
 test('0.7 · 149 个主题、894 个题族、862 道交互卡、447 步图例、旧卡一致',()=>{
-  assert.deepEqual([courses.length,topics.length,bank.items.length,added.length,all.length],[48,149,12272,862,894])
+  assert.deepEqual([courses.length,topics.length,bank.items.length,added.length,all.length],[48,149,12596,862,894])
   assert.equal(new Set(bank.items.map(q=>q.evidenceId)).size,3276)
   assert.deepEqual(formats.map(f=>added.filter(q=>q.format===f).length),[599,23,240])
   assert.equal(new Set(added.map(q=>q.point)).size,149)
@@ -91,6 +92,11 @@ test('0.7 · 149 个主题、894 个题族、862 道交互卡、447 步图例、
       if(q.ref.recipe==='collinear'&&q.prompt.startsWith('('))q.prompt='向量'+q.prompt.replace('与','与向量')
       const figure=aid(q)
       if(figure)q.ref.aid=figure
+      const patch=cues97[prior.id]?.[4]
+      if(patch?.p)q.prompt=patch.p
+      if(patch?.e)q.explanation=patch.e
+      if(patch?.c)q.choices=q.choices.map((c,i)=>({...c,label:patch.c[i]}))
+      if(patch?.r)q.reasons=patch.r
       assert.deepEqual(question(prior.id),q,prior.id)
       assert.equal(prior.answer,q.answer)
       assert.deepEqual(prior.choices.map(c=>c.id),q.choices.map(c=>c.id))

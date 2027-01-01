@@ -16,8 +16,7 @@ const rose='#ff9e94'
 export const jobWord=(id:string,skill:Skill)=>verbs[id]?.[skills.indexOf(skill)]??'大招'
 export function focusMove(u:Frame){
   if(u.panel!=='play')return
-  const key=u.pressed||u.hover
-  const skill=key==='brace'?'guard':key.endsWith('-rope')?key.slice(0,-5):key
+  const skill=u.pressed||u.hover
   return u.model.options.find(o=>o.skill===skill)
 }
 export function strain(object?:string,restore=false){
@@ -98,6 +97,11 @@ export function losesFireBoat(m:View,o:Preview){
   if(m.duet&&m.sea&&(!o.fog||o.held)&&o.health)return !o.duet?.escorted
   return o.skill==='burst'&&m.area===2&&m.boss&&!!m.sea&&!m.sea.fired&&!m.sea.used&&m.fog*2>m.stage.initialFog
 }
+// Only completed model projections. This label never reads a quiz key.
+export function balanceLine(before:number,after:number){
+  const change=after-before
+  return !change?String(after)+' 不变':String(before)+shift(change)+'＝'+after
+}
 export function describeMove(m:View,o:Preview){
   const hp=o.health-m.hp,delta=m.fog-o.fog
   const goal=losesFireBoat(m,o)?'，小艇会掉队':m.work?'':o.rescue?'，修桥 '+shift(fullMist-remaining(m.reef!.done,o.rescue)-bridgeDone(m)):'，消雾 '+delta
@@ -116,8 +120,8 @@ export function compareMoves(p:Paint,u:Frame,w:number,h:number){
   const spell=skills.indexOf(opt.skill),act=eventName(m,opt)
   const skill=moveName(m,opt.skill)
   p.heading='试招，不扣回合。'+describeMove(m,opt)
-  p.text('试招',c-39,T+31,23,gold)
-  p.text('不花回合',c+35,T+32,14,mint)
+  p.text('试招',c-42,T+31,23,gold)
+  p.text('不扣回合',c+35,T+32,14,mint)
   const t=u.reduced?1:Math.min(1,Math.max(0,(Date.now()-(u.demoAt??u.since))/490))
   const k=1-(1-t)**3,mid=T+109
   tablet(p,x,T+57,b,126,'#13465d','#07283f','#639ba1')
@@ -141,15 +145,13 @@ export function compareMoves(p:Paint,u:Frame,w:number,h:number){
   p.text(change?'体力 '+shift(change):'不掉血',hx,mid+54,15,change<0?rose:mint,'center',b*.35)
   p.text(act,ex,mid+54,15,tint,'center',b*.36)
   const row=(j:number,label:string,before:number,after:number,max:number,color:string)=>{
-    const y=T+209+j*40,left=x+48,width=b-137
+    const y=T+209+j*40,left=x+48,width=b-158
     p.text(label,x+1,y,14,white,'left',45)
     p.box(left,y-6,width,12,6,'#041e34','#527887')
     const n=Math.round((after-before)*k)+before
     if(n)p.box(left,y-6,width*n/max,12,6,color)
     if(after!==before)p.line([left+width*before/max,y-9,left+width*before/max,y+9],paper,1.7)
-    p.text(String(before),x+b-61,y,16,paper)
-    p.icon('go',x+b-38,y,16,'#86b8cf')
-    p.text(String(after),x+b-15,y,18,j===1&&after<before?rose:color)
+    p.text(balanceLine(before,after),x+b-49,y,16,j===1&&after<before?rose:color,'center',98)
   }
   if(task?.lights!==undefined)row(0,'星光',task.lights,opt.work!.lights!,3,gold)
   else if(task)row(0,'步骤',task.at,opt.work!.at,task.path.length,gold)
@@ -160,7 +162,7 @@ export function compareMoves(p:Paint,u:Frame,w:number,h:number){
   if(r){
     for(let i=0;i<2;i++)flameSlot(p,c-82+i*24,T+324,i<r.left,.8)
     p.icon('go',c-33,T+324,15,paper)
-    p.text(r.finisher?'一击破雾':'出招后剩 '+Math.max(0,r.left-1)+' 招',c+38,T+324,15,paper)
+    p.text(r.finisher?'一击破雾':'剩招 '+balanceLine(r.left,Math.max(0,r.left-1)),c+38,T+324,15,paper)
   }else{
     p.icon(opt.card?'book':'bolt',c-47,T+324,21,gold)
     p.text(opt.card?'答对后出招':'直接出招',c+12,T+324,15,paper)

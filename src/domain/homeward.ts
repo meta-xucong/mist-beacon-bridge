@@ -12,7 +12,7 @@ import {goldGoal,trail,type Cove} from './cove.ts'
 
 // Each stroke stores the family, line and relic. Everything on the results screen
 // is derived by replay, including the tide on the second half of the boss fight.
-export type Crossing={charter?:Charter;helm?:1|2|3;wing?:Wing;pair?:Pair;aid:number;friend?:Visitor;log:string;edition?:24|33}
+export type Crossing={precision?:true;swell?:true;charter?:Charter;helm?:1|2|3;wing?:Wing;pair?:Pair;aid:number;friend?:Visitor;log:string;edition?:24|33}
 // best carries the highest star count for unlocks. Never compare move counts across editions.
 type Slot={rush?:Crossing;rescue?:Crossing;run?:Crossing;best?:Crossing;other?:Crossing;third?:Crossing;solo?:Crossing;bare?:Crossing;weave?:Crossing}
 export const personalBest=(slot:Slot|undefined,edition:22|24|33)=>
@@ -47,10 +47,11 @@ export const emptyRun=(v:Homeward&{wing?:Wing},trial=false,helper=v.wing):Crossi
   ...!trial&&helper?{wing:helper}:{},
   ...!trial&&equipped(v)?{pair:{...equipped(v)!}}:{},
   ...!trial&&v.wild?.active?{friend:v.wild.active}:{}})
-export function previewRun(v:Homeward&{wing?:Wing},i:number,team:number[],trial=false,helper=v.wing):Crossing{
+export function previewRun(v:Homeward&{wing?:Wing},i:number,team:number[],trial=false,helper=v.wing,precision=true):Crossing{
   const row=v.ports[i]
   if(row?.run)return row.run
   const run=emptyRun(v,trial,helper),charter=assignment(i,team,!!row?.best,trial)
+  if(!trial&&team.length>=3){run.swell=true;if(precision)run.precision=true}
   if(charter&&team.length){
     run.charter=charter
     run.helm=team.length>=3?3:team.length===2?2:1
@@ -62,6 +63,8 @@ export const lastCaptain=(r:Crossing)=>r.charter==='local'&&r.log.length===6?+r.
 export type RescueHit={step:number;f:number;j:number;tool:number}
 export const rescueMethod=(tool:number)=>tool>=22?'接棒':tool>=10?'合击':''
 export type SeaBoard={
+  precision?:true
+  backwash?:'open'|'rolling'|'spent'
   charter?:Charter
   rescue?:RescueHit
   // Revisited harbours supply the visible crest and return current each turn.
@@ -309,7 +312,13 @@ export function aim(b:SeaBoard,f:number,j:number,tool:number){
     else if(duo.path==='chase')hit.forEach((_,k)=>{if(k!==j)add(k,1)})
   }
   const crest=nativeCrest||tandem&&sweep()
-  let missed=!combo?.block&&!mirror&&!cover&&!hit[danger]&&!sheltered&&tool!==4&&tool!==5&&tool!==6&&!(gift&&f===7)
+  // One risk per voyage. Legacy crossings accept any change of hand.
+  // A well-matched handoff can bank the existing shield for a side lane.
+  const rolling=b.backwash==='rolling'&&b.hearts===3&&b.step>=3&&
+    !tool&&j===danger&&hit[j]<hp
+  const braced=!!(b.precision&&rolling&&relay&&match)
+  const spill=rolling&&(!relay||!!b.precision&&!match)
+  let missed=spill||!combo?.block&&!mirror&&!cover&&!hit[danger]&&!sheltered&&tool!==4&&tool!==5&&tool!==6&&!(gift&&f===7)
   if(duo?.mood==='kind'&&duo.path==='guard'&&(missed||!heal&&b.hearts<3)){
     tandem=true
     missed=false
@@ -330,7 +339,7 @@ export function aim(b:SeaBoard,f:number,j:number,tool:number){
   if(flash)hit[j]+=wing.level
   const damage=hit.map((n,k)=>Math.min(n,b.left[k]))
   const help=rescue||splash||crest?companion:undefined
-  return {...coverStar||flash?{star:true}: {},...tandem?{tandem:true}:{},damage,gift,match,trick,release,sheltered,wind,ward:counter||b.ward&&missed,heal,hurt:missed&&!b.ward&&!rescue,...help?{help}:{}}
+  return {...braced?{brace:true}:{},...spill?{spill:true}:{},...coverStar||flash?{star:true}: {},...tandem?{tandem:true}:{},damage,gift,match,trick,release,sheltered,wind,ward:counter||b.ward&&missed,heal,hurt:missed&&!b.ward&&!rescue,...help?{help}:{}}
 }
 export function fire(b:SeaBoard,f:number,j:number,tool:number):SeaBoard{
   const a=aim(b,f,j,tool)
@@ -343,10 +352,13 @@ export function fire(b:SeaBoard,f:number,j:number,tool:number):SeaBoard{
   // shelter. A successful duo takes precedence in the replay for this wave.
   if((a.release||a.sheltered)&&(!b.rescue||tool>=10&&tool<=21))
     base.rescue={step:b.step+1,f,j,tool}
+  if(b.backwash&&b.backwash!=='spent'){
+    base.backwash=a.brace||a.spill&&a.hurt?'spent':!shift&&!tool&&j===surge(b)?'rolling':'open'
+  }
   if(tool===24)base.riposte=true
   else if(a.ward)delete base.riposte
   return {...base,...tool>=22?{batonWave:b.wave}:{},...a.star?{flew:b.step+1}:{},...a.tandem?{paired:b.step+1}:{},hearts,...a.help?{helped:b.step+1}:{},freed:b.freed||a.release,pearls:b.pearls+Number(j===pearlAt(b)),step:b.step+1,previous:f,last:shift?-1:j,turn:shift?0:b.turn+1,
-    left:shift?line(b.i,1):left,wave:shift?1:b.wave,ward:isLead(b,f)||tool===22||tool===24||b.ward&&!a.ward,
+    left:shift?line(b.i,1):left,wave:shift?1:b.wave,ward:!!a.brace||isLead(b,f)||tool===22||tool===24||b.ward&&!a.ward,
     ...(tool>=10&&tool<=21?{link:{tool,wave:b.wave,precise:b.i===4?a.release:b.i===10&&a.sheltered}}:{}),
     ...(tool>=5&&tool<=9?b.trained?{duet:true as const}:{trained:{f,tool}}:{}),
     spent:!shift&&(b.spent||tool>0&&tool<=4),won,end:won||!hearts}
@@ -370,6 +382,14 @@ export function board(i:number,run:Crossing,owned?:Record<string,number>,total=2
   if(run.friend!==undefined&&(!isVisitor(run.friend)||run.edition!==33))return
   if(run.pair!==undefined&&(run.edition!==33||!validPair(run.pair,owned)))return
   let b=source(i,run.aid,run.edition??22,run.friend,run.pair)
+  if(run.swell!==undefined){
+    if(run.swell!==true||run.edition!==33||run.log&&run.helm!==3)return
+    b.backwash='open'
+  }
+  if(run.precision!==undefined){
+    if(run.precision!==true||!run.swell||run.helm!==undefined&&run.helm!==3)return
+    b.precision=true
+  }
   if(run.charter)b.charter=run.charter
   if(run.wing!==undefined){
     if(run.edition!==33||!shapeWing(run.wing))return
@@ -510,6 +530,8 @@ export function expedition(s:Game,a:Args){
     const charter=modern&&assignment(i,team,!!row.best)
     if(charter)run.charter=charter
     run.helm=(modern||t.coast71||a.key==='crewCast')&&count>=3?3:count>1?2:1
+    if((t.balance991||a.key==='portCast')&&run.helm===3)run.swell=true
+    if((t.tactics992||a.key==='portCast')&&run.swell)run.precision=true
   }
   const next=board(i,run,s.growth.families,total,t.fieldbook,knownSkills(s))
   if(!next)return false
@@ -575,7 +597,7 @@ export function validHomeward(s:Game){
     dependencies.set(id,[...b.link?[b.link.tool]:[],...b.friend?[wildKey(b.friend)]:[]])
   }
   const readAt=(i:number,r:Crossing)=>{
-    if(!r||!shape(r,['wing','aid','log','edition','friend','pair','helm','charter'])||![0,1,2,3].includes(r.aid)||r.aid&~allies(v)||!r.log||
+    if(!r||!shape(r,['wing','aid','log','edition','friend','pair','helm','charter','swell','precision'])||![0,1,2,3].includes(r.aid)||r.aid&~allies(v)||!r.log||
       r.wing!==undefined&&!knows(s,r.wing)||r.friend!==undefined&&(!isVisitor(r.friend)||!bonded(v,r.friend)))return
     const b=board(i,r,s.growth.families,total,t.fieldbook,available)
     if(b?.pair){

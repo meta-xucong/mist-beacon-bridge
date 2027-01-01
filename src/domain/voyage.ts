@@ -40,6 +40,9 @@ export interface Voyage {
   coast65?:true
   coast70?:true
   coast71?:true
+  shore993?:true
+  tactics992?:true
+  balance991?:true
   cross73?:true
   pennants?:Scales
   sky76?:true
@@ -167,8 +170,11 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       break
     }
     case 'land':
-      if(p!=='story'||v.args.option!==undefined&&v.args.option!=='bow'&&v.args.option!=='relay62'&&v.args.option!=='coast65'&&v.args.option!=='coast70'&&v.args.option!=='coast71'&&v.args.option!=='coast72'&&v.args.option!=='coast73'&&v.args.option!=='coast74'&&v.args.option!=='coast75'&&v.args.option!=='coast76'||Object.keys(v.args).some(k=>!['key','family','option'].includes(k)))return false
-      if(v.args.option==='coast76')t.sky76=true
+      if(p!=='story'||v.args.option!==undefined&&v.args.option!=='bow'&&v.args.option!=='relay62'&&v.args.option!=='coast65'&&v.args.option!=='coast70'&&v.args.option!=='coast71'&&v.args.option!=='coast72'&&v.args.option!=='coast73'&&v.args.option!=='coast74'&&v.args.option!=='coast75'&&v.args.option!=='coast76'&&v.args.option!=='coast991'&&v.args.option!=='coast992'&&v.args.option!=='coast993'||Object.keys(v.args).some(k=>!['key','family','option'].includes(k)))return false
+      if(v.args.option==='coast993')t.shore993=true
+      if(v.args.option==='coast992'||t.shore993)t.tactics992=true
+      if(v.args.option==='coast991'||t.tactics992)t.balance991=true
+      if(v.args.option==='coast76'||t.balance991)t.sky76=true
       if(t.sky76||v.args.option==='coast75')t.twin75=true
       if(t.twin75||v.args.option==='coast74')t.pennants??={}
       if(t.pennants||v.args.option==='coast73')t.cross73=true
@@ -177,7 +183,7 @@ export function voyage(v:Command,s:Game,begin:(id:string,quest?:string)=>void) {
       if(v.args.option==='coast70'||t.coast71)t.coast70=true
       if(v.args.option==='coast65'||t.coast70)t.coast65=true
       if(v.args.option==='relay62'||t.coast65)t.relay62=true
-      if(v.args.option==='bow'||t.relay62){t.starBow=true;outfitBow(s);launchCrew(s)}
+      if(v.args.option==='bow'||t.relay62){t.starBow=true;outfitBow(s);launchCrew(s,!!t.balance991)}
       if(id!==undefined){
         if(!id||id!==guest(s)?.pet)return false
         a.id=embark(a.id,id)
@@ -324,6 +330,9 @@ import {validGrowth} from './partnerLevel.ts'
 export function validVoyage(s:Game){
   const t=s.voyage!,g=s.growth,a=s.activity,n=g.clears.length,p=t.screen
   const done=campaign.slice(0,n),area=t.area??0
+  if(t.shore993!==undefined&&(t.shore993!==true||!t.tactics992))return false
+  if(t.tactics992!==undefined&&(t.tactics992!==true||!t.balance991))return false
+  if(t.balance991!==undefined&&(t.balance991!==true||!t.sky76))return false
   if(t.coast71!==undefined&&(t.coast71!==true||!t.coast70))return false
   if(t.coast70!==undefined&&(t.coast70!==true||!t.coast65))return false
   if(t.coast65!==undefined&&(t.coast65!==true||!t.relay62))return false

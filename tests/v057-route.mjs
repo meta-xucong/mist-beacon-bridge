@@ -8,9 +8,14 @@ import {forecast,sailingChoices} from '../src/ui/portGuide.ts'
 // hits. Deliberately alternate the two routes, including both boss phases.
 export async function cross({p,read,pic,hit,final,log,solo}){
   const v73=routeVersion>=73,v72=routeVersion>=72
-  const pilot=routeVersion>=71,base=process.argv.includes('--v100')?(process.argv.includes('--published')?'artifacts/publish100/':'artifacts/v100/'):'artifacts/v0'+Math.max(71,routeVersion)+'/'
+  const pilot=routeVersion>=71,base=process.argv.includes('--accept994')?'artifacts/v0994/verified/':process.argv.includes('--accept993')?'artifacts/v0993/verified/':process.argv.includes('--accept992')?'artifacts/v0992/verified/':process.argv.includes('--accept991')?'artifacts/v0991/accepted/':process.argv.includes('--balance')?'artifacts/v0991/':process.argv.includes('--v100')?(process.argv.includes('--published')?'artifacts/publish100/':'artifacts/v100/'):'artifacts/v0'+Math.max(71,routeVersion)+'/'
+  const checkTrials=(process.argv.includes('--v099')||process.argv.includes('--v098')||process.argv.includes('--v097'))||process.argv.includes('--v096')
+  const groupedPorts=checkTrials||process.argv.includes('--v095')
+  const foldedReport=groupedPorts||process.argv.includes('--v094')||process.argv.includes('--v093')
+  const rehearsed=new Set()
   const bring=async f=>{
     if(await p.locator('[data-action="helmTeam"]:enabled').count())await hit('helmTeam')
+    if(!await p.locator('[data-action="bring-'+f+'"]:enabled').count()&&await p.locator('[data-action="teamTide"]:enabled').count())await hit('teamTide')
     await hit('bring-'+f)
   }
   const watch=pilot||process.argv.includes('--v070')
@@ -45,18 +50,41 @@ export async function cross({p,read,pic,hit,final,log,solo}){
     assert.ok(!b.step)
     if((watch||process.argv.includes('--v069'))&&i!==4&&i!==10){
       const trial=p.locator('[data-action^="weigh-assist-"]:enabled').first()
+      // The opening captain can already be best on every lane. In that
+      // case no comparison is offered. Try another visible captain without
+      // spending the first move, then restore the original before combat.
+      let switched=false
+      const untouched=checkTrials?await read():undefined
+      if(checkTrials){
+        await p.locator('[data-action^="crystal-0-"]:enabled').first().waitFor({state:'attached',timeout:5500})
+        if(solo&&!await trial.count()){
+          for(const candidate of roster){
+            if(candidate===lead)continue
+            if(i>=5&&await p.locator('[data-action="teamTide"]:enabled').count())await hit('teamTide')
+            if(!await p.locator('[data-action="bring-'+candidate+'"]:enabled').count())continue
+            await hit('bring-'+candidate)
+            switched=true
+            if(await trial.count())break
+          }
+        }
+        await trial.waitFor({state:'attached',timeout:5200})
+      }
       if(await trial.count()){
         const before=await read()
         await hit(await trial.getAttribute('data-action'))
         await pic('wave-try-'+i)
         for(const side of [0,1]){
+          if(await p.locator('[data-action="wavePick-'+side+'"]:enabled').count())await hit('wavePick-'+side)
           const next=p.locator('[data-action^="testWave-'+side+'-"]:enabled').first()
           if(await next.count())await hit(await next.getAttribute('data-action'))
         }
         await pic('wave-echo-'+i)
         await hit('foldWave')
         assert.deepEqual(await read(),before)
-        console.log('WAVE',i,'same opening, two follow-ups, cancel')
+        if(switched)await bring(lead)
+        if(checkTrials)assert.deepEqual(await read(),untouched)
+        rehearsed.add(i)
+        console.log('WAVE',i,switched?'switch and restore':'opening lead','same opening, two follow-ups, cancel')
       }
     }
     if(v72&&!solo&&i===9&&(v73||process.argv.includes('--rerun'))){
@@ -119,6 +147,24 @@ export async function cross({p,read,pic,hit,final,log,solo}){
         }
       }
       if(!solo&&j===surge(b)&&!tool&&!b.riposte&&b.step>1&&pearlAt(b)>=0&&forecast(b,f,pearlAt(b),0).hearts>=0)j=pearlAt(b)
+      if(!solo&&!action&&!tool&&forecast(b,f,j,tool).spill&&forecast(b,f,j,tool).hurt){
+        // React only to the current heart forecast. Use an offered free
+        // handoff or select the strongest safe substitute on this lane.
+        const awaitedRun=await row()
+        const options=roster.filter(k=>k!==f&&pilotAllowed(b,awaitedRun,k)&&!forecast(b,k,j,0).hurt)
+          .sort((a,c)=>forecast(b,c,j,0).total-forecast(b,a,j,0).total)
+        await p.screenshot({path:base+'breaker-'+i+'-'+b.step+'.png',scale:'css'})
+        const assist=p.locator('[data-action^="shadow-assist-"][data-action$="-'+j+'"]:enabled, [data-action^="assist-"][data-action$="-'+j+'"]:enabled').first()
+        if(await assist.count()){
+          action=await assist.getAttribute('data-action')
+          f=+action.split('-').at(-2)
+        }else{
+          f=options[0]
+          if(!await p.locator('[data-action="bring-'+f+'"]:enabled').count())await hit('teamTide')
+          await bring(f)
+        }
+        history.push('接浪')
+      }
       const next=fire(b,f,j,tool)
       await hit(action??'crystal-'+b.step+'-'+j,tool||next.end||next.wave!==b.wave?420:275)
       const saved=await row()
@@ -132,10 +178,11 @@ export async function cross({p,read,pic,hit,final,log,solo}){
     if(solo)assert.ok(!entry.length&&(watch||run.log.match(/.../g).every(a=>+a[0]===lead)))
     else assert.equal(entry.length,i===4||i===10?2:1)
     const stat={i,step:b.step,stars:stars(b),hearts:b.hearts,pearls:b.pearls,history,log:run.log,counters:n,wing:b.wing,flew:b.flew}
+    if(process.argv.includes('--accept994'))stat.run=run
     log('tidal',stat)
     console.log('PORT',i,b.step,b.hearts,b.pearls,stars(b),run.log,history.join('/'))
     await pic('two-won-'+i)
-    if(process.argv.includes('--v0913')||process.argv.includes('--v100')||((process.argv.includes('--v095')||process.argv.includes('--v094'))||process.argv.includes('--v093'))){
+    if(process.argv.includes('--v0913')||process.argv.includes('--v100')||foldedReport){
       const before=await read()
       await hit('showPort')
       await pic('two-report-'+i)
@@ -147,12 +194,18 @@ export async function cross({p,read,pic,hit,final,log,solo}){
       const before=await read()
       await hit(b.hearts<3?'seeHeart':'seePace',680)
       await pic('two-review-'+i)
+      if(process.argv.includes('--balance')){
+        await hit('recastOriginal',340)
+        assert.deepEqual(await read(),before)
+        assert.equal(await p.locator('[data-action="retryPort"]').count(),0)
+        await p.screenshot({path:base+'original-'+(solo?'desk':'touch')+'-'+i+'.png',scale:'css'})
+      }
       await hit('recast-0',680)
       await pic('two-other-'+i)
       await hit('endReview')
       assert.deepEqual(await read(),before)
     }
-    await hit(process.argv.includes('--v095')?'back':'close')
+    await hit(groupedPorts?'back':'close')
   }
   const post=await read()
   assert.deepEqual(post.study,final.study);assert.deepEqual(post.growth,final.growth)
@@ -160,5 +213,6 @@ export async function cross({p,read,pic,hit,final,log,solo}){
   else assert.equal(Object.keys(post.voyage.homeward.banners.ports).length,13)
   await pic('waves');await hit('bannerBook');await pic('album');await hit('back');await hit('rescueMap')
   await pic('hang-flags')
-  console.log('PASS 11 ports from fresh campaign',solo?(watch?'manual watch':'one actor'):'two sailing routes')
+  if(checkTrials)assert.deepEqual([...rehearsed],[0,1,2,3,5,6,7,8,9])
+  console.log('PASS 11 ports from fresh campaign',solo?(watch?'manual watch':'one actor'):'two sailing routes',rehearsed.size,'ordinary port trials')
 }

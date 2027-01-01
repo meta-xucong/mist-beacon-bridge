@@ -67,7 +67,7 @@ test('V0.41 全量原题，去掉选项后答案仍可完整输入，不要求�
       assert.equal(deskValue(q,{work},choice.id),choice.label)
     }
   }
-  assert.deepEqual([bank.length,converted,books.size,groups.size],[12326,9252,48,3])
+  assert.deepEqual([bank.length,converted,books.size,groups.size],[12326+324,9252+82,48,3])
   const q=question('Q_math_1a_rjb_exe26')
   for(const prompt of ['下面哪一个数更大？','选出可能的结果。','大约有几只？','估算结果。','下列选项中正确的是？','四舍五入到十分位。'])
     assert.equal(deskFor({...q,prompt}),undefined)

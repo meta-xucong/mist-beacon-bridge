@@ -1,7 +1,7 @@
 import {opts,offlinePage} from './offline.mjs'
 import {voices,sampleRate,synth} from '../src/platform/chimes.ts'
 import assert from 'node:assert/strict'
-import {expand} from '../src/domain/compact.ts'
+import {expand,columnEdition} from '../src/domain/compact.ts'
 import {art,packDir,landscape} from '../src/ui/paint.ts'
 import {build} from 'esbuild'
 import sharp from 'sharp'
@@ -82,7 +82,12 @@ craftSize+=Buffer.byteLength(entry)
 assert.ok(craftSize<4*1024*1024,'美术分包超限')
 console.log('美术分包',Math.ceil(craftSize/1024),'KiB')
 if(personal){
-  const lesson='GameGlobal.lessonData='+lessons+';'
+  const tutors=JSON.parse(await readFile('src/domain/studyCues.json','utf8'))
+  const payload=JSON.parse(lessons)
+  assert.deepEqual(payload.tutors,tutors,'题库与提示表不是同一版')
+  const compact=columnEdition({...payload,tutors})
+  assert.deepEqual(expand(compact),bank)
+  const lesson='GameGlobal.lessonData='+JSON.stringify(compact)+';'
   assert.ok(Buffer.byteLength(lesson)<4*1024*1024,'题卡分包超限')
   await mkdir(out+'/lessons',{recursive:true})
   await writeFile(out+'/lessons/game.js',lesson)

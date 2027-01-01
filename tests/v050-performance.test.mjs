@@ -9,7 +9,7 @@ import {site} from '../server/account-site.mjs'
 
 test('公开包压缩前后字节相同，拒绝某种编码时遵从请求，账户响应不进缓存',async t=>{
   const data=Buffer.from('完整的航行题库'.repeat(1500))
-  const app=site({html:'<meta charset="utf-8">V0.95.0',js:'',css:'',file:':memory:',base:'/game/',
+  const app=site({html:'<meta charset="utf-8">V0.99.4',js:'',css:'',file:':memory:',base:'/game/',
     assets:new Map([['lessons-123456abcdef.json',data]])})
   app.listen(0,'127.0.0.1')
   await once(app,'listening')
@@ -68,7 +68,7 @@ test('离线首次安装最多双并发，重复掉图保留旧版，单次丢�
       if(url.endsWith('test.webp')&&left-->0)throw Error('dropped')
     }}
     const caches={open:async()=>cache,delete:async name=>removed.push(name)}
-    runInNewContext(code,{self,caches,Request,URL,EDITION:'next',__ASSET_LIST__:['test.webp','test.png','data.json']})
+    runInNewContext(code,{self,caches,Request,URL,EDITION:'next',__SHELL_DIGESTS__:{},__ASSET_LIST__:['test.webp','test.png','data.json']})
     let install
     events.install({waitUntil:p=>{install=p}})
     if(faults===2)await assert.rejects(install,/INCOMPLETE_SHELL/)

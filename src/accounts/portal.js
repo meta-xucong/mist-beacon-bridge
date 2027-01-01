@@ -1,3 +1,4 @@
+import "../platform/compat.ts"
 import {boarding} from '../platform/sketch.ts'
 import {ports} from './ports.js'
 import {league} from './league.js'
@@ -22,7 +23,7 @@ window.addEventListener('error',e=>{
   window.dispatchEvent(new Event('mist-incomplete'))
   if(el){el.textContent='点这里重新靠岸';el.onclick=()=>location.reload()}
 },true)
-const plain=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const plain=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
 const skin=n=>`<canvas aria-hidden="true" data-art="${n}" class="skin"></canvas>`
 const icon=(k,n=36)=>`<canvas aria-hidden="true" data-art="${k}" class="art" style="width:${n}px;height:${n}px"></canvas>`
 const btn=(key,title,style='',extra='')=>`<button type="button" data-act="${key}" class="${style}" ${extra}>${style.includes('link')||style==='add'?'':skin(style==='go'?'go':'blue')}${title}</button>`
@@ -216,7 +217,7 @@ function gate(images,resolve,tools){
   function restart(){
     blocked=true
     wrap.style.display='none'
-    window.speechSynthesis?.cancel()
+    try{window.speechSynthesis?.cancel()}catch{}
     location.replace(location.pathname)
   }
   let honors
@@ -626,11 +627,11 @@ function gate(images,resolve,tools){
     document.getElementById('tideflash')?.remove()
     honors?.stop()
     wrap.style.display='none'
-    window.speechSynthesis?.cancel()
+    try{window.speechSynthesis?.cancel()}catch{}
     root.hidden=false
     show('locked',title(label)+btn('reload','重新连接','go'))
   }
-  let checking=false,activity=false,lastCheck=0
+  let checking=false,activity=false,lastCheck=0,network=0,repeat=false
   const report=()=>{activity=true}
   window.addEventListener('pointerdown',report)
   window.addEventListener('keydown',report)
@@ -640,12 +641,15 @@ function gate(images,resolve,tools){
     return pass?.ship.id===session.ship.id&&!pass.ship.cloud
   }
   async function verify(){
-    if(checking||blocked||busy||document.hidden)return
+    if(blocked||busy||document.hidden)return
+    if(checking){repeat=true;return}
+    const generation=network
+    const current=()=>generation===network&&!blocked&&!busy&&!document.hidden
     checking=true
     const old=session.tag
     try{
       const r=activity&&session.role==='player'&&!session.cold?await ask('touch'):await post('status','')
-      if(blocked||busy||old!==session.tag)return
+      if(!current()||old!==session.tag)return
       if(session.cold&&r.ship?.id===session.ship.id&&!!r.ship.cloud===!!session.ship.cloud&&r.remember){
         session=r
         if(!playing)return restart()
@@ -659,34 +663,47 @@ function gate(images,resolve,tools){
         if(changed||honors?.away)honors?.connect()
         else honors?.refresh()
       }
-      if(playing&&sea.running)sea.verify(r)
+      if(playing&&sea.running)await sea.verify(r)
+      if(!current())return
       activity=false
       lastCheck=Date.now()
       root.style.visibility='';wrap.style.visibility=''
     }catch(e){
-      if(old!==session.tag||busy)return
+      if(!current()||old!==session.tag)return
       if(e.message==='STALE'){forgetPass();return restart()}
       const pass=session.cold&&offlinePass()
       if(old&&(pass&&pass.ship.id===session.ship.id&&pass.slot===session.slot||localPass()||sea.canStay())){
         root.style.visibility='';wrap.style.visibility='';lastCheck=Date.now()
       }else if(old)lock('暂时连不上')
       else {root.style.visibility='';wrap.style.visibility=''}
-    }finally{checking=false}
+    }finally{
+      checking=false
+      if(repeat){repeat=false;void verify()}
+    }
   }
   if(channel)channel.onmessage=()=>{if(!blocked)lock('另一页已换船')}
-  window.addEventListener('online',()=>void verify())
+  window.addEventListener('online',()=>{network++;void verify()})
   window.addEventListener('offline',()=>{
+    network++
     if(session.tag&&playing&&!localPass()&&!sea.canStay())lock('暂时连不上')
+    else if(session.tag&&!document.hidden)void verify()
   })
+  function suspend(){
+    if(!session.tag||blocked)return
+    network++
+    sea.pause()
+    wrap.style.visibility='hidden';root.style.visibility='hidden'
+  }
   document.addEventListener('visibilitychange',()=>{
     if(!session.tag||blocked)return
-    if(document.hidden){root.style.visibility='hidden';wrap.style.visibility='hidden'}
+    if(document.hidden)suspend()
     else void verify()
   })
-  window.addEventListener('pageshow',e=>{if(e.persisted)restart()})
-  window.addEventListener('pagehide',()=>{
-    if(session.tag){wrap.style.visibility='hidden';root.style.visibility='hidden'}
+  window.addEventListener('pageshow',e=>{
+    if(e.persisted)restart()
+    else if(session.tag&&wrap.style.visibility==='hidden')void verify()
   })
+  window.addEventListener('pagehide',suspend)
   let polling=false
   setInterval(async()=>{
     if(busy||blocked||document.hidden)return

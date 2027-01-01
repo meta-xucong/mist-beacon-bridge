@@ -50,7 +50,14 @@ test('V0.32 原测评的 30 张卡按题意给方法，覆盖四科九册',perso
   for(const [id,key] of cases){
     const q=question(id)
     assert.ok(coach(q,2).includes(key),id+' '+coach(q,2))
-    assert.ok(!coach(q,2).includes(q.hint))
+    // The V2.3 cards can carry their own second-level method. Test what the child sees.
+    assert.notEqual(coach(q,1),coach(q,2),id)
+    const levels={
+      Q_math_2b_rjb_exe7:['先把发出的搬走。','发出要减，补进要加。按箭头一步步搬。'],
+      Q_math_8a_rjb_exe14:['看一看「分母」','试着找出让分母变为零的数，把它排除。']
+    }[id]
+    if(levels)assert.deepEqual([coach(q,1),coach(q,2),q.hint],[...levels,levels[1]])
+    else assert.ok(!coach(q,2).includes(q.hint))
     assert.ok(coach(q,3).includes(q.explanation))
   }
   assert.deepEqual(cases.slice(0,6).map(([id])=>paperTool(question(id).prompt)),['搬箱','对折',undefined,'分组','划卡','配对'])
@@ -68,7 +75,7 @@ test('V0.32 全部可发题卡都有独立求助层，换上无关章节不能�
     if(source!=='单题')assert.equal(coach(q,2),coach({...q,hint:'另一章的提示'},2))
     assert.ok(coach(q,1)&&coach(q,2)&&coach(q,3).includes(q.explanation))
   }
-  assert.deepEqual([bank.length,volumes.size,primary],[12326,48,1063])
+  assert.deepEqual([bank.length,volumes.size,primary],[12326+324,48,1063+130])
   const alien={...question(cases[0][0]),prompt:'图案中的两个色块有什么不同？',hint:'除法'}
   assert.equal(guidance(alien).source,'读题')
   assert.doesNotMatch(coach(alien,2),/除法|仓库/)
@@ -105,10 +112,10 @@ test('V0.32 故事始终位于左上角，挡浪和拉绳是互斥的触点，�
     g.act('land');g.act('charge');g.pick()
     assert.equal(present(g.state).reef.left,2)
     const start=screen(g.state,'play',w,h)
-    assert.ok(start.includes('brace')&&!start.includes('secure-rope'))
+    assert.ok(start.includes('guard')&&!start.includes('brace')&&!start.includes('secure-rope'))
     g.act('attack',{skill:'guard'})
     const rope=screen(g.state,'play',w,h)
-    assert.ok(!rope.includes('brace')&&rope.includes('secure-rope'))
+    assert.ok(!rope.includes('brace')&&!rope.includes('guard')&&!rope.includes('secure-rope')&&rope.includes('steady-rope')&&rope.includes('lift-rope'))
     g.no('attack',{skill:'guard'})
     g.act('secure',{key:'rope'})
     g.no('secure',{key:'rope'})

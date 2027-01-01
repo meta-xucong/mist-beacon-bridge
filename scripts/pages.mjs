@@ -7,7 +7,7 @@ import {edition} from './edition.mjs'
 import {build} from 'esbuild'
 import {gzipSync} from 'node:zlib'
 import {releaseLoader} from '../server/launch.mjs'
-import {expand} from '../src/domain/compact.ts'
+import {expand,columnEdition} from '../src/domain/compact.ts'
 import {allQuestions,installLibrary} from '../src/domain/content.ts'
 import {art} from '../src/ui/paint.ts'
 
@@ -23,9 +23,9 @@ assert.deepEqual(new Set(Object.keys(images)),new Set(art))
 const library=expand(bank)
 assert.equal(library.courses.length,48)
 assert.equal(library.courses.flatMap(c=>c.points).length,149)
-assert.equal(library.items.length,12272)
+assert.equal(library.items.length,12596)
 installLibrary(library)
-assert.equal(allQuestions.filter(q=>q.ref).length,12326)
+assert.equal(allQuestions.filter(q=>q.ref).length,12650)
 
 const files=new Map([['.nojekyll',''],['NOTICE.txt',notice]])
 const embed={},small={},sketch={}
@@ -58,7 +58,9 @@ const boarding=['cove','night','enamel','foundry','friends','dockyard','charms']
 assert.ok(boarding.every(name=>name in embed))
 const early=Object.fromEntries(boarding.map(k=>[k,sketch[k]]))
 for(const key of boarding)delete sketch[key]
-const lessons=JSON.stringify(bank)
+const lessons=JSON.stringify(columnEdition(bank))
+const restored=expand(JSON.parse(lessons))
+assert.deepEqual(restored,library,'Compressed edition changed a question or its metadata')
 const catalog='lessons-'+hash(lessons).slice(0,12)+'.json'
 files.set(catalog,lessons)
 const app=await build({entryPoints:['src/platform/browser.ts'],bundle:true,minify:true,
@@ -71,7 +73,7 @@ const game=(live?'':'document.getElementById("sketch").textContent='+JSON.string
 for(const forbidden of ['/api/v1/adventure','/api/v1/race','/api/v1/account','/identity.js','/api/week','/api/cup','xgteacher-self-study-skills/data','id="source"']){
   assert.ok(!game.includes(forbidden),'Unexpected in Pages bundle: '+forbidden)
 }
-assert.deepEqual(new Set(lessons.match(/Q_[a-z0-9_]+_rjb_[a-z0-9_]+/g)),new Set(library.items.map(q=>q.id)))
+assert.deepEqual(new Set(restored.items.map(q=>q.id)),new Set(library.items.map(q=>q.id)))
 const js='game-'+hash(game).slice(0,12)+'.js'
 files.set(js,game)
 const integrity='sha256-'+Buffer.from(hash(lessons),'hex').toString('base64')
@@ -110,4 +112,4 @@ if(live){
   const manifest=Object.fromEntries([...files].filter(([name])=>name!=='.nojekyll').map(([name,body])=>[name,hash(body)]))
   writeFileSync(dir+'/manifest.json',JSON.stringify(manifest))
 }
-console.log(dir,files.size,'files, '+art.length+' image pairs, 48 courses, 149 topics, 12272 catalogue + 54 original cards')
+console.log(dir,files.size,'files, '+art.length+' image pairs, 48 courses, 149 topics, 12596 catalogue + 54 original cards')

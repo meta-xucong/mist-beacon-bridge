@@ -60,7 +60,11 @@ export function site({html,js,css,worker='',file,origin='',clock,base='/',assets
   const header=boot.replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+css+'</style>')
   const startup=landing?header.replace(/<script [^>]+><\/script>/,''):header.replace('defer ','defer fetchpriority="high" ')
   const page=Buffer.from(assets.size?html.replace('<meta charset="utf-8">',s=>s+startup):html.replace('</head>',boot+'</head>'))
+  const checks=Object.fromEntries([['',page],['identity.js',js],['identity.css',css],...assets]
+    .filter(([name])=>!name||/\.(js|json|css)$/.test(name))
+    .map(([name,body])=>[name,'sha256-'+createHash('sha256').update(body).digest('base64')]))
   worker=worker.replace('__ASSET_LIST__',JSON.stringify([...assets.keys()])).replace('__BUILD_ID__',sha(page).slice(0,16))
+    .replace('__SHELL_DIGESTS__',JSON.stringify(checks))
   const encoded=new Map()
   if(assets.size){
     for(const [key,body] of assets)if(/\.(js|json)$/.test(key))encoded.set(key,variants(body))

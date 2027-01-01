@@ -309,8 +309,10 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
     fins(p,c+36,y+83,13,run.wing?mint:dusk)
     if(!run.wing)p.line([c+23,y+93,c+49,y+73],'#ff9678',2.5)
   }else jewels(p,c-55,y+83,run.stars,run.pearls,20)
-  fins(p,l+19,y+84,12,run.wing?mint:dusk)
-  p.text('×'+Number(run.wing),l+36,y+84,14,run.wing?paper:dusk,'left')
+  if(!keep){
+    fins(p,l+19,y+84,12,run.wing?mint:dusk)
+    p.text('×'+Number(run.wing),l+36,y+84,14,run.wing?paper:dusk,'left')
+  }
   p.text(n+' / '+total,l+b-30,y+83,14,paper)
   const open=run.key
   let last=2,entry=2
@@ -388,8 +390,10 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
       glow(p,x,z,24+Math.sin(t*3)*2,tone,.52)
       p.circle(x,z+dy,radius,bridge?'#08265029':dy?'#286877':'#0c2847',tone,2.3)
       if(move==='fly'){
-        fins(p,x,z+radius-1,11,mint)
-        p.line([x+10,z+radius-1,x+16,z+radius-1],mint,2)
+        const y0=z+radius-1+dy
+        p.box(x-20,y0-9,40,18,9,ink,mint,1)
+        fins(p,x-9,y0,8,mint)
+        p.text('−1',x+8,y0,13,paper)
       }
       else if(move==='wind')p.line([x-9,z+radius,x-2,z+radius-3,x+4,z+radius,x+9,z+radius-4],lilac,2.6)
       else p.line([x-5,z+radius,x,z+radius-4,x+5,z+radius],paper,2)
@@ -470,16 +474,17 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
     p.icon('back',dock+undo/2,foot-10,18,gold)
   }
   const asked=candidates.find(v=>watch(v.i,v.j)===scout)
-  const focus=asked??candidates.find(v=>v.i===n&&reach(run,v.j,rows[n])&&v.tile!=='shell')??
-    candidates.find(v=>v.tile!=='shell'&&v.tile!=='gate')??candidates[0]
+  // Never teach a future row as though it were the move in hand.
+  const focus=asked??candidates.find(v=>v.i===n&&reach(run,v.j,rows[n])&&v.tile!=='shell')
+  const air=rows[n].some((_,j)=>reach(run,j,rows[n])==='fly')
   const panel=dock+b*.30+6,width=b*.70-62
   // In landscape the preview occupies the space between the goal and controls.
   const center=side?dock+b/2:panel+width*.5,cy=side?foot-102:foot+24
   const previewL=side?dock+16:panel,previewW=side?b-32:width,previewH=side?116:48
-  if((run.wind&&!asked)||focus){
-    const now=run.wind&&!asked
-    const lead=now?'wind':focus.tile==='gate'?'key':focus.tile
-    const dy=now?0:p.button('look-'+watch(focus.i,focus.j),'看一看，'+title[lead],previewL,cy-previewH/2,previewW,previewH)
+  const now=run.wind&&!asked
+  if(focus||now){
+    const lead=(!focus||now)?'wind':focus.tile==='gate'?'key':focus.tile
+    const dy=(!focus||now)?0:p.button('look-'+watch(focus.i,focus.j),'看一看，'+title[lead],previewL,cy-previewH/2,previewW,previewH)
     if(!now)tablet(p,previewL,cy-previewH/2+dy,previewW,previewH,'#1a4769','#0d233d',asked?mint:'#5388a5')
     if(side){p.c.save();p.c.translate(center,cy);p.c.scale(1.75,1.75);p.c.translate(-center,-cy)}
     const x1=center-(side?54:width*.30),x2=center+(side?54:width*.30)
@@ -493,16 +498,23 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
       }
     }else if(lead==='shell'){
       for(const d of [-1,1])pearl(p,x2+d*7,cy,5.8)
-    }else token(p,rows[focus.i][currentExit(lead,focus.j)],x2,cy,false)
+    }else if(focus)token(p,rows[focus.i][currentExit(lead,focus.j)],x2,cy,false)
     if(side)p.c.restore()
-  }else if(missingWing&&run.wing){
+  }else if(air){
+    const step=Math.min(32,previewW/5),x=center-2*step
+    p.line([x,cy,x+step,cy],gold,2.5)
+    for(const xx of [x,x+step])p.circle(xx,cy,5,ink,gold,2)
+    p.line([center-5,cy-13,center-5,cy+13],'#648098',1.2)
+    const a=center+5,dx=(2*step-5)/2
+    for(let k=0;k<10;k++){
+      const f=k/10
+      p.circle(a+dx*2*f,cy+5-13*Math.sin(Math.PI*f),1.5,mint)
+    }
+    for(let k=0;k<3;k++)p.circle(a+dx*k,cy+5,k===1?2.5:5,ink,k===1?dusk:mint,2)
+    fins(p,a+dx,cy-9,9,mint)
+  }else if(missingWing&&run.wing&&!keep){
     fins(p,center-31,cy,13,mint)
     for(let j=0;j<3;j++)p.star(center-5+j*18,cy,8.5,gold)
-  }else if(!run.wing){
-    jewels(p,center-42,cy,run.stars,run.pearls,15)
-  }else{
-    fins(p,center-width*.34,cy,13,mint)
-    p.text('跨两格',center+12,cy,15,mint,'center',width*.63)
   }
   if(side){p.pill('retryStar','重来',dock+undo+8,foot,b-undo-8,48,false,15,!n);return}
   const x0=dock+b-48

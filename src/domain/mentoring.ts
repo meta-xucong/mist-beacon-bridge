@@ -4,7 +4,7 @@ import {stage} from './content.ts'
 import {patternFor} from './feint.ts'
 import {linedUp,scores,watch} from './pennants.ts'
 import {milestones} from './partnerLevel.ts'
-import {inDuel} from './duel.ts'
+import {inDuel,needsChase} from './duel.ts'
 
 type Fight=Game['activity']
 
@@ -14,7 +14,7 @@ export function secondHand(a:Fight,forecast=false){
   const steps=a.turns
   if(!inDuel(a)||a.mission||!a.volley||!steps||steps.length!==(forecast?2:3))return
   const [one,two,last]=steps
-  if(!watch(a)||one.active===two.active)return
+  if(!watch(a)||one.active===two.active||needsChase(a,two.active,steps))return
   if(!forecast&&(last.active!==two.active||last.skill!==patternFor(a)?.skill))return
   return two.active
 }

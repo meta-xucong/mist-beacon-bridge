@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
 import ts from 'typescript'
 import assert from 'node:assert/strict'
 import {art} from '../src/ui/paint.ts'
@@ -30,5 +33,10 @@ export function edition(html){
   }
   visit(tree)
   assert.ok(bank&&images)
-  return {bank,images}
+  // The legacy HTML supplies the artwork. Only the reviewed game data ships.
+  const data=gunzipSync(readFileSync(new URL('../assets/lessons-v26.json.gz',import.meta.url)),{maxOutputLength:4507726})
+  assert.equal(createHash('sha256').update(data).digest('hex'),'b6cc0c42e71f0887b0e000089313f1e0315e809cb08787e8ff5872cf8ea35ced')
+  const current=JSON.parse(data)
+  assert.deepEqual(current.tutors,JSON.parse(readFileSync(new URL('../src/domain/studyCues.json',import.meta.url),'utf8')))
+  return {bank:current,images}
 }

@@ -1,3 +1,4 @@
+import "./compat.ts"
 import {firstBurst} from '../ui/rigging.ts'
 import {board} from '../domain/homeward.ts'
 import {activation} from './activation.ts'
@@ -17,7 +18,7 @@ import {browserCup} from './cup.ts'
 import {art,type Images} from '../ui/paint.ts'
 declare const GITHUB_PAGES:boolean
 declare const ONLINE_GAME:boolean
-import {boarding,thumbnails,type Sketch} from './sketch.ts'
+import {boarding,picture,thumbnails,type Sketch} from './sketch.ts'
 declare const SCENE_SKETCH:Sketch
 import {installLibrary,allQuestions} from '../domain/content.ts'
 import {expand} from '../domain/compact.ts'
@@ -37,7 +38,13 @@ const prompt=document.getElementById('status')!
 const ctx=canvas.getContext('2d',{alpha:false})!
 let sound:AudioContext|undefined
 function unlock(){
-  try {sound??=new AudioContext();if(sound.state==='suspended')void sound.resume().catch(()=>{})}catch{}
+  try {
+    if(!sound||sound.state==='closed'){
+      const Context=window.AudioContext||(window as any).webkitAudioContext
+      sound=new Context() as AudioContext
+    }
+    if(sound.state!=='running')void sound.resume().catch(()=>{})
+  }catch{}
 }
 
 const wav=new Map<Tone,AudioBuffer>()
@@ -95,17 +102,6 @@ async function play(){
   const twice=async <T>(read:()=>Promise<T>)=>{
     try{return await read()}catch{return read()}
   }
-  const picture=async(path:string,timeout=slow?45000:18000)=>{
-    const image=new Image()
-    image.src=path
-    let timer=0
-    try{
-      await Promise.race([image.decode(),new Promise<never>((_,reject)=>{
-        timer=window.setTimeout(()=>{image.removeAttribute('src');reject(Error('PICTURE_TIMEOUT'))},timeout)
-      })])
-      return image
-    }finally{clearTimeout(timer)}
-  }
   type Atlas=typeof art[number]
   let refresh=()=>{}
   // The scene is immediately drawable. Only textures actually used by the scene
@@ -113,6 +109,8 @@ async function play(){
   const stream=(base:Record<string,HTMLImageElement>)=>{
     const queue:Atlas[]=[],requested=new Set<Atlas>(),missing=new Set<Atlas>()
     let active=0,frame=0
+    const hints=navigator as Navigator&{deviceMemory?:number;connection?:{saveData?:boolean}}
+    const parallel=hints.connection?.saveData||(hints.deviceMemory??8)<=2?1:2
     function redraw(){
       if(frame)return
       frame=requestAnimationFrame(()=>{
@@ -123,22 +121,25 @@ async function play(){
       })
     }
     async function pump(){
-      if(active>=2||!queue.length)return
+      if(active>=parallel||!queue.length||document.hidden)return
       const key=queue.shift()!
       active++
       const [path,scale]=compact?SMALL_ART[key]:[EMBED[key],1] as const
       try{
-        const image=await twice(()=>picture(path)).catch(()=>picture(path,60000))
+        const image=await twice(()=>picture(path,slow?45000:18000)).catch(()=>picture(path,60000))
         base[key]=Object.assign(image,{atlasScale:1/scale})
         redraw()
       }catch{missing.add(key)}
       finally{active--;void pump()}
     }
-    window.addEventListener('online',()=>{
+    function refill(){
+      if(document.hidden)return
       for(const key of missing)queue.push(key)
       missing.clear()
-      void pump()
-    })
+      for(let i=0;i<parallel;i++)void pump()
+    }
+    window.addEventListener('online',refill)
+    document.addEventListener('visibilitychange',refill)
     for(const key of art){
       if(!base[key])throw Error('PREVIEW')
       Object.defineProperty(images,key,{enumerable:true,get(){
@@ -174,9 +175,9 @@ async function play(){
       }finally{clearTimeout(timer)}
     })
     const data=expand(rows)
-    if(data.items.length!==12272||data.courses.length!==48)throw Error('COURSE_COUNT')
+    if(data.items.length!==12596||data.courses.length!==48)throw Error('COURSE_COUNT')
     installLibrary(data)
-    if(allQuestions.filter(q=>q.ref).length!==12326)throw Error('COURSE_EXTRA')
+    if(allQuestions.filter(q=>q.ref).length!==12650)throw Error('COURSE_EXTRA')
     progress(2,'点亮灯塔…')
   }
   const prepare=async()=>{
@@ -186,9 +187,14 @@ async function play(){
       stream({...first,...scenes})
     }else{
       // Original embedded format and browsers without WebP support.
-      await Promise.all([...(splitBundle?[library()]:[]),...art.map(async key=>{
-        images[key]=splitBundle?await twice(()=>picture(EMBED[key],90000)):await picture(EMBED[key],90000)
-      })])
+      const queue=art.slice()
+      async function loadAtlas(){
+        for(let key=queue.shift();key;key=queue.shift()){
+          const path=EMBED[key]
+          images[key]=splitBundle?await twice(()=>picture(path,90000)):await picture(path,90000)
+        }
+      }
+      await Promise.all([...(splitBundle?[library()]:[]),...Array.from({length:compact?2:4},loadAtlas)])
       if(splitBundle)document.documentElement.dataset.art='full'
     }
     progress(3,'靠岸了')
@@ -198,8 +204,9 @@ async function play(){
   let previousDepth=0
   const focusIds:string[]=[]
   const speech=window.speechSynthesis
-  const voice=()=>speech?.getVoices().find(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang))
-  voice()
+  const voice=()=>{
+    try{return speech?.getVoices().find(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang))}catch{return undefined}
+  }
   const inputSource=activation()
   const pages=typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES
   const gated=(!pages||typeof ONLINE_GAME!=='undefined'&&ONLINE_GAME)&&location.protocol.startsWith('http')&&document.querySelector('meta[name="mist-identity"]')
@@ -213,10 +220,10 @@ async function play(){
   const cloud=identity?.cloud
   const honor=identity?.honor??createHonors(images,space)
   const wrap=document.getElementById('wrap')!
-  let bounds=wrap.getBoundingClientRect(),shape='',lastPage='',main=-1
+  let bounds=wrap.getBoundingClientRect(),density=devicePixelRatio||1,shape='',lastPage='',main=-1
   let lastRun:object|undefined,seaEnded=false
   function fit(u:Frame){
-    const {width,height}=bounds
+    const width=bounds.width||390,height=bounds.height||844
     const phone=height<530&&width>=500&&width>=height*1.17
     const m=u.model
     const i=Number(u.focus)
@@ -230,7 +237,7 @@ async function play(){
     const chart=phone&&['roots','twins','sky','twinBook'].includes(u.panel)
     const crew=phone&&u.panel==='play'&&['crew','finish','evolved','shop'].includes(m.screen)
     const compactPanel=phone&&['lampNight','lapCheck','original','voyageReplay','crewStories','trial','homeward','bannerBook','coatRoom','tideRoom'].includes(u.panel)
-    const family=phone&&(['transform','permit','shelves','contents','family','scope','placement','pace','trends','trail'].includes(u.panel)||
+    const family=phone&&(['hub','transform','permit','shelves','contents','family','scope','placement','pace','trends','trail','bookmark','confirmEnd','mistakes','report','tag'].includes(u.panel)||
       u.panel==='lesson'&&(!!m.summary||!!m.lesson&&!m.lesson.expired))
     const side=phone&&(chart||crew||family||compactPanel||split||!!currentPage(u)||['pause','enroll','switch','arcade','starNest','starEgg','starBench'].includes(u.panel)||u.panel==='play'&&(
       ['map','title','starter','story'].includes(m.screen)||m.screen==='fight'))
@@ -253,7 +260,7 @@ async function play(){
       const unit=tall?Math.min(1,width/vw):Math.min(width/vw,height/vh)
       wrap.dataset.layout=sheet||chart||crew||family||sailing||compactPanel?'side':key
       root.style.width=vw*unit+'px';root.style.height=vh*unit+'px'
-      const px=Math.min(compact?2:2.5,devicePixelRatio*unit)
+      const px=Math.min(compact?2:2.5,density*unit,Math.sqrt(2400000/(vw*vh)))
       canvas.width=Math.round(vw*px);canvas.height=Math.round(vh*px)
       ctx.setTransform(canvas.width/vw,0,0,canvas.height/vh,0,0)
       syncScroll()
@@ -280,14 +287,16 @@ async function play(){
     cupMode:room?onDevice?'home':'local':undefined,
     canRead:()=>!!voice(),
     read:speech?text=>{
-      speech.cancel()
+      try{speech.cancel()}catch{return false}
       if(!text)return true
       hush()
       const local=voice()
       if(!local)return false
-      const utterance=new SpeechSynthesisUtterance(text.replace(/[＋+]/g,'加').replace(/[−－]/g,'减').replace(/×/g,'乘').replace(/÷/g,'除以').replace(/[＝=]/g,'等于'))
-      utterance.lang=local.lang;utterance.voice=local;utterance.rate=.86;speech.speak(utterance)
-      return true
+      try{
+        const utterance=new SpeechSynthesisUtterance(text.replace(/[＋+]/g,'加').replace(/[−－]/g,'减').replace(/×/g,'乘').replace(/÷/g,'除以').replace(/[＝=]/g,'等于'))
+        utterance.lang=local.lang;utterance.voice=local;utterance.rate=.86;speech.speak(utterance)
+        return true
+      }catch{return false}
     }:undefined,
     localWeek:identity?scopedWeek(space,identity.allowed):pages||onDevice||location.protocol==='file:'?pageWeek:undefined,
     week:typeof GITHUB_PAGES!=='undefined'&&GITHUB_PAGES?undefined:location.protocol.startsWith('http')&&document.querySelector('meta[name="mist-week"][content="1"]')?async body=>{
@@ -333,7 +342,7 @@ async function play(){
         el.dataset.action=b.id
         Object.assign(el.style,{left:b.x/vw*100+'%',top:b.y/vh*100+'%',width:b.w/vw*100+'%',height:b.h/vh*100+'%'})
         // Pointer input is checked by the shared hit tester. Retain keyboard activation.
-        el.onclick=e=>{if(inputSource.allow(e)&&el.isConnected&&!el.disabled){unlock();void app.input(b.id)}}
+        el.onclick=e=>{if(!asleep&&wrap.style.visibility!=='hidden'&&inputSource.allow(e)&&el.isConnected&&!el.disabled){unlock();void app.input(b.id)}}
         return el
       })
       const wanted=new Set<HTMLElement>(controls)
@@ -346,45 +355,94 @@ async function play(){
         ;(buttons.find(b=>b.dataset.action===candidate)??buttons[0])?.focus({preventScroll:true})
       }
     }})
-  const resize=()=>{
-    const next=wrap.getBoundingClientRect()
-    if(!next.width||!next.height||shape&&next.width===bounds.width&&next.height===bounds.height)return
-    if(main!==-1&&root.hasPointerCapture(main))root.releasePointerCapture(main)
-    main=-1;bounds=next;shape=''
-    app.resize(vw,vh)
+  let layoutFrame=0,asleep=false,paintFrame=0,contextLost=false
+  function release(){
+    const pointer=main
+    main=-1
+    if(pointer!==-1&&root.hasPointerCapture(pointer))root.releasePointerCapture(pointer)
+    app.cancel()
   }
-  resize()
+  function measure(){
+    if(layoutFrame)cancelAnimationFrame(layoutFrame)
+    layoutFrame=0
+    const next=wrap.getBoundingClientRect()
+    if(!next.width||!next.height||document.hidden||asleep||contextLost){release();return false}
+    const ratio=devicePixelRatio||1
+    if(shape&&next.width===bounds.width&&next.height===bounds.height&&density===ratio)return true
+    release()
+    bounds=next;density=ratio;shape=''
+    app.resize(vw,vh)
+    return true
+  }
+  function resize(){
+    if(main!==-1)release()
+    if(!layoutFrame&&!asleep)layoutFrame=requestAnimationFrame(measure)
+  }
+  measure()
+  window.addEventListener('orientationchange',resize)
   window.addEventListener('resize',resize)
+  window.visualViewport?.addEventListener('resize',resize)
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(wrap)
+  canvas.addEventListener('contextlost',()=>{contextLost=true;release()})
+  canvas.addEventListener('contextrestored',()=>{
+    contextLost=false;shape='';measure();app.draw(true)
+  })
   function coord(e:PointerEvent):[number,number] {
     const rect=canvas.getBoundingClientRect()
     return [(e.clientX-rect.left)/rect.width*vw,(e.clientY-rect.top)/rect.height*vh]
   }
   root.onpointerdown=e=>{
-    if(main!==-1||!e.isPrimary||e.button!==0)return
+    if(main!==-1||!e.isPrimary||e.button!==0||wrap.style.visibility==='hidden'||!measure())return
     unlock();if(shape!=='long')e.preventDefault()
     main=e.pointerId;root.setPointerCapture(main);app.down(...coord(e))
   }
-  root.onpointermove=e=>{if(e.isPrimary)app.move(...coord(e))}
+  root.onpointermove=e=>{if(!asleep&&e.isPrimary&&main===e.pointerId)app.move(...coord(e))}
   root.onpointerup=e=>{
     inputSource.pointer(e)
-    if(main===e.pointerId){main=-1;app.up(...coord(e))}
+    if(main===e.pointerId&&measure()&&main!==-1){main=-1;app.up(...coord(e))}
   }
   root.onpointercancel=root.onlostpointercapture=e=>{
     if(main===e.pointerId){inputSource.pointer(e);main=-1;app.cancel()}
   }
-  window.addEventListener('blur',()=>{main=-1;app.cancel()})
+  window.addEventListener('blur',release)
   root.onpointerleave=()=>{if(main===-1)app.cancel()}
-  document.onvisibilitychange=()=>{
-    if(document.hidden){app.hide();main=-1;void sound?.suspend()}
-    else app.resume()
+  function sleeping(){
+    if(asleep)return
+    asleep=true
+    release()
+    app.hide()
+    cancelAnimationFrame(layoutFrame);layoutFrame=0
+    cancelAnimationFrame(paintFrame);paintFrame=0
+    try{void sound?.suspend().catch(()=>{})}catch{}
   }
-  window.addEventListener('keydown',e=>{if(document.querySelector("#honors[open]"))return;if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();if(!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey){unlock();if(e.key!=='Enter'||!(e.target instanceof HTMLButtonElement))app.key(e.key)}})
+  function wake(){
+    if(document.hidden)return
+    const was=asleep
+    asleep=false
+    measure()
+    if(was){
+      app.resume()
+      if(sound)unlock()
+      if(!paintFrame)paintFrame=requestAnimationFrame(loop)
+    }
+  }
+  document.addEventListener('visibilitychange',()=>document.hidden?sleeping():wake())
+  window.addEventListener('pagehide',sleeping)
+  window.addEventListener('pageshow',wake)
+  document.addEventListener('freeze',sleeping)
+  document.addEventListener('resume',wake)
+  window.addEventListener('keydown',e=>{if(asleep||document.hidden||wrap.style.visibility==='hidden'||document.querySelector("#honors[open]"))return;if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();if(!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey){unlock();if(e.key!=='Enter'||!(e.target instanceof HTMLButtonElement))app.key(e.key)}})
   await app.start()
   document.getElementById('loading')!.hidden=true
   refresh=()=>app.draw(true)
-  function loop(){app.draw();requestAnimationFrame(loop)}
-  loop()
+  function loop(){
+    paintFrame=0
+    if(asleep)return
+    if(!contextLost)app.draw()
+    paintFrame=requestAnimationFrame(loop)
+  }
+  if(document.hidden)sleeping()
+  else if(!paintFrame)loop()
 }
 play().catch(e=>{
   window.dispatchEvent(new Event('mist-incomplete'))

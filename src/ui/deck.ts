@@ -161,14 +161,14 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
     const rescue=m.route&&!m.route.saved&&m.escorts[j]
     const demo=m.route&&!m.route.saved&&demonstrating(ui)
     const coached=routeMark(ui)
-    const glow=guiding?match:trick?.relay?!!focus:combo||(!drops&&(coached?coached===id&&!ui.gated:!ui.gated&&(demo?m.routeMove:m.suggestion)===id&&enabled&&!m.partner&&
-      (m.route?demo||m.hp<=m.revenge:!(m.sea?.available&&(!m.index||m.sea.coast)))))
+    const glow=guiding?match:trick?.relay?!!focus:combo||(!drops&&!ui.gated&&enabled&&
+      (coached?coached===id:!m.partner&&(demo?m.routeMove===id:(m.hp<=m.revenge||m.work)&&m.suggestion===id)))
     tablet(p,left,ty,stepw,steph,from,to,active?white:drops?"#ff967f":combo&&(!trick?.relay||focus)?gold:link&&!trick?.relay?mint:glow?gold:trim,active||glow||!!link&&!trick?.relay,!enabled)
     p.box(left+9,ty+5,stepw-18,steph*.39,r-5,p.grad(ty,steph*.47,active?'#ffffff33':'#ffffff18','#ffffff00'))
     const width=Math.min(stepw*.37,steph*.80)
     const ix=left+width*.5+stepw*.055
     p.c.globalAlpha=enabled?1:.61
-    if(!guiding&&!drops&&(!trick?.relay||focus)&&(enabled&&j===2||combo))corona(p,ix,center,width*.53,p.time,gold)
+    if(!guiding&&!drops&&(!trick?.relay||focus)&&combo)corona(p,ix,center,width*.53,p.time,gold)
     else if(glow)shine(p,ix,center,width*.75,trim,.67)
     if(m.job&&j===3)crest(p,ix,center,width*.43,'lamp')
     else emblem(p,m.player.id,j,ix,center+width*.48,width)
@@ -245,10 +245,6 @@ function choose(p:Paint,ui:Frame,w:number,y:number,h:number,mob:boolean) {
       if(!guiding&&glow&&(demo||coached))finger(p,ix+width*.3,center+width*.13,p.time)
     }else if(glow&&!link&&!m.route){
       if(!pick||pick.energy<=m.energy||m.work)p.star(left+stepw-13,ty+11,10,'#fff7c2')
-      if(m.isVoyage){
-        const t=ui.reduced?0:(Date.now()-ui.since)/1000
-        if(!(m.sea?.available&&(!m.index||m.sea.coast))&&(m.area||!m.total||m.phase==='choose'&&m.round<=2||id!=='light'))finger(p,ix+width*.29,center+width*.12,t)
-      }
     }
     if(id==='guard'&&!m.guard.shield)p.line([ix-width*.34,center-width*.31,ix+width*.34,center+width*.31],'#ff805c',4)
     if(id==='burst'&&!canBurst)for(let i=0;i<2;i++)p.circle(ix-7+i*14,center+width*.35,5,m.energy>i?gold:ink,white)
@@ -332,17 +328,19 @@ export function sailingTeams(m:Frame['model']){
 // Open the receipt from the result itself. The sailing buttons never move.
 function receipt(p:Paint,u:Frame,c:number,y:number,width:number,height:number){
   const open=u.fold==='loot'
-  const off=p.button(open?'foldBack':'showLoot',open?'收起本场收获':'查看本场收获',c-width/2,y+5,width,height-6)
+  const replay=!!u.model.wake
+  const off=p.button(open?'foldBack':'showLoot',open?'收起本场收获':replay?'回看出招与本场收获':'查看本场收获',c-width/2,y+5,width,height-6)
   if(open){
     p.circle(c-width/2+15,y+26+off,13,ink,mint,1.4)
     p.icon('back',c-width/2+15,y+26+off,16,mint)
     return true
   }
   const Y=y+height-22+off
-  p.box(c-48,Y-16,96,32,16,'#092540','#72b9cc',1.3)
-  p.icon('cup',c-29,Y,16,gold)
-  p.text('收获',c+1,Y,15,paper)
-  p.icon('go',c+32,Y,14,mint)
+  const r=replay?69:48
+  p.box(c-r,Y-16,2*r,32,16,'#092540','#72b9cc',1.3)
+  p.icon(replay?'play':'cup',c-r+19,Y,16,gold)
+  p.text(replay?'回看 · 收获':'收获',c+1,Y,15,paper)
+  p.icon('go',c+r-16,Y,14,mint)
   return false
 }
 function recruitment(p:Paint,u:Frame,w:number,y:number,h:number){

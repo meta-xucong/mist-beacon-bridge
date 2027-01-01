@@ -1,5 +1,5 @@
 import {meeting,guides} from '../domain/guides.ts'
-import {weaveGoal,woven,affinity,board,codeOf,previewRun,familyId,fire,goal,isBossPort,pearlAt,pearlGoal,stars,surge,type SeaBoard} from '../domain/homeward.ts'
+import {weaveGoal,woven,affinity,board,codeOf,previewRun,familyId,fire,goal,isBossPort,pearlAt,pearlGoal,stars,surge,pilotAllowed,changeWatch,type Crossing,type SeaBoard} from '../domain/homeward.ts'
 import {artPart,panel} from './atelier.ts'
 import {person,type Frame} from './model.ts'
 import {type Paint,gold,mint,paper} from './paint.ts'
@@ -9,17 +9,24 @@ import {crestWave} from './rigging.ts'
 import {forecast,relayOptions,example} from './portGuide.ts'
 
 export type TestCast={f:number;j:number;tool:number}
-export type Comparison={hands?:number[];rev:number;log:string;before:SeaBoard;choices:TestCast[];next:(number|undefined)[];review:boolean}
+export type Comparison={selected:0|1;hands:number[];helm?:Crossing['helm'];rev:number;log:string;before:SeaBoard;choices:TestCast[];next:(number|undefined)[];review:boolean}
 
 // The two branches share an immutable prefix. Normal attacks only for the
 // hypothetical follow-up. No saved moves or achievements in either branch.
 export function branch(a:Comparison,index:number){
   const {before:b,choices}=a,{f,j,tool}=choices[index]
   const first=fire(b,f,j,tool),k=a.next[index],other=choices[1-index].f
-  const pair=guides(b.i)
-  const mate=meeting(first)&&!pair.includes(other)?pair.find(n=>a.hands?.includes(n))??pair[0]:other
-  const follow=!first.end&&k!==undefined&&!!first.left[k]?k:undefined
-  const after=follow===undefined?first:fire(first,mate,follow,0)
+  // Replay only the past of this branch. A review can compare two
+  // different strikes by one captain, who may now have to give up the helm.
+  const prefix=a.log.slice(0,3*b.step)
+  const run={aid:0,helm:a.helm,log:prefix+f+j+'0'}
+  const guest=meeting(first)&&first.charter==='local'
+  const candidates=guest?guides(b.i):a.hands
+  const allowed=(n:number)=>candidates.includes(n)&&pilotAllowed(first,run,n)&&
+    !(changeWatch(first,run)&&n===first.previous)
+  const mate=first.end?undefined:allowed(other)?other:candidates.find(allowed)
+  const follow=mate!==undefined&&k!==undefined&&!!first.left[k]?k:undefined
+  const after=mate===undefined||follow===undefined?first:fire(first,mate,follow,0)
   return {f,j,tool,first,mate,follow,after}
 }
 export function compareWave(u:Frame,rev:number,id:string):Comparison|undefined{
@@ -32,97 +39,118 @@ export function compareWave(u:Frame,rev:number,id:string):Comparison|undefined{
     const r=example(i,run,m.total,b.hearts<3?1:2,crew)
     if(!r?.alternative)return
     const to=(x:typeof r.actual)=>({f:x.f,j:x.target,tool:x.tool})
-    return {rev,hands:crew,log:run.log,before:r.before,choices:[to(r.actual),to(r.alternative)],next:[],review:true}
+    return {rev,selected:0,helm:run.helm,hands:crew,log:run.log,before:r.before,choices:[to(r.actual),to(r.alternative)],next:[],review:true}
   }
   if(b.end||tool>4||tool&&b.spent)return
-  const alt=relayOptions(b,lead,tool,crew).find(r=>'weigh-'+r.id===id)
+  const alt=relayOptions(b,lead,tool,crew.filter(n=>pilotAllowed(b,run,n))).find(r=>'weigh-'+r.id===id)
   if(!alt)return
-  return {rev,hands:crew,log:run.log,before:b,choices:[{f:lead,j:alt.j,tool},{f:alt.f,j:alt.j,tool}],next:[],review:false}
+  return {rev,selected:1,helm:run.helm??(crew.length>=3?3:2),hands:crew,log:run.log,before:b,choices:[{f:lead,j:alt.j,tool},{f:alt.f,j:alt.j,tool}],next:[],review:false}
 }
+// Both first moves stay visible. Only the chosen branch owns the rehearsal
+// board and the real launch button. The second move is never auto-played.
 export function waveTable(p:Paint,u:Frame,w:number,h:number){
-  const r=u.waveSwap!,b=r.before,wide=h<524
-  const W=Math.min(w-12,wide?908:464),H=Math.min(h-10,wide?372:612),L=(w-W)*.5,T=(h-H)*.5
-  const width=wide?(W-26)/2:W-20,height=wide?H-63:(H-72)/2
+  const r=u.waveSwap!,b=r.before,wide=w>=580&&h<555
+  const W=Math.min(w-12,wide?832:448),H=Math.min(h-10,wide?364:510),L=(w-W)/2,T=(h-H)/2
   const pet=(f:number)=>u.model.roster.find(q=>q.id===familyId(f))??person(familyId(f))
-  const title=r.review?'试第 '+(b.step+1)+' 招':'试一试'
+  const title=r.review?'回看 · 第 '+(b.step+1)+' 招':'选第一招'
+  const index=r.selected,active=branch(r,index)
+  const {first,mate,follow,after,f}=active
   p.heading=title
   panel(p,L,T,W,H)
-  p.text(title,L+16,T+27,17,gold,'left',W-157)
-  p.pill('foldWave',r.review?'回战果':'返回',L+W-90,T+5,81,44,false,16)
-  // The live alternatives target one crystal. Historic runs may target different ones.
+  const mark=(x:number,y:number,n:number)=>{
+    p.circle(x,y,11,n===1?gold:'#102d42',n===1?gold:mint,1.6)
+    p.text(String(n),x,y,15,n===1?'#3b2a1c':mint)
+  }
+  if(!r.review)mark(L+24,T+27,1)
+  p.text(title,L+42,T+27,18,gold,'left',W-140)
+  p.pill('foldWave',r.review?'回战果':'返回',L+W-92,T+6,81,44,false,15)
+  const gap=8,top=T+58,left=L+12,bottom=T+H-12
+  const width=wide?Math.round((W-30)*.405):(W-24-gap)/2
+  const height=wide?(bottom-top-gap)/2:Math.min(121,(H-216)*.45)
+  for(const k of [0,1]){
+    const move=k===index?active:branch(r,k),a=pet(move.f),same=index===k
+    const aim=forecast(b,move.f,move.j,move.tool),end=move.first
+    const x=left+(wide?0:k*(width+gap)),y=top+(wide?k*(height+gap):0)
+    const remain=end.left[move.j],col=same?mint:'#9bb7c5'
+    const name=(r.review?(k?'换招 · ':'原来 · '):'')+a.name
+    const id='wavePick-'+k
+    const Y=y+p.button(id,name+'，'+aim.label+(end.end?'，看战果':'，试下一招'),x,y,width,height,same)
+    p.box(x,Y,width,height,14,same?'#10565c':'#102e46',col,same?2.5:1.3)
+    if(same&&!r.review)p.box(x+9,Y+3,width-18,4,2,gold)
+    const X=x+width*.5,cy=Y+height*.39
+    const size=Math.min(67,height*.62,width*.38)
+    p.sprite(a.index,x+size*.59+4,cy+size*.42,size)
+    const dx=x+size+10
+    p.text(name,dx,cy-14,15,same?gold:paper,'left',width-size-20)
+    crystal(p,dx+10,cy+12,10,affinity(b,move.j))
+    if(!remain)p.icon('check',dx+36,cy+12,21,mint)
+    else p.text(b.left[move.j]+'→'+remain,dx+26,cy+12,15,paper,'left',width-size-40)
+    if(move.tool)relic(p,move.tool,x+size-3,cy+size*.28,19)
+    const by=Y+height-18
+    p.circle(x+17,by,10,'#072136',col,1.6)
+    if(same)p.icon('check',x+17,by,15,mint)
+    if(end.hearts<b.hearts||end.ward||end.pearls>b.pearls){
+      const harm=b.hearts-end.hearts
+      if(harm>0){p.icon('heart',X-12,by,17,'#ff8095');p.text('−'+harm,X+7,by,14,paper)}
+      if(end.ward)artPart(p,'shield',X+(harm>0?29:-9),by,20)
+      if(end.pearls>b.pearls)pearl(p,x+width-21,by,10)
+    }
+    if(same){
+      const tx=wide?x+width:X,ty=wide?Y+height/2:Y+height
+      p.line(wide?[tx-2,ty-7,tx+7,ty,tx-2,ty+7]:[tx-7,ty-2,tx,ty+7,tx+7,ty-2],mint,1,true)
+    }
+  }
+  const X=wide?left+width+14:left,Y=wide?top:top+height+14
+  const span=L+W-12-X,mid=X+span/2,foot=bottom-51
+  const end=after.won?'过港 '+stars(after)+'★':after.end?'退回':after.step+' / '+goal(b.i)+' 招'
+  p.box(X,Y,span,foot-Y-7,14,'#082539','#437287',1.3)
+  const next=mate===undefined?undefined:pet(mate),combo=follow!==undefined&&woven(b,first,after)
+  if(next){
+    // Paint dotted rails without requiring Canvas.setLineDash on mini apps.
+    for(let k=0;k<span-20;k+=13)p.line([X+10+k,Y+1,X+Math.min(span-9,k+16),Y+1],mint,1.8)
+    mark(X+18,Y+24,2)
+    p.c.save();p.c.globalAlpha*=.73
+    p.sprite(next.index,X+49,Y+43,39)
+    p.c.restore()
+    p.text('试接 · '+next.name,X+73,Y+24,15,mint,'left',span-166)
+    if(follow!==undefined)p.pill('undoWave-'+index,'撤回',X+span-85,Y+2,79,44,false,14)
+    else p.text(weaveGoal(b.i),X+span-16,Y+22,14,paper,'right',80)
+  }else p.text(pet(f).name,mid,Y+22,16,gold)
+  const cw=(span-12)/3,rh=foot-Y-99,ry=Y+51
+  for(let k=0;k<3;k++){
+    const cx=X+6+(k+.5)*cw,on=follow===k,alive=!!next&&first.left[k]>0
+    const hot=alive&&surge(first)===k
+    const dy=alive&&next&&mate!==undefined?p.button('testWave-'+index+'-'+k,next.name+'试'+['左','中','右'][k]+'，'+forecast(first,mate,k,0).label,cx-cw*.5+3,ry,cw-6,rh):0
+    const cy=ry+rh*.5+dy
+    p.box(cx-cw*.5+3,ry+dy,cw-6,rh,12,on?'#115866':'#0e324b',on?mint:alive?'#77abbc':'#315671',on?2.6:1.3)
+    const before=first.left[k],remain=after.left[k]
+    if(!before)p.icon('check',cx,cy,23,mint)
+    else{
+      const size=Math.min(21,(rh-22)*.39)
+      crystal(p,cx,cy-10,size,affinity(first,k))
+      if(alive&&first.pearls<pearlGoal(first)&&pearlAt(first)===k)pearl(p,cx+size,cy-19,8)
+      if(hot)crestWave(p,cx-size,cy-7,28,p.time)
+      if(!remain)p.icon('check',cx,cy+rh*.29,18,mint)
+      else p.text(before===remain?String(remain):before+' → '+remain,cx,cy+rh*.29,15,on?mint:paper)
+    }
+  }
+  const by=foot-28
+  for(let k=0;k<3;k++)p.icon('heart',X+17+k*17,by,16,after.hearts>k?'#fa7093':'#456585')
+  if(after.ward)artPart(p,'shield',X+71,by,19)
+  if(pearlGoal(b)>0){
+    pearl(p,mid-27,by,10,after.pearls>0)
+    p.text(after.pearls+'/'+pearlGoal(b),mid-11,by,15,paper,'left')
+  }
+  if(combo)p.icon('check',mid+29,by,16,mint)
+  p.text(end,X+span-12,by,15,after.won?gold:paper,'right',span*.27)
+  p.heading+='。'+pet(f).name+'先手，'+end
   if(!r.review){
-    const {j,tool}=r.choices[0],x=L+W/2-5
-    if(tool)relic(p,tool,x-47,T+27,23)
-    crystal(p,x-17,T+27,15,affinity(b,j))
-    p.text(String(b.left[j]),x+10,T+27,18,paper)
-  }
-  const routes=[branch(r,0),branch(r,1)]
-  for(const index of [0,1]){
-    const {f,j,tool,first,mate,follow,after}=routes[index]
-    const X=L+10+(wide?index*(width+6):0),Y=T+54+(wide?0:index*(height+8))
-    const col=index?mint:gold,Q=Y+height
-    const name=pet(f).name
-    const aim=forecast(b,f,j,tool)
-    const result=after.won?'过港 '+stars(after)+'★':after.end?'退回':(after.step>goal(b.i)?'超出 ':'')+after.step+' / '+goal(b.i)+' 招'
-    p.heading+='。'+name+'，'+aim.label+'，'+result
-    p.box(X,Y,width,height,15,index?'#0e424e':'#112e4f',col,1.6)
-    const off=X+width
-    p.sprite(pet(f).index,X+36,Y+55,58)
-    p.text(name,X+68,Y+19,15,col,'left',width-178)
-    if(r.review){
-      if(tool)relic(p,tool,X+76,Y+42,23)
-      p.icon('go',X+(tool?93:75),Y+41,16,paper)
-      crystal(p,X+(tool?116:98),Y+41,14,affinity(b,j))
-    }else p.icon('sword',X+77,Y+41,19,gold)
-    p.text('−'+aim.total,X+(r.review?tool?150:133:104),Y+41,16,col)
-    for(let k=0;k<3;k++)p.icon('heart',off-82+k*18,Y+17,17,after.hearts>k?'#fa7093':'#456585')
-    if(after.ward)artPart(p,'shield',off-22,Y+17,22)
-    p.text(result,off-11,Y+41,14,paper,'right',width-182)
-    const rowH=Math.min(104,height-151),cy=Y+60,step=(width-20)/3
-    for(let k=0;k<3;k++){
-      const x=X+10+(k+.5)*step,alive=!first.end&&first.left[k]>0,active=follow===k
-      const key='testWave-'+index+'-'+k,hot=surge(first)===k&&alive
-      const dy=alive?p.button(key,pet(mate).name+'试'+['左','中','右'][k]+'，'+forecast(first,mate,k,0).label,x-step*.5+3,cy,step-6,rowH):0
-      const y=cy+dy
-      const changed=after.left[k]!==b.left[k],diff=after.left[k]!==routes[1-index].after.left[k]
-      const focus=active||diff
-      p.box(x-step*.5+3,y,step-6,rowH,11,active?'#18546d':diff?'#114255':'#051f39',active?gold:diff?col:alive?'#739aaa':'#315671',focus?2.2:1)
-      if(!b.left[k]||!first.left[k]){
-        p.icon('check',x,y+rowH*.45,27,mint)
-      }else{
-        crystal(p,x,y+rowH*(changed||diff?.35:.50),Math.min(17,rowH*.24),affinity(first,k))
-        if(alive&&first.pearls<pearlGoal(first)&&pearlAt(first)===k)pearl(p,x+17,y+14,8)
-        if(hot)crestWave(p,x-15,y+rowH*.47,33,p.time)
-      }
-      const remaining=after.left[k]
-      if(changed||diff)p.text(!remaining?'解开':changed?b.left[k]+' → '+remaining:String(remaining),x,y+rowH-13,15,remaining?paper:mint)
-    }
-    const bottom=Q-30
-    const good=follow!==undefined&&woven(b,first,after)
-    const bar=(cy+rowH+Q-55)*.5,cx=X+width*.5
-    p.icon('swap',cx-40,bar,19,good?mint:paper)
-    p.text(weaveGoal(b.i),cx,bar,16,good?mint:paper)
-    if(good)p.icon('check',cx+59,bar,25,mint)
-    else if(follow===undefined&&!first.end)p.icon('go',cx+57,bar,15,col)
-    else p.circle(cx+57,bar,7,'#09203d',paper)
-    if(good)p.heading+='，接力'+weaveGoal(b.i)
-
-    if(pearlGoal(b)>0){
-      pearl(p,X+23,bottom,10,after.pearls>0)
-      p.text(after.pearls+'/'+pearlGoal(b),X+49,bottom,15,paper)
-    }
-    if(!first.end){
-      const mid=X+width*(pearlGoal(b)?.38:.24)
-      p.sprite(pet(mate).index,mid-17,bottom+18,39)
-      p.text(follow===undefined?'点晶石':'撤回',mid+19,bottom,14,paper)
-      p.icon('go',mid+18,bottom-16,12,col)
-      if(follow!==undefined){
-        p.button('undoWave-'+index,'撤回试招',mid-40,bottom-23,82,46)
-      }
-    }
-    if(!r.review){
-      const x=off-108
-      p.pill('takeWave-'+index+'-'+b.step,follow===undefined?'出击':'只出首招',x,bottom-23,100,46,true,16)
-    }else p.text(index?'换招':'原来',off-45,bottom,16,col)
-  }
+    const id='takeWave-'+index+'-'+b.step
+    const label=pet(f).name+(follow===undefined?'出击':' · 只出首招')
+    p.pill(id,label,X,foot,span,50,true,17)
+    const iconX=mid-label.length*8.5-24
+    p.sprite(pet(f).index,iconX,foot+43,38)
+    p.circle(iconX-15,foot+14,10,'#5d3b10')
+    p.text('1',iconX-15,foot+14,14,gold)
+  }else p.text(combo?'接力 · '+weaveGoal(b.i):'回看',mid,foot+25,16,mint)
 }

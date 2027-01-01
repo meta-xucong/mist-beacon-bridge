@@ -12,6 +12,38 @@ page = '雾海灯塔队.html'
 notice = '题库来源与许可.txt'
 # Release fingerprints refer to the tested personal HTML and its accompanying notice.
 expected = {
+    '0.99.4': {
+        page: '82b9bf0964a6f33f27d22a0eea1c8b42ea6739a912faff76c58c6e783305252b',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.99.3': {
+        page: '60d3400171162f653620f7c634bcdc800e597576d715b614747aa444ba8f1396',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.99.2': {
+        page: 'a5ccde1952d8c334a7b449b6d461bb8c90b7f3a84ab7ff267eb23833aa0306df',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.99.1': {
+        page: '86d7805c8b41cc98acefc40b5b4e4fde1e93f03717b720c9510653c816f2b7a5',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.99.0': {
+        page: 'd7245736bcf2c9bb72e7a10117766b6ec63fd30812f4d6c10e7271d3d641a6d6',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.98.0': {
+        page: '6661c68fa9349736994c04e130102f50784d24d7269dad8820c25b5e15bc966e',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.97.0': {
+        page: 'dc417c91dc6109c0bc49586325380208fdd588917da4d2bcef3ad51a55d68ffa',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
+    '0.96.0': {
+        page: '8c5b10c0612efb733ebc76b827bfe5c0706d8586cf61bc36840091375a37d2d1',
+        notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
+    },
     '0.95.0': {
         page: 'cd45a87fdcfd1950b24fd38d597d6910ac09df9a9f9c94e7490e549ec736f132',
         notice: '87d92c40ce7d3f429eb13ac3dbd7a4b3135eb8af6cac52067fa7fe2bf3884d20',
@@ -333,12 +365,12 @@ expected = {
 subprocess.run(['node', 'scripts/accounts.mjs', '--build'], cwd=root, check=True)
 files = {}
 for name, digest in expected[version].items():
-    source = root / 'dist/account-game.html' if name == page and version in ('0.51.0','0.52.0','0.52.1','0.53.0','0.54.0','0.55.0','0.56.0','0.57.0','0.58.0','0.59.0','0.60.0','0.61.0','0.62.0','0.63.0','0.64.0','0.65.0','0.66.0','0.67.0','0.68.0','0.69.0','0.70.0','0.71.0','0.72.0','0.73.0','0.74.0','0.75.0','0.76.0','0.77.0','0.78.0','0.79.0','0.80.0','0.90.0','0.91.0','0.91.1','0.91.2','0.91.3','0.92.0','1.0.0-rc.1','0.93.0','0.94.0','0.95.0') else root / name
+    source = root / 'dist/account-game.html' if name == page and version in ('0.51.0','0.52.0','0.52.1','0.53.0','0.54.0','0.55.0','0.56.0','0.57.0','0.58.0','0.59.0','0.60.0','0.61.0','0.62.0','0.63.0','0.64.0','0.65.0','0.66.0','0.67.0','0.68.0','0.69.0','0.70.0','0.71.0','0.72.0','0.73.0','0.74.0','0.75.0','0.76.0','0.77.0','0.78.0','0.79.0','0.80.0','0.90.0','0.91.0','0.91.1','0.91.2','0.91.3','0.92.0','1.0.0-rc.1','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.99.1','0.99.2','0.99.3','0.99.4') else root / name
     data = source.read_bytes()
     if sha256(data).hexdigest() != digest:
         raise ValueError(f'请复核全册版及来源说明，文件摘要不符 {name}')
     files[name] = data
-if len(set(re.findall(rb'Q_[a-z0-9_]+_rjb_[a-z0-9_]+', files[page]))) != 12272:
+if len(set(re.findall(rb'Q_[a-z0-9_]+_rjb_[a-z0-9_]+', files[page]))) != (12596 if version == '0.99.4' else 12272):
     raise ValueError('全册题卡数不符')
 
 # Bundle the optional account service. No node_modules or database in the archive.

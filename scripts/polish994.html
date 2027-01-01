@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雾海灯塔队 · V0.99.4 试玩与复评</title>
+<style>
+:root{color-scheme:dark;--paper:#f5eedc;--dim:#a4bdc8;--ink:#081622;--line:#2c4353;--light:#73e9d3;--honey:#ffd589}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse 68% 42% at 85% 6%,#15405a80,transparent),var(--ink);color:var(--paper);font:16px/1.76 "Microsoft YaHei",system-ui,sans-serif}main{max-width:1130px;margin:auto;padding:28px 4vw 65px}
+header{display:flex;gap:12px;justify-content:space-between;align-items:center;padding-bottom:20px;border-bottom:1px solid var(--line)}header b{font-size:16px;letter-spacing:.06em}small,.eyebrow{font-size:12px;color:var(--light);letter-spacing:.08em;font-weight:700}header small{display:inline-block;margin-left:14px}a{color:var(--light);text-decoration:none}a.cta{background:var(--honey);color:#192335;padding:8px 22px;border-radius:30px;font-weight:bold;white-space:nowrap}h1,h2,p{margin:0}h1{font:700 clamp(29px,4.25vw,57px)/1.27 "STZhongsong","SimSun",serif;letter-spacing:.02em;margin:14px 0 18px}h2{font-size:25px;line-height:1.4;margin-bottom:8px}p{color:#ccdae1;max-width:47em}strong{color:var(--honey)}.intro{padding:40px 0 28px}.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:21px 0;border-block:1px solid var(--line);gap:15px}.stats span{display:block;font-size:13px;color:var(--dim)}.stats b{font-family:Georgia,serif;font-size:35px;line-height:1.2;color:var(--honey)}
+nav,#ports{display:flex;flex-wrap:wrap;gap:7px;margin:26px 0 18px}button{font:inherit;font-size:14px;background:#102636;color:#c8dae0;border:1px solid #374f60;border-radius:24px;min-height:43px;padding:7px 15px;cursor:pointer}button:hover,button:focus-visible,button[aria-pressed=true]{background:#164347;color:#90f6de;border-color:var(--light)}
+.gallery{display:grid;grid-template-columns:1fr 1fr .93fr;gap:clamp(9px,1.6vw,26px);align-items:start}figure{margin:0}figcaption{font-size:13px;color:var(--dim);margin:0 0 10px}img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid #476375;cursor:zoom-in}.notes{padding:26px 0 0 9px}.notes h2{margin:12px 0}.notes p{margin-bottom:17px}.notes .aside{font-size:14px;padding-top:16px;border-top:1px solid var(--line);color:var(--dim)}#ports{margin-top:12px}#ports button{min-width:44px;padding:5px 8px}#ports[hidden]{display:none}.section{padding:31px 0;border-top:1px solid var(--line);margin-top:38px}.scroll{overflow:auto}table{width:100%;font-size:14px;text-align:center;margin:14px 0 8px;border-collapse:collapse;white-space:nowrap}th,td{padding:12px;border-bottom:1px solid var(--line)}th{color:#afc9d1;font-weight:400}td:first-child,th:first-child{text-align:left}td{font-variant-numeric:tabular-nums}.fine{color:var(--dim);font-size:13px}.review{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.review p{font-size:14px}.review b{display:block;color:var(--honey);margin-bottom:7px;font-size:16px}footer{font-size:13px;border-top:1px solid var(--line);margin-top:30px;padding-top:22px;overflow-wrap:anywhere;color:var(--dim)}footer a{display:inline-block;margin-right:18px}dialog{background:transparent;border:0;padding:0;max-width:95vw;max-height:96vh;overflow:hidden}dialog img{max-height:94vh;max-width:94vw;object-fit:contain;width:auto;cursor:zoom-out}dialog::backdrop{background:#020910ec}dialog button{position:absolute;right:9px;top:9px;font-size:21px;background:#091827ef}#real{color:var(--light);margin-top:17px}#actual{font-weight:bold;color:var(--honey);border-color:#957443;margin:0 0 20px}
+@media(max-width:800px){main{padding:14px 4.5vw 36px}header small{display:block;margin:0}a.cta{font-size:14px;padding:8px 14px}.gallery{grid-template-columns:1fr 1fr}.notes{grid-column:span 2;padding:10px 0}.intro{padding:26px 0}.stats{grid-template-columns:1fr 1fr}.review{grid-template-columns:1fr}nav button{padding:7px 12px;font-size:13px}.section{margin-top:20px;padding:25px 0}.notes h2{font-size:22px}.notes p{font-size:15px}figcaption{font-size:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<main>
+<header><b>雾海灯塔队 <small>V0.99.4　/　本地试玩</small></b><a class="cta" href="../../dist/雾海灯塔队-V0.99.4.html">打开游戏　↗</a></header>
+<div class="intro"><span class="eyebrow">两章新档复评　·　对照 V0.99.3</span>
+<h1>看清上一手，再选下一手。</h1>
+<p>第一击后，炉门还剩几块冰？满星后，哪一招还能省下来？划船换了岸，要不要换一张网？把答案留在现场和自己的战报里。</p></div>
+<div class="stats"><div><b>24</b><span>每档主线关卡</span></div><div><b>11</b><span>每档海战港口</span></div><div><b id="short">—</b><span>满星还能提前到港</span></div><div><b id="extra">—</b><span>两档新增答题数</span></div></div>
+<nav aria-label="选择复评画面">
+<button data-shot="../v0993/verified/touch-fast/choose-3-2-1.png" data-right="verified/touch-fast/choose-3-2-1.png">厚冰第一击</button>
+<button data-shot="verified/touch-fast/choose-3-2-0.png" data-right="verified/touch-fast/response-3-2-2.png">两次轻击</button>
+<button data-shot="replay/fork-390.png" data-right="replay/clean-390.png">战斗复盘</button>
+<button data-shot="verified/touch-fast/two-review-3.png" data-right="verified/original-touch-3.png">满星试招</button>
+<button data-shot="../v0993/verified/touch-fast/lights-water-0.png" data-right="verified/touch-fast/lights-water-0.png">苔桥灯会</button>
+<button data-shot="verified/touch-fast/lights-end-0.png" data-right="replay/again-390.png">下一岸</button>
+<button data-shot="replay/detour.png" data-right="replay/relay-390.png">精通以后</button>
+</nav>
+<div class="gallery">
+<figure><figcaption></figcaption><img id="left" alt=""></figure>
+<figure><figcaption></figcaption><img id="right" alt=""></figure>
+<div class="notes"><small id="section"></small><h2 id="subject"></h2><p id="story"></p><div id="ports" hidden></div><p id="real"></p><button id="actual" hidden>看实打成绩　↗</button><p class="aside" id="limit"></p><span class="fine">点画面可放大</span></div>
+</div>
+<section class="section">
+<h2>同一套题，两种走法</h2>
+<p>两份独立新档都从第一关开始。核对了逐关回合、出招、船数、奖励标记和题目编号。海战共试走 18 次，每次返回均比对原存档。</p>
+<div class="scroll"><table><thead><tr><th>路线</th><th>出招</th><th>题数</th><th>伙伴</th><th>星数</th><th>珍珠</th><th>复盘</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="fine">两条路线使用的策略不同。每条路线分别与上版同策略记录逐项对照，额外四次实打使用独立存档。</p>
+</section>
+<div class="review">
+<p><b>8 岁视角　动作和结果</b>两层冰、两次火和两岸的上下关系现在能从画面读到。换伙伴时轻击图案也跟着换，孩子仍需认出它在同一个位置。</p>
+<p><b>18 岁视角　重玩的理由</b>拿满星也能找少一手的打法。灯会的加深来自换网、限步和接力先后手。全精通后的动力依赖玩家是否喜欢优化旧路线。</p>
+<p><b>测评视角　结果的边界</b>以浏览器操作、画面检查与规则重放核对。可以验证选择确有差异。儿童独立理解率和玩家隔日回访率需要真人观察。</p>
+</div>
+<footer><a href="../../dist/mist-beacon-bridge-v0.99.4-full.zip">离线包 ↓</a><a href="summary.json">复评数据</a><a href="forks.json">18 份战报</a><a href="replay/screens.json">画面记录</a><a href="lanterns.json">灯会枚举</a><a href="../../docs/下一阶段/V0.99.4-战斗复盘与苔桥灯会.md">方案与审计</a><p id="proof"></p></footer>
+</main>
+<dialog><img alt=""><button aria-label="关闭放大画面">×</button></dialog>
+<script>
+const data=__DATA__
+const $=s=>document.querySelector(s)
+const slides=[
+['V0.99.3 · 第一次轻击后','V0.99.4 · 同一回合','大招亮了，冰还没化完','炉门左半边已经起火。航道右边的冰还压着轻击图案，下面同一张卡出现冰裂边。换人后图案也会跟着换。','护送还有留火、守击等路线。保留原来的选择，没有把大招锁死。'],
+['3-2 · 两块冰','3-2 · 读敌招','两团火之后看敌人','这条路用两次轻击融冰。冰融完，亮的是敌人接下来的动作，玩家再决定谁来应对。','薄冰只要一火。复战时对手会换招，第三手没有固定答案。'],
+['第二手守击 · 四手结束','第二手轻击 · 三手接力','哪一手可以换？','结算点「回看 · 收获」。金圈标出第一处分歧，下面并排放这一手和可以试的手。两张图来自同一开局分支，均完成护送。','只演示同一局里的一个变化。回看不提交出招，不重发奖励。'],
+['原招 · 同一回合','试招 · 同一回合','九港满星后还可以怎么打','', '从原战报的分岔前另存，按相同选择在浏览器实打。未结束的局面只比较这一步的变化。'],
+['上版 · 第一步','本版 · 第一步','船跟着棋盘走','从左边出发，棋盘上向右走一格，上方的船也向右一格。树在右上，纸船在右下。岸没点亮时也能找到。','点远岸可以看方向。真正移动仍在棋盘，撤桨和读档都从同一条航迹重画。'],
+['榕树送达 · 结算','去纸船 · 出发前','下一趟该换谁','另一岸尚未送达时，结算优先给那一岸和已有队伍里能走最短路的伙伴。左边仍能原地再来，选中后也可手动改。','两张图分别取自完整新档和独立分支验证。星伴代捞保留成绩，只有亲手捞齐并达到最短步数才亮冠。'],
+['中间站多两步','三站都已最短','先后手能改变最短步数','完成六岸和六十张图后，接力优先定位绕路最多的一站。原网能省两步就先用它。全金时再把同站的两张网对调。','用已精通档实测。另按规则复算 162 张既有水图，两种先手的成功划法没有重合。换顺序后，必须自己找另一条路。']
+]
+const tabs=[...document.querySelectorAll('nav button')],dash=data.profiles[0],imgs=[$('#left'),$('#right')]
+function pair(a,b){[a,b].forEach((s,i)=>{imgs[i].src=s;imgs[i].alt=imgs[i].previousElementSibling.textContent})}
+function port(q){
+ const p=q.i
+ ;[...$('#ports').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id==p)))
+ $('#subject').textContent=q.port+' · 第 '+q.turn+' 招'
+ $('#story').textContent='原招 '+q.old+'。'+(q.trial?'换一手 '+q.trial+'。':'保留原招，自由选路。')
+ $('#real').textContent=q.saved?'这手可以提前 '+q.saved+' 招满星到港。':'这一步可试 '+q.alternatives+' 种走法。'
+ const labels=document.querySelectorAll('figcaption')
+ const more=$('#actual')
+ more.hidden=!(q.saved>0)
+ let show=false
+ const update=()=>{
+   labels[0].textContent=show?'实战 · 落招前':'原招 · 同一回合'
+   labels[1].textContent=show?'实战 · 三星结算':'试招 · 同一回合'
+   more.textContent=show?'回到原招对照':'看实打成绩　↗'
+   if(show)pair('proof/prepare-'+p+'.png','proof/faster-'+p+'.png')
+   else pair('verified/original-touch-'+p+'.png','verified/touch-fast/two-review-'+p+'.png')
+ }
+ more.onclick=()=>{show=!show;update()}
+ update()
+}
+dash.logs.forEach(q=>{const b=document.createElement('button');b.dataset.id=q.i;b.textContent=q.i+1;b.setAttribute('aria-label',q.port);b.onclick=()=>port(q);$('#ports').append(b)})
+function choose(k){
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)))
+ const t=tabs[k],s=slides[k]
+ $('#section').textContent='0'+(k+1)+'　/　'+t.textContent
+ document.querySelectorAll('figcaption').forEach((el,i)=>el.textContent=s[i])
+ $('#subject').textContent=s[2];$('#story').textContent=s[3];$('#limit').textContent=s[4]
+ $('#actual').hidden=true;$('#ports').hidden=k!==3;$('#real').textContent=''
+ if(k===3)port(dash.logs.find(q=>q.saved)||dash.logs[0])
+ else pair(t.dataset.shot,t.dataset.right)
+}
+tabs.forEach((b,k)=>b.onclick=()=>choose(k))
+imgs.forEach(el=>el.onclick=()=>{const d=$('dialog');d.firstChild.src=el.src;d.firstChild.alt=el.alt;d.showModal()})
+$('dialog').onclick=()=>$('dialog').close()
+$('#short').textContent=dash.faster+' / '+dash.logs.length
+$('#extra').textContent='0'
+for(const p of data.profiles){
+ const tr=document.createElement('tr')
+ for(const text of [p.type==='touch'?'触屏模拟 · 争星':'电脑 · 护送',p.turns,p.questions,p.pets,p.stars,p.pearls,p.logs.length]){const td=document.createElement('td');td.textContent=text;tr.append(td)}
+ $('#rows').append(tr)
+}
+$('#proof').textContent='本地回归 '+data.passed+' 项通过　·　HTML SHA-256 '+data.html
+choose(0)
+</script></html>
