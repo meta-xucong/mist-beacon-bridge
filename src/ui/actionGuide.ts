@@ -18,7 +18,9 @@ export function focusMove(u:Frame){
   if(u.panel!=='play')return
   const key=u.pressed||u.hover
   const skill=key==='brace'?'guard':key.endsWith('-rope')?key.slice(0,-5):key
-  return u.model.options.find(o=>o.skill===skill)
+  const id=u.castingMate?.id.slice('quickCrew-'.length)
+  const moves=id?u.model.swaps[u.model.party.findIndex(a=>a.id===id)]:u.model.options
+  return moves?.find(o=>o.skill===skill)
 }
 export function strain(object?:string,restore=false){
   return object==='bridge'?(restore?'拉正绞盘':'绞盘会歪'):object==='anchor'?(restore?'拉正锚扣':'锚扣会松'):(restore?'拉回船':'船会偏航')

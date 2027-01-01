@@ -1,3 +1,4 @@
+import {glintPath,piece} from './voyageArt.ts'
 import {adrift} from './shoal.ts'
 import {windEye,ray} from './seaFoes.ts'
 import {horizon,stagePlan,cables} from './oceanStage.ts'
@@ -11,6 +12,25 @@ import {crystal,pearl} from './tideFeedback.ts'
 import {glow,flare} from './shine.ts'
 import {shelter} from './tideLesson.ts'
 import {lifeRing} from './signalArt.ts'
+
+// A continuation follows its target, even though it is first in the action
+// list. Pin single-lane cards before fan attacks. The IDs and focus order of
+// the rules stay independent from the presentation.
+export function laneSlots(cards:readonly {j:number;hit:{damage:readonly number[]}}[]){
+  const out=cards.map(()=>-1),free=[0,1,2]
+  const items=cards.map(({j,hit},i)=>{
+    const lanes=hit.damage.flatMap((n,k)=>n?[k]:[])
+    return {i,j,focus:lanes.length===1?lanes[0]:j,lanes}
+  })
+  for(const item of items)if(item.lanes.length<=1&&free.includes(item.focus)){
+    out[item.i]=item.focus;free.splice(free.indexOf(item.focus),1)
+  }
+  for(const {i,focus,lanes} of items)if(out[i]===-1){
+    const at=free.includes(focus)?focus:free.find(k=>lanes.includes(k))??free[0]
+    out[i]=at;free.splice(free.indexOf(at),1)
+  }
+  return out
+}
 
 export function wheelOptions(u:Frame,b:SeaBoard,r:Crossing){
   const line=current(b),h=u.waveHint,team=u.model.roster.map(q=>codeOf(q.id))
@@ -97,20 +117,31 @@ function watchField(p:Paint,b:SeaBoard,w:number,h:number,a?:{hit:ReturnType<type
     p.c.save()
     if(a&&!focus)p.c.globalAlpha*=.36
     if(focus){
-      p.line([c+(j-1)*23*size,sail+21*size,x,y-r],col,3)
+      const sx=c+(j-1)*23*size,sy=sail+21*size
+      p.line([sx,sy,x,y-r],col,2.6)
+      const beat=p.time?(p.time*1.28)%1:.72
+      flare(p,sx+(x-sx)*beat,sy+(y-r-sy)*beat,4.6,paper)
       glow(p,x,y,r*1.84,col,.54)
     }
     p.circle(x,y,r+3,ink,focus?col:j===hot?'#ff9776':'#5e95b1',focus?2.8:1.6)
     crystal(p,x,y,r,affinity(b,j))
     if(j===gem)pearl(p,x+r*.72,y-r*.65,r*.54)
-    if(q?.pearl&&a?.j===j)p.icon('check',x+r*1.14,y-r*.32,17,mint)
+    if(q?.pearl&&a?.j===j)p.circle(x+r*.72,y-r*.65,r*.68,'transparent',mint,1.5)
     const width=Math.min(68,span*.26),gap=3,dx=(width+gap)/n
     const cy=y+r+11
     p.box(x-width/2-4,cy-7,width+8,14,6,ink)
     for(let k=0;k<n;k++)p.box(x-width/2+k*dx,cy-4,Math.max(2,dx-gap),8,2,k<left?paper:'#4d7088')
+    if(d>0){
+      // Read the forecast on the original cable, even before moving the hand.
+      const Y=y-r-18
+      p.box(x-30,Y-11,60,22,10,ink,col,1.3)
+      p.text(String(n),x-18,Y,14,paper)
+      p.icon('go',x,Y,13,col)
+      p.text(String(left),x+18,Y,15,mint)
+    }
     if(!left){
-      p.circle(x,y,15,'#062b36',mint,2)
-      p.icon('check',x,y,23,mint)
+      p.circle(x,y,r*.84,'#062b3677',mint,1.4)
+      p.line([x-r*.5,y+r*.5,x+r*.5,y-r*.5],paper,2.5)
     }
     p.c.restore()
   }
@@ -182,12 +213,14 @@ export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
     }
     return true
   }
-  const gap=7,B=(W-24+gap)/cards.length-gap,D=H-70-(seats.length?60:0)
+  const slots=laneSlots(cards)
+  const gap=7,B=(W-24+gap)/3-gap,D=H-70-(seats.length?60:0)
   for(const [idx,a] of cards.entries()){
     const mate=m.roster.find(q=>q.id===familyId(a.f))??person(familyId(a.f)),q=a.hit
-    const l=x+12+(B+gap)*idx,mid=l+B/2
+    const l=x+12+(B+gap)*slots[idx],mid=l+B/2
     const tag=q.hearts<0?'#ffaca2':q.pearl?'#ffcdff':pilot?mint:a.tool===0?gold:idx===cards.length-1?'#ffd588':mint
-    const Y=top+p.button(a.id,(solo?'小星':mate.name)+a.name+'，'+['左','中','右'][a.j]+'路，'+q.label,l,top,B,D)
+    const title=a.id.startsWith('continueWave-')?['接左','接中','接右'][a.j]:a.name==='钩珠'?'捞珠':a.name
+    const Y=top+p.button(a.id,(solo?'小星':mate.name)+title+'，'+['左','中','右'][a.j]+'路，'+q.label,l,top,B,D)
     const focus=(u.pressed||u.hover)===a.id
     tablet(p,l,Y,B,D,q.hearts<0?'#783a50':q.pearl?'#593f71':'#155c70','#071e38',focus?gold:tag,focus||a.tool===0)
     const r=Math.min(38,B*.231,(D-77)*.39),ax=mid-Math.min(B*.228,48)
@@ -196,15 +229,14 @@ export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
       p.circle(l+15,Y+17,10,ink,mint,1.6)
       p.text('2',l+15,Y+17,14,mint)
     }
-    const name=a.name==='钩珠'?'捞珠':a.name
-    p.text(name,mid,Y+19,18,tag,'center',B-8)
+    // The spoken target and the visible title share the same active lane.
+    p.text(title,mid,Y+19,17,tag,'center',B-25)
     glow(p,ax,cy,r*1.34,tag,.35)
-    if(solo)artPart(p,'wheel',ax,cy,r*1.55)
+    if(solo)piece(p,'helm',ax,cy,r*1.72)
     else p.sprite(mate.index,ax,cy+r*.94,r*1.99)
     p.icon('go',mid,cy,Math.min(18,B*.13),white)
     if(focus&&!u.reduced)flare(p,mid+18*((p.time*1.3)%1-.5),cy,6,gold)
     const safe=a.tool===22||a.tool===24||q.shields>0
-    const direct=!safe&&!q.sheltered&&!q.release&&!q.pearl
     if(q.sheltered)shelter(p,bx,cy,r*.74)
     else if(q.release){
       lifeRing(p,bx,cy,r*.72)
@@ -224,16 +256,20 @@ export function watchScreen(p:Paint,u:Frame,w:number,h:number,b:SeaBoard){
     }
     // Keep the real three positions. A lit crystal and number are one unit;
     // the other lanes are empty sockets. The ring marks the direct target.
-    const step=Math.min(49,(B-8)/3),size=Math.min(13,step*.35),at=Y+D-42
+    const step=Math.min(50,(B-3)/3),size=Math.min(14,step*.37),at=Y+D-41
+    const aims=q.damage.flatMap((v,j)=>v>0&&b.left[j]>0?[j]:[])
+    if(aims.length>1){
+      const from=mid+((aims[0]??1)-1)*step,to=mid+((aims.at(-1)??1)-1)*step
+      p.line([from,at,from,at-size-3,to,at-size-3,to,at],focus?gold:tag,1.8)
+      if(focus)glintPath(p,from,at-size-3,to,at-size-3,p.time,0,gold)
+    }
     for(let j=0;j<3;j++){
       const X=mid+(j-1)*step,hit=q.damage[j]
-      if(!hit&&j!==a.j)continue
+      if(!hit&&j!==a.j){p.circle(X,at,size*.69,'#102342','#5c768b',1.4);continue}
       if(j===a.j)p.circle(X,at,size+2,ink,tag,1.4)
-      if(j===a.j&&direct){
-        if(hit>=b.left[j])p.icon('check',X,at,18,mint)
-        else p.icon('sword',X,at,17,tag)
-      }else crystal(p,X,at,size,affinity(b,j))
-      if(hit)p.text('−'+Math.min(hit,b.left[j]),X,Y+D-16,16,paper,'center',step-1)
+      crystal(p,X,at,size,affinity(b,j))
+      if(focus&&hit)flare(p,X,at-size*1.55,4,tag)
+      if(hit&&b.left[j])p.text('−'+Math.min(hit,b.left[j]),X,Y+D-16,17,white,'center',step,800,ink)
     }
   }
   if(seats.length){

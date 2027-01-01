@@ -89,7 +89,7 @@ test('V0913 legacy fog invitation survives cancellation, unchanged archive accep
    g.act('invite');g.act('cancelInvite')
  }
  const voyage=normal('3-3').state
- const old=archive(voyage).replace('"version":"0.99.6"','"version":"0.91.2"')
+ const old=archive(voyage).replace('"version":"0.99.12"','"version":"0.91.2"')
  assert.ok(inspectArchive(old,voyage.mode))
 })
 test('V0913 a receipt has only one switch, keeps both exits and cannot be a game command',()=>{

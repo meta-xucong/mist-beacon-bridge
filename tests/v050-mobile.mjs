@@ -1,4 +1,5 @@
-import {launch,tap,readScenes} from './browser.mjs'
+import {art} from '../src/ui/sheets.ts'
+import {launch,tap,readScenes,enrollAtMap} from './browser.mjs'
 import {boardRead} from './voyage-state.mjs'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -95,7 +96,7 @@ try{
     await check('choose',['adopt-F01','sample-F03'])
     await tap(page,'adopt-F01')
     await check('enroll',['keep-book','books'])
-    await tap(page,'keep-book')
+    await enrollAtMap(page)
     await page.waitForTimeout(1600)
     await check('map',['dest-1-1','books','crew'])
     page.manualPlot=true
@@ -155,7 +156,7 @@ try{
       await stalled.route('**/*.webp',route=>{held.push(route)})
       await stalled.goto(url,{waitUntil:'commit'})
       await enter(stalled)
-      for(const id of ['start','adopt-F01','keep-book','dest-1-1','charge'])await tap(stalled,id)
+      for(const id of ['start','adopt-F01','keep-book','dest-1-1','charge'])await (id==='keep-book'?enrollAtMap(stalled):tap(stalled,id))
       await stalled.waitForSelector('[data-action="option-B"]')
       assert(held.length>0&&held.length<=2)
       const issued=await boardRead(stalled,'personal-v1/island')
@@ -206,7 +207,7 @@ try{
       await legacy.waitForSelector('[data-action=start]')
       assert.equal(await legacy.locator('html').getAttribute('data-art'),'full')
       assert.equal(await legacy.evaluate(()=>performance.getEntriesByType('resource')
-        .filter(r=>/\.(jpg|png)$/.test(r.name)).length),21)
+        .filter(r=>/\.(jpg|png)$/.test(r.name)).length),art.length)
       console.log('PASS corrupt catalog blocked, two dropped WebPs recovered without large files, permanent failure keeps starter playable, unsupported codec uses full art')
     }
   }

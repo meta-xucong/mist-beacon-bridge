@@ -49,7 +49,7 @@ test('V094 仅新档第一次可直接收尾时撤回点灯邀请，三伙伴验
 test('V094 放桥失稳不误报客船，旧版档保留原有收益',()=>{
  assert.deepEqual(['anchor','ferry','bridge'].map(o=>strain(o)),['锚扣会松','船会偏航','绞盘会歪'])
  const {joined}=rescue()
- const raw=archive(joined).replace('"version":"0.99.6"','"version":"0.93.0"')
+ const raw=archive(joined).replace('"version":"0.99.12"','"version":"0.93.0"')
  assert.deepEqual(inspectArchive(raw,joined.mode).activity,joined.activity)
 })
 

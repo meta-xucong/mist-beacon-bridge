@@ -60,6 +60,17 @@ export async function tap(p,id,wait=340){
  // pages themselves in order to check backward navigation and speech.
  if(!p.manualPlot&&!id.startsWith('plot-'))await readScenes(p)
 }
+// Book confirmation now opens the prologue. For tests of map actions,
+// leave via the visible exit before opening the port or choosing a stage.
+export async function enrollAtMap(p){
+ const prev=p.manualPlot
+ p.manualPlot=true
+ try{
+   await tap(p,'keep-book')
+   if(await p.locator('button[data-action="plot-exit"]').count())await tap(p,'plot-exit')
+   await p.locator('button[data-action="hub"]:enabled').waitFor({timeout:5000})
+ }finally{p.manualPlot=prev}
+}
 export async function readScenes(p){
  if(p.manualPlot)return
  for(let i=0;i<9;i++){

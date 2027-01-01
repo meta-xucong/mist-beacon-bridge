@@ -5,6 +5,8 @@ import {expand,columnEdition} from '../src/domain/compact.ts'
 import {art,packDir,landscape} from '../src/ui/paint.ts'
 import {build} from 'esbuild'
 import sharp from 'sharp'
+import {rescueSheets,voyageSheets} from '../src/ui/sheets.ts'
+import {galleryImage,harbourJpeg,rescuePng} from './rescue-sheets.mjs'
 import {mkdir,writeFile,readFile,readdir,stat,unlink} from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -29,21 +31,25 @@ const out=personal?'dist/wechat-personal':'dist/wechat'
 if(process.env.CHANNEL && process.env.CHANNEL!=='internal-test')throw Error('仅支持内部试玩渠道')
 await mkdir(out+'/assets',{recursive:true})
 await mkdir(out+'/expansion/assets',{recursive:true})
+await mkdir(out+'/gallery/assets',{recursive:true})
 await mkdir(out+'/craft/assets',{recursive:true})
+const folderGallery=name=>packDir(name)==='gallery/'
 const embed={}
 const dimensions={isle:[1536,1024],lagoon:[1774,887],foundry:[1254,1254],enamel:[1024,1536],dockyard:[1254,1254],
-  vapour:[1254,1254],charms:[1254,1254],vista:[1536,1024]}
+  vapour:[1254,1254],charms:[1254,1254],vista:[1536,1024],rainport:[1536,1024],lifeboats:[1254,1254],brass:[1254,1254],carapace:[1254,1254],relief:[1254,1254]}
 assert.deepEqual(art.filter(key=>packDir(key)==='craft/').sort(),Object.keys(dimensions).sort())
 let craftSize=0
 await Promise.all(art.map(async name=>{
   const bg=landscape(name),ext=bg?'jpg':'png'
   const src=sharp('assets/'+name+'.png')
+  if(voyageSheets.includes(name))assert.ok(!bg && (await src.metadata()).hasAlpha,name+' 须为透明图集')
   if(dimensions[name]){
     const {width,height,hasAlpha}=await src.metadata()
     assert.deepEqual([width,height],dimensions[name],name+' 图集尺寸与绘制坐标不一致')
     if(!bg)assert.ok(hasAlpha,name+' 缺少透明通道')
   }
-  const bytes=await (bg?src.jpeg({quality:87,mozjpeg:true}):src.png({palette:true,colours:256,dither:.28})).toBuffer()
+  const bytes=folderGallery(name)?await galleryImage(name):name==='rainport'?await harbourJpeg():(rescueSheets.includes(name)||voyageSheets.includes(name))?await rescuePng(name):
+    await (bg?src.jpeg({quality:87,mozjpeg:true}):src.png({palette:true,colours:256,dither:.28})).toBuffer()
   embed[name]='data:image/'+(bg?'jpeg':'png')+';base64,'+bytes.toString('base64')
   const folder=packDir(name)
   if(folder==='craft/')craftSize+=bytes.length
@@ -75,6 +81,7 @@ if(!personal){
 }else await writeFile(out+'/NOTICE.txt',await readFile('dist/题库来源与许可.txt'))
 const endpoint=process.env.WX_WEEK_URL||''
 if(endpoint&&!endpoint.startsWith('https://'))throw Error('微信周榜需要 HTTPS 地址')
+await writeFile(out+'/gallery/game.js','// 归港留影')
 await writeFile(out+'/expansion/game.js','// 四岛资源包')
 const entry='// 海港美术'
 await writeFile(out+'/craft/game.js',entry)
@@ -94,10 +101,10 @@ if(personal){
   console.log('题卡分包',Math.ceil(Buffer.byteLength(lesson)/1024),'KiB')
 }
 await build({...opts,define:{WITH_WORKSHOP:JSON.stringify(personal),WX_LESSONS:JSON.stringify(personal),WX_WEEK_URL:JSON.stringify(endpoint)},entryPoints:['src/platform/mini.ts'],outfile:out+'/game.js'})
-await writeFile(out+'/game.json',JSON.stringify({deviceOrientation:'portrait',showStatusBar:false,subpackages:[{name:'craft',root:'craft'},{name:'expansion',root:'expansion'},...(personal?[{name:'lessons',root:'lessons'}]:[])]},null,2))
+await writeFile(out+'/game.json',JSON.stringify({deviceOrientation:'portrait',showStatusBar:false,subpackages:[{name:'craft',root:'craft'},{name:'expansion',root:'expansion'},{name:'gallery',root:'gallery'},...(personal?[{name:'lessons',root:'lessons'}]:[])]},null,2))
 await writeFile(out+'/project.config.json',JSON.stringify({projectname:'雾海灯塔队-四岛归航',description:'内部试玩',compileType:'game',appid:'touristappid',setting:{es6:true,minified:true,urlCheck:true}},null,2))
 // Include code, sound, images and any stale files actually present.
-const sizes={main:0,craft:0,expansion:0,...(personal?{lessons:0}:{})}
+const sizes={main:0,craft:0,expansion:0,gallery:0,...(personal?{lessons:0}:{})}
 for(const file of await readdir(out,{recursive:true})){
   const info=await stat(path.join(out,file))
   if(!info.isFile())continue

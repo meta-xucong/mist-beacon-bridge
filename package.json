@@ -1,14 +1,22 @@
 {
   "name": "mist-beacon-bridge",
-  "version": "0.99.6",
+  "version": "0.99.12",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "test:v09912": "node --test tests/v09910.test.mjs tests/v09911.test.mjs tests/v09912.test.mjs && node tests/v0999-bundle.mjs",
+    "campaign:v09912": "node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept999 --visual12 --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept999 --visual12 --desktop --escort && node tests/v09910-ui.mjs --visual12 --only=abce && node tests/v09912-ui.mjs",
+    "test:v09911": "node --test tests/v09910.test.mjs tests/v09911.test.mjs && node tests/v0999-bundle.mjs",
+    "campaign:v09911": "node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept999 --visual11 --adaptive --all-stars && node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept999 --visual11 --desktop --escort && node tests/v09910-ui.mjs --visual11 --only=abce && node tests/v09911-ui.mjs",
+    "test:v09910": "node --test tests/v09910.test.mjs && node tests/v0999-bundle.mjs",
+    "campaign:v09910": "node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept999 --visual10 --adaptive --all-stars && node tests/v09910-ui.mjs --visual10 && node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept999 --visual10 --desktop --escort",
     "test:v0996": "node --test tests/v0994.test.mjs tests/v0995.test.mjs tests/v0996.test.mjs && node tests/v0996-ui.mjs --accept996 && node tests/v0994-ui.mjs --accept996 && node tests/v079-ui.mjs --accept996",
     "campaign:v0996": "node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept996 --adaptive --all-stars && node tests/v0996-rematch.mjs --accept996 && node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept996 --desktop --escort",
+    "test:v0999": "node tests/v0999-bundle.mjs && node --test tests/v0994.test.mjs tests/v0995.test.mjs tests/v0996.test.mjs tests/v0999.test.mjs && node tests/v0999-ui.mjs --accept999 && node tests/v0999-gestures.mjs --accept999 && node tests/v099-family.mjs --accept999 && node tests/v0996-ui.mjs --accept999 && node tests/v0994-ui.mjs --accept999 && node tests/v079-ui.mjs --accept999",
+    "campaign:v0999": "node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept999 --adaptive --all-stars && node tests/v0996-rematch.mjs --accept999 && node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --balance --accept999 --desktop --escort && node tests/v0999-balance.mjs",
     "test:v099": "node --test tests/v099.test.mjs && node tests/v100-observe.mjs && node scripts/review99.mjs && node tests/v099-review.mjs && node tests/v099-receive.mjs && node tests/v099-family.mjs --v099 && node tests/v091-ui.mjs --v099 && node tests/v097-ui.mjs --v099",
     "test:balance": "node --test tests/v0991.test.mjs tests/v0911.test.mjs tests/v0912.test.mjs && node tests/v0991-ui.mjs --balance",
     "campaign:balance": "node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --adaptive --all-stars --mirror99 --balance --accept991 && node tests/full.mjs --personal --homeward --island-routes --v099 --main65 --save-states --desktop --escort --balance --accept991",

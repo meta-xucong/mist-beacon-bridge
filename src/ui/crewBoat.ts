@@ -1,3 +1,4 @@
+import {piece} from './voyageArt.ts'
 import {type Paint,gold,mint,ink} from './paint.ts'
 import {artPart} from './atelier.ts'
 
@@ -17,8 +18,8 @@ export function crewBoat(p:Paint,crew:Rider[],x:number,y:number,w:number,h:numbe
     if(!j)p.circle(px,lip-size*.37,size*.53,'#493426',gold,1.5)
     p.sprite(crew[j].index,px,lip+size*.15,size)
   }
-  p.crop(p.images.foundry,632,1036,614,172,cx-boat*.5,lip-2,boat,keel)
-  p.star(fore-diameter*.42,lip-diameter*.69,Math.max(4,h*.14),gold)
+  piece(p,'skiff',cx,lip+keel*.44,boat,keel+3)
+  piece(p,'helm',fore-diameter*.37,lip-diameter*.26,Math.min(h*.4,diameter*.65))
   if(home){
     const dx=x+w/2-shore/2
     p.line([dx-shore*.54,y-h*.34,dx-shore*.54,y+h*.42],'#9cd4d9',1.5)

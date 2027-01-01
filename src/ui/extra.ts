@@ -1,14 +1,13 @@
+import {speakerBadge} from './voyageArt.ts'
 import {talentAtSea} from '../domain/tactics.ts'
 import {pathKeys,pathPreview,pathPose} from './paths.ts'
 import {personalResult,type Weekly} from '../platform/week.ts'
-import {harborBadge,helped} from './harborLife.ts'
+import {souvenirs} from './souvenirs.ts'
 import {relic} from './tideArt.ts'
 import {artPart,panel,medallion,tablet} from './atelier.ts'
 import {breaker,cloud} from './weather.ts'
 import {emblem} from './emblem.ts'
-import {adorn} from './discovery.ts'
 import {age,stream,glow,corona,spray,celebration,islandLight} from './shine.ts'
-import {mark,marks} from './locks.ts'
 import {crown,footprint} from './keepsakes.ts'
 import {bookSample} from './model.ts'
 import {drawPicture,lamps,token} from './pictures.ts'
@@ -163,17 +162,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       btn(m.suspended?'resume':'home',m.suspended?'继续战斗':'回到海图',split?469:439,true)
       break
     }
-    case 'collection':{
-      title('我的收藏')
-      m.squad.forEach((a,i)=>p.sprite(a.index,c+(i-(m.squad.length-1)/2)*75,Y+192,80))
-      msg('伙伴 '+m.roster.length+'       灯贝 '+m.shells+'       信物 '+m.earned.length,228,mint)
-      half('go-photo','合影',264)
-      half('records','本机战绩',264,true)
-      half('journal','手帐',326)
-      half('ending','回看点灯',326,true,false,!m.all||locked)
-      btn('back','回港口',430,true)
-      break
-    }
+    case 'collection':case 'photo':return souvenirs(p,u,w,h)
     case 'atlas':{
       title('四岛航线')
       p.crop(p.images.oceans,770,515,760,503,L,Y+77,B,157)
@@ -182,54 +171,6 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
         const n=Math.min(6,Math.max(m.total-j*6,0)),unlocked=m.total>=j*6
         btn('area-'+j,d.name+'    '+(unlocked?(n===6?'已点灯':'已完成 '+n+' 站'):'尚未到达'),273+j*56,m.area===j,!unlocked)
       })
-      break
-    }
-    case 'photo':{
-      title(m.roster.length===10?'十家族归港合影':'港口留影')
-      p.c.save();p.c.beginPath();p.c.rect(L,Y+85,B,270);p.c.clip()
-      p.c.translate(L,Y+85);backdrop(p,11,B,270);p.c.restore()
-      const total=Object.values(m.fleet).reduce((n,v)=>n+v,0)
-      const elapsed=u.reduced?4:(Date.now()-(u.demoAt??0))/420
-      const lit=m.allCleared?(u.woven?Math.min(4,1+Math.floor(elapsed)):0):Math.floor(m.total/6)
-      const wayX=(j:number)=>L+B*(j+.5)/4,wayY=(j:number)=>Y+123+10*Math.cos(j*2)
-      for(let j=1;j<4;j++)p.line([wayX(j-1),wayY(j-1),wayX(j),wayY(j)],j<lit?gold:'#7190bd',3)
-      for(let j=0;j<4;j++){
-        const xx=wayX(j),yy=wayY(j)
-        if(j<lit)glow(p,xx,yy,36,islandLight[j],.83)
-        if(u.woven&&!u.reduced){
-          const q=elapsed-j
-          if(q>=0&&q<1&&j<3)stream(p,xx,yy,wayX(j+1),wayY(j+1),q,16,islandLight[j],2.3)
-          spray(p,xx,yy,34,q,islandLight[j],12)
-        }
-        p.circle(xx,yy,17,ink,j<lit?gold:'#8dc2db',2)
-        mark(p,marks[j],xx,yy,12,j<lit?gold:paper)
-        if(u.woven&&j===lit-1)p.icon('ship',xx,yy-22,19,gold)
-      }
-      for(let j=0;j<total;j++){
-        const row=Math.floor(j/18),gap=B/Math.min(18,total)
-        p.icon('ship',L+gap*(.5+(j%18)),Y+327+row*18,Math.min(16,gap-1),j%2?paper:gold)
-      }
-      const size=Math.min(B/4.7,77)
-      m.roster.forEach((a,j)=>{
-        const x=L+B*((j%5)+.5)/5,y=Y+244+Math.floor(j/5)*size
-        p.sprite(a.index===1?4:a.index,x,y,size)
-        adorn(p,u,a.id,x,y,size)
-        if((a.id==='F05'||a.id==='F08')&&helped(m,a.id))harborBadge(p,a.id,x+size*.35,y-12)
-        if(a.id==='F04'&&m.pets.crown==='worn')crown(p,x,y,size)
-      })
-      msg('伙伴 '+m.roster.length+' / 10     ·     形态 '+m.roster.reduce((n,a)=>n+a.form,0)+' / 30',373,gold,17)
-      if(m.allCleared){
-        const yy=Y+389+p.button('weave','织星路',L,Y+389,B,48)
-        p.box(L,yy,B,48,15,'#312c61',gold,1.5)
-        mark(p,'星',c-86,yy+24,13)
-        p.text('织星路',c-39,yy+24,17,paper)
-        p.icon('ship',c+32,yy+24,24,mint)
-        p.text('× '+total,c+74,yy+24,18,gold)
-      }else msg('归航小船  × '+total,410,mint,16)
-      if(m.canReplay){
-        half('closePhoto','收好合影',442)
-        half('newLap',m.lap<(u.furthest??1)?'继续下一轮':'再玩一遍',442,true,true)
-      }else btn('closePhoto','收好合影',442,true)
       break
     }
     case 'book':{
@@ -369,7 +310,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       p.icon('book',L+31,Y+285,32,mint)
       p.text(b?.title??'未选教材',L+61,Y+271,20,paper,'left',B-76)
       p.text(bookSample(b),L+61,Y+302,15,mint,'left',B-76)
-      btn('keep-book','出发  ›',340,true)
+      btn('keep-book',m.total?'出发  ›':'去码头救小蟹  ›',340,true)
       btn('books','家长换教材',410)
       p.pill('profiles','换档',L,Y+11,52,48,false,14)
       break
@@ -700,7 +641,7 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
     }
     case 'letter':{
       title(cur.name+' · 来信')
-      p.sprite(m.guideArt,c,Y+215,135)
+      if(!speakerBadge(p,m.land.guide,c,Y+147,62))p.sprite(m.guideArt,c,Y+215,135)
       const n=cur.mail?.step??0
       msg(['我把那道题折成一只小船，等你来拆。','第一盏灯亮了！风把回信吹到了桥边。','第二盏灯亮了！小船快到家了。','三封信都到了，谢谢你陪我走完这一段。'][n],254,paper,16)
       msg('回信   '+n+' / 3',300,gold,20)

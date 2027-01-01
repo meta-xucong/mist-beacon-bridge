@@ -151,19 +151,26 @@ function object(p:Paint,k:string,i:number,second:boolean,x:number,y:number,r:num
 export function drawPicture(p:Paint,u:Frame,a:Picture,x:number,y:number,w:number,h:number,level=0){
   const cx=x+w/2,cy=y+h/2,k=a.kind
   if(k==='equal'){
-    const n=Math.max(1,a.a,a.b),dx=Math.min(49,(w-10)/n),dy=Math.min(23,h*.26)
-    const grouped=dx<48||h<48
-    if(grouped&&h>=48)p.button('pair-0','配对或撤回',x,y,w,h)
+    // Both groups grow from their inner edge. A row is a pair, even when one group is empty.
+    const n=Math.max(1,a.a,a.b),rows=Math.min(3,n),cols=Math.ceil(n/rows)
+    const pitch=Math.min(42,(h-4)/rows),dx=Math.min(29,(w*.43-8)/cols)
+    const r=Math.max(1,Math.min(14,pitch*.37,dx*.38)),shared=h/rows<44||cols>1
+    if(shared&&h>=44&&Math.min(a.a,a.b)>0)p.button('pair-0','配对或撤回',x,y,w,h)
+    const inset=Math.min(43,w*.14)
+    p.line([cx,y+2,cx,y+h-3],'#97bcce80',1.4)
+    for(const d of [-1,1])if(!(d<0?a.a:a.b))p.text('0',cx+d*inset,cy,18,paper)
     for(let j=0;j<n;j++){
-      const xx=cx+(j-(n-1)/2)*dx,can=j<Math.min(a.a,a.b),on=can&&u.marks?.includes(grouped?0:j)
-      if(!grouped&&can)p.button('pair-'+j,'配对或撤回',xx-dx/2,y,dx,h)
-      const r=Math.min(dx*.30,dy*.62)
-      if(on){p.line([xx,cy-dy,xx,cy+dy],paper,4);p.box(xx-r-3,cy-r-dy-2,r*2+6,2*(dy+r+2),r,'#ffffff23',mint,2)}
-      if(j<a.a)p.circle(xx,cy-dy,r,gold,paper)
-      if(j<a.b)p.circle(xx,cy+dy,r,'#56cfff',white)
-      if(!on&&can&&level&&j===0){
-        p.line([xx,cy-dy+r+2,xx,cy+dy-r-2],paper,2)
-        p.line([xx-4,cy,xx,cy+4,xx+4,cy],white,2)
+      const yy=cy+(j%rows-(rows-1)/2)*pitch,span=inset+Math.floor(j/rows)*dx
+      const can=j<Math.min(a.a,a.b),on=can&&u.marks?.includes(shared?0:j)
+      if(!shared&&can)p.button('pair-'+j,'配对或撤回',x,y+j*h/rows,w,h/rows)
+      if((on||level&&can&&j===0)&&j<rows){
+        p.line([cx-span,yy,cx+span,yy],on?mint:'#a6c3d6',on?3:1.5)
+        if(on)p.circle(cx,yy,4,mint)
+      }
+      for(const d of [-1,1])if(j<(d<0?a.a:a.b)){
+        const X=cx+d*span
+        if(on)p.circle(X,yy,r+2,'transparent',mint,1.5)
+        p.circle(X,yy,r,d<0?gold:'#56cfff',paper)
       }
     }
     return

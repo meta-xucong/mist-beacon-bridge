@@ -85,7 +85,7 @@ test('T138 · 18 ordinary battles, two routes under identical inputs, one paid l
 })
 test('T138 · old archive, reload before and after intervention, resume, stale or forged commands',()=>{
  const legacy=aimed('1-4')
- const restored=play(inspectArchive(archive(legacy.state).replace('"version":"0.99.6"','"version":"0.64.0"'),legacy.state.mode))
+ const restored=play(inspectArchive(archive(legacy.state).replace('"version":"0.99.12"','"version":"0.64.0"'),legacy.state.mode))
  assert.ok(!needsMove(restored.state))
  shoot(restored,'star')
  const g=boot('1-4'),a=g.state.activity

@@ -38,15 +38,22 @@ try{
    await p.locator('#crew:not(.busy) [data-act=guest]').tap()
    await p.waitForSelector('[data-action=pause]')
  }
- const cache=async version=>{
+ const cache=async(version,dir)=>{
+   const manifest=JSON.parse(readFileSync(resolve(dir,'dist/public-game/manifest.json'),'utf8'))
+   const webp=Object.keys(manifest).filter(name=>name.endsWith('.webp'))
+   const images=Object.keys(manifest).filter(name=>/\.(png|jpg)$/.test(name))
+   assert.equal(images.length,webp.length)
+   const fixed=['','identity.js','identity.css',...Object.keys(manifest).filter(name=>!name.endsWith('index.html')&&!/\.(webp|png|jpg)$/.test(name))]
+   const expected=[webp,images].map(files=>[...files,...fixed].sort())
    const until=Date.now()+24000
    while(Date.now()<until){
-    const done=await p.evaluate(async v=>navigator.serviceWorker.controller?.state==='activated'&&
+    const done=await p.evaluate(async ([v,lists])=>navigator.serviceWorker.controller?.state==='activated'&&
      (await caches.keys()).filter(k=>k.startsWith('mist-shell-')).length===1&&
      (await Promise.all((await caches.keys()).filter(k=>k.startsWith('mist-shell-')).map(async k=>{
        const c=await caches.open(k),r=await c.match(location.href)
-       return r&&(await c.keys()).length===27&&(await r.text()).includes('V'+v)
-     }))).some(Boolean),version)
+       const files=(await c.keys()).map(req=>req.url.startsWith(location.href)?req.url.slice(location.href.length):req.url).sort()
+       return r&&lists.some(list=>JSON.stringify(list)===JSON.stringify(files))&&(await r.text()).includes('V'+v+' ')
+     }))).some(Boolean),[version,expected])
     if(done)return
     await p.waitForTimeout(100)
    }
@@ -57,17 +64,17 @@ try{
  for(const id of ['start','adopt-F02','keep-book','dest-1-1','charge'])await tap(p,id)
  const before=await read()
  assert(before.activity.issued)
- const oldVersion=previous?JSON.parse(readFileSync(resolve(previous,'package.json'),'utf8')).version:'0.99.6'
- await cache(oldVersion)
+ const oldVersion=JSON.parse(readFileSync(resolve(previous||'.','package.json'),'utf8')).version
+ await cache(oldVersion,previous||'.')
  if(previous){
    const exit=once(child,'exit');child.kill();await exit
    assert.equal(await start('.'),url)
    await p.reload()
    await guest()
-   assert.match(await p.title(),/V0\.99\.6/)
-   await cache('0.99.6')
+   assert.match(await p.title(),/V0\.99\.12/)
+   await cache('0.99.12','.')
    assert.deepEqual((await read()).activity,before.activity)
-   console.log('PASS '+oldVersion+' -> 0.99.6, original question survives same-origin upgrade')
+   console.log('PASS '+oldVersion+' -> 0.99.12, original question survives same-origin upgrade')
  }
  console.log('Active cache',await p.evaluate(async()=>[(await caches.keys()).filter(k=>k.startsWith('mist-shell-')),navigator.serviceWorker.controller.state]))
  await simulate('hang')

@@ -131,31 +131,45 @@ export function nextGoal(s:Sky){
   const id=scores.findIndex((r,j)=>!r.full||!s.drift[j])
   if(id>=0)return {id,title:(scores[id].full?'留翼 ':'集齐 ')+(id+1)}
 }
-function records(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number){
+function records(p:Paint,u:Frame,s:Sky,l:number,y:number,width:number,side=false){
+  const b=side?width*.60:width
   const c=l+b*.5,v=u.model.homeward,rows=u.tab?6:5
   p.heading='本机战绩'
   p.text(u.copy?'副本 · 战绩':'本机战绩',c,y+33,21,gold)
-  p.text('正式',l+b*.19,y+72,15,mint)
-  for(const [n,version] of [22,24,33].entries())p.text('V0.'+version,l+b*(.48+.204*n),y+72,14,version===33?gold:paper)
+  const slots=Array.from({length:rows},(_,j)=>v.ports[j+(u.tab?5:0)])
+  const old=([22,24] as const).filter(e=>slots.some(slot=>personalBest(slot,e)))
+  const current=slots.some(slot=>personalBest(slot,33))
+  const past=old.length>0&&(!current||u.pastScores)
+  const editions=past?old:[33] as const
+  const column=(j:number)=>l+b*(.88-.29*(editions.length-1-j))
+  if(old.length&&current)p.pill('pastScores',past?'回本期':'旧战绩',side?l+b+18:l+6,y+(side?13:5),side?width-b-18:79,side?50:44,false,14)
+  p.text(past?'旧战绩':u.tab?'六重潮汐':'四岛救援',l+b*.2,y+71,15,mint)
+  editions.forEach((e,i)=>p.text(e===33?'最佳':'V0.'+e,column(i),y+71,14,gold))
   for(let j=0;j<rows;j++){
     const i=j+(u.tab?5:0),z=y+89+40*j
     p.box(l,z,b,37,8,j%2?'#113657':'#092842')
     p.text(havens[i],l+9,z+19,14,white,'left',b*.38)
-    for(const [n,edition] of ([22,24,33] as const).entries()){
+    for(const [n,edition] of editions.entries()){
       const best=personalBest(v.ports[i],edition),r=best&&board(i,best)
-      const x=l+b*(.48+.204*n)
+      const x=column(n)
       if(r){
         for(let a=0;a<3;a++)p.star(x+(a-1)*13,z+10,6,a<stars(r)?gold:dusk)
         p.text(r.step+' 招',x,z+27,13,white)
       }else p.text('—',x,z+18,14,dusk)
     }
   }
-  p.box(l,y+337,b,42,9,'#243854')
-  p.text('试招',l+12,y+358,15,paper,'left')
-  p.text('不计分',l+b-12,y+358,15,mint,'right')
-  p.box(l,y+386,b,42,9,'#163e51')
-  p.text('星鳐远航',l+12,y+407,15,paper,'left')
-  p.text(s.log.length+' 图   '+totals(s).stars+' 星',l+b-12,y+407,15,gold,'right')
+  const x=side?l+b+18:l,w=side?width-b-18:b,top=y+(side?89:337)
+  p.box(x,top,w,42,9,'#243854')
+  p.text('试招',x+12,top+21,15,paper,'left')
+  p.text('不计分',x+w-12,top+21,15,mint,'right')
+  p.box(x,top+49,w,42,9,'#163e51')
+  p.text('星鳐远航',x+12,top+70,15,paper,'left')
+  p.text(s.log.length+' 图   '+totals(s).stars+' 星',x+w-12,top+70,15,gold,'right',w-92)
+  if(side){
+    p.pill('otherScores',u.tab?'四岛救援':'六重潮汐',x,y+206,w,54,true,16)
+    p.pill('back','返回',x,y+271,w,54,false,16)
+    return
+  }
   p.pill('back','返回',l,y+443,b*.39,51,false,16)
   p.pill('otherScores',u.tab?'四岛救援':'六重潮汐',l+b*.39+6,y+443,b*.61-6,51,true,16)
 }
@@ -526,13 +540,14 @@ function channel(p:Paint,u:Frame,s:Sky,l:number,y:number,b:number,rows:Grid,twin
 export function skyScreen(p:Paint,u:Frame,w:number,h:number){
   const s=u.model.homeward.sky??freshSky(),id=s.at,t=p.time
   const side=h<530&&w>=600,book=u.panel==='twinBook'
-  const b=side?book?Math.min(w-38,784):Math.min((w-64)/2,456):Math.min(w-38,456)
-  const c=w/2+(side&&!book?b/2+16:0),l=c-b/2,span=side?346:516,y=(h-span)/2
+  const full=book||u.panel==='ledger'
+  const b=side?full?Math.min(w-38,784):Math.min((w-64)/2,456):Math.min(w-38,456)
+  const c=w/2+(side&&!full?b/2+16:0),l=c-b/2,span=side?346:516,y=(h-span)/2
   panel(p,l-13,y,b+26,span)
   if(book)return twinBook(p,s.twins??newTwins(),l,y,b,Math.ceil(u.model.total/6)*3,side)
   if(u.panel==='twins')return twinGame(p,u,s,l,y,b,side)
   if(u.panel==='wings')return mapBook(p,u,s,l,y,b)
-  if(u.panel==='ledger')return records(p,u,s,l,y,b)
+  if(u.panel==='ledger')return records(p,u,s,l,y,b,side)
   const rows=layout(s),run=voyage(s,id,s.line,rows)!,best=s.log[id]?voyage(s,id,s.log[id],rows):undefined
   const k=id%4
   p.heading='星鳐远航，第 '+(id+1)+' 图，'+run.stars+' 星 '+run.pearls+' 珠，双翼 '+Number(run.wing)

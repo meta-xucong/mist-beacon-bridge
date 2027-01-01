@@ -87,7 +87,7 @@ test('T146 送达、刷新、落后、同分不同路、同路追平、旧档读
   assert.equal(landing(logs(g),logs(g)),undefined)
   assert.equal(finish(g,'59ab','F01',2),'first')
   assert.equal(finish(g,'5123','F03'),'first')
-  const old=archive(g.state).replace('"version":"0.99.6"','"version":"0.67.0"')
+  const old=archive(g.state).replace('"version":"0.99.12"','"version":"0.67.0"')
   assert.equal(JSON.parse(old).version,'0.67.0')
   assert.deepEqual(inspectArchive(old,g.state.mode).voyage.lanterns,logs(g))
   assert.deepEqual(g.state.study,s.study)

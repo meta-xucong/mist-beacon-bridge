@@ -52,7 +52,7 @@ for(const route of ['fast','escort'])test('1-6 '+route+' tells the consequences 
       if(key==='fork'){
         assert.equal(r.done,1)
         assert.ok(!r.current.route)
-        assert.match(line,/艇太轻.*挡住大浪.*抢渡.*左岸.*护送.*岸灯/)
+        assert.match(line,/艇太轻.*挡住大浪.*抢渡用满蓄力.*油艇留岸避风.*护送.*岸灯/)
       }else{
         assert.equal(key,'road')
         assert.equal(r.current.route,route)

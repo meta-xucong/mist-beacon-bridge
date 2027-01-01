@@ -58,7 +58,7 @@ export function relic(p:Paint,n:number,x:number,y:number,r:number){
 
 export function launchButton(p:Paint,u:Frame,x:number,y:number,w:number,h:number,primary:boolean){
   const m=u.model,n=nextPort(m.homeward,m.total,m.goldFleet)
-  const title='第二章 · 逆潮归航'
+  const title=m.homeward.ports[10]?.best?'第二章 · 重赛':'第二章 · 逆潮归航'
   const yy=y+p.button('go-homeward',title+(n===undefined?'':'，'+havens[n]),x,y,w,h)
   tablet(p,x,yy,w,h,primary?'#ffdb84':'#155479',primary?'#e69839':'#0a2a46',primary?gold:'#69adc4',primary)
   artPart(p,'boat',x+24,yy+h*.5,32)

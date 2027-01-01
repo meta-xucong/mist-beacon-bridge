@@ -56,5 +56,13 @@ export function studyLeg(book:Lanterns){
     return {card:card!,pilot:detour(rows[slot])&&longer?pilot:reverse}
   }
   const card=nextChart(book)
-  return {card,pilot:starDuo(card)![0]}
+  const [first,second]=starDuo(card)!
+  const relay=book.relay
+  if(relay?.last?.card===card)return {card,pilot:relay.last.pilot}
+  const previous=relay?.previous?.[0]
+  // Compare only the route the player actually took. The two nets on a
+  // given chart have disjoint winning paths. Do not search for a solution.
+  if(!rows?.length&&previous&&!detour(previous)&&previous.path.length===ringCourse(first,card)!.par&&
+    drift({...previous,card,pilot:first})?.completed)return {card,pilot:second}
+  return {card,pilot:first}
 }

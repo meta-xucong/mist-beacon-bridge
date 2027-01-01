@@ -26,7 +26,8 @@ export function starPicker(p:Paint,u:Frame,L:number,Y:number,B:number,F:number,X
   const selected=record?.card??card,who=record?.pilot??u.focus,entries=record?saved!:rows
   const pair=starDuo(selected)!.map(id=>u.model.roster.find(a=>a.id===id)!)
   const map=ringCourse(who,selected)!,stage=selected%3,best=r?.best&&relayScore(r.best)
-  const heading=record?'最佳航迹':'星潮接力  ·  第 '+((r?.page??0)+1)+' 程'
+  const complete=rows.length===3&&!relayScore(rows).extra
+  const heading=record?'最佳航迹':(complete?'三站全金':'星潮接力')+'  ·  第 '+((r?.page??0)+1)+' 程'
   p.heading=heading+'，第 '+(1+stage)+' 站，穿环换伙伴，送到'+coasts[map.side]
   p.pill('leaveAlbum','‹',L+8,Y+5,46,44,false,22)
   p.box(c-92,Y+7,184,40,19,'#061833ef',gold)
@@ -76,7 +77,7 @@ export function starPicker(p:Paint,u:Frame,L:number,Y:number,B:number,F:number,X
     p.pill('nextTrace','下一站   ›',x,A+T-60,w,49,true,17)
     return
   }
-  p.text('谁先划？',x+4,A+25,18,paper,'left')
+  p.text(complete?'换网再试':'谁先划？',x+4,A+25,18,paper,'left')
   if(rows.length===3)p.pill('bestTide','最佳航迹  ›',x+w-119,A+2,119,44,false,15)
   else p.text('穿环换网',x+w-5,A+25,16,gold,'right')
   pair.forEach((pilot,i)=>{

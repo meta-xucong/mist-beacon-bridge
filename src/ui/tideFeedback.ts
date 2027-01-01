@@ -359,21 +359,22 @@ export function raceTurn(p:Paint,r:Review,l:number,y:number,w:number,dx:number,s
   p.box(L,by-23+off,85,46,14,home?'#704422':'#12344f',gold,home?2.3:1.2)
   const owner=sprite(actual.f)
   if(owner!==undefined)p.sprite(owner,L+20,by+15+off,32)
-  p.text('原招',L+56,by+off,15,gold)
+  p.text(plan&&plan.first<b.step?'原'+(b.step+1)+'招':'原招',L+56,by+off,15,gold)
   const mark=lane(actual.target)
   p.line([mark-8,top-6,mark+8,top-6,mark,top+4],gold,1,true)
   const space=w-91,cx=L+91+space/2
   if(plan){
     const moves=plan.log.match(/.../g)!,step=Math.min(63,space/moves.length)
     const top=by-(side?32:21),sz=Math.min(step-4,side?31:37)
-    p.text('重赛 · 少 '+plan.saved+' 招',cx,top,16,mint)
+    p.text('第 '+(plan.first+1)+' 招起  ·  少 '+plan.saved+' 招',cx,top,15,mint,'center',space)
     p.heading+='，重赛少'+plan.saved+'招，从第'+(plan.first+1)+'招起调整'
     moves.forEach(([f,j,tool],k)=>{
       const who=sprite(+f),x=cx+(k-(moves.length-1)/2)*step,y=top+12+sz/2
-      const changed=k===plan.first||k===moves.length-1
+      const changed=k===plan.first
       const edge=changed?gold:'#668da9'
       p.box(x-step*.46,y-sz/2,step*.92,sz+17,9,changed?'#53371e':'#09223a',edge,changed?2:1)
       if(who!==undefined)p.sprite(who,x,y+sz/2,sz)
+      if(changed)p.line([x-6,y-sz/2-2,x,y-sz/2+4,x+6,y-sz/2-2],gold,3)
       if(+tool>0)relic(p,+tool,x+step*.28,y+sz*.21,17)
       const lane=['左','中','右'][+j]
       p.text((k+1)+'·'+lane,x,y+sz/2+7,13,changed?gold:paper,'center',step-5)

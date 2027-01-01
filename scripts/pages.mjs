@@ -9,7 +9,7 @@ import {gzipSync} from 'node:zlib'
 import {releaseLoader} from '../server/launch.mjs'
 import {expand,columnEdition} from '../src/domain/compact.ts'
 import {allQuestions,installLibrary} from '../src/domain/content.ts'
-import {art} from '../src/ui/paint.ts'
+import {art,rescueSheets,voyageSheets,cabinetSheets} from '../src/ui/sheets.ts'
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const hash=b=>createHash('sha256').update(b).digest('hex')
@@ -38,7 +38,7 @@ for(const key of art){
   files.set(path,bytes)
   embed[key]=path
   // Preserve the source grid. Only small props and rarely enlarged sprites use thirds.
-  const factor=['cove','legend','dockyard','vapour','forms','guardian','foundry','skills','charms','rescue'].includes(key)?3:2
+  const factor=cabinetSheets.includes(key)||rescueSheets.includes(key)||voyageSheets.includes(key)?1:['cove','legend','dockyard','vapour','forms','guardian','foundry','skills','charms','rescue'].includes(key)?3:2
   const {width,height}=await sharp(bytes).metadata()
   const right=(factor-width%factor)%factor,bottom=(factor-height%factor)%factor
   const grid=right||bottom?await sharp(bytes).extend({right,bottom,top:0,left:0,background:'#00000000'}).png().toBuffer():bytes
@@ -54,7 +54,7 @@ for(const key of art){
   sketch[key]=['data:image/webp;base64,'+preview.toString('base64'),scale]
 }
 
-const boarding=['cove','night','enamel','foundry','friends','dockyard','charms']
+const boarding=['firstlight','cove','night','enamel','foundry','friends','dockyard','charms']
 assert.ok(boarding.every(name=>name in embed))
 const early=Object.fromEntries(boarding.map(k=>[k,sketch[k]]))
 for(const key of boarding)delete sketch[key]

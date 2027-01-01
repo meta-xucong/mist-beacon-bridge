@@ -1,3 +1,4 @@
+import {objectArt} from './harborArt.ts'
 import {method} from '../domain/sigils.ts'
 import {relic} from './tideArt.ts'
 import {artPart} from './atelier.ts'
@@ -89,7 +90,10 @@ export function treasure(p:Paint,u:Frame,w:number,y:number,title:string,record:s
     return
   }
   p.text(record,x,y+65,w<420?14:17,paper,'center',room)
-  p.text('+'+m.stage.xp+' 经验   +'+m.stage.shells+' 灯贝',x,y+95,w<420?16:19,mint,'center',room)
+  const dx=Math.min(room*.232,62)
+  p.text('+'+m.stage.xp+' 经验',x-dx,y+95,w<420?16:19,mint,'center',room*.46)
+  objectArt(p,'shell',x+dx*.45,y+95,21)
+  p.text('+'+m.stage.shells,x+dx*.45+15,y+95,18,gold,'left',room*.28)
   const skill=m.skills.includes(14+m.area)?14+m.area:10+m.area
   relic(p,skill,x-room*.39,y+126,36)
   p.text(m.land.medal+' · 合击「'+method(skill)+'」',x+16,y+126,16,gold,'center',room*.76)

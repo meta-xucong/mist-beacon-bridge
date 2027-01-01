@@ -215,7 +215,18 @@ export function homeward(p:Paint,u:Frame,w:number,h:number){
     const final=pending&&!map&&!net&&isBossPort(i)?board(i,pending):undefined
     const saved=final?.won&&final.rescue&&!u.tideReview
     const name=u.tideReview?.routes?'上局  ·  第 '+u.tideReview.actual.after.step+' 招':title
-    p.text(name,c,Y+(saved?21:33),22,gold,'center',b-116,800,ink)
+    // If a faster finish needs an earlier handoff, compare that handoff
+    // first, without changing the lane cards' actual historical turn.
+    const line=u.tideReview?.routes&&pending?nextLine(u,i):undefined
+    if(line&&line.first<u.tideReview!.before.step){
+      const from=+pending!.log[line.first*3],to=+line.log[line.first*3]
+      const mate=(f:number)=>(m.roster.find(a=>a.id===familyId(f))??person(familyId(f))).index
+      const x=c-Math.min(77,(b-112)/2)
+      p.text('第 '+(line.first+1)+' 招',x+24,Y+30,15,gold,'center',55)
+      p.sprite(mate(from),x+73,Y+46,34)
+      p.icon('go',x+99,Y+30,16,mint)
+      p.sprite(mate(to),x+126,Y+46,34)
+    }else p.text(name,c,Y+(saved?21:33),22,gold,'center',b-116,800,ink)
     if(saved)rescueBanner(p,u,final,c,Y+53,b-111)
   }
   if(map&&!m.collection.next){

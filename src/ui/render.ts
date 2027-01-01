@@ -28,7 +28,7 @@ import {spread,Paint,ink,white,paper,gold,mint} from './paint.ts'
 import {modes,type Frame} from './model.ts'
 import {extra} from './extra.ts'
 import {story} from './story.ts'
-import {harbor,backdrop} from './harbor.ts'
+import {rescueCoast,harbor,backdrop} from './harbor.ts'
 import {scene} from './scene.ts'
 import {chronicle} from './chronicle.ts'
 import {currentPage} from './plot.ts'
@@ -327,7 +327,7 @@ function landscapeQuiz(p:Paint,u:Frame,w:number,h:number,now:number){
 }
 function quickPanel(p:Paint,u:Frame,w:number,h:number){
   const m=u.model
-  backdrop(p,m.story.scene,w,h)
+  backdrop(p,rescueCoast(m),w,h)
   p.box(0,0,w,h,0,p.grad(0,h,'#032b4790','#071e36e8'))
   if(u.panel==='enroll'){
     const cut=w*.46,b=m.boardingBook,d=w-cut-34,top=(h-200)/2

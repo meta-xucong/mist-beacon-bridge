@@ -1,8 +1,9 @@
 import {keySkin} from './atelier.ts'
-export const art=['cove','friends','skills','rescue','forms','guardian','isle','scenes','east','west','legend','oceans','horizon','night','lagoon','foundry','enamel','vapour','dockyard','charms','vista'] as const
-export const expansion=(name:string)=>['scenes','east','west','legend','oceans','horizon','night'].includes(name)
-export const packDir=(name:string)=>['isle','lagoon','foundry','enamel','vapour','dockyard','charms','vista'].includes(name)?'craft/':expansion(name)?'expansion/':''
-export const landscape=(name:string)=>['lagoon','vista','cove','scenes','isle','oceans','horizon','night'].includes(name)
+import {art,rescueSheets,voyageSheets,galleryArt,coastViews} from './sheets.ts'
+export {art}
+export const expansion=(name:string)=>['scenes','east','west','legend','oceans','horizon','night',...voyageSheets].includes(name)
+export const packDir=(name:string)=>galleryArt.some(k=>k===name)?'gallery/':['isle','lagoon','foundry','enamel','vapour','dockyard','charms','vista','rainport',...rescueSheets].includes(name)?'craft/':expansion(name)?'expansion/':''
+export const landscape=(name:string)=>[...coastViews,'lagoon','vista','rainport','cove','scenes','isle','oceans','horizon','night'].includes(name)
 export type Images=Record<typeof art[number],CanvasImageSource>
 export type Button={id:string;label:string;x:number;y:number;w:number;h:number;disabled:boolean}
 export const ink='#102d44',paper='#fff6d6',gold='#ffda79',white='#fffdf1',mint='#68efe1'
@@ -120,6 +121,7 @@ export class Paint {
     const c=this.c;c.save();c.translate(x,y);c.scale(size/24,size/24)
     const l=(p:number[],w=2.2)=>this.line(p,color,w)
     const shape=(p:number[])=>this.line(p,color,1,true)
+    if(name==='star')this.star(0,0,11,color)
     if(name==='play')shape([-6,-10,10,0,-6,10])
     if(name==='go'){l([-9,0,8,0],3);l([1,-7,8,0,1,7],3)}
     if(name==='back'){l([9,0,-8,0],3);l([-1,-7,-8,0,-1,7],3)}
@@ -177,7 +179,7 @@ export class Paint {
     primary=primary&&!disabled
     keySkin(this,x,y,w,h,primary,!disabled&&this.hover===id,disabled)
     const symbol=disabled?'lock':id==='crew'&&label.startsWith(' ')?'':({
-      start:'play',land:label==='出发救小蟹'?'ship':'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship',claim:label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',photo:'camera',journal:'book',shop:'ship',crew:'family',again:'reset',summary:'book',invite:'heart',
+      start:'play',land:label==='出发救小蟹'?'ship':'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship','go-photo':'camera',closePhoto:'check',weave:'star',takeOff:'back',claim:label.includes('勋章')||label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',photo:'camera',journal:'book',shop:'ship',crew:'family',again:'reset',summary:'book',invite:'heart',
       books:'family','go-permit':'family','keep-book':'play','go-weekInfo':'cup','go-study':'book','go-mailbox':'post','go-atlas':'ship',
       'lessonPause':'pause',submitDraft:'check',wipe:'reset',erase:'back',take:'family',retry:'reset',leaveLesson:'check',records:'cup'
     } as Record<string,string>)[id]??(/^(area-|sail-|mode-island|nextPractice|learn-|startAt-)/.test(id)?'play':'')

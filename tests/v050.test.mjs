@@ -1,3 +1,4 @@
+import {art} from '../src/ui/sheets.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
@@ -8,7 +9,7 @@ import {tmpdir} from 'node:os'
 import {resolve} from 'node:path'
 import {site,webBundle} from '../server/account-site.mjs'
 
-const cfg={html:'<head></head>V0.99.6<script>ok</script>',js:'',css:'',worker:'',file:':memory:',
+const cfg={html:'<head></head>V0.99.12<script>ok</script>',js:'',css:'',worker:'',file:':memory:',
   base:'/game/',origin:'https://pier.test'}
 async function http(t){
   const app=site(cfg)
@@ -36,7 +37,7 @@ test('V050 · only the selected mount serves the game, health and API',async t=>
   const page=await call('/game/?source=qr')
   assert.equal(page.code,200)
   assert(page.body.includes('src="/game/identity.js"')&&page.body.includes('href="/game/identity.css"'))
-  assert.deepEqual(JSON.parse((await call('/game/healthz')).body),{ok:true,version:'0.99.6'})
+  assert.deepEqual(JSON.parse((await call('/game/healthz')).body),{ok:true,version:'0.99.12'})
   assert.equal((await call('/api/v1/account',{op:'status'})).code,404)
   assert.equal((await call('/game/api/v1/race',{op:'status'})).code,410)
   for(const base of ['/../','//','/x//','/a b/','/x','/x?/'])assert.throws(()=>site({...cfg,base}),/BASE_PATH/)
@@ -71,8 +72,8 @@ test('V050 · verify lazy assets against script and digest, ignore sibling files
     manifest[name]=hash(content)
   }
   let code=''
-  for(let i=0;i<21;i++){
-    const name='art'+i+'-'+hash(String(i)).slice(0,12)+'.png'
+  for(const [i,key] of art.entries()){
+    const name=key+'-'+hash(String(i)).slice(0,12)+'.png'
     await put(name,String(i))
     code+=name+'\n'
   }
@@ -84,7 +85,7 @@ test('V050 · verify lazy assets against script and digest, ignore sibling files
   await save()
   await writeFile(resolve(dir,'unlisted.txt'),'other')
   const {assets}=await webBundle(dir)
-  assert.equal(assets.size,23)
+  assert.equal(assets.size,art.length+2)
   assert(!assets.has('unlisted.txt'))
   manifest['../wrong']='0'
   await save()

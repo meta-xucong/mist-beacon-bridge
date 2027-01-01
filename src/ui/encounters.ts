@@ -1,4 +1,5 @@
 import {lifeline} from './fogling.ts'
+import {cable,cut} from './rescueArt.ts'
 import {finger} from './pictures.ts'
 import {artPart} from './atelier.ts'
 import {emblem} from './emblem.ts'
@@ -261,7 +262,7 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
   const landscape=h<530
   const x=landscape&&!gift&&!rare?w*.255:w/2,H=landscape?Math.min(h,400):Math.min(h-70,650),y=landscape?(h-H)/2:(h-H)/2+25,b=landscape?gift||rare?Math.min(h*.98,414):Math.min(412,w*.46):Math.min(w-20,H*.68,414)
   const stage=memory?[0,1,6,2,4,7,5,10,9,8][Number(id.slice(1))-1]:visit?0:gift?3:rare?1:m.story.scene
-  backdrop(p,stage,w,h,.54)
+  backdrop(p,!memory&&!rare&&!gift&&!visit&&m.stage.node==='1-1'?-2:stage,w,h,.54)
   p.box(0,0,w,h,0,p.grad(0,h,'#061e38d9','#09243e38','#082a459d','#052338fa'))
   p.buttons=[]
   p.heading=gift?'巨蟹的榕根':rare?'花冠苔帽蟹':person(id).name
@@ -281,16 +282,28 @@ export function encounter(p:Paint,u:Frame,w:number,h:number,now:number){
     const cy=y+H*(landscape?.56:.375),r=Math.min(landscape?w*.17:b*.312,H*(landscape?.292:.194))
     const pulse=Math.sin(t*3.5)
     const enter=age(u,'befriend',460,now)
-    const shift=cast?1-enter:0,xx=x+shift*(dx-x),yy=cy+shift*(y+H*.77-cy)
+    const shift=cast?1-enter:0,xx=x+shift*(dx-x),yy=cy+shift*(y+H*(landscape?.55:.79)-cy)-r*.4*Math.sin(enter*Math.PI)
     glow(p,x,cy,r*1.68,'#74f0ef',.46)
     corona(p,x,cy,r*1.2,t,gold,true)
-    p.sprite(4,x,cy+r*.76+pulse*3,r*1.66)
+    const bob=pulse*3
     if(cast){
-      lifeline(p,xx,yy,r*(.66+.34*enter),t)
+      const anchor=y+H*(landscape?.55:.79),endX=landscape?dx-56:dx-43,endY=anchor-6
+      const s=(Math.max(0,enter-.62)/.38)**2
+      cable(p,xx,yy+r*.36,endX,endY,Math.min(22,r*.25)*enter,t,.88,true)
+      if(s<1){
+        p.c.save();p.c.globalAlpha*=1-s
+        cut(p,'caught',x,cy+bob,r*1.84)
+        lifeline(p,xx,yy,r*(.66+.34*enter),t)
+        p.c.restore()
+      }
+      p.c.save();p.c.globalAlpha*=s
+      cut(p,'aboard',x,cy+bob,r*(1.95+.12*Math.sin(s*Math.PI)))
+      p.c.restore()
       p.button('pet-cast','收网，接苔帽蟹上船',x-r,cy-r,2*r,2*r)
       p.icon('heart',x+r*.61,cy-r*.68,r*.38,'#ff7791')
       if(enter>.68)finger(p,x+r*.33,cy+r*.25,t)
     }else{
+      cut(p,'caught',x,cy+bob,r*1.84)
       p.circle(x+r*.68,cy-r*.72,28,ink,paper,2)
       lifeline(p,x+r*.68,cy-r*.72,20,t)
     }

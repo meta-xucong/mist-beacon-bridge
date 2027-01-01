@@ -1,6 +1,9 @@
 import {clarify,aid} from '../scripts/clarity.mjs'
 import test from 'node:test'
 import fs from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
+import {expand} from '../src/domain/compact.ts'
 import assert from 'node:assert/strict'
 import {courses,installLibrary,question} from '../src/domain/content.ts'
 import {command,initial} from '../src/domain/model.ts'
@@ -85,10 +88,21 @@ test('0.7 · 149 个主题、894 个题族、862 道交互卡、447 步图例、
   const old='.local-bank/base06/bank.json'
   if(fs.existsSync(old)){
     const prev=JSON.parse(fs.readFileSync(old)).items
+    // The archived V0.6 ledger predates the reviewed V2.6 wording. Match
+    // every new field to the pinned edition, and keep the old answer checks.
+    const data=gunzipSync(fs.readFileSync('assets/lessons-v26.json.gz'))
+    assert.equal(createHash('sha256').update(data).digest('hex'),'b6cc0c42e71f0887b0e000089313f1e0315e809cb08787e8ff5872cf8ea35ced')
+    const reviewed=expand(JSON.parse(data))
+    assert.deepEqual(bank,reviewed)
+    const cards=new Map(reviewed.items.map(q=>[q.id,q]))
     assert.equal(prev.length,11974)
     for(const prior of prev){
       const q=structuredClone(prior)
       clarify(q)
+      const card=cards.get(prior.id)
+      assert.ok(card,prior.id)
+      for(const field of ['prompt','explanation','hint'])q[field]=card[field]
+      q.choices=q.choices.map((c,i)=>({...c,label:card.choices[i].label}))
       if(q.ref.recipe==='collinear'&&q.prompt.startsWith('('))q.prompt='向量'+q.prompt.replace('与','与向量')
       const figure=aid(q)
       if(figure)q.ref.aid=figure

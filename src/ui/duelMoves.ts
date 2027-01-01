@@ -29,7 +29,7 @@ export function duelPreview(u:Frame){
   if(u.panel!=='play'||!m.canSwap||u.fold==='routes')return -1
   if(m.reply)return m.party.findIndex(q=>q.id!==m.player.id&&(u.pressed||u.hover)==='swap-'+q.id)
   if(!choosingDuel(m))return -1
-  const quick=m.sea&&m.crew?'quickCrew-':'swap-',key=u.standIn?quick+u.standIn:u.pressed||u.hover
+  const quick=m.sea&&m.crew?'quickCrew-':'swap-',key=u.castingMate?.id??(u.standIn?quick+u.standIn:u.pressed||u.hover)
   const i=m.party.findIndex(a=>a.id!==m.player.id&&key===quick+a.id)
   return i>=0&&m.swaps[i]?.length&&m.options.every(o=>m.swaps[i].some(q=>q.skill===o.skill))?i:-1
 }
@@ -48,7 +48,8 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
   const hero=peek?team[hand]:m.player
   const route=routeMark(u)
   const pending=peek&&!!u.standIn
-  const slot=Math.min(62,(W-(pending?145:Number(plans)*78+Number(signal)*54))/team.length)
+  const reserve=Math.max(Number(plans)*78+Number(signal)*54,swappable&&m.sea&&m.crew||pending?145:0)
+  const slot=Math.min(62,(W-reserve)/team.length)
   const cy=y+33
   const free=!moves.some(o=>o.card)
   const roles=(m.onTrack||m.rival?.tactics)&&m.round<=2?m.formation:undefined
@@ -150,6 +151,17 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
   const identity=peek?{...m,player:hero}:m
   const width=(W-(moves.length-1)*gap)/moves.length
   const top=y+92,H=h-103
+  // The fork connects a held portrait to every available move, never to an answer.
+  const link=peek&&!!m.sea&&!!m.crew&&!pending&&m.reselect&&!!(u.castingMate||u.pressed)
+  if(link){
+    const x=l+slot*(hand+.5)
+    for(const [i,o] of moves.entries()){
+      const mx=l+i*(width+gap)+width*.5
+      const aimed=u.hover===o.skill,hot=aimed?gold:mint
+      p.line([x,cy+21,x,y+59,mx,y+59,mx,top],hot,aimed?3.6:1.5)
+      p.line([mx-5,top-5,mx,top+1,mx+5,top-5],hot,2.5)
+    }
+  }
   for(const [i,actual] of moves.entries()){
     const o=peek?m.swaps[hand].find(o=>o.skill===actual.skill)!:actual
     const id=actual.skill,x=l+i*(width+gap),mid=x+width/2
@@ -166,6 +178,10 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
     }else tablet(p,x,sy,width,H,from,to,risk?'#ff997f':hit||thaw?gold:edge,!!hit||!!thaw)
     const size=Math.min(H*.5,width*.53,69),cy=sy+H*.32
     const wide=width>154,fx=wide?mid-width*.19:mid
+    if(link&&hit){
+      p.circle(mid,sy+1,17,ink,gold,2)
+      p.sprite(hero.index,mid,sy+15,31)
+    }
     if(thaw&&!pending&&!risk){
       const R=size*.49
       p.circle(fx,cy,R,ink,gold,2)
@@ -197,18 +213,8 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
     p.box(mid-span/2,Y-12,span,24,12,'#031627a8')
     cloud(p,mid-k-10,Y,Math.min(11,span*.106))
     p.text(o.fog===m.fog?'0':(o.fog>m.fog?'+':'−')+Math.abs(m.fog-o.fog),mid-k+9,Y,14,white,'center',29)
-    if(loss||helper&&!hp){
-      p.icon('ship',mid+k-5,Y,18,loss?'#ff9d91':mint)
-      if(loss)p.line([mid+k-13,Y+7,mid+k+3,Y-8],'#ff857e',3)
-      else p.icon('check',mid+k+10,Y,12,mint)
-    }else if(hp||peek&&o.health!==actual.health){
-      p.icon('heart',mid+k-7,Y,13,'#ff8995')
-      p.text(hp?(hp>0?'+':'−')+Math.abs(hp):'0',mid+k+10,Y,13,hp>0?mint:paper,'center',26)
-    }else if(o.energy!==m.energy){
-      const gain=o.energy>m.energy
-      p.icon('bolt',mid+k-7,Y,15,gold)
-      p.text((gain?'+':'−')+Math.abs(o.energy-m.energy),mid+k+10,Y,14,gain?gold:'#ffb896')
-    }else p.icon('check',mid+k+4,Y,18,mint)
+    p.icon('heart',mid+k-7,Y,14,hp?'#ff8995':'#f3a8ae')
+    p.text(hp?(hp>0?'+':'−')+Math.abs(hp):'0',mid+k+10,Y,14,hp>0?mint:hp<0?'#ffb29b':paper,'center',26)
     if(peek){
       // Compare the very same move before committing the swap. No extra
       // prompt or number. The two markers share the existing outcome row.
@@ -218,23 +224,19 @@ export function duelMoves(p:Paint,u:Frame,w:number,y:number,h:number){
         p.line([X-10,Y+12+d*2,X,Y+12-d*2,X+10,Y+12+d*2],d>0?mint:'#ff967e',2.6)
       }
     }
-    if(peek&&o.health&&(o.energy>=2)!==(actual.energy>=2)){
-      const x=mid,cy=sy+13,full=o.energy>=2
-      p.box(x-16,cy-9,32,18,9,ink,full?gold:'#56778a',1.5)
-      for(let k=0;k<2;k++)p.icon('bolt',x-7+k*14,cy,14,k<o.energy?gold:'#496988')
+    // The ship never replaces a cost. The pair of cells echoes the shared
+    // meter above. A forecast keeps the same sockets even when it costs zero.
+    const X=x+width-21,V=sy+15
+    if(o.health){
+      const full=o.energy>=2
+      p.box(X-16,V-9,32,18,9,ink,full?gold:'#658095',1.2)
+      for(let j=0;j<2;j++)p.icon('bolt',X-7+j*14,V,13,j<o.energy?gold:'#496988')
     }
-    if(hp&&helper&&!loss){
-      p.circle(x+width-16,sy+15,11,ink,mint,1.5)
-      p.icon('ship',x+width-16,sy+15,16,mint)
-    }else if(o.object){
-      p.circle(x+width-16,sy+15,11,ink,gold,1.5)
-      p.icon('go',x+width-16,sy+15,14,gold)
-    }
-    if((hp||loss||helper)&&!o.object&&o.energy!==m.energy&&(!helper||loss)&&(!peek||(o.energy>=2)===(actual.energy>=2))){
-      const xx=x+width-20,yy=sy+15
-      p.box(xx-18,yy-10,36,20,10,ink)
-      p.icon('bolt',xx-10,yy,13,gold)
-      p.text((o.energy>m.energy?'+':'−')+Math.abs(o.energy-m.energy),xx+6,yy,13,o.energy<m.energy?'#ffb896':gold)
+    if(loss||helper||o.object){
+      const X=x+width-16,T=sy+H*.48,tone=loss?'#ff9d91':helper?mint:gold
+      p.circle(X,T,10,ink,tone,1.5)
+      p.icon(loss||helper?'ship':'go',X,T,15,tone)
+      if(loss)p.line([X-8,T+8,X+8,T-8],'#ff857e',3)
     }
     if(!peek&&!u.gated&&(m.reef?.hint===id&&u.compass||route===id))finger(p,fx+16,cy+7,time)
     if(o.cover&&o.bonus){

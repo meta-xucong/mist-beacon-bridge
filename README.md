@@ -1,8 +1,14 @@
 # 雾海灯塔队 · 逆潮归航
 
-**[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[案例展厅联网入口](https://case.aiself.vip/game/)　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[下载 V0.99.6 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.99.6-full/mist-beacon-bridge-v0.99.6-full.zip)　·　[历次发行](https://github.com/meta-xucong/mist-beacon-bridge/releases)
+**[单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/)**　·　[案例展厅联网入口](https://case.aiself.vip/game/)　·　[首战玩法图解](https://case.aiself.vip/mist-beacon/)　·　[下载 V0.99.12 完整包（ZIP）](https://github.com/meta-xucong/mist-beacon-bridge/releases/download/v0.99.12-full/mist-beacon-bridge-v0.99.12-full.zip)　·　[历次发行](https://github.com/meta-xucong/mist-beacon-bridge/releases)
 
-## V0.99.6 · 题库 V2.6
+## V0.99.12 · 归港留影与回访
+
+出发时跟着塔灯上船。靠岸后，看看哪艘船送到了家书、哪扇窗亮了。去港口打开「我的收藏」，可以看和伙伴的合影。船饰能先挂在船上试，买下前就能看见还剩多少灯贝。两章通关后，海图上金色的小艇指向还能接回小艇的那一站。
+
+[视觉升级与回访](docs/下一阶段/V0.99.12-归港留影与回访.md)　·　[双站发布与验收](docs/下一阶段/V0.99.12-发布与在线验收.md)　·　[优化蓝图](docs/下一阶段/优化蓝图V3.1.md)
+
+### V0.99.6 · 题库 V2.6
 
 复盘时可以回看当时的局面，换个伙伴试同一招，比较能清掉多少雾、还剩多少体力。海战先看眼前最危险的晶石，想换个打法时仍能展开其他选择。试招不消耗回合。
 

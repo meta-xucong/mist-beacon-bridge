@@ -11,7 +11,7 @@ import {type Paint,ink,paper,mint,gold,white,clamp,tau} from './paint.ts'
 import {elementLight,glow,rays,ring,stream,flare,spray,age} from './shine.ts'
 import {monster,medal,sigil} from './fieldArt.ts'
 import {familiar} from './starPets.ts'
-import {backdrop} from './harbor.ts'
+import {rescueCoast,backdrop} from './harbor.ts'
 
 export function paw(p:Paint,x:number,y:number,r:number,col=gold){
   p.circle(x,y+.28*r,.55*r,col)
@@ -29,7 +29,7 @@ function breakWave(p:Paint,u:Frame,w:number,h:number){
   const trainee=m.roster.find(p=>p.id===pilot.trainee&&p.growth.goal)
   const target=b.net?m.stage.enemy:ward?.name??'小船',foe=m.enemy===1?4:m.enemy
   p.heading=crew.name+'出手，护住'+target+'，或追星光'
-  backdrop(p,m.story.scene,w,h,.61)
+  backdrop(p,rescueCoast(m),w,h,.61)
   c.fillStyle=p.grad(0,h,'#101734b8','#16236650','#041938ed');c.fillRect(0,0,w,h)
   p.pane((w-k*W)/2,(h-k*H)/2,k,W,H,()=>{
     const cy=wide?92:107,r=wide?54:59,Y=wide?118:276,base=wide?300:486
@@ -144,7 +144,7 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
   const watch=protecting||mentoring
   const risk=!done&&b.support==='flag'&&m.race?.current&&!m.race.gain
   // The same stamps on both routes are a reward for the combo, not a reason to forfeit a rescue.
-  const leave=(net||b.released)&&!watch&&!other&&(!link.right.star||link.left.star)&&(!link.right.paw||link.left.paw)
+  const leave=!!(net||b.released)
   const rightTitle=leave?'放它走':protecting?'保住连星':mentoring?other!.name+' '+train(other!):link.right.star?(full?'收星印':'点星光'):other?other.name+' · '+train(other):link.right.paw?'收爪印':'清雾'
   function outcome(hit:typeof link.left){
     const q=allyFor(hit.mate)
@@ -154,7 +154,7 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
     (link.double?'双箭齐发':'星弓出击')+'，'+hero.name+'，最后一箭清雾，'+
     (done?outcome(shot.key==='paw'?link.left:link.right):(relay?relay.name+'接双箭，':'')+
       (link.together?outcome(link.left):'左边'+outcome(link.left)+'，右边'+outcome(link.right)))
-  backdrop(p,m.story.scene,w,h,.54)
+  backdrop(p,rescueCoast(m),w,h,.54)
   c.fillStyle=p.grad(0,h,'#081934af','#1f235882','#041431ed');c.fillRect(0,0,w,h)
   for(let i=0;i<42;i++){
     const u=(i*17.1%42)/42,x=u*w,y=h*(1-(i*.631+t*.06)%1)
@@ -306,9 +306,10 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
       return
     }
     const joint=!done&&link.together
+    const paired=joint&&link.double&&!link.left.mate&&!risk
     if(joint){
       const extent=spread+(wide?61:69)
-      const Y=test?y:y+p.button('shoot-pair',outcome(link.left),mid-extent,y-54,extent*2,wide?146:155)
+      const Y=test?y:y+p.button('shoot-pair','双箭 · '+outcome(link.left),mid-extent,y-54,extent*2,wide?146:155)
       p.box(mid-extent,Y-53,extent*2,wide?143:146,38,wide?'#124b6978':'#124b69c9',tint,2)
       p.line([mid-spread,Y,mid+spread,Y],tint,4)
     }
@@ -364,7 +365,13 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
         if(leave){
           const dx=u.reduced?0:Math.sin(t*2)*2
           p.sprite(foe,x-R*.15+dx,yy+R*.49,R*1.08,false,true)
-          p.icon('go',x+R*.55+dx,yy,23,col)
+          p.icon('go',x+R*.55+dx,yy,25,paper)
+          p.line([x-28,yy+R*.57,x-14,yy+R*.62,x,yy+R*.57,x+14,yy+R*.62,x+28,yy+R*.57],mint,2)
+          if(protecting)starShield(p,x+R*.71,yy-R*.58,19,m.race!.current)
+          else if(benefits.star&&!sharedStar){
+            p.circle(x+R*.74,yy-R*.57,16,ink,gold,1.6)
+            p.star(x+R*.74,yy-R*.57,12,gold)
+          }
         }else if(protecting){
           const badge=!done&&watch&&net
           starShield(p,x-(badge?6:0),yy-(badge?7:0),R*(badge?.70:.82),m.race!.current)
@@ -386,12 +393,12 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
           p.star(x,yy-5,R*.53,'#e89438');p.star(x,yy-7,R*.46,gold)
           flare(p,x-5,yy-13,8,white)
         }
-        if(other&&!mentoring&&!old){
-          p.circle(x+R*.73,yy-R*.62,18,ink,mint,2)
-          p.sprite(other.index,x+R*.73,yy-R*.62+14,32)
+        if(other&&(leave||!mentoring&&!old)){
+          p.circle(x-R*.73,yy-R*.62,18,ink,mint,2)
+          p.sprite(other.index,x-R*.73,yy-R*.62+14,32)
         }
         // Island light is distinct from a protected streak. Show only a real gain here.
-        if(watch&&benefits.star){
+        if(!leave&&watch&&benefits.star){
           const X=x+R*.71,A=yy-R*.65
           p.circle(X,A,14,ink,gold,1.7)
           p.star(X-3,A,9,gold);p.text('+',X+7,A-1,13,white)
@@ -407,22 +414,20 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
       }
       const text=via?(ally?leftTitle:link.right.paw?'收爪印':'清雾'):title
       const labelW=text.length>6?146:118
-      p.box(x-labelW*.5,yy+R+4,labelW,30,15,col,white)
-      p.text(text,x,yy+R+18,17,ink,'center',labelW-8)
-      if(!done&&watch&&net){
-        if(left){
+      if(!paired){
+        p.box(x-labelW*.5,yy+R+4,labelW,30,15,col,white)
+        p.text(text,x,yy+R+18,17,ink,'center',labelW-8)
+      }else if(!left){
+        p.box(mid-75,yy+R+4,150,30,15,gold,white)
+        p.text('双箭齐发',mid,yy+R+18,17,ink)
+        p.circle(mid,yy,17,ink,gold,2)
+        p.text('+',mid,yy,26,gold)
+      }
+      if(!done&&net&&left){
           const hull=[x-36,yy+17,x-23,yy+36,x+23,yy+36,x+36,yy+17]
           p.line(hull,ink,10)
           p.line(hull,mint,5)
           p.icon('heart',x,yy+29,16,'#ff829b')
-        }else{
-          const travel=u.reduced?1:(Math.sin(t*2.7)+1)/2
-          const X=x+R-6,Y=yy+R-20
-          p.box(X-28,Y-18,59,40,18,ink,paper)
-          p.sprite(foe,X-10+travel*9,Y+12,32)
-          p.icon('go',X+19,Y,15,paper)
-          p.line([X-22,Y+11,X-9,Y+14,X+4,Y+11,X+18,Y+14],mint,2)
-        }
       }
       if(risk&&(protecting||joint)&&left){
         const X=x,Y=yy-R*.87
@@ -436,7 +441,7 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
         const X=x-R*.73,Y=yy+R*(risk?.6:-.65)
         p.circle(X,Y,14,ink,mint,1.7);paw(p,X-3,Y,7,mint);p.text('+',X+7,Y-2,13,white)
       }
-      if(!done&&(link.double||b.move)&&(left?!sharedStar&&benefits.star&&!full&&(!old||net||ally):!sharedPaw&&benefits.paw&&(!old||other||watch))){
+      if(!done&&!paired&&(link.double||b.move)&&(left?!sharedStar&&benefits.star&&!full&&(!old||net||ally):!sharedPaw&&benefits.paw&&(!old||other||watch))){
         // Alternate benefit, not a second automatic capture.
         const X=x+(left?1:-1)*(R-2),Y=yy+R*.43
         p.circle(X,Y,14,ink,gold,2)
@@ -467,7 +472,7 @@ export function bowField(p:Paint,u:Frame,w:number,h:number,now:number){
       p.icon('go',mid,Y,14,paper)
       starShield(p,mid+24,Y,13,0)
     }
-    if(joint){
+    if(joint&&!paired){
       p.circle(mid,y,22,ink,tint,2.5)
       p.icon('bolt',mid,y,25,tint)
       p.box(mid-34,wide?y-43:y+24,68,24,12,ink,tint)

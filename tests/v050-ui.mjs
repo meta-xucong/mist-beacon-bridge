@@ -1,5 +1,6 @@
+import {art} from '../src/ui/sheets.ts'
 // Use --live only for a post-deployment check. Only a fresh, temporary household is used.
-import {launch,tap} from './browser.mjs'
+import {launch,tap,enrollAtMap} from './browser.mjs'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {randomBytes} from 'node:crypto'
@@ -137,11 +138,14 @@ try{
   await go(a,'seaStart')
   await sync(a)
   if(privateTest){
-    for(const id of ['start','adopt-F01','keep-book'])await tap(a,id)
+    for(const id of ['start','adopt-F01'])await tap(a,id)
+    await enrollAtMap(a)
     assert.deepEqual(acks,[])
     console.log('PASS private test family, no leaderboard opt-in')
   }else{
-    for(const id of ['start','adopt-F01','keep-book','hub','adventureBoard'])await tap(a,id)
+    for(const id of ['start','adopt-F01'])await tap(a,id)
+    await enrollAtMap(a)
+    for(const id of ['hub','adventureBoard'])await tap(a,id)
     await a.locator('#honors main').getByText('已同步',{exact:false}).first().waitFor()
     // The acknowledgement and the board reply travel independently on weak connections.
     const since=Date.now()
@@ -172,8 +176,8 @@ try{
     const entries=await Promise.all((await caches.keys()).filter(k=>k.startsWith('mist-shell-')).map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))
     return {scope:registration.scope,entries:entries.flat()}
   })
-  assert(cache?.scope===url&&cache.entries.length===27&&cache.entries.every(v=>v.startsWith(url)&&!v.includes('/api/')))
-  assert.equal(cache.entries.filter(v=>v.endsWith('.webp')).length,21)
+  assert(cache?.scope===url&&cache.entries.length===art.length+6&&cache.entries.every(v=>v.startsWith(url)&&!v.includes('/api/')))
+  assert.equal(cache.entries.filter(v=>v.endsWith('.webp')).length,art.length)
   assert.equal(cache.entries.filter(v=>v.endsWith('.json')).length,1)
   assert(!cache.entries.some(v=>/\.(png|jpg)$/.test(v)))
   await b.context().setOffline(true)

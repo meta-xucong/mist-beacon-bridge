@@ -1,3 +1,4 @@
+import {glacier} from './voyageArt.ts'
 import {surface} from './shoal.ts'
 import {type Paint,ink,paper,mint,gold,white,clamp} from './paint.ts'
 import {artPart,deckSkin,medallion,panel} from './atelier.ts'
@@ -28,7 +29,7 @@ export function stagePlan(w:number,h:number,spread:boolean){
 type Plan=ReturnType<typeof stagePlan>
 const seas=[0,1,2,3,0,0,1,2,3,1,3]
 const colors=['#75f3c0','#86dfff','#ffaf59','#d6b1ff']
-const scene=[4,5,7,10,11,4,5,7,10,5,11]
+const scene=[4,5,7,10,11,4,5,-2,10,5,11]
 export function horizon(p:Paint,s:Plan,b:SeaBoard,h:number){
   const {width:w,end,wide,c,side}=s,t=p.time,i=b.i,k=seas[i],boss=isBossPort(i)
   const ctx=p.c,storm=boss&&b.wave
@@ -57,6 +58,18 @@ export function horizon(p:Paint,s:Plan,b:SeaBoard,h:number){
         p.line([c,s.sail,xx,y,xx-d*w*.15,seaY+33],'#89ffffad',2)
         souvenir(p,'mirror',xx,y,wide?56:36)
         flare(p,xx+d*9,y-14,7,white)
+      }
+    }else if(i===7){
+      p.box(0,0,w,seaY,0,p.grad(0,seaY,'#051c34c0','#24669485','#8fdbf952'))
+      for(const d of [-1,1]){
+        const base=c+w*.344*d
+        for(const side of [-1,1])glacier(p,base+side*w*.054,seaY-2,(side===d?62:39)*s.size,false,t,.13*side)
+      }
+      for(let j=0;j<(p.lean?12:32);j++){
+        const z=(j*.173+t*(.54+(j%5)*.085))%1
+        const x=((j*.618+.14-.14*z)%1)*w,y=seaY*z
+        p.line([x+4,y-11,x,y],'#bcf2ff98',1.3)
+        if(j%4===0)p.line([x+1,y-6,x-3,y,x-1,y+5,x+3,y],white,1,true)
       }
     }else if(k===2){
       for(const d of [-1,1]){

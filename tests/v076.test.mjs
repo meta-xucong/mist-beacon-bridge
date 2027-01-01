@@ -172,7 +172,7 @@ test('T173 星座收藏保留最佳的完整合影，高分替换、低分与平
 test('T174 旧的半帆和旧战先收尾，首面不补发，下一面才接星',()=>{
  const p=prev.purple()
  const old=prev.race(prev.next(p))
- const doc=archive(old.state).replace('"version":"0.99.6"','"version":"0.75.0"')
+ const doc=archive(old.state).replace('"version":"0.99.12"','"version":"0.75.0"')
  let s=inspectArchive(doc,p.mode)
  assert.equal(at(s).sky,undefined)
  for(let i=0;i<2;i++){

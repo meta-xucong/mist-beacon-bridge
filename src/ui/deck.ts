@@ -1,3 +1,4 @@
+import {piece} from './voyageArt.ts'
 import {cloud} from './weather.ts'
 import {choosingDuel,duelMoves} from './duelMoves.ts'
 import {shell} from './seaLights.ts'
@@ -20,6 +21,7 @@ import {strain,losesFireBoat,costName,describeMove,eventName,shift} from './acti
 import {verbs} from './errands.ts'
 import {routeMark} from './harborLife.ts'
 import {arrival,cargo,shipment} from './tale.ts'
+import {objectArt} from './harborArt.ts'
 import {treasure} from './prizes.ts'
 import {deckSkin,tablet,artPart} from './atelier.ts'
 import {requestCount} from '../domain/crossing.ts'
@@ -344,7 +346,8 @@ function receipt(p:Paint,u:Frame,c:number,y:number,width:number,height:number){
   const Y=y+height-22+off
   const r=replay?69:48
   p.box(c-r,Y-16,2*r,32,16,'#092540','#72b9cc',1.3)
-  p.icon(replay?'play':'cup',c-r+19,Y,16,gold)
+  if(replay)p.icon('play',c-r+19,Y,16,gold)
+  else objectArt(p,u.model.reward?'chest':'album',c-r+19,Y,23)
   p.text(replay?'回看 · 收获':'收获',c+1,Y,15,paper)
   p.icon('go',c+r-16,Y,14,mint)
   if(u.model.scales.treasure){
@@ -410,32 +413,33 @@ function recruitment(p:Paint,u:Frame,w:number,y:number,h:number){
   }
   const teams=sailingTeams(m)
   if(m.stage.node==='1-1'&&teams.every(v=>v.crew.length===2)){
-    const ht=Math.min(108,h-126),hover=(u.pressed||u.hover)==='claim'?1:0
-    const ship=Math.min(96,width*.28),b=(width-ship-12)*.5
-    const cy=y+111+ht*.49
-    const join=teams[hover].crew
-    // The same crab protects the next rope whichever captain sails.
-    const support=m.cleared===1&&join.some(a=>a.id==='F04')&&ht>=75
-    crewBoat(p,join,c,cy+(support?11:0),ship,Math.min(57,ht*.56))
-    if(support){
-      const z=cy-ht*.31,d=ship*.4
-      p.line([c-d,z-3,c,z+5,c+d,z-3],'#5a392c',6)
-      p.line([c-d,z-3,c,z+5,c+d,z-3],gold,2.6)
-      const a=Math.min(21,ship*.25)
-      p.circle(c,z,13,ink,mint,1.5)
-      artPart(p,'shield',c,z,a)
-      emblem(p,'F04',0,c-d*.61,z+7,a*.94)
-      if(!u.reduced)flare(p,c+d*.41,z-6,4+Math.sin(p.time*4),mint)
-    }
+    // The seats never exchange places. One wheel moves between them.
+    const ht=Math.min(108,h-126),top=y+111,gap=6,b=(width-gap)/2
+    const key=u.pressed||u.hover,hand=key==='firstMate'?-1:key==='claim'?1:0
+    const mid=top+ht*.52,half=Math.min(106,width*.228)
+    const time=u.reduced?0:p.time
+    p.box(c-width/2,top,width,ht,16,p.grad(top,ht,'#1c5265','#0b3147','#102940'),'#6ca7b6',1.5)
     for(const [i,{crew}] of teams.entries()){
-      const leader=crew[0],x=c+(i?ship*.5+6:-ship*.5-6-b)
-      const dy=p.button(i?'claim':'firstMate',leader.name+'带队，和'+crew[1].name+'一起出发',x,y+111,b,ht)
-      tablet(p,x,y+111+dy,b,ht,'#19617a','#092945',i===hover?gold:mint,i===hover)
-      const xx=x+b/2,r=Math.min(ht*.6,b*.56)
-      p.sprite(leader.index,xx-9,cy+r*.34+dy,r)
-      emblem(p,leader.id,0,xx+r*.38,cy+r*.23+dy,r*.5)
-      p.text(leader.name+'带队',xx,cy+ht*.32+dy,15,paper,'center',b-5)
+      const a=crew[0],x=c+(i?gap/2:-gap/2-b),d=i?1:-1
+      const dy=p.button(i?'claim':'firstMate',a.name+'带队，和'+crew[1].name+'一起出发',x,top,b,ht)
+      const z=mid+dy,Y=top+dy,xx=c+d*half
+      if(hand===d)shine(p,xx,z-7,ht*.62,mint,.56)
+      const ww=Math.min(b-10,128)
+      p.box(xx-ww/2,top+ht*.74,ww,ht*.23,ht*.1,hand===d?'#7a511f':'#0b1e34',hand===d?gold:'#4d8fa4',1)
+      const r=Math.min(ht*.55,b*.48)
+      p.sprite(a.index,xx,z+r*.14,r)
+      if(a.id==='F04'&&m.cleared===1)piece(p,'shield',xx-r*.55,z-r*.35,r*.41)
+      p.text(a.name+'掌舵',xx,Y+ht*.854,15,hand===d?gold:paper,'center',b-9)
     }
+    const bob=Math.sin(time*2)*1.2
+    piece(p,'skiff',c,mid+ht*.10+bob,half*3.36,ht*.295)
+    const wheel=c+hand*half*.56
+    p.c.save();p.c.translate(wheel,mid-ht*.065+bob)
+    p.c.rotate(.15*Math.sin(time*2)+hand*.48)
+    shine(p,0,0,ht*.32,gold,.36)
+    piece(p,'helm',0,0,ht*.48)
+    p.c.restore()
+    if(!hand)for(const d of [-1,1])p.icon(d<0?'back':'go',c+d*half*.48,mid-ht*.17,15,gold)
     return
   }
   for(const [i,{crew,home}] of teams.entries()){
@@ -451,7 +455,7 @@ function recruitment(p:Paint,u:Frame,w:number,y:number,h:number){
       const left=cx-gap,right=cx+gap
       p.circle(left,Y,size*.52,ink,gold,2)
       p.sprite(crew[0].index,left,Y+size*.45,size)
-      p.star(left-size*.37,Y-size*.38,7,gold)
+      piece(p,'helm',left-size*.4,Y+size*.21,20)
       p.icon('go',cx-10,Y,17,mint)
       p.line([cx+7,Y-size*.45,cx+7,Y+size*.45],'#83a8b8',1.5)
       p.sprite(home.index,right,Y+size*.46,size*.86)
@@ -517,6 +521,24 @@ function wildResult(p:Paint,u:Frame,w:number,y:number,h:number){
     }else if(m.race){
       flagGoal(p,m,c,Y)
       p.heading=rewardName(m.race)+'，连星 '+m.race.current
+    }else if(m.bow?.shot&&!supported&&!m.bow.shot.net&&(m.bow.star||m.bow.paw)){
+      // Follow the arrow first. Training stays attached to the actual earners.
+      const b=m.bow,both=b.paw&&b.star,cy=y+(progress.length?32:56)
+      const x=c-(both?87:54),r=15+4*f
+      const title=both?'双箭齐发':b.paw?'收爪印':b.raised?'点亮星光':'收星印'
+      if(b.paw){
+        p.circle(x,cy,22,ink,mint,2)
+        starPaw(p,x,cy,r*.76,mint)
+      }
+      if(b.star){
+        const sx=x+(both?49:0)
+        shine(p,sx,cy,29,gold,.68)
+        p.star(sx,cy,r,gold)
+        if(f<1)flare(p,sx+14,cy-15,8*f,white)
+      }
+      p.text(title,c+(both?34:25),cy,20,gold,'center',span-115)
+      p.heading=title+(p.heading?'，'+p.heading:'')
+      if(progress.length)training(p,changes,c,y+81,span,f)
     }else if(progress.length){
       const X=c-Math.min(97,span*.32),tint=up?gold:mint
       shine(p,X,Y,51,tint,.53)

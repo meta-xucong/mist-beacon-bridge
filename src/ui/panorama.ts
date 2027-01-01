@@ -1,6 +1,7 @@
 import {type Paint,gold,ink,mint,white,paper} from './paint.ts'
 import {glow,flare} from './shine.ts'
 import {artPart} from './atelier.ts'
+import {cut} from './rescueArt.ts'
 
 // A twilight harbour in the illustration's 340 x 228 coordinate system.
 // Raster game props and the tide share a clipped horizon and a light source.
@@ -69,7 +70,7 @@ export function tower(p:Paint,x:number,y:number,s:number,on:boolean,t:number){
   const c=p.c
   c.save();c.translate(x,y);c.scale(s,s)
   if(on){
-    c.save();c.translate(0,-56);c.rotate(-.11+.06*Math.sin(t*.65))
+    c.save();c.translate(0,-61);c.rotate(-.11+.06*Math.sin(t*.65))
     for(const side of [-1,1]){
       c.save();c.scale(side,1)
       const ray=c.createLinearGradient(0,0,97,0)
@@ -79,23 +80,12 @@ export function tower(p:Paint,x:number,y:number,s:number,on:boolean,t:number){
     }
     c.restore()
   }
-  p.line([-17,0,-10,-42,10,-42,17,0],ink,5)
-  p.line([-17,0,-10,-42,10,-42,17,0],'#ffe9ba',0,true)
-  p.line([3,0,3,-42,10,-42,17,0],'#e0ad75',0,true)
-  p.line([-13,-27,11,-38,12,-30,-14,-19],'#cf4531',0,true)
-  p.line([-15,-11,13,-23,15,-15,-16,-3],'#cf4531',0,true)
-  p.box(-5,-13,10,16,5,ink,gold)
-  for(const y of [-46,-68])p.box(-17,y,34,6,2,'#b77134',ink,1.6)
-  p.box(-12,-65,24,19,2,on?'#ffad34':'#08294a',gold,1.4)
-  if(on){glow(p,0,-55,33,gold,.69);flare(p,0,-55,8,white)}
-  else{
-    p.box(-10,-63,20,15,1,p.grad(-63,15,'#5488a4','#19355a','#2c6081'))
-    for(const dx of [-5,5])p.line([dx,-64,dx,-47],'#ce9c5a',1.5)
-    p.line([-8,-61,-8,-56],'#c5eaff',2)
+  cut(p,'beacon',0,-39,55,83)
+  if(on){
+    glow(p,0,-61,33,gold,.69)
+    p.box(-9,-65,18,10,3,p.grad(-65,10,'#ffab32','#fff6bd','#ffc244'))
+    flare(p,0,-61,7+Math.sin(t*2),white)
   }
-  p.line([-19,-67,0,-84,19,-67],'#e55f3e',0,true)
-  p.line([-19,-67,0,-84,19,-67],ink,2);p.star(0,-83,5,gold)
-  p.box(-21,-3,42,6,2,'#8d623f',ink,2)
   c.restore()
 }
 

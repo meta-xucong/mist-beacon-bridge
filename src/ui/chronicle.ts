@@ -1,12 +1,15 @@
+import {piece,speakerBadge,glintPath,glacier,cloth} from './voyageArt.ts'
+import {cut,portrait,hull,cable,shortSpan,sailMeter} from './rescueArt.ts'
+import {cabin} from './rigging.ts'
+import {lifeRing,mooring} from './signalArt.ts'
 import {seascape,tower,coastLantern,lightPath} from './panorama.ts'
-import {sailor} from './reunion.ts'
-import {mooring} from './signalArt.ts'
+import {welcome} from './reunion.ts'
 import {type Paint,gold,paper,white,mint,ink} from './paint.ts'
 import {artPart,tablet,panel,medallion} from './atelier.ts'
-import {backdrop} from './harbor.ts'
+import {rescueCoast,backdrop} from './harbor.ts'
 import {vessel,tableau,plate,cargo} from './tale.ts'
 import {flameSlot,braid,crestWave} from './rigging.ts'
-import {cloud} from './weather.ts'
+import {breaker,cloud} from './weather.ts'
 import {tideStory} from './tideLesson.ts'
 import {emblem} from './emblem.ts'
 import {glow,flare,unit,ease,stream} from './shine.ts'
@@ -25,6 +28,10 @@ function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number
   const m=u.model,[shot]=page.beat,t=p.time,ctx=p.c
   const a=m.area
   const landing=shot==='stage'&&a===2&&m.boss
+  if(!a&&shot==='fleet'&&m.index===5&&page.c.key!=='fork'){
+    tableau(p,m,x,top,width,height,t,'mast')
+    return
+  }
   if(!landing&&['storm','sail','stage','anchor','road','fork'].includes(shot)){
     tableau(p,m,x,top,width,height,t,shot,undefined,progress)
     return
@@ -47,7 +54,68 @@ function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number
     p.line([xx+2,y+6,xx+len-2,y+6],'#f4b15f',1)
   }
   const shoreLamp=(xx:number,base:number,on:boolean)=>coastLantern(p,xx,base,on,t)
-  if(landing){
+  if(!a&&(shot==='red'||shot==='green')){
+    // The same two vessels remain in shot. Only the person speaking changes.
+    const oil=shot==='green',focus=oil?-107:6
+    portrait(p,-119,-61,38,oil)
+    const goal=115
+    pier(67,41,97)
+    artPart(p,'house',119,-3,76)
+    for(const xx of [81,154])shoreLamp(xx,41,false)
+    if(!oil)p.icon('heart',115,-55,25+Math.sin(t*3)*2,'#ff8289')
+    glow(p,focus,24,68,oil?mint:gold,.44)
+    hull(p,-107,62,92,true,t)
+    hull(p,6,56,105,false,t)
+    for(let j=1;j<=3;j++){
+      const q=(j-1+(t?.56*t%1:.54))/3
+      const x0=focus+(goal-focus)*q
+      p.star(x0,-32-37*Math.sin(q*Math.PI),3+q*2,oil?mint:gold)
+    }
+    plate(p,-107,89,'送灯油',true)
+    plate(p,6,89,'送人回家',false)
+  }else if(!a&&shot==='signal'&&m.index===0){
+    const f0=unit(progress*1.4),dx=-104
+    p.line([dx,-108,dx,-62],gold,3)
+    cabin(p,dx,-19,1.21,f0>.5,t)
+    cable(p,168,10,110,18,8,t)
+    glow(p,79,-4,88,'#7554c7',.86)
+    artPart(p,'bank',81,-30,174,110)
+    cut(p,'caught',82,-6,126)
+    artPart(p,'veil',78+Math.sin(t*2)*5,21,150,54)
+    for(let j=0;j<2;j++){
+      flameSlot(p,-17+32*j,-12,true,1.05)
+      if(progress<1)stream(p,dx+7,-10,-17+j*32,-12,unit((progress-.25-j*.09)*2),24,gold,2)
+    }
+    lifeRing(p,74,76,21)
+    p.sprite(m.player.index,-75,94,59)
+    p.icon('go',1,74,24,mint)
+  }else if(!a&&shot==='clue'&&m.index===1){
+    const q=t?unit((progress-.18)*2.5):1
+    shortSpan(p,0,-10,115,t,0,q<1)
+    cut(p,'caught',-80,-48,92)
+    breaker(p,82-54*q,34,47-12*q,t)
+    glow(p,-12,14,42,mint,.53)
+    artPart(p,'shield',-12,14,48)
+    if(q>.65)flare(p,12,18,9,paper)
+  }else if(!a&&shot==='fleet'&&page.c.key==='fork'){
+    for(const fast of [false,true]){
+      const y=fast?81:-22
+      ctx.save()
+      if(fast&&m.energy<2)ctx.globalAlpha*=.54
+      p.box(-160,y-76,320,96,16,'#0a223cbd',fast?gold:mint,1.6)
+      const tx=fast?-113:-42
+      if(fast)mooring(p,-151,y-1,1)
+      else cable(p,tx+28,y-9,16,y-14,4,t,.77,true)
+      hull(p,tx,y,68,true,t)
+      hull(p,45,y,74,false,t)
+      pier(91,y-15,65)
+      for(const u of [100,146])shoreLamp(u,y-16,!fast)
+      tower(p,125,y-15,.61,true,t)
+      if(fast)sailMeter(p,-31,y-23,m.energy)
+      else artPart(p,'shield',-119,y-30,34)
+      ctx.restore()
+    }
+  }else if(landing){
     deliverLamp(p,m.enemy,t,progress)
   }else if(shot==='password'&&a===1){
     // The first beat is one cast. The following beat shows what the two rays tow.
@@ -73,8 +141,8 @@ function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number
       const done=progress>=(i+1)*.48,light=done?gold:'#bbecff'
       p.line([90,-22,bx,by,at+12,-22+14*i],ink,5)
       p.line([90,-22,bx,by,at+12,-22+14*i],light,2.5)
-      p.circle(bx,by,10,ink,light,2)
-      p.star(bx,by,7,light)
+      piece(p,'reflector',bx,by,36)
+      if(done)glintPath(p,bx,by,at+12,-22+14*i,t,.5*i)
       if(done)glow(p,bx,by,21,gold,.58)
       const cx=-51+i*102
       p.circle(cx,63,29,ink,light,2)
@@ -82,8 +150,34 @@ function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number
       if(done)p.icon('check',cx+25,43,17,mint)
     }
     p.icon('go',0,63,18,mint)
-    vessel(p,at,12,1,true,t,.92)
+    vessel(p,at,12,1,true,t,.87)
     if(progress===1)braid(p,at+32,7,62,9,5,true,t)
+  }else if(shot==='signal'&&(a===2||a===3)&&m.route){
+    const path=openingMoves(m),ice=a===2,thick=ice&&path.length===3
+    const step=Math.min(path.length,Math.floor(progress*(path.length+.3)))
+    const go=ease(unit((progress-.72)/.28)),v=go*44
+    vessel(p,-110+(ice?v*.48:v*.23),12,a,true,t,ice?.83:.81)
+    vessel(p,103,12,a,false,t,.96)
+    if(ice){
+      for(let k=0;k<(thick?2:1);k++){
+        const X=thick?(k?26:-26):0
+        glacier(p,X+go*(k?6:-6),9+3*go,55-go*8,k<step,t,(k?.25:-.25)*go)
+      }
+    }else{
+      for(const j of [0,1]){
+        const d=path[j]==='guard'?-1:1,Y=-78+j*18,tone=j<step?gold:mint
+        glintPath(p,-24*d,Y,24*d,Y,t,j*.43,tone)
+        p.line([18*d,Y-5,24*d,Y,18*d,Y+5],tone,2.8)
+        if(j===Math.min(1,step))cloth(p,-14*d,9,1.21,d,!!step,t)
+      }
+    }
+    path.forEach((key,j)=>{
+      const xx=(j-(path.length-1)/2)*90
+      if(j)p.icon('go',xx-45,65,17,mint)
+      p.circle(xx,65,28,ink,j<=step?gold:'#629bc2',2)
+      emblem(p,m.player.id,['light','guard','burst'].indexOf(key),xx,87,43)
+      if(j<step)p.icon('check',xx+23,48,17,mint)
+    })
   }else if(shot==='clue'){
     handoff(p,a,m.index,t)
   }else if(shot==='shoal'){
@@ -115,17 +209,16 @@ function illustration(p:Paint,u:Frame,page:Page,x:number,top:number,width:number
       vessel(p,xx,94,3,true,t,.51,false,!both)
     }
     const h=meet?ease(unit(progress/.8)):0,starX=-13+57*h,mother=92-10*h
-    sailor(p,starX,34,false,h,t)
-    sailor(p,mother,34,true,h,t)
+    welcome(p,starX,35,mother,h,t,1.05)
     const sent=m.fleet['2-6']===2
-    cargo(p,1,sent?mother+21:starX+14,15,24)
-    if(meet)p.icon('heart',62,-50,25+f*5,'#fa667d')
-    lightPath(p,-126,-75,t,1)
+    cargo(p,1,sent?mother+32:starX-16,14,26)
+    if(meet&&h>.71)p.icon('heart',61,-86,20+f*5,'#fa667d')
     plate(p,56,89,meet?'团聚了':'星帆屿',false)
   }else if(shot==='red'||shot==='green'){
     const oil=shot==='green',bx=-63
     glow(p,bx,-10,102,oil?mint:gold,.44)
-    vessel(p,bx-(1-f)*18,63,a,oil,t,1.42)
+    vessel(p,bx-(1-f)*18,63,a,oil,t,1.26)
+    if(a&&oil)speakerBadge(p,page.beat[1],-125,-66,34)
     plate(p,bx,89,oil?(a?'绿星小艇':'绿星油艇'):'红旗客船',oil)
     const goal=-bx*1.62
     if(oil){
@@ -258,7 +351,7 @@ export function chronicle(p:Paint,u:Frame,page:Page,w:number,h:number,now:number
   const H=side?Math.min(249,h-6):wide?294:h<611?213:241,x=side?w-W/2-6:wide?w-W/2-w*.045:w/2,L=x-W/2,Y=side?(h-H)/2:wide?(h-H)/2+35:h-H-13
   const sea=c.key.startsWith('sea-')
   const fade=u.reduced?1:ease(unit((now-c.at)/420))
-  const coast=sea?5:shot==='lamps'?11:shot==='reunion'?10:shot==='shoal'?0:m.story.scene
+  const coast=sea?5:shot==='lamps'?11:shot==='reunion'?10:rescueCoast(m)
   backdrop(p,coast,w,h,.5)
   p.box(0,0,w,h,0,p.grad(0,h,'#031529ed','#092f4ebc','#04213ad0','#031728f2'))
   const tw=wide||side?L-12:w,artX=wide||side?L/2:w/2
@@ -286,7 +379,7 @@ export function chronicle(p:Paint,u:Frame,page:Page,w:number,h:number,now:number
   const sail=!c.manual&&c.key==='start'&&c.part===count-1&&directDeparture(m)
   const strip=sail&&shot==='clue'
   const height=strip?Math.min(72,space*.30):0
-  illustration(p,u,page,artX,artY,bw,space-height,fade,u.reduced?1:unit((now-c.at)/840))
+  illustration(p,u,page,artX,artY,bw,space-height,fade,u.reduced?1:unit((now-c.at)/(shot==='fork'?1260:shot==='signal'&&m.area?1570:shot==='reunion'?1300:840)))
   if(strip){
     const scale=Math.min(bw/310,height/63)
     p.c.save();p.c.translate(artX,artY+space-height/2);p.c.scale(scale,scale)
@@ -318,13 +411,10 @@ export function chronicle(p:Paint,u:Frame,page:Page,w:number,h:number,now:number
   }
   panel(p,L,Y,W,H)
   const sy=Y+(wide?50:37)
-  if(speaker==='小星'||speaker==='油船长'||speaker==='妈妈'){
-    const green=speaker==='油船长'
-    p.circle(L+42,sy,20,green?'#136c69':'#84332f',gold)
-    if(green)cargo(p,0,L+42,sy,29)
-    else if(speaker==='妈妈')p.icon('heart',L+42,sy,23,'#ff9998')
-    else p.star(L+42,sy,13,gold)
-  }else p.sprite(sea?13:m.guideArt,L+44,sy+23,wide?72:56)
+  if(speaker==='小星'||speaker==='油船长'){
+    if(!m.area&&(shot==='red'||shot==='green'))cut(p,shot==='red'?'ferry':'tender',L+42,sy,48)
+    else portrait(p,L+42,sy,wide?28:24,speaker==='油船长')
+  }else if(!speakerBadge(p,speaker,L+43,sy,wide?30:25))p.sprite(sea?13:m.guideArt,L+44,sy+23,wide?72:56)
   p.text(speaker,L+74,sy,wide?23:19,gold,'left',W-166)
   for(let i=0;i<count;i++)p.circle(L+W-31-16*(count-1-i),sy,i===c.part?5:3,i===c.part?gold:i<c.part?mint:'#51728d')
   const yy=sy+(wide?56:H<220?39:48)

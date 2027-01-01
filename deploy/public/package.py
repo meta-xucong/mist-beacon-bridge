@@ -5,20 +5,48 @@ from base64 import b64encode
 import io
 import json
 import re
+import subprocess
 import sys
 import zipfile
 
 root = Path(__file__).resolve().parents[2]
 public = root / 'dist' / 'public-game'
 manifest = json.loads((public / 'manifest.json').read_text('utf-8'))
-assert len(manifest) == 46 and {'index.html', 'NOTICE.txt'} <= manifest.keys()
+# Use the same named atlas inventory as the two web builds. An old directory
+# may contain additional cached files, so never copy the directory wholesale.
+art = json.loads(subprocess.check_output([
+    'node', '--input-type=module', '-e',
+    'import {art} from "./src/ui/sheets.ts";process.stdout.write(JSON.stringify(art))'
+], cwd=root))
+if len(art) != 40 or len(set(art)) != len(art):
+    raise ValueError('unexpected release art inventory')
+expected = {(name, kind) for name in art for kind in ('master', 'webp')}
+expected.update({('game', 'js'), ('lessons', 'json')})
+fixed = {'index.html', 'NOTICE.txt'}
+if len(manifest) != len(expected) + len(fixed) or not fixed <= manifest.keys():
+    raise ValueError('incomplete web manifest')
 files = {'accounts.mjs': (root / 'dist' / 'accounts.mjs').read_bytes(),
          'web/manifest.json': (public / 'manifest.json').read_bytes()}
 for name, digest in manifest.items():
-    assert re.fullmatch(r'(?:index\.html|NOTICE\.txt|[\w]+-[a-f0-9]{12}\.(?:png|jpg|js|json|webp))', name)
-    body = (public / name).read_bytes()
-    assert sha256(body).hexdigest() == digest
+    if name not in fixed:
+        match = re.fullmatch(r'([a-z0-9_]+)-([a-f0-9]{12})\.(png|jpg|js|json|webp)', name)
+        if not match or match[2] != digest[:12]:
+            raise ValueError('unexpected asset name or fingerprint')
+        kind = 'master' if match[3] in ('png', 'jpg') else match[3]
+        slot = (match[1], kind)
+        if slot not in expected:
+            raise ValueError('duplicate or unknown asset')
+        expected.remove(slot)
+    path = public / name
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('missing or linked asset')
+    body = path.read_bytes()
+    if sha256(body).hexdigest() != digest:
+        raise ValueError('asset digest mismatch')
     files['web/'+name] = body
+version = json.loads((root / 'package.json').read_text('utf-8'))['version']
+if expected or ('V' + version + ' ').encode() not in files['web/index.html']:
+    raise ValueError('wrong web edition')
 archive = io.BytesIO()
 with zipfile.ZipFile(archive, 'w') as out:
     for name, body in sorted(files.items()):

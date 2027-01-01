@@ -83,12 +83,11 @@ export function waveTable(p:Paint,u:Frame,w:number,h:number){
     const dx=x+size+10
     p.text(name,dx,cy-14,15,same?gold:paper,'left',width-size-20)
     crystal(p,dx+10,cy+12,10,affinity(b,move.j))
-    if(!remain)p.icon('check',dx+36,cy+12,21,mint)
-    else p.text(b.left[move.j]+'→'+remain,dx+26,cy+12,15,paper,'left',width-size-40)
+    p.text(b.left[move.j]+'→'+remain,dx+26,cy+12,15,paper,'left',width-size-40)
     if(move.tool)relic(p,move.tool,x+size-3,cy+size*.28,19)
     const by=Y+height-18
     p.circle(x+17,by,10,'#072136',col,1.6)
-    if(same)p.icon('check',x+17,by,15,mint)
+    if(same)mark(x+17,by,1)
     if(end.hearts<b.hearts||end.ward||end.pearls>b.pearls){
       const harm=b.hearts-end.hearts
       if(harm>0){p.icon('heart',X-12,by,17,'#ff8095');p.text('−'+harm,X+7,by,14,paper)}
@@ -102,7 +101,7 @@ export function waveTable(p:Paint,u:Frame,w:number,h:number){
   }
   const X=wide?left+width+14:left,Y=wide?top:top+height+14
   const span=L+W-12-X,mid=X+span/2,foot=bottom-51
-  const end=after.won?'过港 '+stars(after)+'★':after.end?'退回':after.step+' / '+goal(b.i)+' 招'
+  const end=after.won?'预计 '+stars(after)+'★':after.end?'退回':after.step+' / '+goal(b.i)+' 招'
   p.box(X,Y,span,foot-Y-7,14,'#082539','#437287',1.3)
   const next=mate===undefined?undefined:pet(mate),combo=follow!==undefined&&woven(b,first,after)
   if(next){
@@ -124,26 +123,46 @@ export function waveTable(p:Paint,u:Frame,w:number,h:number){
     const cy=ry+rh*.5+dy
     p.box(cx-cw*.5+3,ry+dy,cw-6,rh,12,on?'#115866':'#0e324b',on?mint:alive?'#77abbc':'#315671',on?2.6:1.3)
     const before=first.left[k],remain=after.left[k]
-    if(!before)p.icon('check',cx,cy,23,mint)
+    if(!before)p.line([cx-10,cy,cx+10,cy],'#67829c',3)
     else{
       const size=Math.min(21,(rh-22)*.39)
       crystal(p,cx,cy-10,size,affinity(first,k))
       if(alive&&first.pearls<pearlGoal(first)&&pearlAt(first)===k)pearl(p,cx+size,cy-19,8)
       if(hot)crestWave(p,cx-size,cy-7,28,p.time)
-      if(!remain)p.icon('check',cx,cy+rh*.29,18,mint)
-      else p.text(before===remain?String(remain):before+' → '+remain,cx,cy+rh*.29,15,on?mint:paper)
+      p.text(before===remain?String(remain):before+' → '+remain,cx,cy+rh*.29,15,on?mint:paper)
+      if(on)for(let dy=3;dy<rh-3;dy+=9){
+        for(const d of [-1,1]){
+          const xx=cx+d*(cw/2-7)
+          p.line([xx,ry+dy,xx,ry+dy+4],mint,1.7)
+        }
+      }
     }
   }
   const by=foot-28
-  for(let k=0;k<3;k++)p.icon('heart',X+17+k*17,by,16,after.hearts>k?'#fa7093':'#456585')
-  if(after.ward)artPart(p,'shield',X+71,by,19)
-  if(pearlGoal(b)>0){
-    pearl(p,mid-27,by,10,after.pearls>0)
-    p.text(after.pearls+'/'+pearlGoal(b),mid-11,by,15,paper,'left')
+  // Solid resources reflect the committed board only. A hollow echo belongs
+  // to the rehearsal, including a possible second shot that is not submitted.
+  for(let k=0;k<3;k++){
+    const x0=X+15+k*16
+    p.icon('heart',x0,by,15,b.hearts>k?'#fa7093':'#456585')
+    if(b.hearts>k&&after.hearts<=k)p.line([x0-7,by+7,x0+7,by-7],paper,1.7)
+    if(after.hearts>k&&b.hearts<=k)p.text('+',x0,by,14,mint)
   }
-  if(combo)p.icon('check',mid+29,by,16,mint)
-  p.text(end,X+span-12,by,15,after.won?gold:paper,'right',span*.27)
-  p.heading+='。'+pet(f).name+'先手，'+end
+  if(b.ward||after.ward){
+    p.c.save();if(!b.ward)p.c.globalAlpha*=.52
+    artPart(p,'shield',X+66,by,18);p.c.restore()
+    if(!after.ward)p.line([X+58,by+9,X+74,by-9],paper,1.8)
+  }
+  if(pearlGoal(b)>0){
+    const gem=mid-26,gain=after.pearls-b.pearls
+    pearl(p,gem,by,10,b.pearls>0)
+    p.text(b.pearls+'/'+pearlGoal(b),gem+14,by,14,paper,'left',27)
+    if(gain){
+      p.circle(gem+53,by,11,'#133347',mint,1.3)
+      p.text('+'+gain,gem+53,by,13,mint)
+    }
+  }
+  p.text(end,X+span-10,by,14,after.won?gold:paper,'right',Math.min(span*.27,span/2-51))
+  p.heading+='。'+pet(f).name+'先手，试算'+end
   if(!r.review){
     const id='takeWave-'+index+'-'+b.step
     const label=pet(f).name+(follow===undefined?'出击':' · 只出首招')

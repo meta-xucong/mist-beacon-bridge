@@ -1,3 +1,4 @@
+import {art} from '../src/ui/sheets.ts'
 // A loopback site in a fresh browser profile. No production credentials or network.
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
@@ -5,7 +6,7 @@ import {once} from 'node:events'
 import {mkdtemp,mkdir,writeFile,readFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {tmpdir} from 'node:os'
-import {launch,tap,readScenes} from './browser.mjs'
+import {launch,tap,readScenes,enrollAtMap} from './browser.mjs'
 import {boardRead} from './voyage-state.mjs'
 const version=JSON.parse(await readFile('package.json','utf8')).version
 const slow=process.argv.includes('--slow')
@@ -63,7 +64,7 @@ try{
      console.log('OPEN',JSON.stringify(q))
      await p.waitForFunction(()=>navigator.serviceWorker?.controller!=null,null,{timeout:90000})
      const keys=await p.evaluate(async()=>Promise.all((await caches.keys()).filter(k=>k.startsWith('mist-shell-')).map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url))).then(x=>x.flat()))
-     assert.equal(keys.length,27)
+     assert.equal(keys.length,art.length+6)
      assert(keys.every(v=>v.startsWith(url)&&!v.includes('/api/')))
    }
    // The third pair also exercises offline reload of an unanswered task.

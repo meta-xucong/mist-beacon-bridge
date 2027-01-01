@@ -66,6 +66,8 @@ export interface Frame {
   crewFocus?:string
   keepsakes?:boolean
   changeGoal?:boolean
+  castingMate?:{id:string;rev:number}
+  pastScores?:boolean
   standIn?:string
   destination?:string
   nocked?:{actor:string;choice:'paw'|'star';turn:number}
@@ -102,6 +104,7 @@ export interface Frame {
   reunionStep?:number
   sailing?:{node:string;alt:boolean}
   woven?:boolean
+  photoAt?:number
   moved:number
   motion:Motion|null
   tails?:{at:number;element:string;guard:boolean}[]

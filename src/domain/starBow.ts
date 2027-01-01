@@ -196,8 +196,13 @@ export function bowView(s:Game){
     slots:a.turns?.length?a.party.map(id=>{
       const left=shotPlan(s,id,'paw',net||!!shot?.net),right=shotPlan(s,id,'star',false)
       if(support&&support!=='flag'&&id===a.active)right.mate=support
-      const together=!!a.volley?.move?.pass&&!left.net&&left.paw===right.paw&&left.star===right.star&&left.mate===right.mate
-      return {id,double:linkedArcher(a,id),mate:partner(a,id),together,left,right}
+      const double=linkedArcher(a,id)
+      // One release only when the arrows agree, including a pending adoption
+      // and training. Never collapse a conditional streak or a sail decision.
+      const plain=double&&!support&&!shot&&!a.volley?.draft&&!ringOffer(s)
+      const together=(!!a.volley?.move?.pass||plain)&&!left.net&&!right.net&&
+        left.paw===right.paw&&left.star===right.star&&left.mate===right.mate
+      return {id,double,mate:partner(a,id),together,left,right}
     }):[]}
 }
 const nestLaneSafe=(a:Battle)=>a.turns?.length?nestLane(a):0

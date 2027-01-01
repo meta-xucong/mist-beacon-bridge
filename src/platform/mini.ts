@@ -70,7 +70,7 @@ async function main(){
     installLibrary(expand(GameGlobal.lessonData!))
     delete GameGlobal.lessonData
   }
-  for(const pack of ['expansion','craft'])if(wx.loadSubpackage&&!await fetchPack(pack))return
+  for(const pack of ['expansion','craft','gallery'])if(wx.loadSubpackage&&!await fetchPack(pack))return
   await Promise.all(art.map(load))
   const app=createApp({context:ctx,images,storage:async()=>miniSaves(wx),
     week:WX_WEEK_URL?body=>new Promise((resolve,reject)=>wx.request({

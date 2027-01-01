@@ -3,7 +3,19 @@ import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import ts from 'typescript'
 import assert from 'node:assert/strict'
-import {art} from '../src/ui/paint.ts'
+import {legacySheets,rescueSheets,voyageSheets,art,galleryArt,coastViews} from '../src/ui/sheets.ts'
+import {harbourJpeg,rescuePng,galleryImage} from './rescue-sheets.mjs'
+
+const additions=Object.fromEntries(await Promise.all([...rescueSheets,...voyageSheets].map(async key=>
+  [key,'data:image/png;base64,'+(await rescuePng(key)).toString('base64')]
+)))
+
+additions.rainport='data:image/jpeg;base64,'+(await harbourJpeg()).toString('base64')
+
+await Promise.all(galleryArt.map(async key=>{
+  const format=coastViews.includes(key)?'jpeg':'png'
+  additions[key]='data:image/'+format+';base64,'+(await galleryImage(key)).toString('base64')
+}))
 
 export function edition(html){
   // Read only data literals. Neither run the old game nor depend on minified variable names.
@@ -27,13 +39,16 @@ export function edition(html){
     if(value&&ts.isObjectLiteralExpression(value)){
       const keys=value.properties.map(p=>p.name?.text)
       if(keys.includes('courses')&&keys.includes('rows')){bank=literal(value);return}
-      if(art.every(k=>keys.includes(k))){images=literal(value);return}
+      if(legacySheets.every(k=>keys.includes(k))){images=literal(value);return}
     }
     ts.forEachChild(node,visit)
   }
   visit(tree)
   assert.ok(bank&&images)
-  // The legacy HTML supplies the artwork. Only the reviewed game data ships.
+  // The locked parent still carries the first release's art, never new sheets.
+  images={...images,...additions}
+  assert.deepEqual(new Set(Object.keys(images)),new Set(art))
+  // Only the reviewed game data ships.
   const data=gunzipSync(readFileSync(new URL('../assets/lessons-v26.json.gz',import.meta.url)),{maxOutputLength:4507726})
   assert.equal(createHash('sha256').update(data).digest('hex'),'b6cc0c42e71f0887b0e000089313f1e0315e809cb08787e8ff5872cf8ea35ced')
   const current=JSON.parse(data)

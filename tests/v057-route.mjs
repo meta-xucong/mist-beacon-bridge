@@ -8,7 +8,7 @@ import {forecast,sailingChoices} from '../src/ui/portGuide.ts'
 // hits. Deliberately alternate the two routes, including both boss phases.
 export async function cross({p,read,pic,hit,final,log,solo}){
   const v73=routeVersion>=73,v72=routeVersion>=72
-  const pilot=routeVersion>=71,base=process.argv.includes('--accept996')?'artifacts/v0996/verified/':process.argv.includes('--accept995')?'artifacts/v0995/verified/':process.argv.includes('--accept994')?'artifacts/v0994/verified/':process.argv.includes('--accept993')?'artifacts/v0993/verified/':process.argv.includes('--accept992')?'artifacts/v0992/verified/':process.argv.includes('--accept991')?'artifacts/v0991/accepted/':process.argv.includes('--balance')?'artifacts/v0991/':process.argv.includes('--v100')?(process.argv.includes('--published')?'artifacts/publish100/':'artifacts/v100/'):'artifacts/v0'+Math.max(71,routeVersion)+'/'
+  const pilot=routeVersion>=71,base=process.argv.includes('--visual12')?'artifacts/v09912/'+(solo?'desktop-escort/':'touch-fast/'):process.argv.includes('--visual11')&&process.argv.includes('--keep-fire')?'artifacts/v09911/keep-fire/':process.argv.includes('--visual11')?'artifacts/v09911/':process.argv.includes('--accept999')?'artifacts/v0999/verified/':process.argv.includes('--accept996')?'artifacts/v0996/verified/':process.argv.includes('--accept995')?'artifacts/v0995/verified/':process.argv.includes('--accept994')?'artifacts/v0994/verified/':process.argv.includes('--accept993')?'artifacts/v0993/verified/':process.argv.includes('--accept992')?'artifacts/v0992/verified/':process.argv.includes('--accept991')?'artifacts/v0991/accepted/':process.argv.includes('--balance')?'artifacts/v0991/':process.argv.includes('--v100')?(process.argv.includes('--published')?'artifacts/publish100/':'artifacts/v100/'):'artifacts/v0'+Math.max(71,routeVersion)+'/'
   const checkTrials=(process.argv.includes('--v099')||process.argv.includes('--v098')||process.argv.includes('--v097'))||process.argv.includes('--v096')
   const groupedPorts=checkTrials||process.argv.includes('--v095')
   const foldedReport=groupedPorts||process.argv.includes('--v094')||process.argv.includes('--v093')
@@ -178,7 +178,7 @@ export async function cross({p,read,pic,hit,final,log,solo}){
     if(solo)assert.ok(!entry.length&&(watch||run.log.match(/.../g).every(a=>+a[0]===lead)))
     else assert.equal(entry.length,i===4||i===10?2:1)
     const stat={i,step:b.step,stars:stars(b),hearts:b.hearts,pearls:b.pearls,history,log:run.log,counters:n,wing:b.wing,flew:b.flew}
-    if(process.argv.some(v=>/^--accept99[456]$/.test(v)))stat.run=run
+    if(process.argv.some(v=>/^--accept99[4569]$/.test(v)))stat.run=run
     log('tidal',stat)
     console.log('PORT',i,b.step,b.hearts,b.pearls,stars(b),run.log,history.join('/'))
     await pic('two-won-'+i)

@@ -1,3 +1,5 @@
+import {artPart} from './atelier.ts'
+import {cut,cable} from './rescueArt.ts'
 import {ringView} from '../domain/starRing.ts'
 import {aurora,wings} from './ringField.ts'
 import {skyFigure} from './skyArt.ts'
@@ -97,6 +99,16 @@ export function prisoner(p:Paint,ui:Frame,size:number,reveal:number){
   // The untamed helper is already holding the rope below this foe.
   if(m.stage.node==='1-2'&&m.reef&&!m.afterWin&&m.phase!=='invite'&&!m.joined)return
   if(!m.bow?.released&&(!m.owned||m.joined)){
+    if(m.stage.node==='1-1'&&m.reef&&!m.job&&!m.owned&&!m.joined&&reveal<.99){
+      const ratio=unit(m.fog/m.stage.initialFog),d=Math.max(reveal,1-ratio)
+      const w=size*(.61+d*.23),x=size*(.085-d*.085),y=-size*.193-3*Math.sin(t*2)
+      cable(p,-size*.56,y+5,x-w*.38,y+w*.18,6,t,.71)
+      cut(p,'caught',x,y,w)
+      c.save();c.globalAlpha*=ratio*.94
+      artPart(p,'veil',x+Math.sin(t*2.5)*4,y+w*.19,w*1.45,w*.43)
+      c.restore()
+      return
+    }
     const small=1-reveal,b=size*(.43+.57*reveal),jump=Math.sin(Math.PI*reveal)
     const x=size*(.335*small-.16*jump),y=-size*(.026*small+.19*jump)
     if(jump>.01){

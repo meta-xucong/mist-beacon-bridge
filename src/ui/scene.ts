@@ -1,4 +1,4 @@
-import {harbourSky,clawLine} from './mossHarbour.ts'
+import {harbourSky} from './mossHarbour.ts'
 import {skiff,waitingFleet} from './waterfront.ts'
 import {choosingDuel,duelPreview} from './duelMoves.ts'
 import {aimEffect} from './mechanism.ts'
@@ -31,7 +31,7 @@ import {beacon} from './beacons.ts'
 import {crown,crest} from './keepsakes.ts'
 import {Paint,white,paper,gold,mint,ink,clamp,tau} from './paint.ts'
 import {flourish} from './effects.ts'
-import {backdrop} from './harbor.ts'
+import {rescueCoast,backdrop} from './harbor.ts'
 import type {Frame} from './model.ts'
 
 import {sight} from './signalArt.ts'
@@ -152,8 +152,8 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   c.save()
   c.beginPath();c.rect(0,0,w,h);c.clip()
   const bh=clamp(w/1.60,h,h*1.30),bw=Math.min(Math.max(w,bh*1.6),w*2.1),bx=(w-bw)/2,by=-(bh-h)*.40
-  if(m.story.scene===-1)c.drawImage(p.images.cove,bx,by,bw,bh)
-  else backdrop(p,m.story.scene,w,h,.54)
+  if(rescueCoast(m)===-1)c.drawImage(p.images.cove,bx,by,bw,bh)
+  else backdrop(p,rescueCoast(m),w,h,.54)
   if(m.work){
     workSite(p,ui,w,h,now)
     c.restore()
@@ -306,7 +306,6 @@ export function scene(p:Paint,ui:Frame,w:number,h:number,mobile:boolean,now:numb
   if(!m.reef?.current)shroud(p,ui,fx,fy,foe,time,t,true)
   if(m.wild){
     c.save();c.translate(fx,fy-bob*(.5+.5*fidget)-joinJump*foe*.13)
-    if(m.stage.node==='1-1'&&!m.owned&&!m.joined&&!reveal)clawLine(p,foe,time)
     prisoner(p,ui,foe*(1-.23*arrived),reveal)
     c.restore()
   }

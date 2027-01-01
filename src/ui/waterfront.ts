@@ -7,7 +7,8 @@ import {pickCrew,pearlMark,mark as relayMark} from './relay.ts'
 import {rainbowGem} from './whaleScale.ts'
 import {pairing,bonds} from '../domain/encounter.ts'
 import {medal} from './fieldArt.ts'
-import {pennant,cargo,tendril} from './tale.ts'
+import {tendril} from './tale.ts'
+import {cut,hull,shortSpan,cable,sailMeter} from './rescueArt.ts'
 import {arch,clasp,hanger} from './transfer.ts'
 import {shipWake,reflection} from './coast.ts'
 import {describeMove,eventName,moveName,shift,focusMove} from './actionGuide.ts'
@@ -52,15 +53,7 @@ function rope(p:Paint,v:number[]){
   p.line(v,'#48273a',7);p.line(v,'#b87039',5);p.line(v.map((n,j)=>j%2?n-1:n),'#ffdc85',2)
 }
 export function skiff(p:Paint,x:number,y:number,t:number,tender=false){
-  const c=p.c;c.save();c.translate(x,y+Math.sin(t*3)*2);c.rotate(.042*Math.cos(t*3))
-  // The painted hull meets the same waterline as its wake and reflection.
-  c.save();c.translate(0,19);c.scale(1,-.37);c.globalAlpha*=.26
-  artPart(p,'boat',0,-30,66);c.restore()
-  artPart(p,'boat',0,-11,66)
-  pennant(p,3,-53,tender?1:.86,tender,t)
-  if(tender)cargo(p,0,-12,-11,31)
-  else passenger(p,0,0,1)
-  p.line([-28,16,-9,18,12,18,24,16],'#fffbdbab',1.7);c.restore()
+  hull(p,x,y+11,tender?62:65,tender,t)
 }
 // The green tender stays tied up. It only joins the ferry at the big bridge.
 export function waitingFleet(p:Paint,x:number,y:number,s:number,t:number){
@@ -86,30 +79,23 @@ function prop(p:Paint,key:string,x:number,y:number,t:number,wind=1){
   const c=p.c
   if(key==='ferry'){skiff(p,x,y,t);return}
   if(key==='leaf'){
-    c.save();c.translate(x,y);c.rotate(-.24+.14*Math.sin(t*3))
-    artPart(p,'leaf',0,-4,69)
-    p.circle(0,13,8,gold,oak,3);p.circle(0,13,3,ink);c.restore();return
+    cut(p,'bolt',x+6,y+8,48)
+    c.save();c.translate(x-6,y-13);c.rotate(-.22+.1*Math.sin(t*3))
+    cut(p,'leaf',0,-4,49);c.restore();return
   }
   if(key==='bell'){
     const hit=wind<1,fall=(1-wind)**2
     const swing=hit?Math.sin(wind*13)*.79*fall:Math.sin(t*3.4)*.077
-    c.save();c.translate(x-3,y-15)
-    // Fixed bracket, brass shell and pendulum are separate atlas regions.
-    p.crop(p.images.dockyard,997,415,202,111,-5,-15,34,18)
-    p.crop(p.images.dockyard,1152,522,48,80,21,2,8,13.4)
-    c.rotate(swing)
-    p.crop(p.images.dockyard,905,524,244,202,-20.6,0,41,34)
-    c.translate(0,25);c.rotate(hit?Math.sin(18*wind-1.2)*fall:.06*Math.sin(t*3))
-    p.line([0,5,0,15],'#63340f',3)
-    p.circle(0,14,4,p.grad(10,8,paper,'#ecab31','#894515'),'#794416')
+    c.save();c.translate(x,y-26);c.rotate(swing)
+    cut(p,'bell',0,26,48)
     c.restore()
     flare(p,x-11,y-9,3+fall*6,gold);return
   }
-  if(key==='anchor'){artPart(p,'anchor',0,0,47);return}
+  if(key==='anchor'){cut(p,'hook',0,0,47);return}
   if(key==='bubble'){
-    for(const [dx,dy,r] of [[-23,-19,7],[21,16,8],[0,0,22]]){
-      artPart(p,'bubble',x+dx,y+dy,2.33*r)
-    }
+    cut(p,'coil',x,y,48)
+    for(const [dx,dy,r] of [[-23,-19,7],[21,16,6]])artPart(p,'bubble',x+dx,y+dy,2.33*r)
+    return
   }
   const h=key==='bubble'?10:15
   p.circle(x,y+4,h+2,'#6f3b28','#6b3925',6)
@@ -176,12 +162,17 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     const crown=y+h*.046
     const lift=progress===1?(released?ease(wind):1):0
     const socket=y+h*(.32-.16*lift)
+    const tension=!progress?0:progress===1?ease(wind):1
+    const angle=z?(.055+(.98*tension))*(1-lowered):0
     if(z){
       if(progress===1)hanger(p,X,crown,socket,hangerScale)
       arch(p,X,crown,bend,deckY-h*.41+7,hangerScale)
     }
     p.box(0,y,w,h,0,p.grad(y,h,'#1a224430','#05416522','#041d4360'))
-    for(const side of [-1,1]){
+    if(!big){
+      const span=Math.min(bend*1.19,(w-12)/3)
+      shortSpan(p,X,y+h*.44,span,t,lowered,!!r.heavy&&!open)
+    }else for(const side of [-1,1]){
       const xx=X+side*bend,oy=deckY-h*.41
       const end=side<0?0:w
       const reach=Math.abs(end-xx)
@@ -205,29 +196,20 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       glow(p,xx,lantern,lit?32:16,beam,lit?.92:.56)
       if(lit)flare(p,xx,lantern,4.7+Math.cos(t*2),gold)
       else p.circle(xx,lantern,Math.min(4,h*.024),'#0b465d',mint,1)
-      const tilt=-Math.min(1.10,h*.487/bend)*(1-lowered)
+      const tilt=-Math.min(angle,h*.487/bend)
       const len=bend*Math.cos(tilt),yy=deckY+Math.sin(tilt)*bend
       const tip=xx-side*len
       // The exposed roots carry the load until the cable takes over.
-      if(z&&(!progress||progress===1&&wind<1)){
-        c.save()
-        c.globalAlpha*=progress?1-wind:1
-        tendril(p,xx,deckY+7,(tip-xx)*.74,(yy-deckY)*.71,t)
-        c.restore()
-      }
       // Each span has its own illuminated edge, posts and moving cable.
       planks(p,xx,deckY,bend,tilt,-side)
       const trim=closed?mint:open?gold:'#ff9876'
       p.line([xx,deckY-2,tip,yy-2],trim,open||closed?2.2:1.2)
       c.save();c.translate(xx,deckY+1);c.rotate(tilt*side*2.1)
-      artPart(p,'wheel',0,0,Math.min(29,h*.20));c.restore()
+      cut(p,'winch',0,0,Math.min(29,h*.20));c.restore()
       const top=oy+7
-      braid(p,xx,top,tip,yy-7,5*(1-lowered),open||wind<1,t)
-      if(z&&progress===1)braid(p,tip,yy,X,socket,8*(1-lift),true,t)
-      for(let j=1;j<5;j++){
-        const i=j/5,a=xx-side*len*i
-        p.line([a,top+(yy-top-7)*i+20*(1-lowered)*i*(1-i),a,deckY+(yy-deckY)*i],gold,1.55)
-      }
+      const sag=z&&!progress&&z.bolts<(side<0?1:2)?h*.16:3
+      cable(p,xx,top,tip,yy-6,sag,t,.84,!!z&&(progress>0||z.bolts>=(side<0?1:2)))
+      if(z&&progress)cable(p,tip,yy-5,X,socket,6*(1-lift),t,.81,true)
       if(!closed){
         artPart(p,'wheel',tip,yy,15);p.circle(tip,yy,3,trim,ink,1)
         if(key==='bridge'||key==='rope'){
@@ -237,30 +219,22 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
           }
         }
       }
-      if(key==='rope'||key==='bridge'||key==='anchor'){
+      if(key==='bridge'||key==='anchor'&&open){
         const centre=Y-3+22*S*tug
         braid(p,xx,top,X+(z?.drift?-23:0),centre-(key==='bridge'?2:20*S),open?3:11,open,t)
       }
       artPart(p,'wheel',xx,top,Math.min(16,h*.109))
     }
     if(z){
-      // Roots support both leaves until the hook carries their weight.
-      // The keeper withdraws toward the far tower, out of the boat lane.
       const free=!progress?0:progress===1?ease((wind-.26)/.65):1
-      const scale=Math.min(h*.333,bend*.79,79)*(1-.31*free)
-      const cx=X+free*bend*.74,cy=y+h*(.37+.08*free)
-      if(free<1){
-        const tilt=-Math.min(1.10,h*.487/bend)
-        for(const d of [-1,1]){
-          const ax=cx+d*scale*.31,ay=cy-scale*.37
-          const tx=X+d*bend*(1-Math.cos(tilt)),ty=deckY+Math.sin(tilt)*bend
-          tendril(p,ax,ay,(tx-ax)*(1-free),(ty-ay)*(1-free),t)
-        }
-      }
+      const size=Math.min(h*.394,bend*.83,81)*(1-.25*free)
+      const cx=X+free*(bend+size*.57),pivot=deckY-(bend-size*.29)*Math.tan(.055)
+      const cy=pivot+size*.43+4+free*(deckY-pivot-size*.94)+size*.41*Math.sin(free*Math.PI)
       if(progress<2){
-        glow(p,cx,cy-scale*.42,scale*.69,gold,.45)
-        p.sprite(m.enemy,cx,cy,scale)
-        if(free>.92)p.icon('heart',cx,cy-scale*.96,15,'#ff879f')
+        glow(p,cx,cy,size*.77,gold,.42)
+        cut(p,free>.52?'rest':'carry',cx,cy,size)
+        if(free>.92)p.icon('heart',cx,cy-size*.52,15,'#ff879f')
+        if(!progress)for(const d of [-1,1])flare(p,cx+d*size*.31,pivot+4,5+Math.sin(t*3),gold)
       }
       if(progress===1)clasp(p,X,socket,hangerScale,true)
     }
@@ -312,8 +286,9 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     }
     if(!z&&!big){
       const xx=X-bend*.48+travel*bend
-      crestWave(p,xx,lane+6,36,t)
-      c.save();c.translate(xx,lane);c.scale(.68*S,.68*S);skiff(p,0,0,t);c.restore()
+      const ferryX=X-bend*.71+travel*bend*1.91
+      crestWave(p,ferryX,lane+5,34,t)
+      hull(p,ferryX,lane+2,Math.min(53,h*.34),false,t,closed)
     }
     if(z){
       const dock=bend*.73,out=r.done>=2
@@ -326,11 +301,6 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       const crossing=out?(progress===2&&released?.50+.50*ease(wind):1):progress===1?approach:.024*z.bolts
       const clearBank=Math.min(w-34,X+bend+(z.route==='fast'?14:57)*S)
       const boatX=X-dock+2*dock*crossing+(clearBank-X-dock)*Math.max(0,crossing*2-1)-(out&&!pull?5:0)
-      if(!progress&&!open&&!z.drift&&large){
-        const stop=X+Math.min(bend*.35,30)
-        p.circle(stop,lane-7,13,'#a3312a',paper,1.6)
-        p.box(stop-9,lane-10,18,6,3,white)
-      }
       const surge=z.surge&&u.motion&&!u.reduced?unit((now-u.motion.start)/530):1
       const space=progress===1&&z.route!=='fast'?Math.min(24*S,dock*.35):0
       const moved=boatX+space+(progress===1&&z.drift?19:0)-(1-ease(surge))*S*34
@@ -433,30 +403,8 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
           p.icon('check',(spareX+moved)*.5,spareY-15*S,16*S,mint)
         }
       }
-      if(progress===0){
-        for(let j=0;j<2;j++){
-          const xx=X+(j?1:-1)*42
-          if(open)continue
-          p.circle(xx,Y,12,night,z.bolts>j?mint:paper,2)
-          if(z.bolts<=j)artPart(p,'wheel',xx,Y,19)
-          if(z.bolts>j)p.icon('check',xx,Y,15,mint)
-        }
-        if(!open){
-          const y0=Y-9
-          glow(p,X,y0,33,z.post?mint:gold,z.post?.84:.55)
-          artPart(p,'anchor',X,y0,Math.min(h*.36,36))
-          if(z.post)p.icon('check',X+16,y0+6,18,mint)
-          else if(z.bolts===2){
-            // Keep the two latched hooks visible while the middle post is missing.
-            const cy=y0+9,flash=u.reduced?0:Math.sin(t*5)
-            p.circle(X,cy,15,night,r.heavy?'#ff945e':gold,2)
-            artPart(p,z.drift?'anchor':r.hint==='burst'?'anchor':'shield',X,cy,24)
-            if(r.heavy){
-              breaker(p,X+19+flash*3,cy+5,12,t)
-              p.line([X-6,cy-26+flash,X,cy-20+flash,X+6,cy-26+flash],gold,3)
-            }
-          }
-        }
+      if(!progress&&z.bolts===2&&!z.post&&!open&&r.heavy){
+        breaker(p,X+67*S,lane,17*S,t)
       }
       if(progress===2&&!open)for(const sign of [-1,1]){
         const loose=z.drift&&z.gate===(sign+1)/2
@@ -471,7 +419,10 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
         const engaged=z.gate>(sign+1)/2
         p.circle(xx,yy,11,engaged?'#065756':ink,engaged?mint:gold,2)
         if(engaged)p.icon('check',xx,yy,15,mint)
-        else artPart(p,'wheel',xx,yy,17)
+        else {
+          c.save();c.translate(xx,yy);c.rotate(sign*(wind<1?2*wind:Math.sin(t*2)*.15))
+          cut(p,'winch',0,0,24);c.restore()
+        }
       }
       if(progress===2&&large&&!open){
         // The passengers are safe. The missing crossing belongs to the people on shore.
@@ -502,12 +453,10 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     if(!dark&&!m.job){
       const k=Math.min(1,(X-65)/140,h/104)
       waitingFleet(p,X-58,Y+6,k,t)
-      if(moved<1){
-        const stop=Math.min(w-20,X+100)
-        p.line([stop,Y-26,stop,Y+17],night,6)
-        p.circle(stop,Y-26,11,'#ac3d31',white,1.5)
-        p.box(stop-7,Y-28,14,4,2,white)
-        crestWave(p,stop,Y+16,18,t)
+      if(m.fog){
+        const tail=Math.min(w-34,X+88)
+        cable(p,tail-28,Y+13,w,Y-6,6,t,.85)
+        glow(p,tail-27,Y+14,12,gold,.46)
       }
     }
     crestWave(p,xx,Y+11,56,t)
@@ -542,11 +491,36 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       artPart(p,'wheel',a,yy,15)
       crestWave(p,a,yy+23,20,t)
     }
-    if(key==='bubble')for(const a of [xx,w-xx])braid(p,a,yy,X,Y-8+tug*18,6,open,t)
+    if(key==='bubble'){
+      for(const a of [xx,w-xx])cable(p,a,yy,X,Y+7+tug*18,6,t,.89,open)
+    }
+    if(key==='bell'&&!m.job){
+      const approach=X-Math.min(103,bend*1.16)-8*Math.cos(t*1.86)
+      hull(p,approach,Y+23,55,false,t,true)
+      for(let i=0;i<2;i++)p.icon('go',approach+29+i*11,Y+8,11,i===0?mint:paper)
+    }
     if(!key&&r.done){
-      prop(p,['','','leaf','bubble','bell'][m.index],X,Y-6,t,wind)
+      if(m.index===2){
+        const a=ease(wind),dy=Y+5-15*a
+        c.save();c.translate(X-8-43*a,dy-16);c.rotate(-a*.95)
+        cut(p,'leaf',0,0,48-14*a);c.restore()
+        glow(p,X,dy,35,gold,.49);cut(p,'bolt',X,dy,51)
+        flare(p,X+18,dy-10,4,gold)
+      }else if(m.index===3){
+        const level=Y+13-33*ease(wind)
+        cable(p,xx,yy,X,level,4,t,.94,true)
+        cable(p,w-xx,yy,X,level,4,t,.94,true)
+        grip(p,X,level,.89,t,0,true)
+      }else prop(p,'bell',X,Y-6,t,wind)
       if(m.index===3||m.index===4){
-        c.save();c.translate(X+(r.fixed==='pull'?82:-73),Y+8);c.scale(.78,.78);skiff(p,0,0,t);c.restore()
+        const sailed=m.index===4
+        const stopX=X-(sailed?88:r.fixed==='pull'?-82:73)
+        hull(p,stopX,Y+25,59,false,t,!sailed)
+        if(sailed){
+          const moor=stopX-48
+          p.box(moor-5,Y-12,10,37,4,'#874729',gold)
+          cable(p,stopX-17,Y+13,moor,Y-8,6,t,.83,true)
+        }
       }
       if(m.index===4&&wind<1)crestWave(p,X,Y+23,34+wind*41,t)
     }
@@ -580,7 +554,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     planks(p,xx-22,yy-8,44,-.06);p.icon('go',xx+30,yy,14,gold)
   }
   if(r.scene==='抬叶'||r.scene==='传火'||r.scene==='接叶'){
-    c.save();c.translate(X-75,Y-6);c.scale(.78,.78);prop(p,'leaf',0,0,t);c.restore()
+    if(!r.done&&!key)cut(p,'leaf',X-75,Y-6,37)
     if(r.scene==='传火')p.sprite(2,X-56,Y+16,34,true)
   }
   harbourTask(p,u,X,Y,bend,S,t)
@@ -601,7 +575,7 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       const off=p.button('secure-'+key,labels[key]+(choice?'，查看两种效果':extra),X-39,Y-36,78,72)
       if(tug>0){
         p.circle(X,by,40*S,'#a3ffeb38',mint,3)
-        p.icon('check',X+34*S,by-22*S,23,white)
+        p.icon('go',X+34*S,by-22*S,23,white)
       }
       if(!choice)sight(p,X,by+off,35*S,'ready',t)
     }
@@ -621,16 +595,17 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
       p.sprite(1,0,52,28,true)
     }
     if(key==='ferry'&&z){
-      artPart(p,'wheel',0,0,48)
+      cut(p,'winch',0,0,48)
       p.icon('go',0,0,24,white)
     }else if(key==='bridge'&&z){
       planks(p,-27,-3,54,0);p.line([-9,-16,0,-5,9,-16],gold,4)
     }else if(key==='rope'&&!open){
       const high=r.heavy&&r.last!=='guard'
       const dx=Math.sin(t*5)*7
-      braid(p,0,-23,dx+17,7,4,true,t)
-      artPart(p,'ring',dx+18,8,33)
-      breaker(p,-10,11,high?42:27,t)
+      const rolling=high?58:48
+      breaker(p,rolling+8+dx,11,high?35:24,t)
+      cable(p,86,-24,dx+rolling-5,4,6,t,.87)
+      artPart(p,'ring',dx+rolling-6,7,29)
       if(sharedRope(m)){
         // All available moves unlock the same grip. The ring is a consequence, not a fourth attack.
         glow(p,dx+18,8,30,gold,.45)
@@ -653,9 +628,8 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
     }else if(key==='rope'||key==='anchor'||key==='bubble'){
       if(key==='rope'&&open){
         const crab=m.helper?.pet==='F04'?m.helper:undefined
-        braid(p,-49,9,0,-6,5,true,t)
-        if(m.player.id==='F04')emblem(p,'F04',0,-47,17,33)
-        else if(crab||!m.owned)p.sprite(crab?.actor.index??1,-47,24,55)
+        cable(p,-83,12,0,-6,5,t,.85,true)
+        if(m.player.id==='F04'||crab||!m.owned)cut(p,'caught',-53,1,60)
         if(crab&&m.round===2){
           const v=age(u,'attack',560,now)
           const dx=47-18*Math.sin(v*Math.PI)
@@ -664,9 +638,12 @@ export function waterfront(p:Paint,u:Frame,w:number,y:number,h:number,now:number
         }
         if(m.fog)crestWave(p,52,25,19,t)
       }
-      if(key==='anchor')artPart(p,'anchor',0,1,51)
-      if(key==='bubble')artPart(p,'bubble',0,0,62)
-      if(!choice)grip(p,0,2,1,t,tug,open)
+      if(key==='anchor')cut(p,'bolt',0,1,55)
+      if(key==='bubble'){
+        cut(p,'coil',0,0,59)
+        cable(p,-38,19,-8,18,4,t,.74)
+      }
+      if(!choice&&key!=='bubble')grip(p,0,2,1,t,tug,open)
     }else prop(p,key,0,0,t)
     if(z&&open&&!choice&&key!=='bridge'){
       p.circle(-30,23,13,night,gold,1.8)
@@ -871,8 +848,9 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number,quay=0){
       const xx=final?mid:x+W2/2+j*(W2+10)
       const title=!j&&m.duet?.broken&&(r.pull?.held||r.pull?.fog===m.fog)?labels[r.ready]+'合击':final?labels[r.ready]:r.ready==='rope'?j?'稳稳拉':'用力拉':j?'扶稳':'用力'
       const gain=j?r.steady:r.pull
+      const charged=!!gain?.energy&&m.energy<2&&m.energy+gain.energy>=2
       const benefit=gain?(gain.fog?'，消雾 '+gain.fog:'')+(gain.energy?'，蓄力加 '+gain.energy:gain.health?'，回复 '+gain.health:''):''
-      const yy=top+p.button((j?'steady-':'lift-')+r.ready,title+benefit,xx-W2/2,top,W2,H)
+      const yy=top+p.button((j?'steady-':'lift-')+r.ready,title+benefit+(charged?'，大招就绪':''),xx-W2/2,top,W2,H)
       const lit=aimEffect(u)===gain&&!!gain
       tablet(p,xx-W2/2,yy,W2,H,j?'#24887d':'#24699f',j?'#0d5356':'#123969',j?mint:gold,lit||!!u.mechanismPeek&&!aimEffect(u))
       if(!final){
@@ -886,8 +864,17 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number,quay=0){
         if(gain?.energy||gain?.health){
           const ax=both?xx+gap:xx
           if(gain.energy){
-            ring(p,ax-19,iy,13,m.energy+gain.energy)
-            p.icon('bolt',ax-19,iy,17,gold)
+            if(charged){
+              glow(p,ax-12,iy,26,gold,.6)
+              for(let i=0;i<2;i++){
+                const cx=ax-26+i*18
+                p.circle(cx,iy,10,i<m.energy?'#af5a1e':'#784023',i<m.energy?gold:white,1.5)
+                p.icon('bolt',cx,iy,14,gold)
+              }
+            }else{
+              ring(p,ax-19,iy,13,m.energy+gain.energy)
+              p.icon('bolt',ax-19,iy,17,gold)
+            }
           }else p.icon('heart',ax-19,iy,25,'#ff999a')
           p.text('+'+(gain.energy||gain.health),ax+13,iy,19,white,'center',36)
         }
@@ -899,7 +886,13 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number,quay=0){
           p.sprite(({F05:16,F08:25,F10:31} as Record<string,number>)[r.visitor.guest],face,yy+H*.75+14,32)
           p.star(face+11,yy+H*.75-12,5,paper)
         }
-        p.text(title,xx-(guest?16:0),yy+H*.74,19,lit?gold:white,'center',W2-(guest?56:16))
+        if(charged&&!guest){
+          const X=xx+Math.min(42,W2*.29),Y=yy+H*.74
+          p.icon('go',X-24,Y,16,gold)
+          glow(p,X,Y,24,gold,.53)
+          emblem(p,m.player.id,2,X,Y+15,31)
+        }
+        p.text(title,xx-(guest?16:charged?26:0),yy+H*.74,19,lit?gold:white,'center',W2-(guest?56:charged?66:16))
       }else{
         const mx=xx-44,my=yy+H*.5
         if(r.ready==='bridge'){
@@ -958,7 +951,8 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number,quay=0){
       if(R)breaker(p,center-10,cy-8,13,t)
       else crestWave(p,center-10,cy-8,14,t)
       p.text(''+r.next,center+9,cy-9,15,R?'#ffb792':paper)
-      p.text('盾歇',center,cy+10,13,'#ffb792')
+      artPart(p,'shield',center,cy+10,17)
+      p.line([center-8,cy+17,center+8,cy+3],'#ff8d78',3)
     }else if(r.left&&crew.length){
       crew.forEach((v,j)=>{
         const xx=cx-51*(crew.length-j)
@@ -1196,7 +1190,9 @@ export function helm(p:Paint,u:Frame,w:number,y:number,h:number,quay=0){
         else p.icon('heart',mx+8,ey,14,hp<0?'#ff8d87':mint)
         p.text(shield?'挡住':hp?shift(hp):'安全',mx+26,ey,13,hp<0?'#ffb699':mint,'center',B*.29)
       }
-      if(!off&&actionMark(p,m,id,l+B-15,Y+15)){/* paired with the portrait */}
+      if(r.current&&r.object==='anchor'&&!off&&result.object==='anchor'){
+        sailMeter(p,l+B-26,Y+14,result.energy)
+      }else if(!off&&actionMark(p,m,id,l+B-15,Y+15)){/* paired with the portrait */}
       else if(result.bonus&&!off)pearlMark(p,l+B-15,Y+15,12)
       else if(result.energy>m.energy){
         p.box(l+B-39,Y+4,36,20,10,night,'#bb8b4f')
@@ -1276,15 +1272,14 @@ function routes(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number){
     if(want)p.star(l+b-18,Y+18,9,gold)
     p.text(title,cx,Y+h*.645,17,off?'#b1c2cc':white,'center',b-13)
     if(off){
-      ring(p,cx-41,Y+h*.85,11,m.energy)
-      p.text('蓄力 '+m.energy+'/2',cx+14,Y+h*.85,14,paper);continue
+      sailMeter(p,cx-28,Y+h*.85,m.energy)
+      p.text(m.energy+'/2',cx+26,Y+h*.85,14,paper);continue
     }
     const base=Y+h*.85,accent=fast?gold:mint
     if(fast){
       const cost=m.energy-(m.options.find(o=>o.skill===id)?.energy??0)
-      p.icon('bolt',cx-44,base,17,gold)
-      ring(p,cx-44,base,10,m.energy)
-      p.text('−'+cost,cx-15,base,16,paper)
+      sailMeter(p,cx-44,base,m.energy)
+      p.text('−'+cost,cx-2,base,16,paper)
     }
     else{
       p.text('下招',cx-40,base,14,accent)
@@ -1316,6 +1311,10 @@ function lockChoice(p:Paint,u:Frame,x:number,y:number,w:number,h:number,t:number
     const route=key==='ferry'?(r.current?.route==='fast'?'客船先过，':'两船同过，'):''
     const Y=top+p.button(id,route+title+'，推进一格'+(one?key==='bridge'?'':'，下招护盾 +2':'，'+(j?label+(gain?' +'+gain:''):'下招护盾 +2')),l,top,width,H)
     tablet(p,l,Y,width,H,j?'#167d75':'#24699f',j?'#083e47':'#103457',j?mint:gold,guest||one||!!u.mechanismPeek&&!aimEffect(u)||aimEffect(u)===(j?bonus:r.pull))
+    if(key==='anchor'&&!one){
+      const gain=(j?bonus:r.pull)?.energy??0
+      sailMeter(p,l+width-29,Y+14,Math.min(2,m.energy+gain))
+    }
     if(one){
       artPart(p,part,cx-50,Y+H*.51,44)
       p.text(title,cx+24,Y+H*(key==='bridge'?.5:.38),22,white)

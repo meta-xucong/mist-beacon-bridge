@@ -1,4 +1,4 @@
-import {mastered,inPhoto,ringId,type Outing,type Water} from '../domain/lanterns.ts'
+import {detour,mastered,inPhoto,ringId,type Outing,type Water} from '../domain/lanterns.ts'
 import {ringCourse,coursesPerPilot} from '../domain/ringWaters.ts'
 import {type Frame} from './model.ts'
 import {type Paint,gold,paper,ink,mint} from './paint.ts'
@@ -25,11 +25,12 @@ export function groupPhoto(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
   if(mastered(l!))p.pill('relayBook','星潮接力   ›',center-86,y+3,172,46,true,17)
   else{
     p.box(center-82,y+5,164,42,18,'#062039e8',gold)
-    if(count){
-      medal(p,center-56,y+26,11)
-      p.text(count+' / 60',center-17,y+26,15,gold)
-      p.text(together.length+' / 10',center+47,y+26,14,mint)
-    }else p.text('金环合影   '+together.length+' / 10',center,y+26,17,gold)
+    if(u.nightEdit==='mate'){
+      p.text('合影伙伴   '+together.length+' / 10',center,y+26,16,mint)
+    }else{
+      medal(p,center-53,y+26,12)
+      p.text('最短  '+count+' / 60',center+14,y+26,16,gold)
+    }
   }
   if(u.nightEdit!=='mate'){
     const m=roster.find(q=>q.id===selected)??roster[0]
@@ -72,7 +73,7 @@ export function album(p:Paint,u:Frame,m:Hero,x:number,y:number,w:number,h:number
   const l=u.model.lanterns!,card=u.ringCard!,book=l.night?.album
   const count=Array.from({length:coursesPerPilot},(_,k)=>book?.[ringId(m.id,k)]).filter(Boolean).length
   p.heading='金环夜航，'+m.name+'，过金环、捞三灯、送到'+coasts[ringCourse(m.id,card)!.side]
-  p.text(m.name+'   '+count+' / 6',x+8,y+18,17,paper,'left',w-115)
+  p.text(m.name+(u.nightEdit==='mate'?'':'   '+count+' / 6'),x+8,y+18,17,paper,'left',w-115)
   p.pill('leaveAlbum','回灯会',x+w-98,y-4,98,44,false,15)
   const editing=u.nightEdit==='chart'
   const dx=(w+6)/3,dy=(h-99)/(editing?2:1)
@@ -103,7 +104,8 @@ export function nightResult(p:Paint,u:Frame,run:Outing,b:Water,m:Hero,x:number,y
   const c=b.course!,cx=x+w*.5,D=h-55,prior=u.model.lanterns!.night!.album[ringId(m.id,run.card!)]
   const f=u.ringFinish,win=b.completed,crown=win&&b.steps===c.par
   const relay=!!c.mate,done=relay&&win&&u.model.lanterns?.relay?.rows.length===3
-  const title=!win?'差一点':f==='first'?(done?'三站到齐！':relay?'接力成功':'合影留念'):f==='better'?'新纪录':f==='tie'?'追平最佳':'送到啦'
+  const perfect=done&&u.model.lanterns!.relay!.rows.every(row=>!detour(row))
+  const title=perfect?'三站全金！':!win?'差一点':f==='first'?(done?'三站到齐！':relay?'接力成功':'合影留念'):f==='better'?'新纪录':f==='tie'?'追平最佳':'送到啦'
   p.text(title,cx,y+D*.094,21,gold)
   const cy=y+D*.41,r=Math.min(D*.205,46)
   glow(p,cx,cy,r*2,gold,win?.8:.36)
@@ -120,8 +122,18 @@ export function nightResult(p:Paint,u:Frame,run:Outing,b:Water,m:Hero,x:number,y
     !b.hoop?'从金环里划过去':b.caught.length<3?'还有灯在水上':'送到'+coasts[c.side]
   p.heading=title+'，'+sub
   p.text(sub,cx,y+D*.915,16,paper)
+  if(perfect){
+    p.pill('ringAgain','看本程  ›',x,y+h-49,w*.44-4,49,false,16)
+    p.pill('finishRelay','回灯会',x+w*.44+4,y+h-49,w*.56-4,49,true,17)
+    return
+  }
   if(done){
     p.pill('ringAgain','看本程  ›',x,y+h-49,w,49,true,17)
+    return
+  }
+  if(win&&!relay&&!crown){
+    p.pill('ringAgain','下一张  ›',x,y+h-49,w*.4-4,49,false,16)
+    p.pill('retryRing','再试这张  ›',x+w*.4+4,y+h-49,w*.6-4,49,true,17)
     return
   }
   p.pill('nightShelf',relay?'看航程':'看合影',x,y+h-49,w*.44-4,49,false,16)

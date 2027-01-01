@@ -1,3 +1,5 @@
+import {piece,furnace,glacier} from './voyageArt.ts'
+import {cut} from './rescueArt.ts'
 import {type Paint,gold,ink,mint,paper,white} from './paint.ts'
 import {artPart} from './atelier.ts'
 import {glow,flare} from './shine.ts'
@@ -21,35 +23,16 @@ export function ropeEnd(p:Paint,x:number,y:number,z:number,t:number){
   c.restore()
 }
 
-function envelope(p:Paint,x:number,y:number,k:number,tilt:number,fromStar=true){
+function envelope(p:Paint,x:number,y:number,k:number,tilt:number){
   const c=p.c
-  c.save();c.translate(x,y);c.rotate(tilt);c.scale(k,k)
-  p.box(-36,-24,72,48,5,p.grad(-24,48,'#fffcea','#ffd68e'),seam,2)
-  p.line([-35,22,0,-3,35,22],'#be7d43',1.8)
-  p.line([-35,-20,0,5,35,-20],'#fff8dc',1,true)
-  p.line([-35,-20,0,5,35,-20],seam,2)
-  p.circle(0,3,13,'#ba3238',gold,2)
-  if(fromStar)p.star(0,2,10,gold)
-  else p.icon('heart',0,3,16,paper)
+  c.save();c.translate(x,y);c.rotate(tilt)
+  piece(p,'letter',0,0,k*77)
   c.restore()
 }
 function kiln(p:Paint,n:number,t:number){
-  p.box(-37,-39,74,78,31,'#874739','#401e32',3)
-  for(let j=0;j<9;j++){
-    const a=j*Math.PI/8
-    p.line([36*Math.cos(a),-3-36*Math.sin(a),24*Math.cos(a),-3-24*Math.sin(a)],'#fbb174',2)
-  }
-  p.box(-25,-27,50,66,22,'#201632','#fec186',2)
-  p.box(-41,25,82,12,4,'#683226','#ffc275',2)
+  furnace(p,0,-7,79,0,t)
   if(n===1){
-    p.box(-19,-22,38,46,12,'#243964','#986458',3)
-    for(const x of [-11,-1,9])p.line([x,-18,x,21],'#92604b',3)
-    for(const x of [-22,-1,21]){
-      const top=x===-1?-36:-20
-      p.line([x-14,27,x,top,x+12,27],'#68ddffc9',1,true)
-      p.line([x-14,27,x,top,x+4,top+13],white,2.5)
-      p.line([x,top,x,16,x+12,27],'#4e91d6a6',1,true)
-    }
+    for(const j of [-1,1])glacier(p,j*19,39,48,false,t,j*.09)
   }else if(n===2){
     for(let i=0;i<4;i++){
       const x=i%2?12:-7,y=6-13*i+2*Math.sin(t*2-i)
@@ -109,8 +92,7 @@ export function evidence(p:Paint,a:number,n:number,x:number,y:number,k:number,t:
   if(a===0){
     if(n===0){
       cloud(p,0,1,44)
-      p.sprite(1,-7,32,75)
-      ropeEnd(p,18,11,.95,t)
+      cut(p,'caught',0,4,88)
     }else if(n===1){
       crestWave(p,-6,18,47,t)
       for(const d of [-1,1]){
@@ -121,17 +103,16 @@ export function evidence(p:Paint,a:number,n:number,x:number,y:number,k:number,t:
       }
       artPart(p,'shield',-4,-26,30)
     }else if(n===2){
-      artPart(p,'ring',2,14,48)
-      artPart(p,'leaf',-6,-19+f,79)
+      cut(p,'bolt',2,14,56)
+      cut(p,'leaf',-8,-20+f,70)
       flare(p,17,6,9,gold)
     }else if(n===3){
       p.line([-43,-30,-26,-35,6,-29,25,-34,46,-31],ice,3)
-      artPart(p,'bubble',0,6,72)
-      ropeEnd(p,0,7,.91,t)
+      cut(p,'coil',0,6,72)
       for(let j=0;j<3;j++)artPart(p,'bubble',-28-j*6,19-17*j,12-j)
     }else if(n===4){
       braid(p,0,-48,0,-24,1,true,t)
-      c.save();c.rotate(.09*f);artPart(p,'bell',0,6,58);c.restore()
+      c.save();c.rotate(.09*f);cut(p,'bell',0,6,56);c.restore()
       for(const d of [-1,1])for(let i=0;i<2;i++){
         const dx=d*(32+i*9)
         p.line([dx,-12,dx+d*5,0,dx,12],paper,3)
@@ -154,11 +135,7 @@ export function evidence(p:Paint,a:number,n:number,x:number,y:number,k:number,t:
       c.restore()
       thread(p,[12,-26,31,-20,33,10,20,17,11,10,21,1,39,25],4)
     }else if(n===2){
-      p.box(-34,-26,68,57,14,'#56312d',gold,2)
-      envelope(p,-12,-20,.62,-.35,false);envelope(p,12,-19,.7,.24,false)
-      p.box(-37,-5,74,42,10,p.grad(-5,42,'#e58746','#934127'),gold,2)
-      p.line([-35,1,1,17,35,1],paper,2)
-      p.circle(1,17,9,seam,gold,2);p.icon('heart',1,17,10,white)
+      piece(p,'satchel',0,0,91)
       thread(p,[-36,7,-47,-14,-41,-31,-33,-29],3)
     }else if(n===3||n===4){
       if(n===3){
@@ -200,12 +177,7 @@ export function evidence(p:Paint,a:number,n:number,x:number,y:number,k:number,t:
     }else kiln(p,n,t)
   }else{
     if(n===1){
-      thread(p,[-39,34,-13,36,16,26,15,10,9,6],3)
-      p.line([-31,-15,6,-44,38,-17,9,19,-31,-15],ink,5)
-      p.line([-31,-15,6,-44,38,-17,9,19],'#ff7560',1,true)
-      p.line([-31,-15,6,-44,7,-15,9,19],'#489fd5',1,true)
-      p.line([-31,-15,38,-17],paper,2);p.line([6,-44,9,19],gold,2)
-      for(const x of [-24,0])p.line([x-5,29,x+6,39,x+5,29,x-7,42],mint,2,true)
+      piece(p,'kite',0,0,85)
     }else if(n===4){
       artPart(p,'house',0,4,91)
       glow(p,7,7,32,gold,.8)
@@ -238,8 +210,7 @@ export function handoff(p:Paint,a:number,n:number,t:number){
     p.circle(83+73*Math.cos(r),73*Math.sin(r),1.6,gold)
   }
   if(a===0&&n===1){
-    p.sprite(1,-101,38,80)
-    ropeEnd(p,-67,14,.81,t)
+    cut(p,'caught',-94,2,103)
   }else if(a===0&&n===2){
     artPart(p,'board',-94,15,106,13)
     for(const x of [-134,-54])p.box(x-3,-18,7,43,2,seam,gold,1)

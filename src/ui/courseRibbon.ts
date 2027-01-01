@@ -1,15 +1,15 @@
-import {passenger} from './signalArt.ts'
+import {glintPath,glacier,cloth,carrier,convoy,piece} from './voyageArt.ts'
 import {routeMark} from './harborLife.ts'
-import {pennant,cargo} from './tale.ts'
+import {pennant} from './tale.ts'
 import type {Frame} from './model.ts'
 import {type Paint,gold,ink,paper,white,mint} from './paint.ts'
 import {emblem} from './emblem.ts'
 import {artPart} from './atelier.ts'
 import {age,ease,flare,glow} from './shine.ts'
 import {relic} from './tideArt.ts'
-import {shipWake} from './coast.ts'
-import {surface,sheen,wash,floe} from './shoal.ts'
+import {surface} from './shoal.ts'
 import {braid} from './rigging.ts'
+import {sign} from './counterDeck.ts'
 import {finger} from './pictures.ts'
 
 // The same two emblems mark the route and the actual skill buttons below it.
@@ -112,72 +112,62 @@ export function demonstrating(u:Frame){
 }
 
 // A waterline below both health bars. Progress is reconstructed from the committed moves.
-export function routeWater(p:Paint,u:Frame,w:number,top:number,H:number,now:number,boat:typeof import('./escort.ts').launchBoat){
+export function routeWater(p:Paint,u:Frame,w:number,top:number,H:number,now:number){
   const m=u.model,r=m.route!,t=p.time,c=p.c
   const tone=r.area===2?'#ffb153':r.area===3?'#c7b5ff':mint
   const width=Math.min(600,w-56),x=(w-52)/2,s=Math.min(H/75,width/300,1.25)
   const y=top+H*.74,span=width*.35
   const ready=r.saved,step=ready?2:r.area===1?Math.min(1,r.rays):r.area===2?r.heat/2:r.span
   const travel=ease(age(u,u.fx?.type??'',420,now))
-  const left=x-span+step*span*.61-(step?12*(1-travel)*s:0),right=x+span
+  const left=x-span+step*span*.21-(step?10*(1-travel)*s:0),right=x+span
   const mark=r.guide==='guard'?1:r.guide==='burst'?2:0
   c.save();c.beginPath();c.rect(0,top,w,H);c.clip()
-  p.box(0,top,w,H,0,p.grad(top,H,'#0a283e',r.area===2?'#66404b':r.area===3?'#393367':'#125568','#0b233d'))
+  p.box(0,top,w,H,0,p.grad(top,H,'#0a283e',r.area===2?'#612f41':r.area===3?'#393367':'#125568','#0b233d'))
   surface(p,w,y+4*s,top+H,r.area,true)
   if(!ready){
-    const a=x+span*(step?.19:.08)
+    const a=x-12*s,b=y-18*s,d=mark===1?-1:1
     if(r.area===1){
-      // Two facets send the reflected ray to two catches on the tow line.
-      for(const k of [-1,1]){
-        const q=a+span*.32*k,lit=(mark===1?1:-1)===k
-        const z=y-30*s
-        p.line([right-14*s,y-16*s,q,z,left+14*s,y+(k*5-7)*s],lit?'#95ffff':'#79d5ed58',lit?2.5:1.2)
-        p.line([q-10*s,z-10*k*s,q+10*s,z+10*k*s],ink,9*s)
-        p.line([q-10*s,z-10*k*s,q+10*s,z+10*k*s],lit?paper:'#8cacd4',5*s)
-        if(lit){glow(p,q,z,23*s,mint,.87);flare(p,q,z,8*s,paper)}
-        const caught=r.rays>Number(k>0)
-        p.circle(left+22*s,y+(k*6-7)*s,4*s,caught?mint:ink,paper,1.5)
+      // The brighter half is always the live reflector, never a second target.
+      const q=a-7*s*d,v=b-7*s
+      glintPath(p,right-15*s,y-13*s,q,v,t,0,'#ffeca3')
+      glintPath(p,q,v,left+11*s,y-12*s,t,.52)
+      c.save();c.translate(q,v);c.rotate(.3*d)
+      piece(p,'reflector',0,0,39*s);c.restore()
+      c.save();c.globalAlpha*=.28;c.translate(q,y+9*s);c.scale(1,-.28)
+      piece(p,'reflector',0,0,33*s);c.restore()
+      for(let i=0;i<2;i++){
+        const z=q+(i?1:-1)*10*s
+        p.circle(z,y-2*s,6*s,ink,paper,1.5)
+        if(r.rays>i)p.star(z,y-2*s,5*s,gold)
       }
     }else if(r.area===2){
-      // A single thaw for a stored spark. Two adjacent slabs on the unsignalled route.
-      const pair=r.armored&&!r.stored||r.heat===2
-      const n=pair?2:1,base=x+span*.13
-      const aim=Math.min(r.heat,n)
-      const gap=Math.min(span*.24,24*s)
-      if(pair)p.line([base-gap,y+9*s,base+gap,y+9*s],r.heat?gold:'#9bdff7',3*s)
-      for(let k=0;k<n;k++){
-        const q=base+(pair?2*k-1:-1)*gap,v=y+2*s
-        if(r.heat>k){
-          glow(p,q,v-15*s,29*s,'#ff5412',.86)
-          artPart(p,'flame',q,v-17*s,30*s,(36+4*Math.sin(t*5))*s)
-          p.line([q-11*s,v+2*s,q+11*s,v+2*s],gold,2)
-          p.icon('check',q,v-11*s,17*s,white)
-        }else{
-          floe(p,q,v,s*.96,k?1:-1)
-          if(k===aim){
-            const cy=v-21*s
-            glow(p,q,cy,28*s,'#99efff',.75)
-            p.circle(q,cy,16*s,ink,gold,2*s)
-            emblem(p,m.player.id,0,q,cy+13*s,28*s)
-          }
-        }
+      const pair=r.armored&&!r.stored
+      for(let i=0;i<(pair?2:1);i++){
+        const q=a+(pair?(i?13:-25):0)*s
+        glacier(p,q,y+3*s,(pair?42:51)*s,r.heat>i,t,i?.11:-.09)
       }
-      if(!pair&&r.heat){
-        p.circle(base+gap,y-14*s,17*s,ink,mint,2*s)
-        emblem(p,m.player.id,1,base+gap,y,29*s)
-      }
+      if(r.stored)piece(p,'brazier',left+23*s,b+5*s,21*s)
+    }else if(r.stored&&m.sea?.coast){
+      glow(p,a,b,36*s,gold,.7)
+      glintPath(p,a,b-12*s,left+18*s,y-8*s,t,0,gold)
+      artPart(p,'beacon',a,b,32*s,47*s)
     }else{
-      for(let j=0;j<3;j++){
-        const shift=(Math.sin(t*2+j)+1)*6*s
-        const q=left+25*s+shift,v=y-(9+j*10)*s
-        const end=right-30*s+shift-j*4
-        p.line([q,v,end-12,v,end-7,v-3,end-9,v-6],j===1?paper:'#acb9ff',1.8)
+      for(let j=-1;j<=1;j++){
+        const z=t?(t*.8+(j+1)/3)%1:.63
+        const q=a+(z*50-34)*d*s,v=b+(7*j-6)*s
+        p.line([q-15*d*s,v,q,v,q+4*d*s,v-3*s,q+d*s,v-6*s],j?paper:'#bbbfff',2*s)
       }
-      for(let k=0;k<2;k++)p.star(x+(k?1:-1)*span*.35,y+2*s,8*s,k<r.span?gold:'#846aa5')
+      cloth(p,a-9*d*s,y,s,d,!!r.span,t)
+      const tip=a+28*d*s,mid=b-4*s
+      p.line([tip-14*d*s,mid,tip,mid],paper,2.2*s)
+      p.line([tip-7*d*s,mid-5*s,tip,mid,tip-7*d*s,mid+5*s],paper,2.2*s)
+      for(let i=0;i<2;i++)p.star(a+(i?1:-1)*12*s,y+6*s,6*s,i<r.span?gold:'#8679b9')
     }
-    if(r.area!==2){
-      p.circle(a,y-11*s,16*s,ink,tone,2)
-      emblem(p,m.player.id,mark,a,y+2*s,27*s)
+    const q=x+43*s
+    if(m.reply)sign(p,r.guide,q,b,17*s)
+    else{
+      p.circle(q,b,17*s,ink,tone,2)
+      emblem(p,m.player.id,mark,q,b+13*s,28*s)
     }
   }else{
     braid(p,left+12*s,y,right-13*s,y,6,true,t)
@@ -186,22 +176,8 @@ export function routeWater(p:Paint,u:Frame,w:number,top:number,H:number,now:numb
     p.icon('check',q,y-20*s,26*s,mint)
     if(m.sea?.beacon)p.star(q,y-37*s,8*s,gold)
   }
-  for(const [i,q] of [left,right].entries()){
-    const bob=Math.sin(t*3+i)*1.5*s
-    const line=y+5*s+bob,size=s*(i?1:.9),tilt=!ready&&!i?-.13:.02*bob
-    shipWake(p,q,line,45*s,t,ready?.85:.28)
-    sheen(p,q,line,48*size,tilt)
-    boat(p,q,y+bob,size,tilt,!i,ready||i?1:.52+.2*step)
-    if(!i){
-      // Tie the same cargo silhouette to the real hull at every stage.
-      const radius=Math.min(17,15*s,H*.205)
-      const ax=Math.max(radius+2,q-18*s),ay=y-13*s+bob
-      p.circle(ax,ay,radius,'#09273a',ready?mint:'#e3bf82',1.4)
-      cargo(p,r.area,ax,ay,radius*1.65)
-    }
-    else passenger(p,q,y+bob,.65*s)
-    wash(p,q,line,48*size)
-  }
+  carrier(p,r.area,left,y+5*s,(r.area===3?54:62)*s,t,ready,!ready?-.13+.032*Math.sin(t*4):0)
+  convoy(p,r.area,right,y+5*s,65*s,t,false)
   const q=w-28
   if(ready){
     glow(p,q,top+H/2,21,mint)

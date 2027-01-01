@@ -1,3 +1,5 @@
+import {objectArt} from './harborArt.ts'
+import {piece,carrier,convoy} from './voyageArt.ts'
 import {mooring} from './signalArt.ts'
 import {coastLantern,lightPath} from './panorama.ts'
 import {type Paint,ink,mint,paper,gold,white} from './paint.ts'
@@ -5,49 +7,31 @@ import {artPart} from './atelier.ts'
 import {flare,glow,ease} from './shine.ts'
 import {braid,crestWave} from './rigging.ts'
 import {skiff,shoreLights} from './waterfront.ts'
-import {cargo,pennant,sentHome} from './tale.ts'
+import {cargo,sentHome} from './tale.ts'
 import type {Frame} from './model.ts'
 
 type Model=Frame['model']
 const clamp=(n:number)=>Math.max(0,Math.min(n,1))
-export function sailor(p:Paint,x:number,y:number,mum:boolean,hug:number,t:number){
-  const c=p.c,d=mum?-1:1
-  c.save();c.translate(x,y);c.scale(d*(mum?1.16:1),mum?1.16:1)
-  const coat=mum?'#126e87':'#c14335',trim=mum?'#61e7e8':'#ff9b52'
-  for(const i of [-1,1]){
-    p.line([6*i,-11,7*i,-3,7*i+3,-3],ink,7)
-    p.line([6*i,-11,7*i,-5],'#295073',4)
-  }
-  c.translate(0,Math.sin(t*2)*.9)
-  if(mum)p.circle(-14,-39,11,'#542f36',ink,1.6)
-  p.box(-12,-31,25,23,8,p.grad(-31,23,trim,coat),ink,2)
-  p.line([-10,-27,-15,-17,-9,-14],ink,7)
-  p.line([-10,-27,-15,-17,-9,-14],coat,4)
-  p.line([-9,-29,0,-22,10,-29],paper,3)
-  p.circle(0,-41,18,'#5b3028',ink,2)
-  p.circle(2,-40,15,'#ffc88a','#894733',1.4)
-  for(const i of [-1,1]){
-    p.circle(4+i*9,-35,2.6,'#f68764')
-    const xx=4+i*6.5
-    if(hug>.87)p.line([xx-2,-39,xx,-41,xx+2,-39],ink,1.8)
-    else{p.circle(xx,-40,2.3,ink);p.circle(xx+.6,-41,1,white)}
-  }
-  p.line([1,-35,4,-33,7,-35],'#a3442d',1.6)
-  if(mum){
-    p.line([-14,-48,-8,-55,10,-54,0,-48,-8,-44,-12,-39],'#5b3028',1,true)
-    p.circle(-15,-45,6,coat,white,1.4);p.star(-15,-45,5,gold)
+// These are three distinct painted poses. During the approach the girl's
+// feet follow the pier. The final still also works for reduced motion.
+export function welcome(p:Paint,x:number,y:number,mother:number,hug:number,t:number,scale=1){
+  if(hug<.72){
+    const steps=Math.sin(hug*Math.PI*4)
+    piece(p,'kneel',mother,y-46*scale,93*scale)
+    piece(p,'runner',x,y-(36+Math.abs(steps)*6)*scale,57*scale)
+    if(hug>0&&t)for(let j=0;j<3;j++){
+      const phase=(j/3+t*2)%1
+      p.circle(x-(13+24*phase)*scale,y-9*phase,2*(1-phase),gold)
+    }
   }else{
-    p.box(-17,-63,34,15,7,'#d04335',ink,2)
-    p.box(-18,-53,40,7,3,'#ff7141',ink,1.6)
-    p.line([-13,-54,12,-54],gold,2)
-    p.star(2,-57,6,paper)
+    const together=(x+mother)*.5
+    glow(p,together,y-58*scale,80*scale,'#ffb232',.45+(1-hug))
+    piece(p,'embrace',together,y-50*scale,107*scale)
+    if(hug<1)for(let j=0;j<7;j++){
+      const angle=j*.61-.26,rad=54+(hug-.72)*86
+      flare(p,together+Math.cos(angle)*rad*scale,y-(44+Math.sin(angle)*rad)*scale,(1-hug)*16,gold)
+    }
   }
-  const yy=-24-hug*4+Math.sin(t*3)*(1-hug)*4
-  p.line([10,-23,17+6*hug,yy],ink,9)
-  p.line([10,-23,17+6*hug,yy],coat,6)
-  p.circle(18+6*hug,yy,4,'#ffc88a',ink,1.2)
-  glow(p,-3,-18,10,gold,.7);p.star(-3,-18,5,gold)
-  c.restore()
 }
 
 // A single wide shot stays readable if the player skips animation or reloads.
@@ -60,8 +44,8 @@ export function reunion(p:Paint,m:Model,x:number,base:number,width:number,height
   c.save();c.translate(x,base);c.scale(k,k)
   const horizon=home?0:-43
   const sailHome=home&&!saved?ease(clamp((elapsed-1.48)/1.08)):0
-  const hull=-97+(home?-9:4)*u-16*sailHome
-  const kid=hull+14+(home?104*hug+16*sailHome:0),mum=61-(home?13*hug:0)
+  const hull=-97+(home?-5:4)*u-11*sailHome
+  const kid=hull+14+(home?100*hug+11*sailHome:0),mum=61-(home?13*hug:0)
   glow(p,60,-83+horizon,109,a>1?'#ffbe65':'#8de7ff',.47)
   for(let n=0;n<8;n++)crestWave(p,-145+n*37,-14+Math.sin(t*3+n)*2,34,t+n)
   if(!a&&m.docking){
@@ -72,6 +56,9 @@ export function reunion(p:Paint,m:Model,x:number,base:number,width:number,height
     const deck=-136
     for(const side of [-1,1]){
       const post=side*60
+      // Pilings sit behind the passing boats. The post cannot drift with the span.
+      objectArt(p,'trestle',side*104,deck+34,88,69)
+      for(const foot of [side*78,side*130])crestWave(p,foot,deck+67,21,t)
       artPart(p,'tower',post,deck-14,28)
       const span=side<0?1:-1
       c.save();c.translate(post,deck);c.rotate(-span*(1-lower)*.66)
@@ -116,22 +103,16 @@ export function reunion(p:Paint,m:Model,x:number,base:number,width:number,height
     c.translate(0,horizon-13)
   }
   const lit=a>1?(a===3?1:u):0
-  p.box(78,-105,70,88,7,'#5c3a37',ink,3)
-  for(let j=0;j<9;j++)p.line([82,-94+8*j,143,-94+8*j],'#996549',2)
-  p.line([62,-98,111,-146,161,-98],'#153459',1,true)
-  p.line([62,-98,111,-146,161,-98],ink,11)
-  p.line([62,-98,111,-146,161,-98],'#e76e3f',7)
-  p.line([62,-101,111,-149,161,-101],gold,2)
-  p.box(91,-91,42,49,4,lit>.26?'#ffbf55':'#0a2b4b','#492e32',4)
+  objectArt(p,'landing',74,-1,172,48)
+  if(lit<1)objectArt(p,'darkHome',111,-84,102,128)
   if(lit){
-    glow(p,111,-64,63,'#ffcb4e',.68*lit)
-    artPart(p,'flame',112,-64,20*lit)
+    c.save();c.globalAlpha*=lit
+    objectArt(p,'litHome',111,-84,102,128)
+    glow(p,111,-60,47,'#ffad36',.6)
+    c.restore()
   }
-  p.line([112,-91,112,-43],'#713834',3);p.line([93,-66,132,-66],'#713834',3)
-  p.star(111,-113,10,lit?gold:mint)
-  for(let n=0;n<5;n++)artPart(p,'board',10+n*30,-16,38,12)
-  for(const i of [8,80,132])p.line([i,-20,i,-3],'#633e30',8)
-  sailor(p,mum,-24,true,hug,t)
+  if(home)for(const spot of [6,78,141])crestWave(p,spot,18,23,t)
+  if(!home)piece(p,'kneel',mum,-64,83)
   c.restore()
   // The workboat can stay behind while the mail from an earlier crossing
   // is already in the house. Only this run supplies the boat's position.
@@ -144,17 +125,15 @@ export function reunion(p:Paint,m:Model,x:number,base:number,width:number,height
       p.line([x-40,y,x+39,y],'#84dbdc',1.6)
       mooring(p,x-39,y,1.12)
     }
-    artPart(p,'boat',x,y-25,60)
-    pennant(p,x+3,y-52,.87,true,t)
+    carrier(p,a,x,y,70,t,both)
     if(a===2){
-      cargo(p,2,x-9,y-15,22)
       coastLantern(p,124,-6,both&&u>.67,t)
     }
   }
-  artPart(p,'boat',hull,-50,113)
-  pennant(p,hull-7,-107,1.11,false,t)
+  convoy(p,a,hull,-4,105,t,false)
   if(home&&hug>.65){p.star(hull-2,-118,8,gold);flare(p,hull+5,-123,4,white)}
-  sailor(p,kid,-31+8*hug-11*Math.sin(Math.PI*hug),false,hug,t)
+  if(home)welcome(p,kid,-20,mum,hug,t,.84)
+  else piece(p,'runner',kid,-56,43)
   if(a){
     const send=posted?(a===1?u:1):home?hug:0
     const px=home?(posted?mum+20:kid+12):kid+23+(mum-kid-44)*send

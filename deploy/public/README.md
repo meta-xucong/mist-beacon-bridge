@@ -4,7 +4,7 @@
 
 1. 在项目根目录用 Node.js 24 安装锁定依赖。运行 `npm run build:v050`、`npm run test:v050`、`npm run check`。两章验收用 `npm run campaign:v050`。仅编译服务使用 `node scripts/accounts.mjs --build`。本机默认仍只监听回环地址。
    手机首次访问另跑 `node tests/v050-mobile.mjs`。公网已更新后可加 `--live` 验证手机宽高，或加 `--live --cold` 在全新 Chrome 会话记录限速首访。用 `PLAY_URL` 指向受测游戏入口，并运行 `node tests/full.mjs --personal --homeward --island-routes --v050 --web-guest --published`，分别加 `--desktop` 或 `--short` 检查鼠标与横屏触控。测试不会加入已有玩家的家庭。
-2. `python deploy/public/package.py artifacts/v050/stage.sh` 从 `dist/public-game/manifest.json` 和 `dist/accounts.mjs` 打包。只允许 48 项（服务端程序、清单、网页、许可、游戏脚本、课程数据与两组各 21 张图集），按文件和整体两次校验。记录输出的完整版本摘要。生成的传输任务只在已验证主机身份的加密管理连接内执行。登录参数、私钥、数据卷和测试资料不能放入版本库或静态目录。
+2. `python deploy/public/package.py artifacts/v050/stage.sh` 从 `dist/public-game/manifest.json` 和 `dist/accounts.mjs` 打包。V0.99.12 只允许 86 项（服务端程序、清单、网页、许可、游戏脚本、课程数据与两组各 40 张图集），按文件和整体两次校验。记录输出的完整版本摘要。生成的传输任务只在已验证主机身份的加密管理连接内执行。登录参数、私钥、数据卷和测试资料不能放入版本库或静态目录。
 3. 先确认数据库已有可用备份。只允许在指定案例主机操作。通过原管理连接执行暂存任务，并检查 STAGED 摘要。在同一受控环境将 `activate.py` 和 `game.nginx` 作为输入，调用 `locked(rev, snippet, image)`。参数分别为上一步的 SHA-256、路由文件原始 bytes 和核对过的本地 Node 24 镜像内容 ID。首次配置的原始站点指纹来自案例台子。若站点已有新变化，合并检查并更新基线后再发布。
 4. 容器用非特权用户、只读应用目录、独立内网、限额内存临时盘、外置数据目录运行。Nginx 用 Docker 服务名转发，保留原 HTTPS 地址和路径。服务进程监听全部容器接口的开关仅用于独立内网，不发布 Docker 端口。脚本只在首次增加路由或路由有变化时校验并平滑重载网关。程序更新时可能短暂重连。
 5. 宿主机把 `maintain.py` 放在 `/opt/mist-beacon/`，把两份同名 systemd 单元放到对应单元目录。已启用 `mist-beacon-check.timer`，首次部署后核对 `systemctl show -p Result mist-beacon-check.service` 和 `journalctl -u mist-beacon-check.service`。每分钟检查内网、网关和游戏健康接口，数据库约四分钟一份在线快照，保留最近六份和按天选取的副本，最长七天。备份只在本机，容量和磁盘故障仍需运维跟进。

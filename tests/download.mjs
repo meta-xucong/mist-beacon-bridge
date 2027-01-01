@@ -40,7 +40,7 @@ try{
 }finally{server.kill()}
 
 process.env.PLAY_URL=pathToFileURL(resolve(dir,game)).href
-const {page,launch,errors,tap}=await import('./browser.mjs')
+const {page,launch,errors,tap,enrollAtMap}=await import('./browser.mjs')
 const browser=await launch()
 try{
   const context=await browser.newContext({offline:true,hasTouch:true,isMobile:true,reducedMotion:'reduce'})
@@ -50,7 +50,8 @@ try{
   p.useTouch=true
   const readGame=()=>boardRead(p,'personal-v1/island')
   const play=async(...keys)=>{for(const key of keys)await tap(p,key,390)}
-  await play('start','adopt-F02','keep-book')
+  await play('start','adopt-F02')
+  await enrollAtMap(p)
   assert.equal((await readGame()).voyage.school.library,'math_1a_rjb')
   await play('hub')
   assert.equal(await p.locator('[data-action="cupDoor"],[data-action="account"]').count(),0)

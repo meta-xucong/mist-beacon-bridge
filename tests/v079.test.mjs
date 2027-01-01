@@ -12,7 +12,7 @@ import {apply} from '../src/domain/game.ts'
 
 const {map,caught,joined,leaf,rope}=rescue()
 test('T183 实际双解预演与落盘相符，三个入口不混用，旧档继续，重复提交无效',()=>{
-  const s=inspectArchive(archive(leaf).replace('"version":"0.99.6"','"version":"0.78.0"'),leaf.mode)
+  const s=inspectArchive(archive(leaf).replace('"version":"0.99.12"','"version":"0.78.0"'),leaf.mode)
   const model=present(s),r=model.reef
   assert.equal(r.ready,'leaf')
   assert.deepEqual([model.fog,model.hp],[13,28])

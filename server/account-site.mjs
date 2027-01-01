@@ -1,4 +1,5 @@
 import {createServer} from 'node:http'
+import {art,legacySheets,harbourSheets,voyageEdition} from '../src/ui/sheets.ts'
 import pkg from '../package.json' with {type:'json'}
 import {brotliCompressSync,constants,gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
@@ -25,8 +26,17 @@ export async function webBundle(dir){
   const small=[...assets.keys()].filter(n=>n.endsWith('.webp'))
   const masters=[...assets.keys()].filter(n=>/\.(?:jpg|png)$/.test(n))
   const catalogs=[...assets.keys()].filter(n=>/^lessons-[a-f0-9]{12}\.json$/.test(n))
-  const paired=small.length===21&&catalogs.length===1&&masters.every(k=>small.some(s=>s.split('-')[0]===k.split('-')[0]))
-  if(masters.length!==21||!(assets.size===23||assets.size===45&&paired)||!assets.has('NOTICE.txt')||scripts.length!==1||!html?.includes('src="'+scripts[0]+'"')||
+  // Avoid accepting a current build with the new atlases silently stripped.
+  const previous=/V0\.99\.10(?!\d)/.test(html)
+  const voyage=/V0\.99\.11(?!\d)/.test(html)
+  const legacy=masters.length===legacySheets.length&&!html?.includes('V'+pkg.version)&&!previous
+  const required=voyage?voyageEdition:previous?harbourSheets:legacy?legacySheets:art
+  const complete=names=>{
+    const ids=new Set(names.map(name=>name.split('-')[0]))
+    return names.length===required.length&&required.every(name=>ids.has(name))
+  }
+  const paired=complete(small)&&catalogs.length===1
+  if(!complete(masters)||!(assets.size===required.length+2||assets.size===2*required.length+3&&paired)||!assets.has('NOTICE.txt')||scripts.length!==1||!html?.includes('src="'+scripts[0]+'"')||
     ![...assets.keys()].every(name=>html.includes(name)||assets.get(scripts[0]).includes(name)))throw Error('Incomplete web bundle')
   return {html,assets}
 }

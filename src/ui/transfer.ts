@@ -1,3 +1,5 @@
+import {piece} from './voyageArt.ts'
+import {cut} from './rescueArt.ts'
 import {type Paint,gold,ink,mint,paper,white} from './paint.ts'
 import {artPart} from './atelier.ts'
 import {ease,unit,glow,flare} from './shine.ts'
@@ -46,7 +48,7 @@ export function clasp(p:Paint,x:number,y:number,k:number,locked:boolean){
   p.circle(0,0,14,ink,locked?mint:gold,2)
   artPart(p,'ring',0,0,29)
   if(locked){
-    artPart(p,'anchor',0,16,36)
+    cut(p,'hook',0,16,36)
     p.line([-11,0,11,0],ink,6)
     p.line([-11,0,11,0],paper,3)
     for(const d of [-1,1])p.circle(11*d,0,3,gold,ink,1)
@@ -104,13 +106,8 @@ export function hearth(p:Paint,x:number,y:number,k:number,n:number,won:boolean,t
   const c=p.c
   c.save();c.translate(x,y);c.scale(k,k)
   if(won||n)glow(p,0,1,46,won?'#ffbe3b':'#ff7632',.85)
-  p.box(-36,-39,72,79,31,p.grad(-39,79,'#eda252','#994c39','#512431'),'#492436',3)
-  for(let j=0;j<9;j++){
-    const a=j*Math.PI/8
-    p.line([35*Math.cos(a),-3-35*Math.sin(a),25*Math.cos(a),-3-25*Math.sin(a)],'#ffe199',2)
-  }
-  p.box(-26,-27,52,61,23,p.grad(-27,61,'#160f27',won?'#fc7225':n?'#8e3822':'#402338'),gold,2)
-  p.box(-40,25,80,12,4,'#683226','#ffc275',2)
+  piece(p,'kiln',0,-6,78)
+  p.box(-26,1,52,22,10,n||won?'#54202a':'#220f24',won?gold:'#b78761',1.8)
   for(let j=0;j<sockets;j++){
     const xx=(j-(sockets-1)/2)*15,on=won||j<n
     p.circle(xx,12,6,on?'#ffb126':'#161935',on?paper:'#dd9352',1.5)
@@ -167,10 +164,10 @@ import type {Frame} from './model.ts'
 import {braid} from './rigging.ts'
 export function bridgeWork(p:Paint,u:Frame,size:number,t:number,stroke:number){
   const r=u.model.reef!,z=r.current!,c=p.c
-  const k=size/150,stage=r.done,sea=stage===1,secured=stage===3||!!r.ready
+  const k=size/150,stage=r.done,sea=stage===1,secured=stage===3
   const marks=stage===0?z.bolts:sea?z.ferry:z.gate
   const pass=sea&&z.route==='fast'?2:sea?3:2
-  const bright=secured||stage===0&&z.post
+  const bright=secured
   const spin=marks*.55-.55*(1-ease((stroke-.22)*2.3))
   const glowColor=secured?mint:z.drift?'#ff9572':gold
   c.save();c.scale(k,k);c.translate(0,-70)
@@ -182,9 +179,8 @@ export function bridgeWork(p:Paint,u:Frame,size:number,t:number,stroke:number){
     braid(p,x,yy,0,14,live?2:10,live,t)
     c.save();c.translate(x,yy);c.rotate(spin*d)
     artPart(p,'wheel',0,0,36);c.restore()
-    p.circle(x,yy,9,live?'#096359':ink,live?mint:paper,1.7)
-    if(live)p.icon('check',x,yy,14,white)
-    else p.circle(x,yy,3,gold)
+    p.circle(x,yy,9,live?'#d49537':ink,live?gold:paper,1.7)
+    p.circle(x,yy,live?5:3,live?paper:gold)
   }
   p.circle(0,9,43,'#092741dc',glowColor,2.7)
   p.circle(0,9,39,'#0c4157','#70a19a',1.4)
@@ -193,7 +189,7 @@ export function bridgeWork(p:Paint,u:Frame,size:number,t:number,stroke:number){
     p.circle(41*Math.sin(a),9+41*Math.cos(a),1.35,paper)
   }
   if(!stage){
-    artPart(p,'anchor',0,9,63)
+    cut(p,r.ready?'bolt':'hook',0,9,r.ready?68:60)
     if(z.bolts===2&&!z.post)artPart(p,'shield',0,12,39)
   }else if(sea){
     crestWave(p,0,20,63,t)

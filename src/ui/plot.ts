@@ -97,7 +97,8 @@ export function departure(m:View):Line[]{
 function turningPoint(m:View,key:string):Line[]{
   if(key==='fork')return [
     ['fork','油船长','锚撑住了，巨蟹松手了！','我的艇太轻，迎着浪会翻。','拖我一起走，下一招得挡住大浪。','客船能先走吗'],
-    ['fleet','禾禾','两种办法都能救人','抢渡要用满蓄力。油艇系在左岸避风。','护送能多点亮岸灯。你来选。','去选航线']
+    m.energy===2?['fleet','禾禾','两种办法都能救人','抢渡用满蓄力，油艇留岸避风。','护送还能点亮岸灯。','去选航线']:
+      ['fleet','禾禾','两船一起走','蓄力不够抢渡。','拖上油艇，挡住大浪！','去护送']
   ]
   if(key==='road')return [['sail','小星','轮到岸上的人了',m.reef?.current?.route==='fast'?'客船过去了，油艇在左岸安全避风。':'我们拉着油艇过来了，岸灯也有油了！','桥下清空了。转动两边的绞盘放下桥。','让大家过桥']]
   if(key==='lock'){
@@ -149,7 +150,7 @@ export function sequenceFor(m:View,key:string):Line[]{
   if(key==='start')return departure(m)
   if(key==='harbor-lights'&&m.area===0&&m.docking){
     const both=m.docking.route==='escort'
-    return [['shoal','禾禾','第一座塔亮了！','巨蟹松开了钳子。塔里的存油点亮了大灯。',
+    return [['shoal','禾禾','第一座塔亮了！','塔里的存油点亮了大灯。',
       both?'油艇也到了！送来的油照亮了浅滩。':'油艇留在左岸。浅滩的灯还得等等。','看看下一段路']]
   }
   if(key==='homecoming'&&m.area===3&&m.total===24){

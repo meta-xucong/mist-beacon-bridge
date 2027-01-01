@@ -142,7 +142,7 @@ test('T143 旧档没有渡桥记录时不编故事，打过下一关仍能继续
   const historic=structuredClone(marks.get('map-2-2'))
   for(const k of ['crossings','docking','beforeDock','oldBridgeBest'])delete historic.voyage[k]
   assert.ok(valid(historic))
-  const s=inspectArchive(archive(historic).replace('"version":"0.99.6"','"version":"0.66.0"'),historic.mode)
+  const s=inspectArchive(archive(historic).replace('"version":"0.99.12"','"version":"0.66.0"'),historic.mode)
   const g=play(s)
   launch(g);row(g,'5')
   assert.equal(log(g).live.bay,'old')

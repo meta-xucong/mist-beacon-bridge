@@ -72,7 +72,7 @@ try{
    assert.equal((await read()).activity.phase,'won')
    assert.equal((await read()).rev,s.rope.rev+1)
  }
- for(const leader of ['firstMate','claim'])for(const assist of (process.argv.includes('--v093')||process.argv.includes('--accept996'))?['landGuest']:['land','landGuest']){
+ for(const leader of ['firstMate','claim'])for(const assist of (process.argv.includes('--v093')||process.argv.some(a=>a==='--accept996'||a==='--accept999'))?['landGuest']:['land','landGuest']){
    await restore(s.joined)
    await hit(leader)
    await hit('sail-1-2')
@@ -80,7 +80,7 @@ try{
    const before=await read()
    assert.equal(before.growth.squad[0],head)
    await snap('start-'+head)
-   if(process.argv.includes('--accept996')){
+   if(process.argv.some(a=>a==='--accept996'||a==='--accept999')){
      assert.equal(before.voyage.screen,'fight')
      assert.equal(await btn('landGuest').count(),0)
      assert.equal(present(before).helper?.pet,'F04')

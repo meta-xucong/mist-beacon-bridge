@@ -16,7 +16,7 @@ try{
  const latest=process.argv.includes('--v099')||process.argv.includes('--v098')
  const candidate=resolve(latest?'dist/雾海灯塔队-个人题库.html':v93?'dist/雾海灯塔队-V0.93.0.html':'dist/雾海灯塔队-V1.0.0-rc.1.html')
  await reload(candidate)
- assert.match(await p.title(),process.argv.includes('--v099')?/V0\.99\.6/:latest?/V0\.98\.0/:v93?/V0\.93\.0/:/V1\.0\.0-rc\.1/)
+ assert.match(await p.title(),process.argv.includes('--v099')?/V0\.99\.12/:latest?/V0\.98\.0/:v93?/V0\.93\.0/:/V1\.0\.0-rc\.1/)
  assert.deepEqual((await read()).voyage.lanterns,before.voyage.lanterns)
  if(!await btn('paddle-0-512-3').count())await go('arcade','lampNight')
  await go('paddle-0-512-3')

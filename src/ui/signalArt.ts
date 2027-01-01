@@ -85,13 +85,32 @@ export function lifeRing(p:Paint,x:number,y:number,r:number){
 export function passenger(p:Paint,x:number,y:number,s:number){
   const c=p.c;c.save();c.translate(x,y);c.scale(s,s)
   for(const d of [-1,1]){
-    const a=d*8
-    p.box(a-6,-6,12,11,4,d<0?'#ca4531':'#1c70a0',ink)
-    p.line([a-4,-5,a,-2,a+4,-5],paper,1.2)
-    p.circle(a,-10,7,'#ffcd93','#603425',1.5)
-    p.box(a-7,-19,14,6,2,d<0?'#ca4531':'#1c70a0',gold)
-    if(d<0)p.star(a,-16,3.8,gold)
-    for(const sx of [-2,2])p.circle(a+sx,-10,1.1,ink)
+    c.save()
+    c.translate(d*8,0)
+    if(d===1)c.scale(.86,.86)
+    const cap=d<0?'#c83d35':'#237da8',hair=d<0?'#603325':'#442c30'
+    const outline='#351d26'
+    for(const k of [-1,1])p.box(k*2.4-1.65,-3.2,3.3,3.3,1.5,'#744230',outline,.8)
+    p.box(-5,-12,10,10,2.8,cap,outline,1)
+    p.line([-5,-9,1,-6,5,-10],paper,1.6)
+    p.line([-4,-5,4,-5],gold,.9)
+    p.circle(-.5,-15,7.7,hair,outline,1)
+    p.circle(1,-14,6.5,'#ffd69e',hair,.7)
+    p.circle(-4.4,-14,1.7,'#e19b6c')
+    for(const j of [-1,1]){
+      p.circle(1.7+j*2.6,-14,1.05,ink)
+      p.circle(1.2+j*2.6,-14.44,.31,paper)
+      p.circle(1.4+j*4,-12,1,'#ef947b')
+    }
+    p.line([1,-11,2,-10.6,3,-11],hair,.84)
+    p.line([-7,-18,-3,-13,-1,-17,1,-15,5,-20],hair,0,true)
+    p.box(-7.6,-24,15.2,6.8,3.3,cap,outline,1)
+    p.line([-6.5,-19,6,-19,8,-18],gold,1.7)
+    if(d<0)p.star(.7,-21,2.3,gold)
+    else p.line([-4,-22,5,-22],paper,1.1)
+    p.line([-4,-7,-6,-6,-7,-8],ink,3.4)
+    p.circle(-7,-8,1.6,'#ffd1a3',outline,.7)
+    c.restore()
   }
   c.restore()
 }

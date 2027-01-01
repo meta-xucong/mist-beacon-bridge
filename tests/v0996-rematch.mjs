@@ -4,7 +4,7 @@ import {play} from './seas-fixtures.mjs'
 import {familyId,stars,board} from '../src/domain/homeward.ts'
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const dir='artifacts/v0996/'
+const dir=process.argv.includes('--accept999')?'artifacts/v0999/':'artifacts/v0996/'
 // Rebuild the exact harbour reached by the current fresh campaign.
 const game=play(JSON.parse(readFileSync(dir+'verified/start-touch.json')))
 const chart=readFileSync(dir+'verified/touch-fast/tidal.ndjson','utf8').trim().split('\n').map(x=>JSON.parse(x))

@@ -1,3 +1,5 @@
+import {hull} from './rescueArt.ts'
+import {carrier,convoy,piece,trialSea} from './voyageArt.ts'
 import {passenger,mooring} from './signalArt.ts'
 import {schoolAtSea} from './paths.ts'
 import {scaleGem,deliverySeal} from './whaleScale.ts'
@@ -62,12 +64,9 @@ function returnBoats(p:Paint,u:Frame,w:number,h:number,now:number){
   }
   shipWake(p,b,7,62,t,.88)
   const left=a-(1-k)*(d.escorted?65:5),right=b-25*(1-k)
-  launchBoat(p,left,d.escorted?bob:0,.98,0,true,d.escorted?1:.21)
-  cargo(p,m.area,left-9,-4+(d.escorted?bob:0),18)
+  convoy(p,m.area,left,d.escorted?bob+5:5,56,t,true,!d.escorted)
   if(d.escorted)deliverySeal(p,left-30,-23,13,m.area)
-  launchBoat(p,right,-bob,1.12,0,false)
-  passenger(p,right-7,-1-bob,.62)
-  p.sprite(m.player.index,right+11,-5-bob,23)
+  convoy(p,m.area,right,6-bob,65,t,false)
   c.restore()
 }
 // The same two hulls travel from the action ribbon to the harbour.
@@ -77,7 +76,7 @@ export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
   if(!b&&!prize||m.lighting||m.phase==='lost')return
   if(b&&m.duet&&m.phase==='won')return returnBoats(p,u,w,h,now)
   const channel=channelHeight(u,h)
-  if(channel)return routeWater(p,u,w,h-channel,channel,now,launchBoat)
+  if(channel)return routeWater(p,u,w,h-channel,channel,now)
   const duo=prize||b?.boats===2,win=m.phase==='won'
   const c=p.c,room=h>314,large=win&&room
   const convoy=!!(m.boss&&b&&!m.task&&!win&&h>=414)
@@ -103,6 +102,14 @@ export function escort(p:Paint,u:Frame,w:number,h:number,now:number){
     // Keep the tender at the berth if only the passenger boat sailed.
     const dx=(j?-1:1)*space+(win&&safe?(1-k)*-23:0)
     const bob=Math.sin(t*3+j*2)
+    if(m.area&&!prize){
+      if(j){
+        carrier(p,m.area,dx,bob+5,convoy?62:45,t,duo,duo||win?0:.11*Math.sin(t*3)-.14)
+        if(!duo&&win)mooring(p,dx-25,bob,.75)
+        if(!duo&&!win)p.text('!',dx+18,-26,18,gold,'center',20,900,ink)
+      }else hull(p,dx,bob+5,convoy?61:50,false,t,safe)
+      continue
+    }
     if(safe){
       glow(p,dx,-5,29,col,.35)
       p.line([dx-20,7,dx-9,6+bob,dx+10,8,dx+18,6],paper,1.4)
@@ -190,13 +197,14 @@ export function keeperField(p:Paint,u:Frame,w:number,h:number,x:number,y:number,
       }
     }
   }else{
-    const pts=[[.09,.45],[.24,.30],[.41,.38],[.58,.26],[.79,.32],[.94,.22]]
+    const pts=[[.13,.39],[.34,.29],[.62,.36],[.87,.26]]
+    if(m.land.order[0]==='星')pts.reverse()
     for(let i=0;i<pts.length;i++){
-      const [xx,yy]=pts[i],lit=i<=n+1
+      const [xx,yy]=pts[i],lit=i<n
       if(i)p.line([pts[i-1][0]*w,pts[i-1][1]*h,xx*w,yy*h],lit?'#f8de97':'#b5c6ff88',lit?2:1)
       flare(p,xx*w,yy*h,(lit?7:3)+Math.sin(t*2+i),lit?gold:'#9abcff')
     }
-    if(m.sea?.coast&&m.lighting)p.line([.8*w,h*.32,.65*w,h*.43,.58*w,h*.26],mint,2)
+    if(m.lighting&&n<qty)piece(p,'rose',pts[n][0]*w,pts[n][1]*h,29)
   }
 
   if(pulse)for(const dir of [-1,1]){
@@ -224,6 +232,8 @@ export function trial(p:Paint,u:Frame,w:number,h:number,now:number){
   p.text(p.heading,x,y+31,21,gold,'center',width-8)
   const dx=width*.244,cy=y+201
   p.box(l,y+56,width,154,16,p.grad(y+56,154,'#14325b','#255a82','#11889b','#0a384f'),'#619eb0')
+  if(starter)trialSea(p,x,y+56,width,progress,a.index,result,p.time)
+  else{
   glow(p,x-dx,cy-62,75,col,.63)
   crestWave(p,x+dx,cy-8,84,p.time)
   breaker(p,x+dx+shown*9,cy-44,45-shown*16,p.time)
@@ -238,14 +248,15 @@ export function trial(p:Paint,u:Frame,w:number,h:number,now:number){
       if(result.heal)p.icon('heart',x-dx-27,cy-103,25,'#ff9295')
     }
   }
+  }
   const props=['damage','shield','heal','energy'] as const
   if(starter){
     // Compare the same wave for all three companions. Keep only the effect of this skill.
     const effect=result.heal?'heart':result.shield?'shield':'sword'
     const v=result.heal||result.shield||result.damage
-    breaker(p,x-60,y+243,18,p.time)
+    piece(p,'wave',x-60,y+243,41)
     p.icon('go',x-22,y+243,17,mint)
-    if(effect==='shield')artPart(p,'shield',x+15,y+243,35)
+    if(effect==='shield')piece(p,'shield',x+15,y+243,32)
     else p.icon(effect,x+15,y+243,30,effect==='heart'?'#ff9893':gold)
     p.text((result.heal?'+':'')+v,x+53,y+243,19,paper)
   }else props.forEach((key,i)=>{

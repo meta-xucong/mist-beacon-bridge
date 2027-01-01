@@ -150,7 +150,7 @@ test('接船信号只改变未出手的拍子，换头像、重读和重复号�
 test('旧航程原样回读，独立伪造、删改航程或战斗标记不能改变三手判定',()=>{
  for(const n of ['2-2','3-4','4-5']){
    const old=pair(normal(n,undefined,'coast992').state,'lg')
-   const restored=inspectArchive(archive(old.state).replace('"version":"0.99.6"','"version":"0.99.2"'),old.state.mode)
+   const restored=inspectArchive(archive(old.state).replace('"version":"0.99.12"','"version":"0.99.2"'),old.state.mode)
    assert.ok(valid(restored)&&freePair(restored.activity))
    assert.equal(restored.activity.sea.rival.shore,undefined)
    for(const original of [restored,pair(fresh(n).state,'lg').state]){

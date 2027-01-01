@@ -104,7 +104,9 @@ const nextVersion=newest||process.argv.includes('--v025')
 const manipulativeRun=familyRoutes&&process.argv.includes('--repeat')
 const escorted=passage33&&process.argv.includes('--escort')
 const confirm34=passage34&&process.argv.includes('--confirm')
-const folder=process.argv.includes('--accept996')?'artifacts/v0996/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept995')?'artifacts/v0995/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept994')?'artifacts/v0994/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept993')?'artifacts/v0993/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept992')?'artifacts/v0992/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept991')?'artifacts/v0991/accepted/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--balance')?'artifacts/v0991/verified/final/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--mini98')?web99?'artifacts/v099/mini/':'artifacts/v098/mini/':learn97?(web99?'artifacts/v099/third-grade-13/':web98?'artifacts/v098/third-grade-13/':'artifacts/v097/third-grade-13/'):web67?(web99?'artifacts/v099/verified/':web98?'artifacts/v098/verified/':web97?(published?'artifacts/publish097/campaign/':'artifacts/v097/verified/'):web96?(published?'artifacts/publish096/campaign/':'artifacts/v096/verified/'):web95?(published?'artifacts/publish095/campaign/':'artifacts/v095/verified/'):web94?(process.argv.includes('--verified94')?'artifacts/v094/verified/':desktop?'artifacts/v094/desktop/':'artifacts/v094/campaign/'):web93?(desktop?'artifacts/v093/desktop/':'artifacts/v093/campaign/'):candidate?(published?'artifacts/publish100/campaign/':'artifacts/v100/campaign/'):web913?main65?'artifacts/v0913/packaged/':'artifacts/v0913/':web912?main65?'artifacts/v0912/packaged/':'artifacts/v0912/':web911?main65?'artifacts/v0911/packaged/':'artifacts/v0911/':web91?main65?'artifacts/v091/packaged/':'artifacts/v091/':web90?main65?'artifacts/v090/packaged/':'artifacts/v090/':web80?main65?'artifacts/v080/packaged/':'artifacts/v080/':web79?main65?'artifacts/v079/packaged/':'artifacts/v079/':web78?main65?'artifacts/v078/packaged/':'artifacts/v078/':web77?main65?'artifacts/v077/packaged/':'artifacts/v077/':web76?main65?'artifacts/v076/packaged/':'artifacts/v076/':web75?main65?'artifacts/v075/packaged/':'artifacts/v075/':web74?main65?'artifacts/v074/packaged/':'artifacts/v074/':web73?main65?'artifacts/v073/packaged/':'artifacts/v073/':web72?main65?'artifacts/v072/packaged/':'artifacts/v072/':web71?main65?'artifacts/v071/packaged/':'artifacts/v071/':web70?main65?'artifacts/v070/packaged/':'artifacts/v070/':web69?main65?'artifacts/v069/packaged/':'artifacts/v069/':web68?'artifacts/v068/':'artifacts/v067/')+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):web66?'artifacts/v066/'+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):verify65?'artifacts/v065/verified/'+(desktop?'desktop-escort/':'touch-fast/'):main65?'artifacts/v065/packaged/'+(desktop?'desktop-escort/':'touch-fast/'):observe?(web65?'artifacts/v065/inputs/':web64?'artifacts/v064/inputs/':web63?'artifacts/v063/inputs/':'artifacts/v062/inputs/')+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--web-guest')?'artifacts/mob/'+(process.argv.includes('--published')?'live-':'local-')+(desktop?'desktop/':short?'wide/':'touch/'):learning37?(web61?(web65?'artifacts/v065/':web64?'artifacts/v064/':web63?'artifacts/v063/':web62?'artifacts/v062/':'artifacts/v061/')+(process.argv.includes('--rerun')?'final/':'release/'):web60?'artifacts/v060/'+(process.argv.includes('--rerun')?'final/':'release/'):web59?'artifacts/v059/'+(process.argv.includes('--rerun')?'final/':''):web58?'artifacts/v058/'+(process.argv.includes('--rerun')?'final/':''):web57?(process.argv.includes('--rerun')?'artifacts/v057/final/':'artifacts/v057/'):web56?(process.argv.includes('--rerun')?'artifacts/v056/final/':'artifacts/v056/'):web55?'artifacts/v055/':web54?'artifacts/v054/':web53?'artifacts/v053/':web521?'artifacts/v0521/':adaptive?'artifacts/v052/adaptive/':web52?recovery?'artifacts/v052/recovery/':'artifacts/v052/':web51?recovery?'artifacts/v051/recovery/':'artifacts/v051/':web50?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v050/cloud/':'artifacts/v050/'):honor49?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v0491/cloud/':'artifacts/v0491/'):fleet48?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v048/cloud/':'artifacts/v048/'):league47?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v047/cloud/':'artifacts/v047/'):cloud46?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v046/cloud/':'artifacts/v046/'):account45?'artifacts/v045/':cup44?'artifacts/v044/':fair43?'artifacts/v043/':bond42?'artifacts/v042/':study41?'artifacts/v041/':wild40?'artifacts/v040/':combo39?'artifacts/v039/':transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
+const nextUI=process.argv.includes('--accept999')
+const keepFire=process.argv.includes('--visual11')&&process.argv.includes('--keep-fire')
+const folder=process.argv.includes('--visual12')?'artifacts/v09912/'+(desktop?'desktop-escort/':'touch-fast/'):keepFire?'artifacts/v09911/keep-fire/':process.argv.includes('--visual11')?'artifacts/v09911/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--visual10')?'artifacts/v09910/'+(desktop?'desktop-escort/':'touch-fast/'):nextUI?'artifacts/v0999/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept996')?'artifacts/v0996/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept995')?'artifacts/v0995/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept994')?'artifacts/v0994/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept993')?'artifacts/v0993/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept992')?'artifacts/v0992/verified/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--accept991')?'artifacts/v0991/accepted/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--balance')?'artifacts/v0991/verified/final/'+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--mini98')?web99?'artifacts/v099/mini/':'artifacts/v098/mini/':learn97?(web99?'artifacts/v099/third-grade-13/':web98?'artifacts/v098/third-grade-13/':'artifacts/v097/third-grade-13/'):web67?(web99?'artifacts/v099/verified/':web98?'artifacts/v098/verified/':web97?(published?'artifacts/publish097/campaign/':'artifacts/v097/verified/'):web96?(published?'artifacts/publish096/campaign/':'artifacts/v096/verified/'):web95?(published?'artifacts/publish095/campaign/':'artifacts/v095/verified/'):web94?(process.argv.includes('--verified94')?'artifacts/v094/verified/':desktop?'artifacts/v094/desktop/':'artifacts/v094/campaign/'):web93?(desktop?'artifacts/v093/desktop/':'artifacts/v093/campaign/'):candidate?(published?'artifacts/publish100/campaign/':'artifacts/v100/campaign/'):web913?main65?'artifacts/v0913/packaged/':'artifacts/v0913/':web912?main65?'artifacts/v0912/packaged/':'artifacts/v0912/':web911?main65?'artifacts/v0911/packaged/':'artifacts/v0911/':web91?main65?'artifacts/v091/packaged/':'artifacts/v091/':web90?main65?'artifacts/v090/packaged/':'artifacts/v090/':web80?main65?'artifacts/v080/packaged/':'artifacts/v080/':web79?main65?'artifacts/v079/packaged/':'artifacts/v079/':web78?main65?'artifacts/v078/packaged/':'artifacts/v078/':web77?main65?'artifacts/v077/packaged/':'artifacts/v077/':web76?main65?'artifacts/v076/packaged/':'artifacts/v076/':web75?main65?'artifacts/v075/packaged/':'artifacts/v075/':web74?main65?'artifacts/v074/packaged/':'artifacts/v074/':web73?main65?'artifacts/v073/packaged/':'artifacts/v073/':web72?main65?'artifacts/v072/packaged/':'artifacts/v072/':web71?main65?'artifacts/v071/packaged/':'artifacts/v071/':web70?main65?'artifacts/v070/packaged/':'artifacts/v070/':web69?main65?'artifacts/v069/packaged/':'artifacts/v069/':web68?'artifacts/v068/':'artifacts/v067/')+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):web66?'artifacts/v066/'+(process.argv.includes('--rerun')?'final/':'release/')+(desktop?'desktop-escort/':'touch-fast/'):verify65?'artifacts/v065/verified/'+(desktop?'desktop-escort/':'touch-fast/'):main65?'artifacts/v065/packaged/'+(desktop?'desktop-escort/':'touch-fast/'):observe?(web65?'artifacts/v065/inputs/':web64?'artifacts/v064/inputs/':web63?'artifacts/v063/inputs/':'artifacts/v062/inputs/')+(desktop?'desktop-escort/':'touch-fast/'):process.argv.includes('--web-guest')?'artifacts/mob/'+(process.argv.includes('--published')?'live-':'local-')+(desktop?'desktop/':short?'wide/':'touch/'):learning37?(web61?(web65?'artifacts/v065/':web64?'artifacts/v064/':web63?'artifacts/v063/':web62?'artifacts/v062/':'artifacts/v061/')+(process.argv.includes('--rerun')?'final/':'release/'):web60?'artifacts/v060/'+(process.argv.includes('--rerun')?'final/':'release/'):web59?'artifacts/v059/'+(process.argv.includes('--rerun')?'final/':''):web58?'artifacts/v058/'+(process.argv.includes('--rerun')?'final/':''):web57?(process.argv.includes('--rerun')?'artifacts/v057/final/':'artifacts/v057/'):web56?(process.argv.includes('--rerun')?'artifacts/v056/final/':'artifacts/v056/'):web55?'artifacts/v055/':web54?'artifacts/v054/':web53?'artifacts/v053/':web521?'artifacts/v0521/':adaptive?'artifacts/v052/adaptive/':web52?recovery?'artifacts/v052/recovery/':'artifacts/v052/':web51?recovery?'artifacts/v051/recovery/':'artifacts/v051/':web50?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v050/cloud/':'artifacts/v050/'):honor49?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v0491/cloud/':'artifacts/v0491/'):fleet48?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v048/cloud/':'artifacts/v048/'):league47?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v047/cloud/':'artifacts/v047/'):cloud46?(process.env.TEST_CLOUD_CAMPAIGN?'artifacts/v046/cloud/':'artifacts/v046/'):account45?'artifacts/v045/':cup44?'artifacts/v044/':fair43?'artifacts/v043/':bond42?'artifacts/v042/':study41?'artifacts/v041/':wild40?'artifacts/v040/':combo39?'artifacts/v039/':transfer381?'artifacts/v0381/':clarity38?'artifacts/v038/':'artifacts/v037/')+(confirm34?'confirm/':'')+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):published?'artifacts/v036/live/'+(desktop?'desktop':'touch')+(escorted?'-escort/':'-fast/'):passage36?'artifacts/v036/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage35?'artifacts/v035/'+(confirm34?'confirm/':'final/')+(escorted?'active/':'safe/'):passage34?(confirm34?'artifacts/v034/confirm/':'artifacts/v034/final/')+(escorted?'active/':'safe/'):escorted?'artifacts/v033/final/active/':passage33?'artifacts/v033/final/safe/':errands?'artifacts/v032/trip/':familyRoutes?(manipulativeRun?'artifacts/v031/blocks/':'artifacts/v031/trip/'):pairedRoutes?'artifacts/v030/trip/':tales?'artifacts/v029/trip/':current?(process.argv.includes('--repeat')?'artifacts/v028/repeat/':'artifacts/v028/trip/'):active?'artifacts/v027/trip/':newest?'artifacts/v026/trip/':nextVersion?'artifacts/v025/trip/':'artifacts/v024/trip/'
 const log=journey?.tripLog(routes?folder:undefined)
 if(web58&&routes)writeFileSync(folder+'flow.ndjson','')
 const browser=await launch()
@@ -113,7 +115,7 @@ try{
   p.useTouch=!desktop
   if(process.argv.includes('--mini98')||web99&&process.argv.includes('--mirror99'))await (await import('./v098-mini.mjs')).mirrorMini(browser,p,folder)
   if(published||learning37){
-    assert.match(await p.title(),web99?/0\.99\.6/:web98?/0\.98\.0/:web97?/0\.97\.0/:web96?/0\.96\.0/:web95?/0\.95\.0/:web94?/0\.94\.0/:web93?/0\.93\.0/:candidate?/1\.0\.0-rc\.1/:web913?/0\.91\.3/:web912?/0\.91\.2/:web911?/0\.91\.1/:web91?/0\.91\.0/:web90?/0\.90\.0/:web80?/0\.80\.0/:web79?/0\.79\.0/:web78?/0\.78\.0/:web77?/0\.77\.0/:web76?/0\.76\.0/:web75?/0\.75\.0/:web74?/0\.74\.0/:web73?/0\.73\.0/:web72?/0\.72\.0/:web71?/0\.71\.0/:web70?/0\.70\.0/:web69?/0\.69\.0/:web68?/0\.68\.0/:web67?/0\.67\.0/:web66?/0\.66\.0/:web65?/0\.65\.0/:web64?/0\.64\.0/:web63?/0\.63\.0/:web62?/0\.62\.0/:web61?/0\.61\.0/:web60?/0\.60\.0/:web59?/0\.59\.0/:web58?/0\.58\.0/:web57?/0\.57\.0/:web56?/0\.56\.0/:web55?/0\.55\.0/:web54?/0\.54\.0/:web53?/0\.53\.0/:web521?/0\.52\.1/:web52?/0\.52\.[01]/:web51?/0\.(?:51\.0|52\.[01])/:web50?/0\.(?:50\.2|51\.0|52\.[01])/:honor49?/0\.(49\.1|50\.0)/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wild40?/0\.40\.0/:combo39?/0\.39\.0/:transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
+    assert.match(await p.title(),web99?/0\.99\.12/:web98?/0\.98\.0/:web97?/0\.97\.0/:web96?/0\.96\.0/:web95?/0\.95\.0/:web94?/0\.94\.0/:web93?/0\.93\.0/:candidate?/1\.0\.0-rc\.1/:web913?/0\.91\.3/:web912?/0\.91\.2/:web911?/0\.91\.1/:web91?/0\.91\.0/:web90?/0\.90\.0/:web80?/0\.80\.0/:web79?/0\.79\.0/:web78?/0\.78\.0/:web77?/0\.77\.0/:web76?/0\.76\.0/:web75?/0\.75\.0/:web74?/0\.74\.0/:web73?/0\.73\.0/:web72?/0\.72\.0/:web71?/0\.71\.0/:web70?/0\.70\.0/:web69?/0\.69\.0/:web68?/0\.68\.0/:web67?/0\.67\.0/:web66?/0\.66\.0/:web65?/0\.65\.0/:web64?/0\.64\.0/:web63?/0\.63\.0/:web62?/0\.62\.0/:web61?/0\.61\.0/:web60?/0\.60\.0/:web59?/0\.59\.0/:web58?/0\.58\.0/:web57?/0\.57\.0/:web56?/0\.56\.0/:web55?/0\.55\.0/:web54?/0\.54\.0/:web53?/0\.53\.0/:web521?/0\.52\.1/:web52?/0\.52\.[01]/:web51?/0\.(?:51\.0|52\.[01])/:web50?/0\.(?:50\.2|51\.0|52\.[01])/:honor49?/0\.(49\.1|50\.0)/:fleet48?/0\.48\.0/:league47?/0\.47\.0/:cloud46?/0\.46\.0/:account45?/0\.45\.0/:cup44?/0\.44\.0/:fair43?/0\.43\.0/:bond42?/0\.42\.0/:study41?/0\.41\.0/:wild40?/0\.40\.0/:combo39?/0\.39\.0/:transfer381?/0\.38\.1/:clarity38?/0\.38\.[01]/:learning37?/0\.3[78]\.0/:/0\.36\.0/)
     assert.equal(await p.locator('[data-action="start"]').count(),1)
     console.log('Fresh',p.url(),await p.title(),p.viewportSize(),browser.version())
   }
@@ -129,11 +131,62 @@ try{
       await pic('act-'+id+'-'+key)
     }
   }
+  // Exercise a real pointer slide. No model calls or save writes on this path.
+  const gesture=(s,id)=>appendFileSync(folder+'gestures.ndjson',JSON.stringify({node:s.activity.node,id,clear:s.growth.clears.length})+'\n')
+  if(nextUI&&!p.mirror){
+    mkdirSync(folder,{recursive:true})
+    writeFileSync(folder+'gestures.ndjson','')
+    p.mirror=async id=>{
+      if(/^(quickCrew-|swap-|takeMate-|read71-|prism73-|guard$|light$|burst$|shoot-)/.test(id))gesture(await read(),id)
+    }
+  }
+  const slideHand=async(actor,skill)=>{
+    const box=async id=>{
+      const control=p.locator('[data-action="'+id+'"]:enabled').first()
+      await control.waitFor({state:'attached',timeout:5000})
+      const b=await control.boundingBox();assert.ok(b,id)
+      return {x:b.x+b.width/2,y:b.y+b.height/2}
+    }
+    const a=await box('quickCrew-'+actor),z=await box(skill)
+    const session=await p.context().newCDPSession(p)
+    try{
+      const finger=(type,point)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:point?[point]:[]})
+      await finger('touchStart',a)
+      for(let j=1;j<=5;j++){
+        await finger('touchMove',{x:a.x+(z.x-a.x)*j/5,y:a.y+(z.y-a.y)*j/5})
+        await p.waitForTimeout(32)
+      }
+      const s=await read()
+      if(recordArt){
+        const key='scene-'+s.activity.node+'-'+s.activity.roundsDone+'-slide'
+        writeFileSync(folder+key+'.json',JSON.stringify(s))
+        await p.screenshot({path:folder+key+'.png',scale:'css'})
+      }
+      if(s.activity.node==='3-2')await p.screenshot({path:folder+'drag-'+s.activity.roundsDone+'.png'})
+      await finger('touchEnd')
+      await p.waitForTimeout(395)
+      console.log('SLIDE',s.activity.node,actor,skill)
+      if(nextUI)gesture(s,'slide-'+actor+'-'+skill)
+    }finally{await session.detach()}
+  }
+  const recordArt=(process.argv.includes('--visual11')||process.argv.includes('--visual12'))&&process.argv.includes('--save-states')
+  const observed=new Set()
   const hit=async(id,ms=260)=>{
     try{
       const begin=Date.now()
       await p.locator('[data-action="'+id+'"]:enabled').first().waitFor({timeout:web65?12000:4200})
       if(web65&&Date.now()-begin>=4200)console.warn('slow control',id,Date.now()-begin)
+      if(recordArt&&/^(light$|guard$|burst$|lead70-|read71-|knot-|signal$|quickCrew-|showRoutes|firstMate|claim$|carry-letter|haulPet|pet-ring|adopt|story|plot)/.test(id)){
+        const state=await read(),a=state?.activity
+        if(a?.node){
+          const key='scene-'+a.node+'-'+a.roundsDone+'-'+id.split('-')[0]+(id.startsWith('knot-')?'-'+id.slice(5):'')
+          if(!observed.has(key)){
+            observed.add(key)
+            writeFileSync(folder+key+'.json',JSON.stringify(state))
+            if(!desktop||a.node.endsWith('-6')||a.node.endsWith('-1'))await p.screenshot({path:folder+key+'.png',scale:'css'})
+          }
+        }
+      }
       if(web79&&process.argv.includes('--save-states')&&/^(sail-|land|claim|firstMate|lift-|secure-|steady-|starEgg-|port-0$|harbor$|go-homeward$)/.test(id)){
         const state=await read(),node=state?.activity?.node
         if(node?.startsWith('1-')||id==='harbor'||id.startsWith('sail-'))
@@ -167,7 +220,13 @@ try{
   }
   await hit(escorted?'adopt-F03':'adopt-F02')
   if(personal){
+    if(escorted||learn97)p.manualPlot=true
     await hit('keep-book')
+    if(escorted||learn97){
+      assert.equal((await read()).voyage.screen,'story')
+      await hit('plot-exit')
+      p.manualPlot=false
+    }
     assert.equal((await read()).voyage.school.library,'math_1a_rjb')
     if(learn97){
       // A third, separate save starts at the real book picker. Chapter progress stays at 1-1.
@@ -266,10 +325,13 @@ try{
       await hit('print-F04-0-'+((Number(path[0])+1)%3));await pic('wrong')
       for(const [k,j] of [...path].entries())await hit('print-F04-'+k+'-'+j)
       await pic('found');if(web94)await hit('findRoute');await hit('findSail')
+    }else if(!i&&personal&&!escorted&&!learn97){
+      assert.equal((await read()).voyage.screen,'fight')
     }else await hit('sail-'+d.node)
     if(i%6===0)await pic('story-'+area)
     if(tales)await pic('before-'+d.node)
     const departed=web95&&(await read()).voyage.screen==='fight'
+    if(recordArt&&!departed)await p.screenshot({path:folder+'boarding-'+d.node+'.png',scale:'css'})
     if(web95)console.log('出发',d.node,departed?'末幕':'选路')
     const automatic=web93&&d.node==='1-2'&&(departed?(await read()).activity.id.includes('/pal52-'):!!await p.locator('[data-action="landGuest"]:enabled').count())
     const withPal=automatic||web52&&!escorted&&!recovery&&!!(await read()).voyage.pets?.guest
@@ -280,6 +342,19 @@ try{
     if(withPal){
       assert.ok((await read()).activity.id.includes('/pal52-'))
       await pic('helper-'+d.node)
+    }
+    if(recordArt){
+      const actual=await read()
+      writeFileSync(folder+'arrival-'+d.node+'.json',JSON.stringify(actual))
+      await p.screenshot({path:folder+'arrival-'+d.node+'.png',scale:'css'})
+    }
+    if(keepFire&&d.node==='3-2'){
+      const before=await read()
+      await hit('signal',515)
+      const warmed=await read()
+      assert.equal(warmed.activity.sea.signal,0)
+      assert.deepEqual(warmed.study,before.study)
+      console.log('KEEP-FIRE fresh 3-2, no round or question spent')
     }
     if(i%6===0||d.type==='守塔')await pic('battle-'+d.node)
     if(i===23&&!desktop&&!short){
@@ -350,6 +425,11 @@ try{
       if(web71&&inDuel(a)&&!a.issued&&a.roundsDone>=2&&(!a.reef||!exposed(a))){
         let hero=a.active
         assert.ok(a.roundsDone<4)
+        if(a.roundsDone===3){
+          for(let n=0;n<50&&(await read()).activity.roundsDone===3;n++)await p.waitForTimeout(60)
+          assert.equal((await read()).activity.roundsDone,4)
+          continue
+        }
         await p.waitForTimeout(escorted?375:140)
         await p.screenshot({path:folder+'response-'+a.node+'-'+a.roundsDone+'.png',scale:'css'})
         if(!escorted&&a.roundsDone===2&&a.active!==a.turns[0].active){
@@ -369,7 +449,7 @@ try{
           await hit('prism73-'+hero+'-'+path.start,420)
         }else await hit('read71-'+a.roundsDone+'-'+hero+'-'+move,420)
         const after=(await read()).activity
-        assert.equal(after.roundsDone,a.roundsDone+1)
+        assert.ok(after.roundsDone===a.roundsDone+1||a.roundsDone===2&&after.roundsDone===4&&after.turns[3].skill==='light')
         assert.ok(!after.issued)
         console.log('READ',a.node,hero,tell(a),move,a.fog,after.fog)
         continue
@@ -378,11 +458,14 @@ try{
         const tide=web74&&inDuel(a)&&tideWatch(a)
         if(tide&&(!a.reef||lamp(a)&&!exposed(a))){
           const shore=a.sea?.rival?.shore
-          const skill=shore?shoreStroke(a,a.roundsDone):(i+a.roundsDone)%2?'guard':'light'
+          const skill=keepFire&&a.node==='3-2'&&a.roundsDone===1?'guard':shore?shoreStroke(a,a.roundsDone):(i+a.roundsDone)%2?'guard':'light'
           const actor=shore&&a.turns[0]?.active===tide[skill]?tide[skill==='guard'?'light':'guard']:tide[skill]
-          if(actor!==a.active)await hit((a.sea?'quickCrew-':'swap-')+actor,340)
-          await p.screenshot({path:folder+'choose-'+a.node+'-'+a.roundsDone+'.png',scale:'css'})
-          await hit(skill,375)
+          if(nextUI&&!desktop&&a.sea&&actor!==a.active)await slideHand(actor,skill)
+          else{
+            if(actor!==a.active)await hit((a.sea?'quickCrew-':'swap-')+actor,340)
+            await p.screenshot({path:folder+'choose-'+a.node+'-'+a.roundsDone+'.png',scale:'css'})
+            await hit(skill,375)
+          }
           if((await read()).activity.issued)await answer()
           const post=(await read()).activity
           assert.equal(post.roundsDone,a.roundsDone+1)
@@ -749,6 +832,24 @@ try{
   else if(escorted)await (await import('./v033-active.mjs')).sailActive({p,read,pic,hit,final,log})
   else if(journey)await journey.followSurge({p,read,pic,hit,final:await read(),log})
   if(web69&&(main65||web70))writeFileSync(folder+'harbor-save.json',JSON.stringify(await read()))
+  if(process.argv.includes('--visual12')&&main65){
+    // cross() ends on the rescue board. Leave it through the visible X,
+    // then restore it after the photo, as harborLights() expects.
+    const before=await read()
+    await hit('close')
+    await p.screenshot({path:folder+'return-map.png',scale:'css'})
+    for(const action of ['hub','collection','go-photo','weave'])await hit(action)
+    await p.screenshot({path:folder+'voyage-photo.png',scale:'css'})
+    for(const action of ['closePhoto','back','close'])await hit(action)
+    assert.equal(await p.locator('[data-action="hub"]:enabled').count(),1)
+    await hit('go-homeward')
+    const after=await read()
+    assert.equal(after.rev,before.rev)
+    assert.deepEqual(after.growth,before.growth)
+    assert.deepEqual(after.study,before.study)
+    assert.deepEqual(after.voyage,before.voyage)
+    console.log('PASS same fresh save after 11 ports, collection, weaving, return to map')
+  }
   if(web67)await (await import('./v067-route.mjs')).harborLights({p,read,folder,desktop})
   if(main65){
     assert.deepEqual(errors,[])

@@ -101,19 +101,25 @@ function wardrobe(p:Paint,u:Frame,x:number,y:number,w:number,h:number){
   }
   const bar=y+band*2+79
   p.box(x,bar-17,w,36,12,'#061f36','#284866')
-  if(which){
+  if(which?j.level===2:k<c.unlock){
+    if(which)pin(p,k,X-60,bar,13,j.level)
+    else ribbon(p,k,X-38,bar,40,13)
+    p.text((which?emblems[k]+'金徽':ribbons[k]+'尾迹')+'  ✓',X+13,bar,16,gold)
+  }else if(which){
     const goldStep=j.level>0
     const bits=goldStep?[j.rainbow,j.blue,j.gold]:[j.tower,j.port]
-    const labels=goldStep?[(k+1)+'岛',havens[k],'']:[(k+1)+'-6',havens[k]]
-    const span=goldStep?Math.min(w-84,245):Math.min(w-66,238)
+    const labels=[(k+1)+'-6',havens[k]]
+    const span=(w-57)/bits.length
     for(let n=0;n<bits.length;n++){
-      const cx=x+18+(n===1?span*.42:n?span*.9:0)
+      const cx=x+span*n+(goldStep?span*.45:18)
       if(goldStep){
-        if(!n)rainbowGem(p,cx,bar,10,bits[n])
-        else sail(p,cx,bar,11,n-1,bits[n])
-      }else artPart(p,n?'boat':'tower',cx,bar,22)
-      p.icon(bits[n]?'check':'lock',cx+14,bar+5,13,bits[n]?mint:smoke)
-      p.text(labels[n],cx+23,bar,13,bits[n]?white:smoke,'left',span*(n?.33:.26))
+        if(!n)rainbowGem(p,cx,bar,12,bits[n])
+        else sail(p,cx,bar,13,n-1,bits[n])
+      }else if(n)artPart(p,'boat',cx,bar,22)
+      else artPart(p,'tower',cx,bar,14,29)
+      p.circle(cx+12,bar+5,8,ink)
+      p.icon(bits[n]?'check':'lock',cx+12,bar+5,13,bits[n]?mint:smoke)
+      if(!goldStep)p.text(labels[n],cx+23,bar,13,bits[n]?white:smoke,'left',span-42)
     }
     p.icon('go',x+w-46,bar,16,paper)
     pin(p,k,x+w-21,bar,12,goldStep?2:1)
@@ -474,17 +480,17 @@ export function tideRoom(p:Paint,u:Frame,w:number,h:number){
   p.text(label,C,Y+29,20,gold,'center',B-119,900,ink)
   arrow(p,'back',L+B-28,Y+29,night?'回航图':chart?'回港':'返回')
   if(b&&!end&&!u.tideReset&&b.step)arrow(p,'redoTide',L+28,Y+29,'重新出发','reset')
-  if(book&&c.badge>=0)pin(p,c.badge,L+32,Y+30,17,c.badges[c.badge].level)
-  const bottom=Y+stageH-(night?47:book?12:50)
+  if(book&&(chart||night)&&c.badge>=0)pin(p,c.badge,L+32,Y+30,17,c.badges[c.badge].level)
+  const bottom=Y+stageH-(night?47:book&&!chart?33:book?12:50)
   const extra=night&&night.race&&!u.whaleBook?42:0
-  const ship=Math.min(B*.52,(stageH-extra-(night?102:book?55:111))*.73,207)
+  const ship=Math.min(B*.52,(stageH-extra-(night?102:book&&!chart?84:book?55:111))*.73,207)
   const xx=C+ship*(book?.11:.18),yy=bottom+Math.sin(t*2)*2
   if(b&&isBossPort(i)){
     const a=Math.min(ship*.77,B*.19)
     if(i===4)ray(p,C-B*.31,yy-ship*.53,a,!!b.wave)
     else windEye(p,C-B*.31,yy-ship*.53,a,b.turn,!!b.wave)
   }
-  corona(p,xx,yy-ship*.48,ship*.65,t,light)
+  if(!book||chart||night)corona(p,xx,yy-ship*.48,ship*.65,t,light)
   if(book&&!chart)for(const d of [-1,1])crestWave(p,C+d*ship*.65,yy,ship*.48,t)
   flagship(p,u,xx,yy,ship)
   const rider=b?crewOf(u,u.tab):m.squad[0]
@@ -555,10 +561,12 @@ export function tideRoom(p:Paint,u:Frame,w:number,h:number){
     }
     lights(p,u,night.route,C,Y+stageH-25,B-26)
   }else if(!chart){
-    const on=u.tab<4?c.badges[k].level:k<c.unlock
-    const x=L+14,y=Y+stageH-37
-    p.box(x,y-16,94,33,15,'#061831e9',on?light:smoke)
-    p.text((u.tab<4?emblems:ribbons)[k]+(on?' ✓':' · 锁'),x+47,y,15,on?paper:smoke)
+    const worn=(u.tab<4?c.badge:c.wake)===k
+    const x=C,y=Y+stageH-16
+    if(worn){
+      p.icon('check',x-33,y,18,mint)
+      p.text((u.tab<4?emblems:ribbons)[k],x+7,y,15,paper,'center',B-52,700,ink)
+    }
   }else if(m.tides?.atlas&&choices(m.tides).length){
     p.pill('tripShelf','原航程重赛  ›',C-92,Y+stageH-59,184,48,true,16)
   }else{

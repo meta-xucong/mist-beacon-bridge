@@ -1,3 +1,4 @@
+import {cut} from './rescueArt.ts'
 import {sight} from './signalArt.ts'
 import {artPart} from './atelier.ts'
 import {type Paint,gold,paper,white,mint,ink,clamp} from './paint.ts'
@@ -25,19 +26,16 @@ export function cabin(p:Paint,x:number,y:number,scale:number,lit:boolean,t:numbe
     }
     c.restore()
   }
-  artPart(p,'lamp',0,-4,42)
+  cut(p,'lamp',0,-2,43,73)
   const dy=Math.sin(t*6)*1.4
-  p.box(-10.9,-3.2,21.7,21.2,3.7,lit?p.grad(-3,21,'#fd721e','#ffb120','#ff7829'):p.grad(-3,21,'#062942','#0d4e68','#37cbd4'))
   if(lit){
     glow(p,0,7,24,'#ffae20',.80)
     c.beginPath();c.moveTo(-1,16);c.bezierCurveTo(-11,14,-6,7,-5,5)
     c.quadraticCurveTo(-4,10,-2,7);c.quadraticCurveTo(2,2,0,-2+dy)
     c.bezierCurveTo(9,5,10,15,-1,16);c.fillStyle=p.grad(0,16,'#fff4a0','#fffde0','#ffe162');c.fill()
     flare(p,0,10,4+Math.sin(t*5),gold)
-  }else if(asking)p.text('?',0,7,17,white,'center',16,900)
-  else {p.star(0,7,8,'#68efff');p.star(0,7,4,white)}
-  p.line([-8,0,-8,12],paper+'b0',1.2)
-  p.line([8,9,8,14,6,16],white+'9a',1)
+  }else if(asking)p.text('?',0,4,19,white,'center',16,900,ink)
+  else p.line([-7,1,-8,8],paper+'78',1.1)
   c.restore()
 }
 function lampY(h:number,night:boolean){
@@ -81,7 +79,6 @@ export function lanternField(p:Paint,u:Frame,w:number,h:number,now:number){
     }
   }
   if(lit){
-    for(let i=0;i<2;i++)flameSlot(p,(i*2-1)*11,40*s,i<(m.duel?r.left-2:r.left),.76)
     for(let j=0;j<7;j++){
       const a=(t*.59+j*.173)%1
       p.star(s*(19+9*Math.sin(j*37+t*2))*(j%2?1:-1),s*(23-63*a),3*Math.sin(Math.PI*a),paper)

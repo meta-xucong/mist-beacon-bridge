@@ -9,7 +9,7 @@ import {starDuo} from '../src/domain/currentCharts.ts'
 import {studyLeg} from '../src/domain/lanternTargets.ts'
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const dir='artifacts/v0996/'
+const dir=process.argv.includes('--accept999')?'artifacts/v0999/':'artifacts/v0996/'
 const br=await launch()
 const result={}
 try{

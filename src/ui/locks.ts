@@ -1,3 +1,4 @@
+import {piece,glintPath,carrier} from './voyageArt.ts'
 import {tablet,medallion,artPart} from './atelier.ts'
 import {age as since,glow,islandLight,spray} from './shine.ts'
 import {Paint,ink,mint,white,gold,paper,clamp} from './paint.ts'
@@ -9,6 +10,10 @@ const sea='#0c273f',dim='#62839b',sky='#7eeaff',orange='#ff9653'
 export const mirrors=['月','日','星'] as const
 export function reflected(i:number,offset=0){return (i+offset)%mirrors.length}
 export const marks=['桥','月','火','星']
+// Do not let the normal size-based art substitution colour unearned slots.
+export function emptyMark(p:Paint,index:number,x:number,y:number,r:number){
+  mark(p,marks[index],x,y,r,dim)
+}
 export function mark(p:Paint,key:string,x:number,y:number,r:number,col=gold,bg=sea){
   const shape=({'星':'star','桥':'bridge','火':'flame','月':'moon','日':'sun'} as const)[key as '星'|'桥'|'火'|'月'|'日']
   if(shape&&shape!=='bridge'&&r>=10&&col!==dim&&col!=='#92aebd'&&col!==mint){
@@ -56,7 +61,7 @@ export function chart(p:Paint,keys:string[],x:number,y:number,width:number,step:
     if(got&&!small){p.circle(cx+r*.72,y+r*.74,9,ink);p.icon('check',cx+r*.72,y+r*.74,16,mint)}
     if(active&&!small){
       const travel=clamp(t*1.9,0,1)
-      artPart(p,'boat',cx+(reverse?1:-1)*(step?gap:0)*(1-travel)**2,y-r-14+Math.sin(t*4)*1.7,38)
+      carrier(p,3,cx+(reverse?1:-1)*(step?gap:0)*(1-travel)**2,y-r-2,31,t,true)
       p.line([cx-r*.76,y+r+3,cx-r*.76,y+r+8,cx+r*.76,y+r+8,cx+r*.76,y+r+3],gold,2.6)
     }
   })
@@ -80,13 +85,12 @@ function postLetter(p:Paint,c:number,y:number,w:number,h:number,t:number){
     else{
       // A satchel on the red passenger ship keeps the stamp visible.
       vessel(p,15,49,1,false,t,.8)
-      p.box(-56,1,58,46,9,'#984019','#ffd389',2.3)
-      p.box(-57,2,60,19,6,'#dc8038',gold,2)
-      p.box(-33,14,11,12,2,gold)
+      piece(p,'satchel',-31,20,59)
     }
     const v=(Math.sin(t*2.5)+1)/2
-    cargo(p,1,-33,-33+v*6,39)
-    p.icon('go',-6,-21+v*4,15,paper)
+    const lead=send?9:-31
+    glintPath(p,-26,-28,lead,send?7:3,t,0,edge)
+    cargo(p,1,-26+(lead+26)*v,-34+v*14,40)
     ctx.restore()
     p.box(l+5,cy+height-37,b-10,31,10,'#0a2139')
     p.text(send?'邮船先送':'自己带回',x,cy+height-21,17,paper,'center',b-15)
@@ -132,7 +136,7 @@ export function puzzle(p:Paint,u:Frame,w:number,y:number,h:number){
     }
     for(let j=0;j<3;j++){
       const x=lane(2-j),on=step===j,done=j<step
-      if(on)p.circle(x,top,25+Math.cos(t*4)*2,'#ffdd7940')
+      if(on)piece(p,'reflector',x,top,53)
       p.circle(x,top,20,sea,on?gold:done?mint:dim,on?3:1.5)
       mark(p,shapes[j],x,top,14,on?gold:done?mint:dim)
     }

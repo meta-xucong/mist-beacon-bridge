@@ -291,6 +291,13 @@ export function apply(prev:Game,c:Command,day=prev.day):Decision {
           if(!path)return reject('INVALID_PHASE')
           move={...v,skill:path.skill}
         }else if(v.key!=='read71'||crossOn(a)&&a.roundsDone===3&&v.skill!=='light')return reject('INVALID_PHASE')
+      }else if(v.key==='hand998'){
+        // Dragging a portrait to a move is the same legal switch and attack
+        // in one transaction. The player, never the recommendation, supplies both.
+        if(!a.sea||!inDuel(a)||!canRechoose(a)||a.roundsDone>=2||v.action!==a.roundsDone||
+          Object.keys(v).length!==4||!v.family||a.active===v.family||!a.party.includes(v.family))return reject('INVALID_PHASE')
+        a.active=v.family
+        a.swapped=v.family!==(a.turns!.at(-1)?.active??a.party[0])
       }else if(v.key==='pair70'){
         if(v.action!==a.roundsDone||Object.keys(v).length!==4||!v.family||
           !openings(a).some(x=>(x.second?x.reply:x.skill)===v.skill&&(x.second?x.mate:x.lead)===v.family))return reject('INVALID_PHASE')

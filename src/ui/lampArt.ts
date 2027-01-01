@@ -69,9 +69,9 @@ export function lampTree(p:Paint,x:number,y:number,r:number,on=true,t=0){
   }
   c.restore()
 }
-export function festivalMark(p:Paint,x:number,y:number,s:number,tree:boolean){
-  if(tree)lampTree(p,x,y,s*.88,true,p.time)
-  else paperBoat(p,x,y,s)
+export function festivalMark(p:Paint,x:number,y:number,s:number,tree:boolean,on=true){
+  if(tree)lampTree(p,x,y,s*.88,on,p.time)
+  else paperBoat(p,x,y,s,on)
 }
 
 // The shore is one continuous vista. The tower has its own light, even

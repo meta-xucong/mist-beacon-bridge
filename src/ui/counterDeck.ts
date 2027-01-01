@@ -14,7 +14,7 @@ const styles={
   burst:['破甲',gold,'#914533']
 } as const
 
-function sign(p:Paint,move:Skill,x:number,y:number,r:number){
+export function sign(p:Paint,move:Skill,x:number,y:number,r:number){
   const [,col,base]=styles[move]
   p.circle(x,y,r,p.grad(y-r,r*2,base,ink),col,1.8)
   if(move==='guard')artPart(p,'shield',x,y,r*1.28)
@@ -194,11 +194,12 @@ export function counterDeck(p:Paint,u:Frame,w:number,y:number,h:number){
   if(q.again){
     p.heading='追击'
     const top=y+8,H=h-16
-    const Y=top+p.button('read71-3-'+m.player.id+'-light',m.race?.recover?'追击，追回一星':'追击',left,top,W,H)
-    tablet(p,left,Y,W,H,'#296f90','#092843',gold,true)
+    const Y=top
+    const progress=u.reduced?1:Math.min(1,Math.max(0,(Date.now()-u.since)/520))
+    p.line([left,Y+H/2,left+W*progress,Y+H/2],'#ffdd8677',4)
     const r=Math.min(H*.27,W*.07)
     for(const s of [-1,1])for(let j=1;j<=3;j++)
-      p.icon('go',c+s*W*(.21+j*.061),Y+H/2,r*.87,j===1?white:j===2?gold:'#e29857')
+      p.icon('go',c+s*W*(.21+j*.061-progress*.09),Y+H/2,r*.87,j===1?white:j===2?gold:'#e29857')
     if(m.gathering)shell(p,c-33,Y+H/2,r)
     else sign(p,'light',c-33,Y+H/2,r)
     p.text('追击',c+28,Y+H/2,20,paper)
