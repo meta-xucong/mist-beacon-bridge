@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#082539">
-<title>雾海灯塔队 V0.95.0 · 逆潮归航</title>
+<title>雾海灯塔队 V0.99.4 · 逆潮归航</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c3649'/%3E%3Cpath d='M8 26h16L20 11h-8Z' fill='%23fff2cb'/%3E%3Cpath d='M7 9h18L16 3Z M11 16h10l1 4H10Z' fill='%23fa8050'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
 #wrap:is([data-view=map],[data-view=arcade],[data-view=hub],[data-view=homeward])~.honor-flash{clip-path:inset(50%)}
 body{margin:0;background:#082437;color:#fff4d7;overflow:hidden;font-family:"Microsoft YaHei",sans-serif}
-body:before{content:"";position:fixed;inset:-40px;background:linear-gradient(#092b40ad,#051d32e0),url(data:,) center/cover;filter:blur(22px)}
-#wrap{display:grid;place-items:center;position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body:before{content:"";position:fixed;top:-40px;right:-40px;bottom:-40px;left:-40px;inset:-40px;background:linear-gradient(#092b40ad,#051d32e0),url(data:,) center/cover;filter:blur(22px)}
+#wrap{display:grid;place-items:center;position:fixed;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #play{position:relative;overflow:hidden;box-shadow:0 0 70px #021726a6;touch-action:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-touch-callout:none}
-#targets{position:absolute;inset:0;pointer-events:none}
+#targets{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;pointer-events:none}
 button{position:absolute;box-shadow:none;color:transparent;background:transparent;border:0;pointer-events:auto;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 button:disabled{pointer-events:none;cursor:default}
 button:focus-visible{outline:4px solid #ffe179;outline-offset:-5px;border-radius:14px}
@@ -22,7 +22,7 @@ button:focus-visible{outline:4px solid #ffe179;outline-offset:-5px;border-radius
 #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 <link rel="license" href="NOTICE.txt">
-<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-eWwbNiqB78ZTHfjYBT3psTOFV45csYa4TBpS491n+CA=' 'sha256-eXgYUdITw/+wFEotpNxNgpAvoCDmg2k5irHIcSXEHoQ='">
+<meta http-equiv="Content-Security-Policy" content="script-src 'sha256-jY3S3SrmJ86VRL+f8mE5YkM8unq8oEL1mAcS3cv1j88=' 'sha256-Ph/GHi6xfvenABYRCMVGPdj6yH0b8YbjtaiMAfTJCmA='">
 <style>
 #loading{background:#09283bed;border-radius:18px;color:#ffda79;text-align:center}
 body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,linear-gradient(#245c73,#092038));filter:none}
@@ -102,15 +102,18 @@ body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,line
 </style></head>
 <body><main id="wrap"><div id="play"><canvas aria-label="雾海灯塔队 · 四岛归航"></canvas><div id="targets" role="group"></div><span id="status" role="status"></span></div><div id="loading"><span id="phase">小船正在靠岸…</span><progress aria-label="靠岸进度" max="3"></progress><a id="retryPort" href="./">重新靠岸</a></div></main>
 <script id="sketch" type="application/json"></script><script>(async function launch(files){
-  const tasks=new Set()
-  let timer
-  function progress(){
-    clearTimeout(timer)
-    if(tasks.size)timer=setTimeout(()=>{
-      for(const retry of [...tasks])retry()
-    },2450)
-  }
+  // A trickling textbook must not keep a different stalled file alive.
+  const meter=document.querySelector('#loading progress')
+  const total=files.reduce((s,f)=>s+f[2],0)
+  let received=0
   function load([path,expected,size]){
+    let idle,high=0
+    const note=n=>{
+      if(n<=high)return
+      received+=n-high
+      high=n
+      if(meter&&meter.value<1)meter.value=.95*received/total
+    }
     const main=new AbortController(), spare=new AbortController()
     return new Promise((resolve,reject)=>{
       let done=false,started=false,failed=0
@@ -118,8 +121,8 @@ body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,line
       function finish(value){
         if(done)return
         done=true
-        tasks.delete(retry)
-        if(!tasks.size)clearTimeout(timer)
+        clearTimeout(idle)
+        window.removeEventListener('online',retry)
         clearTimeout(limit)
         main.abort()
         spare.abort()
@@ -129,8 +132,13 @@ body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,line
       function retry(){
         if(started||done)return
         started=true
-        tasks.delete(retry)
+        clearTimeout(idle)
         void read(true)
+      }
+      function progress(){
+        if(done||started)return
+        clearTimeout(idle)
+        idle=setTimeout(retry,2450)
       }
       async function read(other){
         try{
@@ -140,18 +148,30 @@ body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,line
             priority:path===files[0][0]?'high':'auto'
           })
           if(response.status!==200)throw Error('HTTP')
-          const bytes=new Uint8Array(size)
-          let offset=0
-          const reader=response.body.getReader()
-          for(;;){
-            const part=await reader.read()
-            if(done)return
-            if(part.done)break
-            bytes.set(part.value,offset)
-            offset+=part.value.length
-            if(part.value.length)progress()
+          if(done)return
+          let bytes
+          if(typeof response.body?.getReader!=='function'){
+            // No byte progress signals in older WebViews. Don't double the download.
+            clearTimeout(idle)
+            bytes=new Uint8Array(await response.arrayBuffer())
+          }else{
+            bytes=new Uint8Array(size)
+            let offset=0
+            const reader=response.body.getReader()
+            for(;;){
+              const part=await reader.read()
+              if(done)return
+              if(part.done)break
+              bytes.set(part.value,offset)
+              offset+=part.value.length
+              if(part.value.length){note(offset);progress()}
+            }
+            if(offset!==size)throw Error('SIZE')
           }
-          if(offset!==size)throw Error('SIZE')
+          if(done)return
+          if(bytes.byteLength!==size)throw Error('SIZE')
+          clearTimeout(idle)
+          note(size)
           const hash=await crypto.subtle.digest('SHA-256',bytes)
           if(btoa(String.fromCharCode(...new Uint8Array(hash)))!==expected)throw Error('CONTENT')
           finish(bytes)
@@ -162,7 +182,7 @@ body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,line
           else retry()
         }
       }
-      tasks.add(retry)
+      window.addEventListener('online',retry)
       progress()
       void read(false)
     }).catch(()=>null)
@@ -190,5 +210,5 @@ body:before{background-image:linear-gradient(#092b40ad,#051d32e0),var(--sea,line
     const retry=document.getElementById('retryPort')
     if(retry)retry.style.visibility='visible'
   }
-})([["game-79781851d213.js","eXgYUdITw/+wFEotpNxNgpAvoCDmg2k5irHIcSXEHoQ=",1627969],["lessons-42fe9a6953ce.json","Qv6aaVPOs9ZSDRzZu00SVG17im6XzhyVQ7JkymrDQYQ=",3307504]])</script>
+})([["game-3e1fc61e2eb1.js","Ph/GHi6xfvenABYRCMVGPdj6yH0b8YbjtaiMAfTJCmA=",2641517],["lessons-9571bcbc5fa1.json","lXG8vF+h9NDCsNACQRQqC20jZ5YodwWm9oRkyPFCc1U=",3959992]])</script>
 </body></html>
