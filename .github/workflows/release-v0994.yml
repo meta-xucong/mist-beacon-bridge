@@ -1,0 +1,54 @@
+name: Publish verified V0.99.4 with GitHub CLI
+on:
+  push:
+    branches: [release/v0.99.4-full]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'meta-xucong/mist-beacon-bridge' && github.ref == 'refs/heads/release/v0.99.4-full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: meta-xucong/mist-beacon-bridge
+      TARGET: 5dc52ce35346425d86ae893b78912fdec58e17b1
+      TAG: v0.99.4-full
+      FILE: mist-beacon-bridge-v0.99.4-full.zip
+      ZIP_SHA: 33fc7c36d4881234294336e1b0f799acb1d13209423442f0046cbd862b52cba7
+    steps:
+      - name: Verify source and assemble the tested offline package
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh --version
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$TARGET"
+          test "$(gh api "repos/$GH_REPO/commits/gh-pages" --jq .sha)" = a320770120e39f2152661e2d659027cb8b0b6e8b
+          for sha in 0b5d408c7760952f011dbef77472e104a5422b9f fee14ce9331a1ec1d86c1714b1dae960ef935cb1 ba548882d2436fe39134824d85617f0e757241ec 62ec848ad3dddbc973f8b3cfec9051b142b8a1ea; do
+            gh api "repos/$GH_REPO/git/blobs/$sha" --jq .content | base64 --decode >> "$FILE"
+          done
+          echo "$ZIP_SHA  $FILE" | sha256sum --check
+          test "$(wc -c < "$FILE")" = 13459434
+          unzip -t "$FILE"
+      - name: Publish the prerelease without changing the stable release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          [单机网页版](https://meta-xucong.github.io/mist-beacon-bridge/) · [案例展厅联网入口](https://case.aiself.vip/game/) · [三轮审计与试玩](https://github.com/meta-xucong/mist-beacon-bridge/tree/5dc52ce35346425d86ae893b78912fdec58e17b1/docs/题库与融合V2.6)
+
+          新增 324 道练习，覆盖 104 个主题。全册共 48 册、149 个主题、12,650 道题。减少重玩时只换数字的相似题，让孩子用战况练习比较和判断。沿用已有的答题和出招操作。
+
+          下载 **mist-beacon-bridge-v0.99.4-full.zip**，解压到固定位置，用 Chrome 或 Edge 打开「雾海灯塔队.html」。可选账号版需要 Node.js 24。换入口前先在原入口备份存档，各站进度独立保存。联网入口以页面显示版本为准。
+
+          桌面 Chrome 已验证旧档升级、断网恢复和手机尺寸。微信真机未在本轮验证。题库改编自 K12-KGraph，供非商业试玩，完整署名与 CC BY-NC-SA 4.0 许可随包附带。
+
+          ZIP SHA-256　`33fc7c36d4881234294336e1b0f799acb1d13209423442f0046cbd862b52cba7`
+          NOTES
+          if ! gh release view "$TAG" --json url; then
+            gh release create "$TAG" "$FILE" --target "$TARGET" --prerelease --latest=false --title "雾海灯塔队 V0.99.4 · 题库 V2.6" --notes-file notes.md
+          fi
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$TARGET"
+          gh release view "$TAG" --json tagName,isPrerelease,isDraft,url,assets
+          gh release download "$TAG" --pattern "$FILE" --dir verify
+          echo "$ZIP_SHA  verify/$FILE" | sha256sum --check
