@@ -4,25 +4,29 @@ export async function boardCloud(p){
   const fill=(name,value)=>p.locator('input[name="'+name+'"]').fill(value)
   const submit=()=>p.locator('button[type=submit]').click()
   const password='Sea lights over the water 246'
+  let current
   p.on('response',r=>{
     if(!r.url().endsWith('/cloud'))return
+    if(r.ok()&&r.request().postDataJSON()?.op==='open')current=r.request().postDataJSON().slot
     if(!r.ok())void r.text().then(s=>console.error('cloud',s.slice(0,60),r.request().postDataJSON()?.move?.command?.type)).catch(()=>{})
   })
+  await go('login')
   await go('register')
-  await fill('email','story@example.org')
+  const account='story'+Date.now().toString(36)
+  await fill('email',account)
   await fill('newPass',password)
-  await fill('repeat',password)
-  await Promise.all([p.waitForEvent('download'),go('download')])
-  await p.locator('[name=safe]').check()
+  await p.locator('[name=remember]').check()
+  const registered=p.waitForResponse(r=>r.url().endsWith('/account')&&r.request().postDataJSON()?.op==='signup')
   await submit()
-  await fill('password',password)
-  await submit()
-  const card=p.locator('button.ship').first()
-  const ship=(await card.getAttribute('data-act')).split('-')[1]
-  await card.click()
+  const ship=(await (await registered).json()).ship.id
   const ranking=process.argv.includes('--v049')
   const reports=[]
   if(ranking){
+    await go('login')
+    await fill('email',account)
+    await fill('password',password)
+    await submit()
+    await go('board-'+ship)
     await go('adventureSettings')
     await p.locator('[name=enabled]').check()
     await submit()
@@ -34,8 +38,7 @@ export async function boardCloud(p){
       }
     })
   }
-  await p.locator('[name=cloud]').check()
-  await submit()
+  if(ranking)await submit()
   await go('seaStart')
   const ready=async()=>{
     await p.waitForSelector('[data-action]')
@@ -51,15 +54,15 @@ export async function boardCloud(p){
     return response
   }
   p.cloudRead=async()=>{
-    const data=await p.evaluate(async id=>{
+    const data=await p.evaluate(async ([id,slot])=>{
       const db=await new Promise(ok=>{const r=indexedDB.open('mist-harbor-demo-v1-ship-'+id);r.onsuccess=()=>ok(r.result)})
       const got=await new Promise(ok=>{
         const q=db.transaction('bridge').objectStore('bridge').getAll(IDBKeyRange.bound('personal-v1/sail/','personal-v1/sail/\uffff'))
         q.onsuccess=()=>ok(q.result)
       })
       db.close()
-      return JSON.parse(got[0].save.body)
-    },ship)
+      return JSON.parse(got.find(d=>d.id===slot).save.body)
+    },[ship,current])
     return data
   }
   p.cloudBack=async()=>{
@@ -67,11 +70,8 @@ export async function boardCloud(p){
     await p.locator('[data-action=pause]').click()
     await p.locator('[data-action=account]').click()
     await go('seaMap')
-    await go('seaRow-0')
-    await go('seaHistory')
-    await go('seaRev-2')
-    await go('seaRestore')
-    await go('seaPlay-0')
+    await go('seaRow-1')
+    await go('seaPlay-1')
     await ready()
   }
   p.cloudCheck=async()=>{

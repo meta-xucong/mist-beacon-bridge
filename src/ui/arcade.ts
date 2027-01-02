@@ -61,6 +61,7 @@ export function games(u:Frame,tab:number):GameCard[]{
     {id:'pennants',name:'王冠夺旗',note:'旗帜 '+flags+'/12',lock:m.tideCrown?'':'潮汐 '+tideStars+'/18星'}
   ]
   if(u.online)list.push({id:'go-weekInfo',name:'每周守塔',note:u.localWeek?'本机周榜':'周排行榜'})
+  if(u.cloud&&m.total>=6)list.push({id:'practiceRoom',name:'双潮练习',note:'试航线'})
   if(u.cupMode&&!u.shipAccount)list.push({id:'cupDoor',name:'双潮联赛',note:'比一比成绩'})
   return list
 }
@@ -92,7 +93,7 @@ function picture(p:Paint,u:Frame,a:GameCard,x:number,y:number,s:number){
     case 'go-regatta':pet(12);break
     case 'pennants':tideCrown(p,x,y,s*.9);break
     case 'raceDoor':artPart(p,'boat',x,y,s);break
-    case 'go-weekInfo':case 'cupDoor':p.icon('cup',x,y,s*.73,gold);break
+    case 'practiceRoom':case 'go-weekInfo':case 'cupDoor':p.icon('cup',x,y,s*.73,gold);break
     default:if(a.pet)pet(person(a.pet).index)
   }
 }
@@ -121,7 +122,7 @@ export function arcade(p:Paint,u:Frame,w:number,h:number){
   const y=topRow+(space-dy*rows)*.5
   const colors=['#9deaff','#8ef3c9','#ffda8d'],col=colors[tab]
   const source=u.stack.at(-1)?.panel
-  const exit=source==='homeward'?u.model.total<24?'回外海':'回第二章':source==='detail'?'回到图鉴':u.focus==='crew'?'回到伙伴':'回海图 · '+u.model.land.name
+  const exit=source==='hub'?'回到更多活动':source==='homeward'?u.model.total<24?'回外海':'回第二章':source==='detail'?'回到图鉴':u.focus==='crew'?'回到伙伴':'回海图 · '+u.model.land.name
   p.heading='小游戏 · '+shelves[tab]
   panel(p,x,top,W,H)
   if(u.model.total>=6&&tab===0&&!expanded){

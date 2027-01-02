@@ -545,7 +545,9 @@ function navigation(p:Paint,ui:Frame,w:number,mobile:boolean,time:number,short=f
   else p.text(m.job?.title??m.story.title,pad+(mobile?39:59),top+hh*.705,mobile?18:24,paper,'left',badge-49)
   const btn=short?46:mobile?48:54,gap=mobile?3:10
   for(const [j,id,ic,label] of [[0,'pause','pause','暂停与设置'],[1,'journal','book','航行手帐'],[2,'sound',ui.muted?'mute':'sound',ui.muted?'开启声音':'关闭声音']] as const){
-    const x=w-pad-(btn+gap)*j-btn/2,y=top+hh/2+p.button(id,label,x-btn/2,top+(hh-btn)/2,btn,btn)
+    const simple=ui.trial||ui.cloud
+    if(simple&&id!=='pause')continue
+    const x=w-pad-(btn+gap)*j-btn/2,y=top+hh/2+p.button(id,simple?'菜单':label,x-btn/2,top+(hh-btn)/2,btn,btn)
     const rr=(mobile?20:25)
     medallion(p,x,y,rr,p.hover===id)
     p.icon(ic,x,y,mobile?23:27)

@@ -20,6 +20,7 @@ export async function harborLights({p,read,folder,desktop}){
   const snap=async name=>p.screenshot({path:folder+'lights-'+name+'.png',scale:'css'})
   try{
     await hit('close')
+    if(p.cloudRead){await hit('pause');await hit('hub')}
     await hit('arcade')
     if(groupedGames&&!await p.locator('[data-action="lampNight"]').count())await hit('games-0')
     await hit('lampNight')
@@ -102,6 +103,7 @@ export async function harborLights({p,read,folder,desktop}){
     }
     await hit('back')
     await hit('close')
+    if(p.cloudRead&&await p.locator('[data-action=collection]').count())await hit('close')
     await hit('go-homeward')
     const end=await read()
     assert.deepEqual(end.study,seed.study)

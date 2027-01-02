@@ -197,7 +197,7 @@ test('T170 V0.74 最高旗在途仍可单箭收弓，新版再战才织帆，跨
  let s=old.full('2-2')
  for(let i=0;i<6;i++)s=old.race(old.next(s)).state
  const before=old.next(s)
- const backup=archive(before.state).replace('"version":"0.99.12"','"version":"0.74.0"')
+ const backup=archive(before.state).replace('"version":"0.99.13"','"version":"0.74.0"')
  const resumed=play(inspectArchive(backup,s.mode))
  s=old.race(resumed).state
  assert.equal(log(s).sail,undefined)

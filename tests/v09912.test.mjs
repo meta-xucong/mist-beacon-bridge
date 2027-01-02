@@ -72,9 +72,9 @@ test('回访只标本岛真实未接回的小船。未通关、暂离、旧档�
 })
 test('上一版导出直接恢复，不能混入将来版或无题库的档案',()=>{
   const v=JSON.parse(archive(album))
-  assert.equal(v.version,'0.99.12')
-  assert.ok(inspectArchive(JSON.stringify({...v,version:'0.99.11'}),album.mode))
-  for(const edit of [{version:'0.99.120'},{version:'0.99.13'},{catalog:undefined}])
+  assert.equal(v.version,'0.99.13')
+  for(const version of ['0.99.11','0.99.12'])assert.ok(inspectArchive(JSON.stringify({...v,version}),album.mode))
+  for(const edit of [{version:'0.99.120'},{version:'0.99.14'},{catalog:undefined}])
     assert.throws(()=>inspectArchive(JSON.stringify({...v,...edit}),album.mode))
 })
 test('十级回访时，航程、船组和灯贝各用独立宽度，试算不写档',()=>{

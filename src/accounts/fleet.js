@@ -8,7 +8,7 @@ export const messages={
 }
 const looks={F01:5,F02:3,F03:6,F04:4}
 export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,ui}){
-  const {title,btn,link,hero,icon,small,plain,list,time,submit,form,password,row,deviceType,raceDoor}=ui
+  const {recovery,title,btn,link,hero,icon,small,plain,list,time,submit,form,password,row,deviceType,practice}=ui
   const id=()=>session().ship.id
   let rows=[],drafts=[],locals=[],book=[],pending,choice,source,plan,journey,permit,who,proof,lease,selected
   let shell,ended=false,lastBeat=0,disconnected=false,verifying=false
@@ -24,10 +24,10 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     const next=s.phase==='question'?'等你答题':s.screen==='finish'?'已通关':s.screen==='fight'?
       ({invite:'邀请伙伴',won:'领奖',lost:'再挑战'}[s.phase]||'继续战斗'):
       ({starter:'选伙伴',map:'选关',story:'听故事',crew:'看伙伴',shop:'逛商店',evolved:'看进化'}[s.screen]||'出发')
-    return plain((short?'':(s.mode==='pinyin'?'星光':'蓝帆')+s.lap+'轮 · ')+s.node+'  '+next)
+    return plain((short?'':'已过 '+s.done+' 关 · ')+s.node+'  '+next)
   }
   const card=(s,label,key,note='',device)=>{
-    const pic=device!=null?icon('device'+device,46):icon('pet'+(looks[s.lead]??(session().ship?.icon||0)),46)
+    const pic=device!=null?icon('device'+device,46):!s.lead?icon('mark2',46):icon('pet'+(looks[s.lead]??(session().ship?.icon||0)),46)
     const html=pic+`<span class="grow"><b>${plain(label)}${s.pet?' · '+plain(s.pet):''}</b><small>${passage(s)}</small>${note?'<small>'+plain(note)+'</small>':''}</span>`
     return key?btn(key,html+icon('arrow',22),'ship'):`<div class="desc">${html}</div>`
   }
@@ -37,8 +37,15 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     return `<span class="${n===6?'lit':''}">${icon(n===6?'mark1':'mark5',31)}<i><em style="width:${n/6*100}%"></em></i></span>`
   }).join('')}</div>`
   const download=(body,name)=>tools.files.download(body,'灯塔队-'+name+'-'+Date.now()+'.json')
-  const family=()=>`<div class="row">${link('login','家长换船')}${link('leave','退出这台')}</div>`
-  const imports=()=>`<div class="pair">${btn('seaOld','本机进度')}${btn('seaFile','导入备份')}</div>`
+  const family=()=>`<div class="row">${link('login','家长管理')}${link('leave','退出登录')}</div>`
+  function oldSource(){
+    try{
+      if(localStorage.getItem('harbor-ship-'+id()+'/voyage-mode'))return 'seaOld'
+      if(localStorage.getItem('harbor-voyage-mode'))return 'seaGuest'
+    }catch{}
+    return ''
+  }
+  const imports=()=>oldSource()?`<div class="pair">${btn(oldSource(),'找回旧进度')}${btn('seaFile','导入备份')}</div>`:btn('seaFile','导入备份')
   const active=()=>drafts.filter(needsAttention)
   const saved=d=>decode(tools,d)
   function intact(d){
@@ -119,6 +126,19 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     try{return !!localStorage.getItem('mist-hold-'+id()+'-'+d.id)}catch{return false}
   }
   const diverged=(r,d)=>needsAttention(d)&&(!intact(d)||held(d)||!r||d.rev!==r.rev||d.term!==r.term)
+  let requested
+  const destination=()=>'mist-return-'+session().tag
+  function startOver(r){
+    if(active().length)return show('syncFirst',title('原进度还没传完','seaHome')+
+      localCard(active()[0])+btn('seaPlay-'+rows.indexOf(r),'接着玩并同步','go')+link('seaMap','我的进度'))
+    if(r.busy)return show('busySlot',title('另一台设备在玩')+card(r.summary,'原进度保留')+
+      btn('seaPlay-'+rows.indexOf(r),'接到这里继续','go')+link('seaHome','返回'))
+    if(rows.length>=5)return show('full',title('五个位置已满')+card(r.summary,'原进度已保留')+
+      btn('seaMap','查看和备份','go')+btn('tryFull','直接试玩 · 不保存')+btn('login','家长管理')+link('seaHome','返回'))
+    requested={slot:r.id,base:r.rev,term:r.term,permit,rid:nonce()}
+    show('branch',title('从头开始？')+card(r.summary,'原进度保留')+
+      `<div class="desc fresh-party"><span>${[5,3,6].map(i=>icon('pet'+i,36)).join('')}</span><span class="grow"><b>新的冒险</b><small>第一岛 · 重新选伙伴</small></span></div>`+btn('seaBranch','从头开始','go')+link('seaHome','取消'))
+  }
   async function lobby(){
     if(session().cold){
       const d=await readSlot(id(),session().slot)
@@ -135,21 +155,23 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     if(d&&diverged(r,d))return split(r,d)
     const s=d?tools.logbook(saved(d)):r?.summary
     const p=session().ship
-    const label=s?passage(s,true):'云存档 · 新航程'
-    let hasLocal=false
-    if(!r)try{hasLocal=!!localStorage.getItem('harbor-ship-'+id()+'/voyage-mode')}catch{}
-    const primary=r?btn('seaPlay-'+rows.indexOf(r),icon('play',24)+(r.busy?'接过这艘船':'继续冒险'),'go'):
-      hasLocal?btn('seaOld',icon('mark2',32)+'带上本机冒险','go'):btn('seaStart',icon('play',24)+'开始冒险','go')
-    const more=hasLocal?`<div class="pair">${btn('seaStart','开新航程')}${btn('seaFile','导入备份')}</div>`:imports()
-    show('lobby',title('我的船')+hero(p.icon,label,p.name)+(s?route(s):'')+primary+raceDoor()+
-      (r?btn('seaMap',icon('cloud',24)+'我的航程 · '+rows.length+'/5'):more+link('seaLocal','只在本机玩'))+
-      (d?small('本机有 '+d.pending.length+' 步待同步'):'')+family())
+    const label=s?passage(s,true):'第一岛 · 选伙伴'
+    let intent=''
+    try{intent=sessionStorage.getItem(destination());sessionStorage.removeItem(destination())}catch{}
+    if(intent==='shelf')return shelf()
+    if(intent==='practice')return practice()
+    if(r&&!d&&!r.busy&&intent==='play/'+r.id&&r.id===choice?.id)return play(r)
+    const primary=r?btn('seaPlay-'+rows.indexOf(r),icon('play',24)+(r.busy?'在这里接着玩':'继续游戏'),'go'):
+      btn('seaStart',icon('play',24)+'开始游戏','go')
+    const more=r?`<div class="pair">${btn('seaNew','从头开始')}${btn('seaMap',icon('cloud',22)+'我的进度')}</div>`:btn('seaMap',oldSource()?'找回旧进度':'导入备份')
+    show('lobby',title('雾海灯塔队')+hero(s&&!s.lead?'Empty':looks[s?.lead]??p.icon,label,s?.pet||p.name)+(s?route(s):'')+
+      primary+more+(d?small('本机有 '+d.pending.length+' 步待同步'):'')+recovery()+family())
   }
   function shelf(){
-    show('shelf',title('我的航程','seaHome')+list(rows.map((r,i)=>card(r.summary,
-      r.id===choice?.id?'在玩':'航程 '+(i+1),'seaRow-'+i,detail(r))))+
+    show('shelf',title('我的进度','seaHome')+list(rows.map((r,i)=>card(r.summary,
+      r.id===choice?.id?'在玩':'进度 '+(i+1),'seaRow-'+i,detail(r))))+
       (active().length?btn('seaPending','待同步 · '+active().length):'')+
-      imports()+link('seaLocal','只在本机玩')+family())
+      imports()+family())
   }
   const guarded=(r,fn)=>{
     const d=active().find(d=>d.id===r.id)
@@ -232,7 +254,7 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
     who=p
     rows=res.slots
     show('cloudManage',title('云存档','edit-'+p.id)+row(p.name,p.cloud?'已开启 · '+rows.length+'/5':'已关闭','pet'+p.icon)+
-      small('保存整份冒险，包含答题和学习记录。关闭后停止同步，云档保留。')+
+      small('保存冒险和学习记录。关闭后保留云档，重新开启才能继续。')+
       btn('toggleCloud',p.cloud?'关闭同步':'同意并开启',p.cloud?'':'go')+
       list(rows.map((r,i)=>card(r.summary,'航程 '+(i+1),'wipeSlot-'+i,detail(r)))))
   }
@@ -252,9 +274,14 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
       // again inside the transaction that takes ownership.
       return launch({id:pass.slot},pending)
     }
-    if(k==='seaLocal'){
-      forgetPass()
-      return embark()
+    if(k==='seaNew'&&choice)return startOver(choice)
+    if(k==='seaBranch'&&requested){
+      const result=await api('branch',requested)
+      requested=undefined
+      await refresh()
+      const r=rows.find(x=>x.id===result.slot)
+      ensure(r)
+      return play(r)
     }
     if(k==='seaStart')return add({rid:nonce(),body:tools.archive(tools.fresh('island'))})
     if(k==='seaPlay')return play(rows[i])
@@ -298,7 +325,30 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
       btn('seaSave','下载备份')+btn('seaHome','先保留','go')+link('seaClear','确认放弃未上传的进度'))
     if(k==='seaClear'){await clearPending();return lobby()}
   }
-  return {lobby,act,admin,deletion,get target(){return plan},
+  // Keep the original panel and any half-entered answer until confirmation succeeds.
+  async function branch(){
+    if(!journey||!available()||journey.away||session().cold)return '联网后再开，原进度还在'
+    try{
+      await journey.sync()
+      if(!available()||journey.away)return '等云朵打勾后再试'
+      if(!permit)await refresh()
+      const d=await readSlot(id(),selected)
+      if(!d||needsAttention(d))return '等云朵打勾后再试'
+      if(!requested||requested.slot!==selected||requested.base!==d.rev||requested.term!==d.term)
+        requested={slot:selected,base:d.rev,term:d.term,permit,rid:nonce()}
+      const result=await api('branch',requested)
+      try{sessionStorage.setItem(destination(),'play/'+result.slot)}catch{}
+      await journey.leave().catch(()=>{})
+      ended=true
+      restart()
+      return ''
+    }catch(e){
+      if(e.message==='CAPACITY')return '位置已满，回首页管理进度'
+      if(e.message==='OFFLINE'||e.message==='SERVICE')return '还没确认，请回首页核对'
+      return '进度有变化，请回首页核对'
+    }
+  }
+  return {lobby,act,admin,deletion,branch,get target(){return plan},
     get running(){return !!journey},
     canStay(){
       if(!journey||!localPermit())return false
@@ -313,5 +363,12 @@ export function fleet({show,session,alive,tools,embark,lock,restart,post,paint,u
       if(disconnected||journey.away){disconnected=false;await journey.resume()}
       if(!journey.away)verifying=false
     },
-    leave:async()=>{if(journey)await journey.leave();ended=true;restart()}}
+    leave:async target=>{
+      try{
+        if(journey)await journey.leave()
+        if(target==='shelf'||target==='practice')sessionStorage.setItem(destination(),target)
+      }catch{/* A failed handoff must always return to the saved list. */}
+      ended=true
+      restart()
+    }}
 }

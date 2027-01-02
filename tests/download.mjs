@@ -48,6 +48,20 @@ try{
   context.on('request',req=>{if(/^https?:/.test(req.url()))remote.push(req.url())})
   const p=await page(context,390,784)
   p.useTouch=true
+  if(html.toString().includes('V0.99.13')){
+    assert.equal(await p.locator('[data-action=official]').count(),1)
+    p.manualPlot=true
+    await tap(p,'start');await tap(p,'adopt-F02');await tap(p,'keep-book');await tap(p,'plot-exit')
+    await tap(p,'pause');await tap(p,'continueGame');p.manualPlot=false
+    await tap(p,'sail-1-1');if(await p.locator('[data-action=land]').count())await tap(p,'land');await tap(p,'charge')
+    await p.setViewportSize({width:771,height:221})
+    await p.waitForSelector('#wrap[data-layout=side]')
+    assert.ok(await p.locator('[data-action=option-A]').count())
+    await p.reload();await p.waitForSelector('[data-action=start]')
+    assert.equal(await p.evaluate(async()=> (await indexedDB.databases()).length),0)
+    assert.deepEqual(errors,[]);assert.deepEqual(remote,[])
+    console.log('PASS',browser.version(),ids.size,'离线试玩、横屏首题、重新进入不留记录')
+  }else{
   const readGame=()=>boardRead(p,'personal-v1/island')
   const play=async(...keys)=>{for(const key of keys)await tap(p,key,390)}
   await play('start','adopt-F02')
@@ -73,4 +87,5 @@ try{
   assert.deepEqual(errors,[])
   assert.deepEqual(remote,[])
   console.log('PASS',browser.version(),ids.size,'全册、账号版入口、离线选书、首战、续题与保存',before.rev,after.rev)
+  }
 }finally{await browser.close()}

@@ -16,7 +16,7 @@ assert.ok(isDeepStrictEqual(official,expand(JSON.parse(data[1]))),'Packaged bank
 assert.deepEqual(official.tutors,JSON.parse(text('src/domain/studyCues.json')))
 installLibrary(official)
 const html=text('dist/雾海灯塔队-个人题库.html')
-assert.ok(html.includes('V0.99.12 · 逆潮归航 · 个人题库'))
+assert.ok(html.includes('V0.99.13 · 逆潮归航 · 个人题库'))
 assert.ok(!html.includes('id="source"')&&!html.includes('xgteacher-self-study-skills/data/kgraph/'))
 const ids=new Set(html.match(/Q_[a-z0-9_]+_rjb_[a-z0-9_]+/g)??[])
 assert.deepEqual(ids,new Set(official.items.map(q=>q.id)))

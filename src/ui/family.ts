@@ -267,6 +267,12 @@ export function familyPanel(p:Paint,u:Frame,w:number,h:number){
       title('档案管理')
       p.sprite(m.player.index,c,y+135,93)
       line(old,184)
+      if(u.trial||u.cloud){
+        if(u.cloud)row('profiles','我的进度',215)
+        row('newLap','从头开始',275)
+        row('back','返回',432,true)
+        break
+      }
       row('profiles','切换档案',215)
       if(u.portable&&m.isVoyage)row('copy-menu','备份与导入',275,true)
       row('reset','清除本轮记录…',353)

@@ -50,7 +50,7 @@ test('V095 兼容未出发和已过关的上一版档案，不能凭换版本再
   const {story,joined}=rescue()
   for(const s of [story,joined]){
     const raw=JSON.parse(archive(s))
-    assert.equal(raw.version,'0.99.12')
+    assert.equal(raw.version,'0.99.13')
     raw.version='0.94.0'
     const restored=inspectArchive(JSON.stringify(raw),s.mode)
     assert.deepEqual(restored.growth,s.growth)

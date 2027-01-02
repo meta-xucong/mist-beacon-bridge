@@ -198,3 +198,26 @@
  #crew .xpTri button{padding:4px}
  #crew .xpField{max-width:min(100%,max(242px,49vh))}
 }
+
+#crew .box:focus{outline:none}
+#crew[data-screen="welcome"] button{min-height:76px;gap:16px;font-size:21px}
+#crew[data-screen="welcome"] button span{display:grid;text-align:left;gap:3px}
+#crew[data-screen="welcome"] button small{display:block;font-size:14px;letter-spacing:0}
+#crew[data-screen="welcome"] button.go small{color:#663507}
+#crew .pair button{min-width:0}
+@media(max-height:530px) and (min-width:540px){
+  #crew[data-screen="welcome"] .box,#crew[data-screen="lobby"] .box{width:min(760px,100%);grid-template-columns:42% 1fr;gap:7px 18px;padding:18px 26px}
+  #crew:is([data-screen="welcome"],[data-screen="lobby"]) .title{grid-area:1/1}
+  #crew:is([data-screen="welcome"],[data-screen="lobby"]) .hero{grid-area:2/1/6/2;align-self:stretch;height:auto;min-height:108px}
+  #crew:is([data-screen="welcome"],[data-screen="lobby"]) .box>*:not(.hero,.skin,.title){grid-column:2}
+  #crew[data-screen="welcome"] button{min-height:88px}
+}
+
+#crew .fresh-party>span:first-child{display:flex}
+#crew .fresh-party .art+.art{margin-left:-12px}
+#crew[data-screen="welcome"] .hero strong{white-space:nowrap;font-size:clamp(21px,6vw,26px)}
+#crew[data-screen="welcome"] .form-msg:empty{display:none}
+
+#crew .secret{position:relative;min-width:0}
+#crew .secret input{padding-right:61px}
+#crew .secret button.link{position:absolute;bottom:2px;right:4px;color:#155068;font-size:14px}

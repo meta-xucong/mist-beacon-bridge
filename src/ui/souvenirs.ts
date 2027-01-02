@@ -92,7 +92,7 @@ export function souvenirs(p:Paint,u:Frame,w:number,h:number){
     if(m.allCleared)p.pill('weave',u.woven?(u.reduced?'收起星路':'再织一次'):'织星路',x,last-56,B,48,false,16)
     const gap=m.canReplay?Math.floor(B*.42)+6:0
     p.pill('closePhoto','收好合影',x,last,B-gap,50,true,17)
-    if(m.canReplay)p.pill('newLap',m.lap<(u.furthest??1)?'继续下一轮':'再玩一遍',x+B-gap+6,last,gap-6,50,false,15)
+    if(m.canReplay)p.pill('newLap',u.trial||u.cloud?'从头开始':m.lap<(u.furthest??1)?'继续下一轮':'再玩一遍',x+B-gap+6,last,gap-6,50,false,15)
     return
   }
 
@@ -115,10 +115,13 @@ export function souvenirs(p:Paint,u:Frame,w:number,h:number){
   objectArt(p,'shell',c-85,stats,23)
   p.text(String(m.shells),c-52,stats,17,gold)
   p.text('信物  '+m.earned.length,c+51,stats,16,mint)
-  p.pill('go-photo','合影   '+m.roster.length+'/10',x,last-117,B,50,true,18)
+  const wardrobe=(u.trial||u.cloud)&&m.total>=6&&m.screen==='map'&&!m.suspended
+  const photoW=wardrobe?Math.floor((B-6)*.57):B
+  p.pill('go-photo','合影   '+m.roster.length+'/10',x,last-117,photoW,50,true,18)
+  if(wardrobe)p.pill('shop','船饰',x+photoW+6,last-117,B-photoW-6,50,false,17)
   const span=(B-12)/3
   p.pill('records','战绩',x,last-59,span,48,false,16)
   p.pill('journal','手帐',x+span+6,last-59,span,48,false,16)
   p.pill('ending','回看点灯',x+2*span+12,last-59,span,48,false,15,!m.all||!!m.locked||!!m.suspended||m.screen!=='map')
-  p.pill('back','回港口',x,last,B,48,false,16)
+  p.pill('back','返回',x,last,B,48,false,16)
 }

@@ -12,7 +12,7 @@ import QRCode from 'qrcode-generator'
 import {Paint,gold,mint} from '../ui/paint.ts'
 import {panel,artPart,tablet,keySkin} from '../ui/atelier.ts'
 import {portrait} from '../ui/wildArt.ts'
-import {address,shipName,passwordOK,portraits,devices,validKey,validId,maxShips} from '../domain/identity.mjs'
+import {accountId,username,shipName,passwordOK,portraits,devices,validKey,validId,maxShips} from '../domain/identity.mjs'
 
 const pier=new URL('./',location.href)
 const siteID=pier.pathname==='/'?pier.origin:pier.href
@@ -34,14 +34,14 @@ const title=(s,back)=>`<div class="title">${back?btn(back,icon('back',25),'link'
 const hero=(i,top,v)=>`<div class="hero">${skin('hero'+i)}<small>${top}</small><strong>${plain(v)}</strong></div>`
 const portraitId=i=>'pet'+i
 const deviceType=()=>matchMedia('(pointer:coarse)').matches?Math.min(innerWidth,innerHeight)>=660?2:1:0
-const remember=`<label class="check"><input name="remember" type="checkbox">我的设备，记住这艘船 30 天</label>`
-const email=`<label>家长邮箱<input required name="email" type="email" maxlength="254" autocomplete="username" placeholder="name@example.com" autocapitalize="none" spellcheck="false"></label>`
+const remember=`<label class="check"><input name="remember" type="checkbox">在这台设备记住我 30 天</label>`
+const email=`<label>账号<input required name="email" type="text" maxlength="254" autocomplete="username" placeholder="账号名或原邮箱" autocapitalize="none" spellcheck="false"></label>`
 const password=(fresh=false,label='密码')=>`<label>${label}<input required type="password" name="${fresh?'newPass':'password'}" maxlength="256" autocomplete="${fresh?'new-password':'current-password'}" placeholder="${fresh?'至少 15 个字符，可以用长句':'输入密码'}"></label>`
 const newPassword=()=>password(true,'设置密码')+`<label>再输一次<input required name="repeat" type="password" maxlength="256" autocomplete="new-password"></label>`
 const form=(k,c)=>`<form data-form="${k}">${c}</form>`
 const message={
   ...messages,
-  EMAIL:'请填写完整的邮箱地址。',PASSWORD:'用 15 到 128 个字符，试试不易猜的长句。',DIFFERENT:'两次密码不同，请再核对一次。',CREDENTIAL:'邮箱或密码不对，请再试一次。',
+  EMAIL:'账号用 2 到 20 个字，可用汉字、字母、数字或下划线。',ACCOUNT_USED:'账号已有人用，换一个或直接登录。',PASSWORD:'用 15 到 128 个字符，试试不易猜的长句。',DIFFERENT:'两次密码不同，请再核对一次。',CREDENTIAL:'账号或密码不对，请再试一次。',
   NAME:'船名用 1 到 8 个汉字、字母或数字。',NAME_USED:'这艘船已有名字相同的伙伴，换个名字吧。',FULL:'家里已经有五艘船了。',DEVICES:'授权已满，请先从设备页移除一台。',LAST:'至少保留一艘可以玩的船。',
   RECOVERY:'文件不匹配或已更换。请选择最近保存的找回文件。',FILE:'请先保存新的找回文件。',UNCHANGED:'请换一个不同的新密码。',EXPIRED:'这次请求已结束。请在新设备上重新发起。',
   RATE:'尝试过于频繁，请稍后重试。',BUSY:'港口有点忙，等一会儿再试。',STALE_DEVICE:'这台设备已经退出。请返回刷新。',DENIED:'这艘船暂时不能使用。',OFFLINE:'暂时连不上。重新连接后再试。',SERVICE:'保存未确认，请重新打开核对。'
@@ -82,7 +82,7 @@ function paintCrew(root,images){
       ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
       const size=Math.min(w*.435,h*.87)
       artPart(p,'boat',w*.735,h*.51,size)
-      pet(+k.at(-1),w*.735+size*.17,h*.51+size*.14,size*.5)
+      if(k!=='heroEmpty')pet(+k.at(-1),w*.735+size*.17,h*.51+size*.14,size*.5)
       p.star(w*.87,h*.19,6,gold);p.star(w*.55,h*.6,5,mint)
     }else if(k.startsWith('mark')){
       const j=+k.at(-1)
@@ -112,7 +112,7 @@ function paintCrew(root,images){
         ctx.moveTo(w*.36,h*.48);ctx.lineTo(x,h*.33);ctx.lineTo(w*.64,h*.48)
       }else{ctx.moveTo(w*.34,h*.54);ctx.lineTo(w*.46,h*.65);ctx.lineTo(w*.66,h*.39)}
       ctx.stroke()
-    }else p.icon(k==='arrow'?'go':k,x,y,w*.75,k==='arrow'?gold:k==='play'||c.closest('.go')?'#593005':mint)
+    }else p.icon(k==='arrow'?'go':k,x,y,w*.75,k==='arrow'?gold:c.closest('.go')?'#593005':mint)
   }
 }
 
@@ -126,7 +126,7 @@ function rescue(downloaded){
   return btn('download',icon('lock',24)+'保存找回文件','go')+small('忘记密码时用。交给家长单独保管。')+
     `<label class="check"><input type="checkbox" name="safe" ${downloaded?'':'disabled'} required>我已保存这份文件</label>`
 }
-const mask=s=>s.slice(0,1)+'…@'+s.split('@')[1]
+const mask=s=>!s.includes('@')?plain(s):s.slice(0,1)+'…@'+s.split('@')[1]
 const shortId=id=>id.slice(-4).toUpperCase()
 const time=n=>new Date(n).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
 // After the service confirms removal, limit cleanup to this exact household snapshot.
@@ -157,6 +157,7 @@ function gate(images,resolve,tools){
   wrap.style.display='none'
   document.body.append(root)
   let session={role:'guest',tag:''},screen='',selected=0,player,invitation,waiting,candidate,downloaded='',savedFor='',busy=false,playing=false,blocked=false
+  const directLogin=location.hash==='#login'
   let linkKey=location.hash.slice(1).startsWith('board=')?location.hash.slice(7):''
   if(!validKey(linkKey))linkKey=''
   if(location.hash)history.replaceState(null,'',location.pathname)
@@ -206,11 +207,15 @@ function gate(images,resolve,tools){
     prepareFile(false)
     root.scrollTop=0
     paint()
+    const section=find('.box')
+    section.tabIndex=-1
+    section.setAttribute('aria-label',find('h1')?.textContent||'雾海灯塔队')
+    section.focus({preventScroll:true})
   }
   function update(r){
     if(blocked)return
     const old=session.tag
-    if(old!==r.tag){forgetPass();honors?.stop();honors=undefined}
+    if(old!==r.tag){recoveryCard=undefined;forgetPass();honors?.stop();honors=undefined}
     session=r
     if(old!==r.tag)channel?.postMessage({changed:true})
   }
@@ -220,6 +225,7 @@ function gate(images,resolve,tools){
     try{window.speechSynthesis?.cancel()}catch{}
     location.replace(location.pathname)
   }
+  let recoveryCard
   let honors
   function service(){
     const pid=session.ship?.id
@@ -238,10 +244,8 @@ function gate(images,resolve,tools){
       return {now,allowed:false,map:{...course(Math.floor(week/weekMs)),week}}
     }}
   const drills=league(practice),trips=ports(practice)
-  const raceDoor=()=>'<div class="pair">'+btn('awHall',icon('raceCup',30)+(session.ship.honors?'全服冒险榜':'我的冒险榜'),'shortcut')+
-    btn('practiceHall',icon('raceGear_0',29)+'练习场','shortcut')+'</div>'
   const sea=fleet({show,session:()=>session,alive:()=>!blocked,tools,embark,lock,restart,post,
-    paint:el=>paintCrew(el,images),ui:{title,btn,link,hero,icon,small,plain,list,time,submit,form,password,row,deviceType,raceDoor}})
+    paint:el=>paintCrew(el,images),ui:{recovery:()=>recoveryCard?link('saveCard','保存找回文件'):'',title,btn,link,hero,icon,small,plain,list,time,submit,form,password,row,deviceType,practice:()=>drills.run('rcHall')}})
   async function embark(cloud){
     if(blocked)return
     if(!cloud){
@@ -256,17 +260,20 @@ function gate(images,resolve,tools){
       }
     }
     playing=true
+    recoveryCard=undefined
     root.hidden=true
     root.replaceChildren()
     wrap.style.display=''
     const s=session.ship
-    const leave=cloud?sea.leave:restart
+    if(!cloud){
+      honors?.stop()
+      resolve({space:'',name:'试玩',trial:true,leave:restart,allowed:()=>!blocked&&playing})
+      return
+    }
+    if(!s)return lock('请开启云存档')
     const honor=service()
-    if(cloud)cloud.honor=honor
-    // The guest's local voyage must survive a disconnected reload too.
-    if(!s)void cacheShell()
-    if(s&&!s.cloud&&session.remember&&!session.cold){rememberPass(session,null);void cacheShell()}
-    resolve({space:s?'-ship-'+s.id:'',name:s?.name||'本机冒险',cloud,honor,leave,allowed:()=>!blocked&&playing})
+    cloud.honor=honor
+    resolve({space:'-ship-'+s.id,name:s.name,cloud,honor,branch:sea.branch,leave:sea.leave,allowed:()=>!blocked&&playing})
   }
   async function welcome(){
     if(session.role==='player'||session.role==='admin'){
@@ -280,23 +287,17 @@ function gate(images,resolve,tools){
     }
     if(session.role==='player'){
       const s=session.ship
-      let known=false
-      try{known=!!localStorage.getItem('harbor-ship-'+s.id+'/voyage-mode')}catch{}
-      service().connect()
-      if(s.cloud)return sea.lobby()
-      show('ready',title('我的船')+hero(s.icon,known?'本机进度':'本机新冒险',s.name)+
-        btn('enter',icon('play',25)+(known?'继续冒险':'上船出发'),'go')+raceDoor()+
-        `<div class="pair">${btn('login','家长换船')}${btn('leave','退出这台')}</div>`+
-        small((session.remember?'已记住这艘船 · 进度只存本机':'共用设备 · 玩完请退出')+' · '+shortId(session.tag)))
+      if(s.cloud){service().connect();return sea.lobby()}
+      show('ready',title('开启云存档')+hero(s.icon,'原进度还在本机',s.name)+
+        btn('login','家长登录并开启','go')+link('leave','退出登录'))
     }else if(session.role==='admin'){
       show('ships',title('谁来掌舵？')+small(mask(session.email)+' · 这台 '+shortId(session.tag))+list(activeShips(session).map(p=>shipCard(p,'board-'+p.id,'上船玩')))+
         (session.ships.length<maxShips?btn('new','添加一艘船','add'):'')+
         `<div class="pair">${btn('manage','管理玩家')}${btn('devices','授权设备')}</div>`+
         `<div class="row">${link('security','账号安全')}${link('leave','退出登录')}</div>`)
-    }else show('welcome',title('雾海灯塔队')+hero(0,'苔桥港','欢迎登船')+
-      btn('guest',icon('play',25)+'本机冒险','go')+
-      `<div class="pair">${btn('login',icon('cloud',24)+'邮箱登录')}${btn('request',location.protocol==='https:'?'家长扫码':'家长授权')}</div>`+
-      link('register','第一次来？注册家庭')+(location.protocol==='https:'?small('换设备接着玩，用同一账号开启云存档。') : ''))
+    }else show('welcome',title('雾海灯塔队')+hero(0,'第一岛 · 苔桥港','准备出发')+
+      btn('login',icon('cloud',31)+'<span>正式游戏<small>账号登录 · 自动保存</small></span>','go')+
+      btn('guest',icon('play',28)+'<span>直接试玩<small>不用登录 · 不保存</small></span>'))
   }
   async function home(){
     if(!linkKey)return welcome()
@@ -305,22 +306,35 @@ function gate(images,resolve,tools){
     show('approval',title('给新设备选船','abandon')+stamp(invitation)+small('核对两枚图案，只把船交给认识的人。')+
       list(activeShips(session).map(p=>shipCard(p,'approve-'+p.id,invitation.remember?'记住 30 天':'本次玩')))+link('reject','拒绝这台设备'))
   }
+  const credential=fresh=>`<div class="secret">${password(fresh,fresh?'设置密码':'密码')}${btn('reveal','显示','link','aria-label="显示密码"')}</div>`
   function login(){
-    show('login',title(linkKey?'家长先登录':'邮箱登录',linkKey?'abandon':'home')+
-      form('login',email+password()+submit('登录'))+
-      `<div class="row">${session.role==='guest'?link('recover','忘记密码'):link('leave','退出当前船')}${session.role==='guest'?link('register','注册家庭'):''}</div>`)
+    const normal=session.role==='guest'&&!linkKey
+    show('login',title(normal?'正式游戏':'家长登录',linkKey?'abandon':'home')+
+      form('login',email+credential(false)+(normal?remember:'')+submit('登录'))+
+      (normal?btn('register','注册账号')+`<div class="row">${link('recover','忘记密码')}${link('request','家长授权')}</div>`:
+        session.role==='player'?link('leave','退出登录'):''))
+  }
+  function register(){
+    show('register',title('注册账号','login')+
+      form('signup',email.replace('账号名或原邮箱','2–20 个字，汉字、字母或数字').replace('maxlength="254"','maxlength="20"')+
+        credential(true)+remember+small('自动保存冒险和学习记录到云端')+submit('注册并登录')))
+  }
+  function saveCard(email,key){
+    const file=new Blob([JSON.stringify({kind:'mist-recovery-1',site:siteID,email,key})],{type:'application/json'})
+    const el=document.createElement('a')
+    el.href=URL.createObjectURL(file)
+    el.download='灯塔队-找回文件-'+Date.now()+'.json'
+    root.append(el);el.click();el.remove()
+    setTimeout(()=>URL.revokeObjectURL(el.href),15000)
   }
   function backupForm(mode){
-    const signup=mode==='register',reset=mode==='recover',change=mode==='password'
-    const name=signup?'注册家庭':reset?'找回密码':change?'修改密码':'更换找回文件'
-    selected=0
+    const reset=mode==='recover',change=mode==='password'
+    const name=reset?'找回密码':change?'修改密码':'更换找回文件'
     const file=`<div class="file">${btn('read','选取原找回文件')}<input type="file" id="rescue" accept=".json,application/json" aria-label="原找回文件"></div>`
-    show(mode,title(name,signup?'home':reset?'login':'security')+
-      (signup&&location.protocol==='https:'?small('请家长用邮箱注册。云存档和上榜可分开选，找回文件请自己保管。'):'')+
-      form(mode,(signup||reset?email:password(false,'当前密码'))+(reset?file:'')+
-      (signup||reset||change?newPassword():'')+(signup?nameField('晴汐号')+faces(selected):'')+
-      (!signup?small('完成后旧文件失效，所有设备重新登录。'):'')+
-      rescue(false)+submit(signup?'注册并前往登录':reset?'重设密码':change?'确认修改':'确认更换')))
+    show(mode,title(name,reset?'login':'security')+
+      form(mode,(reset?email+file:password(false,'当前密码'))+
+      (reset||change?newPassword():'')+small('完成后旧文件失效，所有设备重新登录。')+
+      rescue(false)+submit(reset?'重设密码':change?'确认修改':'确认更换')))
   }
   function manage(){
     show('manage',title('管理玩家','home')+list(session.ships.map(p=>shipCard(p,'edit-'+p.id,p.off?'已停用 · 可恢复':'改名、换船徽')))+
@@ -337,7 +351,8 @@ function gate(images,resolve,tools){
       (p?.off?btn('erase','永久删除这艘船','link warn'):''))
   }
   function security(){
-    show('security',title('账号安全','home')+row(mask(session.email),'家长账号','lock')+btn('password','修改密码')+btn('rekey','重新生成找回文件')+
+    const alias=session.email.includes('@')&&!session.username?btn('bindName','设置账号名'):''
+    show('security',title('账号安全','home')+row(session.username||mask(session.email),'家长账号','lock')+alias+btn('password','修改密码')+btn('rekey','重新生成找回文件')+
       btn('logoutAll','让所有设备退出','link warn')+btn('close','注销家庭','link warn'))
   }
   async function showDevices(){
@@ -351,7 +366,7 @@ function gate(images,resolve,tools){
         const label=ship?plain(ship.name):'家长管理'
         return `<div class="desc">${icon(ship?'pet'+ship.icon:'lock',36)}<span class="grow"><b>${label} · ${devices[d.device]}</b><small>${d.waiting?'等待上船':shortId(d.id)+' · '+(d.remember?'个人':ship?'共用':'管理')+' · '+time(d.seen)}<br>到 ${time(d.until)}</small></span>${link('remove-'+i,'撤销')}</div>`
       })):small('还没有授权其他设备'))+
-      small(location.protocol==='https:'?'新设备点「家长扫码」，用家长手机扫图。':'新浏览器点「家长授权」，复制链接。')+
+      small(location.protocol==='https:'?'新设备点「家长授权」，用家长手机扫图。':'新浏览器点「家长授权」，复制链接。')+
       form('paste',`<label>或粘贴新设备的登船链接<input required name="url" type="url" autocomplete="off" placeholder="登船链接"></label>`+submit('查看请求')))
   }
   function waitPage(){
@@ -402,13 +417,26 @@ function gate(images,resolve,tools){
     }
     if(k==='wipeSlot')return sea.deletion(+value)
     if(k==='home')return welcome()
-    if(k==='enter'||k==='guest'){
-      if(k==='enter'&&!session.cold)await ask('touch')
-      return embark()
+    if(k==='reveal'){
+      const input=find('.secret input'),show=input.type==='password'
+      input.type=show?'text':'password'
+      const b=find('[data-act=reveal]')
+      b.textContent=show?'隐藏':'显示'
+      b.setAttribute('aria-label',b.textContent+'密码')
+      return
     }
+    if(k==='guest'&&session.role==='guest'||k==='tryFull'&&screen==='full')return embark()
     if(k==='login')return login()
-    if(k==='register'||k==='recover'||k==='password'||k==='rekey')return backupForm(k)
+    if(k==='register'&&session.role==='guest')return register()
+    if(k==='saveCard'&&recoveryCard){
+      saveCard(recoveryCard.email,recoveryCard.key)
+      return notify('找回文件请交给家长保管。',true)
+    }
+    if(k==='recover'||k==='password'||k==='rekey')return backupForm(k)
     if(k==='security')return security()
+    if(k==='bindName')return show(k,title('设置账号名','security')+
+      form(k,`<label>账号名<input name="username" required maxlength="20" placeholder="汉字、字母或数字"></label>`+
+        password(false,'当前密码')+small('原邮箱和找回文件仍可用')+submit('设置账号名')))
     if(k==='manage')return manage()
     if(k==='devices')return showDevices()
     if(k==='new')return edit()
@@ -425,12 +453,13 @@ function gate(images,resolve,tools){
     if(k==='board'||k==='approve'){
       player=session.ships.find(p=>p.id===value)
       const own=k==='board'
+      if(!own&&!player.cloud)return show('needCloud',title('需要云存档','checkLink')+row(player.name,'先在管理玩家中开启云存档','pet'+player.icon)+btn('manage','管理玩家','go'))
       show(k,title(own?'在这里玩':'允许这台设备？',own?'home':'checkLink')+
         hero(player.icon,own?(player.cloud?'云存档':'我的冒险'):devices[invitation.device],player.name)+
-        (own?form('select',(player.cloud?'':`<label class="check"><input type="checkbox" name="cloud">开启云存档，含冒险和学习记录</label>`)+
+        (own?form('select',(player.cloud?'':`<label class="check"><input type="checkbox" name="cloud" required>开启云存档，含冒险和学习记录</label>`)+
           remember+permissions(player)+submit('上船出发')):stamp(invitation)+small(invitation.remember?'记住 30 天':'只授权这次会话')+btn('allow','确认授权','go'))+
         (own||player.cloud?small('个人设备记住这艘船后，断网可玩 24 小时。'):'')+
-        (own?'':small(player.cloud?'已开启云存档':'只存这台设备。')))
+        (own?'':small('已开启云存档')))
       if(own&&selections){
         find('[name=remember]').checked=selections.remember
         if(find('[name=cloud]'))find('[name=cloud]').checked=!!selections.cloud
@@ -487,20 +516,15 @@ function gate(images,resolve,tools){
     }
     if(k==='read')return find('#rescue').click()
     if(k==='download'){
-      const f=find('form'),a=new FormData(f),em=session.email||address(a.get('email'))
+      const f=find('form'),a=new FormData(f),em=session.email||accountId(a.get('email'))
       if(!em)fail('EMAIL')
       if(a.has('newPass')){
         if(!passwordOK(a.get('newPass'),em))fail('PASSWORD')
         if(a.get('newPass')!==a.get('repeat'))fail('DIFFERENT')
       }
       if(screen==='recover')await original(em)
-      if(screen==='register'&&!shipName(a.get('shipname')))fail('NAME')
-      const next=downloaded&&savedFor===em?downloaded:random(),file=new Blob([JSON.stringify({kind:'mist-recovery-1',site:siteID,email:em,key:next})],{type:'application/json'})
-      const el=document.createElement('a')
-      el.href=URL.createObjectURL(file)
-      el.download='灯塔队-找回文件-'+Date.now()+'.json'
-      root.append(el);el.click();el.remove()
-      setTimeout(()=>URL.revokeObjectURL(el.href),15000)
+      const next=downloaded&&savedFor===em?downloaded:random()
+      saveCard(em,next)
       downloaded=next;savedFor=em
       prepareFile(true)
       find('[name=safe]').scrollIntoView({block:'center'})
@@ -511,12 +535,13 @@ function gate(images,resolve,tools){
     if(!file||file.size>2048)fail('RECOVERY')
     let content
     try{content=JSON.parse(await file.text())}catch{fail('RECOVERY')}
-    if(content?.kind!=='mist-recovery-1'||content.site!==siteID||content.email!==em||!validKey(content.key))fail('RECOVERY')
+    if(content?.kind!=='mist-recovery-1'||content.site!==siteID||!validKey(content.key))fail('RECOVERY')
+    if(content.email!==em)fail('RECOVERY')
     return content.key
   }
   async function submitForm(f){
     const fields=new FormData(f),kind=f.dataset.form
-    const em=address(fields.get('email')),pass=fields.get('password'),fresh=fields.get('newPass')
+    const em=accountId(fields.get('email')),pass=fields.get('password'),fresh=fields.get('newPass')
     if(kind==='adventurePermit'){
       update(await ask(kind,{player:player.id,enabled:fields.has('enabled'),visible:fields.has('visible'),roster:session.roster}))
       return act(permitBack)
@@ -525,8 +550,32 @@ function gate(images,resolve,tools){
       update(await ask(kind,{player:player.id,slot:sea.target.id,base:sea.target.rev,password:pass,confirm:fields.has('confirm')}))
       return act('cloudManage')
     }
+    if(kind==='bindName'){
+      update(await ask(kind,{username:fields.get('username'),password:pass}))
+      return security()
+    }
+    if(kind==='signup'){
+      if(!username(em))fail('EMAIL')
+      if(!passwordOK(fresh,em))fail('PASSWORD')
+      const key=random()
+      update(await ask('signup',{email:em,password:fresh,recovery:key,device:deviceType(),remember:fields.has('remember')}))
+      recoveryCard={email:em,key}
+      return welcome()
+    }
     if(kind==='login'){
+      const direct=session.role==='guest'&&!linkKey
       update(await ask('login',{device:deviceType(),email:em,password:pass}))
+      const ships=activeShips(session)
+      if(direct&&ships.length===1){
+        if(!ships[0].cloud)return act('board-'+ships[0].id)
+        try{
+          update(await ask('select',{player:ships[0].id,device:deviceType(),remember:fields.has('remember')}))
+        }catch(e){
+          if(e.message!=='DEVICES')throw e
+          showDevices()
+          return notify(message.DEVICES)
+        }
+      }
       return home()
     }
     if(kind==='save'){
@@ -551,9 +600,9 @@ function gate(images,resolve,tools){
     if(kind==='select'||kind==='request'){
       const params={device:deviceType(),remember:fields.has('remember')}
       if(kind==='select'){
-        if(!player.cloud&&fields.has('cloud'))update(await ask('consent',{player:player.id,enabled:true}))
+        if(!player.cloud)update(await ask('consent',{player:player.id,enabled:true}))
         update(await ask('select',{player:player.id,...params}))
-        return session.ship.cloud||session.ship.honors?welcome():embark()
+        return welcome()
       }
       waiting=await ask('pair',params)
       return waitPage()
@@ -566,13 +615,6 @@ function gate(images,resolve,tools){
     }
     if(fresh!==null&&fresh!==fields.get('repeat'))fail('DIFFERENT')
     if(!downloaded||!fields.get('safe')||savedFor!==(session.email||em))fail('FILE')
-    if(kind==='register'){
-      await ask('register',{name:fields.get('shipname'),icon:selected,email:em,password:fresh,recovery:downloaded})
-      login()
-      find('[name=email]').value=em
-      notify('请登录。已有家庭的密码和找回文件保持不变。',true)
-      return
-    }
     if(kind==='recover')update(await ask('reset',{email:em,password:fresh,recovery:await original(em),next:downloaded}))
     else update(await ask(kind,{password:pass,next:downloaded,...(kind==='password'?{replacement:fresh}:{})}))
     showLoginAfterReset()
@@ -606,7 +648,7 @@ function gate(images,resolve,tools){
   })
   root.addEventListener('submit',e=>{e.preventDefault();void run(()=>submitForm(e.target))})
   root.addEventListener('input',e=>{
-    if(downloaded&&e.target.name==='email'&&address(e.target.value)!==savedFor){
+    if(downloaded&&e.target.name==='email'&&accountId(e.target.value)!==savedFor){
       prepareFile(false);paint()
     }
   })
@@ -641,7 +683,7 @@ function gate(images,resolve,tools){
     return pass?.ship.id===session.ship.id&&!pass.ship.cloud
   }
   async function verify(){
-    if(blocked||busy||document.hidden)return
+    if(blocked||busy||document.hidden||playing&&!sea.running)return
     if(checking){repeat=true;return}
     const generation=network
     const current=()=>generation===network&&!blocked&&!busy&&!document.hidden
@@ -653,7 +695,7 @@ function gate(images,resolve,tools){
       if(session.cold&&r.ship?.id===session.ship.id&&!!r.ship.cloud===!!session.ship.cloud&&r.remember){
         session=r
         if(!playing)return restart()
-      }else if(old!==r.tag){forgetPass();return r.tag?lock('另一页已换船'):restart()}
+      }else if(old!==r.tag){recoveryCard=undefined;forgetPass();return r.tag?lock('另一页已换船'):restart()}
       if(r.role==='admin'&&r.roster!==session.roster)return restart()
       if(r.role==='player'){
         if(!honors&&playing)return restart()
@@ -685,17 +727,18 @@ function gate(images,resolve,tools){
   window.addEventListener('online',()=>{network++;void verify()})
   window.addEventListener('offline',()=>{
     network++
+    if(playing&&!sea.running)return
     if(session.tag&&playing&&!localPass()&&!sea.canStay())lock('暂时连不上')
     else if(session.tag&&!document.hidden)void verify()
   })
   function suspend(){
-    if(!session.tag||blocked)return
+    if(!session.tag||blocked||playing&&!sea.running)return
     network++
     sea.pause()
     wrap.style.visibility='hidden';root.style.visibility='hidden'
   }
   document.addEventListener('visibilitychange',()=>{
-    if(!session.tag||blocked)return
+    if(!session.tag||blocked||playing&&!sea.running)return
     if(document.hidden)suspend()
     else void verify()
   })
@@ -737,10 +780,11 @@ function gate(images,resolve,tools){
       const pass=offlinePass()
       if(e.message!=='OFFLINE')throw e
       if(!pass)return show('offline',title('雾海灯塔队')+hero(0,'苔桥港','暂时离线')+
-        btn('guest',icon('play',25)+'本机冒险','go')+btn('reload','重新连接'))
+        btn('guest',icon('play',25)+'直接试玩 · 不保存','go')+btn('reload','重新连接'))
       session=pass
     }
     lastCheck=Date.now()
+    if(directLogin&&session.role==='guest')return login()
     await home()
   })
 }

@@ -1,11 +1,12 @@
 import {validId} from '../src/domain/identity.mjs'
 import {archive,catalog} from '../src/platform/archive.ts'
 import {inspectVoyage,logbook,replay} from '../src/platform/sailing.ts'
+import {freshAdventure} from '../src/domain/model.ts'
 import {pack} from '../src/platform/save.ts'
 
 const fields={
   list:'',read:'slot rev',history:'slot',receipt:'slot rid',
-  add:'body rid from permit',open:'slot base term take',beat:'slot term',release:'slot term',
+  branch:'slot base term permit rid',add:'body rid from permit',open:'slot base term take',beat:'slot term',release:'slot term',
   push:'slot base term move rid sum',restore:'slot base term rev rid'
 }
 const positive=n=>Number.isSafeInteger(n)&&n>0
@@ -137,6 +138,19 @@ export function harborCloud({db,one,all,exec,hash,random,check}){
     if(op==='read'){const p=get(slot,b.rev);return {...view(p),body:p.body}}
     check(term===r.term,'CHANGED')
     if(base!==undefined)check(base===r.head,'CHANGED')
+    if(op==='branch'){
+      check(b.permit===v.permit&&v.focus===slot,'CHANGED')
+      check(!r.holder||r.holder===s.id||r.until<=now,'HELD')
+      check(one('SELECT COUNT(*) n FROM sail WHERE pid=? AND deleted=0',pid).n<5,'CAPACITY')
+      const day=new Date(now+28800000).toISOString().slice(0,10)
+      const game=freshAdventure(inspect(get(slot,r.head).body),day)
+      const id=random()
+      exec('INSERT INTO sail VALUES (?,?,0,1,NULL,0,?,?,0)',id,pid,s.device,'branch/'+id)
+      const next=own(pid,id)
+      save(next,game,now,s.device)
+      exec('UPDATE vault SET permit=?,focus=? WHERE pid=?',random(),id,pid)
+      return record(next)
+    }
     if(op==='open'){
       check(typeof b.take==='boolean')
       check(r.holder===s.id||r.until<=now||b.take,'HELD')

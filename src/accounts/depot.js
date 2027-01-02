@@ -236,7 +236,7 @@ export async function journal({session,id,expected,claim,tools,api,allowed,chang
     })().catch(e=>{if(valid(ticket))fail(e)}).finally(()=>{pumping=undefined;void sync()})
     await pumping
   }
-  const cloud={mode:start.mode,lap:start.lap||1,store:{
+  const cloud={slot:id,mode:start.mode,lap:start.lap||1,store:{
     async open(mode,_day,_force,lap,seed){
       ensure(mode===cloud.mode)
       if(seed&&lap===cloud.lap+1){

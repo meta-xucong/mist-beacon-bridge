@@ -206,3 +206,73 @@ test('V046 · full-bank channel, content fingerprint, oversize, identity injecti
   const py=initial('pinyin',day)
   assert.equal(inspectVoyage(c.open(c.add(py)).body).mode,'pinyin')
 })
+
+test('V0.99.13 账号名注册即登录，重名不覆盖，旧密钥可找回，玩家分离',async t=>{
+  const st=await station(t),c=st.newClient(),other=st.newClient()
+  const key=id()+id()
+  const opts={email:'灯塔Ａ_01',password,recovery:key,device:0,remember:false}
+  const r=await c.auth('signup',opts)
+  assert.equal(r.role,'player')
+  assert.equal(r.ship.cloud,true)
+  assert.equal(!!r.ship.honors,false)
+  assert.equal(r.remember,false)
+  await assert.rejects(other.auth('signup',{...opts,email:'灯塔a_01'}),/ACCOUNT_USED/)
+  for(const email of ['a','_日','a@b.cn','aa aa','猫'.repeat(21)])await assert.rejects(other.auth('signup',{...opts,email}),/EMAIL/)
+  const login={email:'灯塔a_01',password,device:1}
+  const old=c.add(fresh())
+  assert.equal((await other.auth('login',login)).ships[0].id,r.ship.id)
+  await other.auth('select',{player:r.ship.id,device:1,remember:true})
+  assert.equal(other.call('list').focus,old.slot)
+  const stranger=await st.board()
+  fail(()=>stranger.call('read',{slot:old.slot,rev:old.rev}),'GONE')
+  const reset=st.newClient(),newPass='New long friendly password 7'
+  await reset.auth('reset',{email:opts.email,password:newPass,recovery:key,next:id()+id()})
+  await assert.rejects(reset.auth('login',login),/CREDENTIAL/)
+  assert.equal((await reset.auth('login',{...login,password:newPass})).ships[0].id,r.ship.id)
+})
+test('V0.99.13 另开保留原题与教材；重复、抢占、改参数、满位均不覆盖',async t=>{
+  const st=await station(t),c=await st.board(),b=await st.board()
+  let g=fresh(),r=c.open(c.add(g))
+  for(const [type,args] of [['start'],['adopt',{family:'F02'}],['sail',{node:'1-1'}],['land'],['charge']]){
+    const m=move(g,type,args)
+    r=c.call('push',submit(g,m,r));g=replay(g,m)
+  }
+  assert(g.activity.issued)
+  const req=r=>({base:r.rev,slot:r.slot,term:r.term,rid:id(),permit:c.call('list').permit})
+  const first=req(r)
+  fail(()=>b.call('branch',first),'HELD')
+  fail(()=>c.call('branch',{...first,base:r.rev-1}),'CHANGED')
+  fail(()=>c.call('branch',{...first,term:r.term+1}),'CHANGED')
+  fail(()=>c.call('branch',{...first,body:archive(g)}),'INVALID')
+  const child=c.call('branch',first)
+  assert.deepEqual(c.call('branch',first),child)
+  fail(()=>c.call('branch',{...first,rid:id()}),'CHANGED')
+  fail(()=>c.call('branch',{...first,term:first.term+1}),'REUSED')
+  const read=r=>inspectVoyage(c.call('read',{slot:r.slot,rev:r.rev}).body)
+  assert.deepEqual(read(r),g)
+  const f=read(child)
+  assert.equal(f.voyage.screen,'starter')
+  assert.equal(f.voyage.school?.library,g.voyage.school?.library)
+  assert.equal(f.growth.xp+f.study.history.length+f.growth.clears.length,0)
+  assert.ok(!f.activity.issued)
+  let last=child
+  for(let i=0;i<3;i++)last=c.call('branch',req(last))
+  fail(()=>c.call('branch',req(last)),'CAPACITY')
+  assert.equal(c.call('list').slots.length,5)
+  assert.deepEqual(read(r),g)
+})
+
+test('V0.99.13 旧邮箱可设账号名，重名拒绝，旧邮箱与同一找回文件保持有效',async t=>{
+  const st=await station(t),c=st.newClient(),b=st.newClient(),name='老船长01',recovery=id()+id()
+  const email='oldboat@example.org'
+  await c.auth('register',{name:'雾港',icon:2,email,password,recovery})
+  const f=await c.auth('login',{device:1,email,password})
+  await c.auth('bindName',{username:name,password})
+  await assert.rejects(st.admin.auth('bindName',{username:name,password}),/ACCOUNT_USED/)
+  await assert.rejects(b.auth('signup',{device:1,remember:false,email:name,password,recovery}),/ACCOUNT_USED/)
+  assert.equal((await b.auth('login',{device:1,email:name,password})).ships[0].id,f.ships[0].id)
+  await b.auth('logout')
+  const replacement='Golden deck and the tide 722'
+  await b.auth('reset',{email,password:replacement,recovery,next:id()+id()})
+  for(const login of [email,name])assert.equal((await b.auth('login',{device:1,email:login,password:replacement})).ships[0].id,f.ships[0].id)
+})

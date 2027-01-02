@@ -73,7 +73,7 @@ test('回看取真实出手和当时的信号，只比较第一处分歧，不�
     for(let j=0;j<3;j++)assert.deepEqual(present(s).wake,at)
     assert.deepEqual(s,copy)
     const file=archive(s)
-    assert.equal(JSON.parse(file).version,'0.99.12')
+    assert.equal(JSON.parse(file).version,'0.99.13')
     for(const prior of ['0.99.3','0.99.4','0.99.5']){
       const archiveText=JSON.stringify({...JSON.parse(file),version:prior})
       assert.deepEqual(present(inspectArchive(archiveText,s.mode)).wake,at)

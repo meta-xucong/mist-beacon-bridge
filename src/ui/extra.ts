@@ -312,7 +312,8 @@ export function extra(p:Paint,u:Frame,w:number,h:number){
       p.text(bookSample(b),L+61,Y+302,15,mint,'left',B-76)
       btn('keep-book',m.total?'出发  ›':'去码头救小蟹  ›',340,true)
       btn('books','家长换教材',410)
-      p.pill('profiles','换档',L,Y+11,52,48,false,14)
+      if(u.cloud||u.trial)p.pill('pause','菜单',L,Y+11,52,48,false,14)
+      else p.pill('profiles','换档',L,Y+11,52,48,false,14)
       break
     }
     case 'practiceDemo':{

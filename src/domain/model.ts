@@ -88,6 +88,12 @@ export function newLap(prev:Game,day:string){
   const t=prev.voyage,d=t?.school
   if(!t||prev.growth.clears.length!==24||!['finish','map'].includes(t.screen)||t.suspended||
     d?.active||d?.pending||prev.activity.issued||prev.waiting)throw new Error('BAD_LAP')
+  return freshAdventure(prev,day)
+}
+// Separate slot, never a rewrite of the source, including mid-question saves.
+export function freshAdventure(prev:Game,day:string){
+  if(!prev.voyage)throw new Error('BAD_LAP')
+  const d=prev.voyage.school
   const s=initial(prev.mode,day)
   s.lap=(prev.lap??1)+1
   s.profile+=lapSuffix(s.lap)

@@ -55,7 +55,7 @@ test('同档双手配合多消雾，招式预告和实际一致。旧档、回�
   clearObject(retry)
   assert.ok(retry.state.activity.volley.held)
   assert.ok(valid(inspectArchive(archive(retry.state),retry.state.mode)))
-  assert.ok(valid(inspectArchive(archive(old.state).replace('"version":"0.99.12"','"version":"0.99.0"'),old.state.mode)))
+  assert.ok(valid(inspectArchive(archive(old.state).replace('"version":"0.99.13"','"version":"0.99.0"'),old.state.mode)))
   ++cases
  }
  assert.ok(cases>=15)

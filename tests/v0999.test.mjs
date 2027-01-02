@@ -78,8 +78,8 @@ test('草稿值零、发题、版本、损坏、教材和形状校验不影响�
  }
  assert.deepEqual(s,saved)
  const file=archive(s)
- assert.equal(JSON.parse(file).version,'0.99.12')
- assert.ok(inspectArchive(file.replace('"version":"0.99.12"','"version":"0.99.6"'),s.mode))
+ assert.equal(JSON.parse(file).version,'0.99.13')
+ assert.ok(inspectArchive(file.replace('"version":"0.99.13"','"version":"0.99.6"'),s.mode))
 })
 test('逐程核验新默认，上一程两种先手的每条最短路都可躲开，已在途不改',()=>{
  const cache=new Map()

@@ -85,7 +85,7 @@ test('换头像不改阵位，慢收没有虚假带练或双箭，第四手不�
 test('新旧战斗各自回读，不能单独删除或伪造开战标记，带练不随射手转移',()=>{
  const old=normal('3-3',undefined,'coast991'),g=fresh('3-3')
  for(const b of beats(g.state.activity)){use(g,...b);use(old,...b)}
- const restored=inspectArchive(archive(old.state).replace('"version":"0.99.12"','"version":"0.99.1"'),old.state.mode)
+ const restored=inspectArchive(archive(old.state).replace('"version":"0.99.13"','"version":"0.99.1"'),old.state.mode)
  assert.ok(valid(restored))
  assert.equal(field(restored.activity).rival.tactics,undefined)
  for(const game of [old,g]){

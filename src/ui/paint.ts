@@ -179,7 +179,7 @@ export class Paint {
     primary=primary&&!disabled
     keySkin(this,x,y,w,h,primary,!disabled&&this.hover===id,disabled)
     const symbol=disabled?'lock':id==='crew'&&label.startsWith(' ')?'':({
-      start:'play',land:label==='出发救小蟹'?'ship':'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship','go-photo':'camera',closePhoto:'check',weave:'star',takeOff:'back',claim:label.includes('勋章')||label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',photo:'camera',journal:'book',shop:'ship',crew:'family',again:'reset',summary:'book',invite:'heart',
+      restart:'reset',account:'house',continueGame:'play',collection:'camera',adventureBoard:'cup',start:'play',land:label==='出发救小蟹'?'ship':'play',resume:'play',back:'back',home:'house',hub:'house',harbor:'ship','go-photo':'camera',closePhoto:'check',weave:'star',takeOff:'back',claim:label.includes('勋章')||label==='领奖'||label==='点灯'?'cup':'ship',newLap:'reset',photo:'camera',journal:'book',shop:'ship',crew:'family',again:'reset',summary:'book',invite:'heart',
       books:'family','go-permit':'family','keep-book':'play','go-weekInfo':'cup','go-study':'book','go-mailbox':'post','go-atlas':'ship',
       'lessonPause':'pause',submitDraft:'check',wipe:'reset',erase:'back',take:'family',retry:'reset',leaveLesson:'check',records:'cup'
     } as Record<string,string>)[id]??(/^(area-|sail-|mode-island|nextPractice|learn-|startAt-)/.test(id)?'play':'')

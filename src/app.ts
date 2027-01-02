@@ -43,7 +43,7 @@ import {sheetValue,restoreSheet,sheetStamp} from './ui/paper.ts'
 import {editDraft,dropInOrder,railValue} from './ui/draft.ts'
 import {keyLimits} from './domain/desks.ts'
 import {adventure,checkContent,courses,profiles,rules,type Profile,type Skill} from './domain/content.ts'
-import {command,initial,resetProfile,newLap,type Game,type Operation,type Args} from './domain/model.ts'
+import {command,initial,resetProfile,newLap,freshAdventure,type Game,type Operation,type Args} from './domain/model.ts'
 import {apply} from './domain/game.ts'
 import {memory,today,type Saves} from './platform/save.ts'
 import {type Frame,present,type Panel} from './ui/model.ts'
@@ -73,7 +73,10 @@ export interface Host {
   hush?:()=>void
   tone:(name:Tone)=>void
   storage:()=>Promise<Saves>
-  account?:{name:string;cloud?:unknown;leave:()=>void}
+  trial?:boolean
+  legacy?:()=>void
+  preview?:()=>void
+  account?:{name:string;cloud?:unknown;branch?:()=>Promise<string>;leave:(destination?:string)=>void}
   honor?:import('./platform/honors.js').Honors
   pref:(key:string,value?:string)=>string
   fit?:(u:Frame)=>{w:number;h:number}
@@ -106,7 +109,7 @@ export function createApp(host:Host) {
   let retry:(()=>Promise<void>)|null=null, afterRest:Panel='play'
   const saved=host.pref('voyage-mode')
   if(Object.prototype.hasOwnProperty.call(profiles,saved))mode=saved as Profile
-  const ui:Frame={model:present(state),panel:'play',tab:0,focus:'T',stack:[],weekMsg:'',online:!!weekly,pressed:'',hover:'',temporary:false,moved:0,
+  const ui:Frame={model:present(state),panel:'play',tab:0,focus:'T',stack:[],weekMsg:'',online:!!weekly,pressed:'',hover:'',temporary:!!host.trial,trial:!!host.trial,legacy:!!host.legacy,staticHome:!!host.preview,moved:0,
     muted:host.pref('muted')==='1',reduced:host.pref('reduced')?host.pref('reduced')==='1':!!host.reduced,
     motion:null,toast:'',busy:false,rest:0,since:Date.now()}
   ui.voice=!!host.read
@@ -795,7 +798,21 @@ export function createApp(host:Host) {
       })
       return
     }
-    if((id==='account'||(ui.cloud&&id==='profiles'))&&host.account){host.read?.('');host.account.leave();return}
+    if(id==='legacy')return host.legacy?.()
+    if(id==='practiceRoom'&&ui.cloud){ui.busy=true;return host.account?.leave('practice')}
+    if(id==='official')return host.preview?.()
+    if((id==='account'||id==='profiles'||id==='leaveNow'||id==='newLap')&&host.account&&(ui.cloud||ui.trial)){
+      host.read?.('')
+      if(id==='newLap'){ui.branchError='';return go('lapCheck')}
+      if(ui.trial&&id!=='leaveNow'&&ui.model.screen!=='starter')return go('leaveTrial')
+      ui.busy=true
+      host.account.leave(id==='profiles'?'shelf':'home')
+      return
+    }
+    if(id==='hub'&&ui.panel==='pause'){close();return go('hub')}
+    if(id==='settingsMenu')return go('settingsMenu')
+    if(id==='continueGame')return close()
+    if((ui.trial||ui.cloud)&&(id.startsWith('mode-')||['memory','reset','doReset','nextLap','prevLap'].includes(id)))return
     const reel=currentPage(ui)
     if(reel){
       const {c,count,beat}=reel
@@ -2387,6 +2404,17 @@ export function createApp(host:Host) {
       return
     }
     if(id==='startLap'){
+      if(ui.panel==='lapCheck'&&ui.cloud&&host.account?.branch){
+        ui.busy=true
+        try{ui.branchError=await host.account.branch()}
+        finally{ui.busy=false;refresh()}
+        return
+      }
+      if(ui.panel==='lapCheck'&&ui.trial){
+        const next=freshAdventure(state,today())
+        ui.furthest=1;ui.chapter=undefined;store=memory()
+        return open(mode,false,next.lap,next)
+      }
       if(ui.panel==='lapCheck'&&m.canReplay&&m.lap>=(ui.furthest??1))
         return open(mode,false,m.lap+1,newLap(state,today()))
       return
@@ -2629,7 +2657,11 @@ export function createApp(host:Host) {
     }
     draw(true)
   }
-  return {start:()=>open(mode),draw,down,move,up,cancel,input,
+  async function start(){
+    await open(mode)
+    if((ui.cloud||ui.trial&&!ui.staticHome)&&ui.panel==='play'&&ui.model.screen==='title')await send('start')
+  }
+  return {start,draw,down,move,up,cancel,input,
     resize(width:number,height:number){w=width;h=height;cancel();draw(true)},
     key(key:string){
       const task=ui.panel==='lesson'?ui.model.lesson:ui.model.task

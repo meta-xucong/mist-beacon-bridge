@@ -112,8 +112,8 @@ test('提前靠岸、星伴补灯和金环未达标按真实终点判定，试�
 
 test('上一版家庭导出仍可恢复，外来版本不接受',()=>{
  const file=archive(album)
- assert.equal(JSON.parse(file).version,'0.99.12')
- const previous=file.replace('"version":"0.99.12"','"version":"0.99.9"')
+ assert.equal(JSON.parse(file).version,'0.99.13')
+ const previous=file.replace('"version":"0.99.13"','"version":"0.99.9"')
  assert.ok(inspectArchive(previous,album.mode))
  assert.throws(()=>inspectArchive(previous.replace('"version":"0.99.9"','"version":"0.99.10000"'),album.mode),/FORMAT/)
 })

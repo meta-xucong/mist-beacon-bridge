@@ -9,6 +9,13 @@ export function address(raw){
   if(value.length>254||local.length>64||local.startsWith('.')||local.endsWith('.')||local.includes('..'))return ''
   return /^[a-z0-9.!#$%&'*+/=?^_~{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(value)?value:''
 }
+// Usernames and legacy e-mail logins occupy disjoint namespaces.
+export function username(raw){
+  if(typeof raw!=='string'||raw.length>80)return ''
+  const name=raw.normalize('NFKC').trim().toLowerCase()
+  return /^[a-z0-9一-鿿][a-z0-9一-鿿_]{1,19}$/.test(name)?name:''
+}
+export const accountId=value=>username(value)||address(value)
 export function passwordOK(value,email){
   if(typeof value!=='string'||value.length>256)return false
   const n=Array.from(value).length

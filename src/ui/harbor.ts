@@ -89,9 +89,10 @@ function glints(p:Paint,w:number,h:number,t:number){
   }
 }
 function top(p:Paint,u:Frame,w:number,book=true){
-  const list=book?['pause','book']:['pause']
+  const crewBook=(u.trial||u.cloud)&&u.model.screen==='crew'
+  const list=book&&(crewBook||!u.trial&&!u.cloud)?['pause','book']:['pause']
   list.forEach((ic,j)=>{
-    const x=w-36-j*53,y=37+p.button(ic==='book'?'journal':'pause',ic==='book'?'航行手帐':'暂停与设置',x-24,13,48,48)
+    const x=w-36-j*53,y=37+p.button(ic==='book'?crewBook?'go-book':'journal':'pause',ic==='book'?crewBook?'伙伴图鉴':'航行手帐':'菜单',x-24,13,48,48)
     medallion(p,x,y,20);p.icon(ic,x,y,22)
   })
 }
@@ -239,6 +240,12 @@ function opening(p:Paint,u:Frame,w:number,h:number,t:number) {
   draw(0,x,base+1,size*1.16)
   const actionY=wide?Math.min(h-117,Math.max(topLine+24,h*.526)):Math.min(h-124,h*.785)
   const bh=side?51:h>=700?61:52
+  if(u.staticHome){
+    if(u.legacy)p.pill('legacy','导出旧进度',10,8,116,46,false,15)
+    p.pill('official','正式游戏 · 自动保存',textX-B/2,actionY,B,bh,true,19)
+    p.pill('start','直接试玩 · 不保存',textX-B/2,actionY+bh+7,B,49,false,17)
+    return
+  }
   p.pill('start','出发救援   ›',textX-B/2,actionY,B,bh,true,side?21:23)
   const bw=Math.min(B,242),py=actionY+bh+8
   const label=u.model.hasLibrary?'题库 '+u.model.count+' 册':u.model.subject==='M'?'数学冒险':'拼音冒险'
@@ -549,10 +556,11 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     gems(p,w*.4,topH/2,164,gemCount,m.area,m.island.map((d,i)=>m.fleet[d.node]===2&&(!filling||u.earnedGem!==i+1)))
     p.text(['灯镜','信件','火种','星光'][m.area]+'  '+cargoCount(m)+' / 5',w*.4-30,topH/2,17,mint,'right')
   }
-  const nav=m.hasLibrary?['books','pause','hub','arcade']:['pause','hub','arcade']
+  const simple=u.cloud||u.trial
+  const nav=simple?['pause']:m.hasLibrary?['books','pause','hub','arcade']:['pause','hub','arcade']
   nav.forEach((id,i)=>{
     const gap=Math.min((w-head-4)/nav.length,wide?84:66),mx=w-4-gap*(i+.5)
-    const title=({books:'家长',pause:'暂停',arcade:'小游戏',hub:'港口'} as Record<string,string>)[id]
+    const title=({books:'家长',pause:simple?'菜单':'暂停',arcade:'小游戏',hub:'港口'} as Record<string,string>)[id]
     const off=id==='arcade'&&!!m.suspended
     const cy=topH/2-2+p.button(id,id==='books'?'家长换教材和设置':off?'继续战斗后再玩':title,mx-gap/2,6,gap,topH-13,off)
     if(!first||p.hover===id)tablet(p,mx-gap/2+2,cy-25,gap-5,52,id==='arcade'&&!off?'#474c79':'#1b4c64','#082739','#547e8b',p.hover===id)
@@ -566,8 +574,11 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
       }else gameIcon(p,mx,cy-7,25)
     }
     else if(id==='hub')artPart(p,'beacon',mx,cy-8,16)
+    else if(simple){
+      for(let k=-1;k<=1;k++)p.line([mx-11,cy-7+6*k,mx+11,cy-7+6*k],paper,2.6)
+    }
     else p.icon(id==='books'?'family':'pause',mx,cy-7,23,paper)
-    p.text(title,mx,cy+13,12,white)
+    p.text(title,mx,cy+13,simple?15:12,white)
     if(id==='books'&&(m.waiting||m.hold))p.circle(mx+13,cy-14,5,gold,ink)
   })
   card(p,L,Y,W,H)
@@ -642,7 +653,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     const yy=bottom-(wide?75:56),hh=wide?59:48
     const half=m.canReplay?Math.min(119,B*.34):0
     launchButton(p,u,x,yy,B-(half?half+8:0),hh,returnTo<0)
-    if(half)p.pill('newLap',m.lap<(u.furthest??1)?'下一轮':'新一轮',x+B-half,yy,half,hh,false,15)
+    if(half)p.pill('newLap',u.trial||u.cloud?'从头开始':m.lap<(u.furthest??1)?'下一轮':'新一轮',x+B-half,yy,half,hh,false,15)
   }
   else if(!m.suspended&&!m.eligible)p.pill('go-permit','家长恢复练习范围',x,bottom-(wide?75:56),B,wide?59:48,true,17)
   else{
@@ -664,7 +675,7 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     p.icon('book',cx+23,bottom+22,32,mint)
   }else{
     const egg=pendingStar(m),extra=egg?Math.min(80,Math.max(48,B*.195))+8:0
-    const mid=(B-16-extra)/3
+    const mid=simple?(m.total>=6&&!(complete&&m.allCleared)?(B-8-extra)/2:B-extra):(B-16-extra)/3
     const available=(a:typeof m.player)=>a.form<m.forms&&(!drills[a.id]||!!m.pets.memories[a.id])
     const ready=m.squad.find(available)??m.roster.find(available)
     p.pill('crew',mid>=100?'   伙伴':' ',x,bottom,mid,48,false,16)
@@ -677,6 +688,10 @@ function map(p:Paint,u:Frame,w:number,h:number,t:number){
     }
     const second=x+mid+8+extra
     if(egg)eggDoor(p,m,second-extra,bottom,extra-8,egg)
+    if(simple){
+      if(m.total>=6&&!(complete&&m.allCleared))p.pill('go-homeward',m.total===24?'第二章':'外海救援',second,bottom,mid,48,false,16)
+      return
+    }
     p.pill('journal','手帐',second,bottom,mid,48,false,16)
     if(m.total>=6){
       p.pill('shop','船饰',second+mid+8,bottom,mid,48,false,16)
@@ -1256,7 +1271,7 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     if(m.area===3){
       launchButton(p,u,L+17,Y+124,W-34,48,true)
     }else p.pill('area-'+(m.area+1),'下一岛 · '+lands[m.area+1].name+'  ›',L+17,Y+124,W-34,48,true,18)
-    if(m.area===3&&!u.keepsakes){
+    if(m.area===3&&!u.keepsakes&&!u.trial&&!u.cloud){
       const half=(W-42)/2
       p.pill('harbor','海图',L+17,Y+H-72,half,52,false,16)
       const left=L+25+half,top=Y+H-72+p.button('keepsakes','纪念册',left,Y+H-72,half,52)
@@ -1268,7 +1283,7 @@ function triumph(p:Paint,u:Frame,w:number,h:number,t:number,elapsed:number){
     const bw=(W-46)/3
     p.pill('harbor','海图',L+17,Y+H-72,bw,52,false,16)
     p.pill(m.area===3?'photo':'shop',m.area===3?'合影':'船饰',L+23+bw,Y+H-72,bw,52,false,16)
-    if(m.area===3&&m.canReplay)p.pill('newLap',m.lap<(u.furthest??1)?'下一轮':'新一轮',L+29+2*bw,Y+H-72,bw,52,false,15)
+    if(m.area===3&&m.canReplay)p.pill('newLap',u.trial||u.cloud?'从头开始':m.lap<(u.furthest??1)?'下一轮':'新一轮',L+29+2*bw,Y+H-72,bw,52,false,15)
     else p.pill('crew',ready?'进化':'伙伴',L+29+2*bw,Y+H-72,bw,52,false,16)
   }else{
     p.text((a!.form===3?'三':'二')+'阶形态    ·    '+trait(a!.id,a!.form),x,Y+80,19,mint,'center',W-30)

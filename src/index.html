@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#082539">
-<title>雾海灯塔队 V0.99.12 · 逆潮归航</title>
+<title>雾海灯塔队 V0.99.13 · 逆潮归航</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c3649'/%3E%3Cpath d='M8 26h16L20 11h-8Z' fill='%23fff2cb'/%3E%3Cpath d='M7 9h18L16 3Z M11 16h10l1 4H10Z' fill='%23fa8050'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
@@ -20,6 +20,10 @@ button:disabled{pointer-events:none;cursor:default}
 button:focus-visible{outline:4px solid #ffe179;outline-offset:-5px;border-radius:14px}
 #loading{position:fixed;top:45%;text-align:center;font-weight:700;background:#082437;padding:15px 25px;border-radius:18px}
 #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#legacy-saves{background:#08283f;color:#ffdc89;border:2px solid #d8a14b;border-radius:20px;padding:20px;max-width:90vw;max-height:88vh}
+#legacy-saves::backdrop{background:#071830ad}
+#legacy-saves h2{font-size:20px;text-align:center;margin:0 0 15px}
+#legacy-saves button{display:block;position:static;width:100%;min-height:48px;margin-top:8px;padding:8px 18px;border:1px solid #5bb1bd;border-radius:12px;color:#fff8dc;background:#1c536c;font-size:16px}
 </style>
 </head>
 <body><main id="wrap"><div id="play"><canvas aria-label="雾海灯塔队 · 四岛归航"></canvas><div id="targets" role="group"></div><span id="status" role="status"></span></div><div id="loading">小船正在靠岸…</div></main>

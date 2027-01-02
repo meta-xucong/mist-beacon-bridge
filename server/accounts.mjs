@@ -4,7 +4,7 @@ import {harborCloud} from './cloud.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
-import {address,passwordOK,shipName,portraits,devices,maxShips,maxDevices,validId,validKey,ttl,active,pairLifetime} from '../src/domain/identity.mjs'
+import {address,username,accountId,passwordOK,shipName,portraits,devices,maxShips,maxDevices,validId,validKey,ttl,active,pairLifetime} from '../src/domain/identity.mjs'
 
 const derive=promisify(scrypt)
 const random=(n=16)=>randomBytes(n).toString('hex')
@@ -16,7 +16,7 @@ function check(ok,msg='INVALID'){if(!ok)throw new AccountError(msg)}
 const number=(v,max)=>Number.isInteger(v)&&v>=0&&v<max
 const fields={
   status:'',touch:'',logout:'',logoutAll:'password',
-  login:'email password device',register:'email password recovery name icon',
+  bindName:'username password',signup:'email password recovery device remember',login:'email password device',register:'email password recovery name icon',
   erase:'player password confirm roster',close:'password confirm roster',
   consent:'player enabled',cloudList:'player',removeSlot:'player password slot base confirm',
   racePermit:'player enabled visible roster',
@@ -35,7 +35,8 @@ function validate(b){
   if('link'in b)check(validKey(b.link))
   if('claim'in b)check(validKey(b.claim))
   if('deviceId'in b)check(validId(b.deviceId))
-  if('email'in b)check(address(b.email),'EMAIL')
+  if('username'in b)check(username(b.username),'EMAIL')
+  if('email'in b)check((b.op==='register'?address:b.op==='signup'?username:accountId)(b.email),'EMAIL')
   if('password'in b)check(typeof b.password==='string'&&b.password.length>=1&&b.password.length<=256,'CREDENTIAL')
   if('name'in b)check(shipName(b.name)&&number(b.icon,portraits.length),'NAME')
   if('off'in b)check(typeof b.off==='boolean')
@@ -59,6 +60,8 @@ export function accounts(file,clock=Date.now,until){
       id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, pw TEXT NOT NULL, recovery TEXT NOT NULL UNIQUE);
     CREATE TABLE IF NOT EXISTS player(
       id TEXT PRIMARY KEY, uid TEXT NOT NULL REFERENCES family(id), name TEXT NOT NULL, icon INTEGER NOT NULL, off INTEGER NOT NULL DEFAULT 0, UNIQUE(uid,name COLLATE NOCASE));
+    CREATE TABLE IF NOT EXISTS login_alias(
+      uid TEXT PRIMARY KEY REFERENCES family(id) ON DELETE CASCADE, name TEXT NOT NULL UNIQUE);
     CREATE TABLE IF NOT EXISTS session(
       digest TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, uid TEXT NOT NULL REFERENCES family(id), pid TEXT REFERENCES player(id),
       device INTEGER NOT NULL, remember INTEGER NOT NULL, seen INTEGER NOT NULL, deadline INTEGER NOT NULL);
@@ -98,7 +101,8 @@ export function accounts(file,clock=Date.now,until){
     }
     const waiting=all('SELECT p.* FROM pending p JOIN player a ON a.id=p.pid WHERE a.uid=? AND p.deadline>?',s.uid,now)
     const list=all('SELECT * FROM session WHERE uid=? AND id<>? ORDER BY seen DESC',s.uid,s.id).filter(x=>active(x,now))
-    return {role:'admin',tag:s.id,email:family(s.uid).email,ships:ships(s.uid).map(ship),roster:roster(s.uid),
+    const alias=one('SELECT name FROM login_alias WHERE uid=?',s.uid)
+    return {role:'admin',tag:s.id,email:family(s.uid).email,...(alias?{username:alias.name}:{}),ships:ships(s.uid).map(ship),roster:roster(s.uid),
       admins:list.filter(x=>!x.pid).map(device),
       devices:list.filter(x=>x.pid).map(device)
         .concat(waiting.map(r=>({...device(r),waiting:true,seen:now}))),until:s.deadline}
@@ -141,31 +145,32 @@ export function accounts(file,clock=Date.now,until){
   let count=0
   async function request(b,token='',remote='local'){
     validate(b)
-    const {op}=b,start=clock(),email=address(b.email)
+    const {op}=b,start=clock(),email=accountId(b.email),creating=op==='signup'||op==='register'
     limit('ip/'+remote,300,60000,start)
     const first=bySession(token)
     const s=active(first,start)?first:undefined
     if(op==='status')return {body:project(s,start)}
     check((s?.id||'')===b.tag,'STALE')
-    if(['register','reset','pair','poll','cancel'].includes(op))check(!s,'STALE')
-    if(!['login','register','reset','pair','poll','cancel','logout','touch'].includes(op))check(s&&!s.pid,'ADMIN')
+    if(['signup','register','reset','pair','poll','cancel'].includes(op))check(!s,'STALE')
+    if(!['login','signup','register','reset','pair','poll','cancel','logout','touch'].includes(op))check(s&&!s.pid,'ADMIN')
     if(op==='logout'||op==='touch')check(s,'STALE')
     if(op==='pair')limit('pair/'+remote,10,120000,start)
     let account,update
     if('password'in b){
       limit('auth/'+remote,40,60000,start)
-      const who=email||family(s.uid).email
-      const bucket=(op==='register'?'new/user/':'auth/user/')+hash(who)
+      const alias=!creating&&username(email)?one('SELECT uid FROM login_alias WHERE name=?',email):undefined
+      const who=alias?family(alias.uid).email:email||family(s.uid).email
+      const bucket=(creating?'new/user/':'auth/user/')+hash(who)
       limit(bucket,10,300000,start)
       check(count<4,'BUSY')
       count++
       try{
-        if(op!=='register')account=one('SELECT * FROM family WHERE email=?',who)
-        if(!['register','reset'].includes(op)){
+        if(!creating)account=one('SELECT * FROM family WHERE email=?',who)
+        if(!['signup','register','reset'].includes(op)){
           const test=await secret(b.password,account?.salt??dummy)
           check(account&&same(test,account.pw),'CREDENTIAL')
         }
-        if(['register','reset','password'].includes(op)){
+        if(['signup','register','reset','password'].includes(op)){
           const next=op==='password'?b.replacement:b.password
           check(passwordOK(next,who),'PASSWORD')
           const salt=random(),pw=await secret(next,salt)
@@ -174,7 +179,7 @@ export function accounts(file,clock=Date.now,until){
           update={salt,pw}
         }
         if(account&&b.next)check(!same(hash(b.next),account.recovery),'INVALID')
-        if(op!=='register')buckets.delete(bucket)
+        if(!creating)buckets.delete(bucket)
       }finally{count--}
     }
     // All slow work finishes before the transaction. Read permissions and credential version again inside it.
@@ -195,6 +200,22 @@ export function accounts(file,clock=Date.now,until){
         const raw=random(32),age=ttl(pid?'player':'admin',remember)
         exec('INSERT INTO session VALUES (?,?,?,?,?,?,?,?)',hash(raw),random(),owner,pid,d,Number(remember),now,now+age)
         return {body:project(bySession(raw),now),cookie:raw,age:remember?age/1000:undefined}
+      }
+      if(op==='bindName'){
+        const name=username(b.username)
+        check(address(account.email)&&!one('SELECT id FROM family WHERE email=?',name),'ACCOUNT_USED')
+        check(exec('INSERT INTO login_alias VALUES (?,?) ON CONFLICT DO NOTHING',uid,name).changes,'ACCOUNT_USED')
+        return view()
+      }
+      if(op==='signup'){
+        check(!one('SELECT uid FROM login_alias WHERE name=?',email),'ACCOUNT_USED')
+        const id=random()
+        const result=exec('INSERT INTO family VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',id,email,update.salt,update.pw,hash(b.recovery))
+        check(result.changes,'ACCOUNT_USED')
+        add(id,{icon:3,name:'晴汐号'})
+        const pid=ships(id)[0].id
+        cloud.consent(pid,true)
+        return issue(id,pid,b.device,b.remember)
       }
       if(op==='register'){
         // Duplicate applications neither grant a session nor rotate the original recovery key.

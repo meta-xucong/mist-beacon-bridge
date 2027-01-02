@@ -287,10 +287,11 @@ export function sideQuiz(p:Paint,u:Frame,w:number,h:number){
     p.circle(left+24,y,20,'#08243b',gold,1.6)
     p.icon(key,left+24,y,23,paper)
   }
-  header('pause','暂停与设置','pause',0)
+  const simple=u.trial||u.cloud
+  header('pause',simple?'菜单':'暂停与设置','pause',0)
   const hand=!single&&pendingCast(u)
-  if(!hand&&cut>=(t.skill?286:352))header('sound',u.muted?'开启声音':'关闭声音',u.muted?'mute':'sound',1)
-  if(!hand&&cut>=(t.skill?337:405))header('journal','航行手帐','book',2)
+  if(!simple&&!hand&&cut>=(t.skill?286:352))header('sound',u.muted?'开启声音':'关闭声音',u.muted?'mute':'sound',1)
+  if(!simple&&!hand&&cut>=(t.skill?337:405))header('journal','航行手帐','book',2)
   let edge=cut-10
   const tool=(id:string,label:string,b:number,disabled=false)=>{
     edge-=b

@@ -123,7 +123,7 @@ test('T182 收帆在每个位置均可续，回港和读档不换落点，分段
 test('T182 旧档一至五箭逐个接入，旧冠、旧收获、旧箭不能重复给羽',()=>{
  let s=source
  for(let i=0;i<6;i++){
-   const legacy=inspectArchive(archive(s).replace('"version":"0.99.12"','"version":"0.77.0"'),s.mode)
+   const legacy=inspectArchive(archive(s).replace('"version":"0.99.13"','"version":"0.77.0"'),s.mode)
    const current=finishFlight(nextBow(legacy)),r=at(current).ring
    assert.equal(r.crowns,1)
    assert.deepEqual(r.rush,{at:i,extra:5-i,plumes:6-i})

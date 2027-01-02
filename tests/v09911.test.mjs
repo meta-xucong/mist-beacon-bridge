@@ -116,7 +116,7 @@ test('四张人物头像和团聚动画两端取样，绘图状态平衡',()=>{
 })
 test('上一版导出可以继续使用，缺少题库标识和伪造将来版本拒收',()=>{
  const v=JSON.parse(archive(album))
- assert.equal(v.version,'0.99.12')
+ assert.equal(v.version,'0.99.13')
  const old={...v,version:'0.99.10'}
  assert.ok(inspectArchive(JSON.stringify(old),album.mode))
  for(const f of [{...old,catalog:undefined},{...old,version:'0.99.110'}])assert.throws(()=>inspectArchive(JSON.stringify(f),album.mode))

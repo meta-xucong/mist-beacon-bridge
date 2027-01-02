@@ -1,3 +1,4 @@
+import {menu} from './menu.ts'
 import {mark as relayMark,outcome as relayLabel} from './relay.ts'
 import {albumPanel} from './moments.ts'
 import {bowField} from './starBow.ts'
@@ -125,7 +126,7 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
     }
     case 'profiles':{
       const y=header('选择试玩档',503)
-      modes.forEach(({title,mode,subtitle,image},j)=>{
+      modes.slice(0,m.hasLibrary?2:undefined).forEach(({title,mode,subtitle,image},j)=>{
         const top=y+63*j
         const active=mode===m.mode
         const ty=top+p.button('mode-'+mode,title,L,top,B,55)
@@ -135,7 +136,7 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
         p.text(j>=2?'演练场  ·  固定样题':m.hasLibrary?'四岛航行，可选 48 册教材':subtitle,L+63,ty+42,14,'#c7e5e7','left',B-116)
         p.text(active?'当前':'›',R-13,ty+30,active?14:26,gold,'right')
       })
-      words('演练场只用固定样题',y+391,mint,14)
+      if(!m.hasLibrary)words('演练场只用固定样题',y+391,mint,14)
       break
     }
     case 'journal':{
@@ -271,10 +272,10 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
     case 'reset':
     case 'restart':{
       const reset=u.panel==='reset'
-      const y=header(reset?'重置这个试玩档？':'重开本场？',256)
+      const y=header(reset?'重置这个试玩档？':'重打本关？',256)
       words(reset?'本档的答题、伙伴和奖励将被清空。':'体力、能量和雾量回到初始值。',y+10)
       words(reset?'其他试玩档会保留。此操作不可撤销。':'未完成的攻击题和提示仍会保留。',y+45,mint,15)
-      pair('back','取消',reset?'doReset':'doRestart',reset?'确认重置':'确认重开',y+94,false)
+      pair('back','取消',reset?'doReset':'doRestart',reset?'确认重置':'重打本关',y+94,false)
       break
     }
     case 'error':
@@ -283,10 +284,10 @@ function panel(p:Paint,u:Frame,w:number,h:number,now:number) {
       const recover=!write&&u.recovery
       const y=header(write?'还没保存好':'无法读取本机进度',recover?318:252,false)
       words(write?'这次操作没有结算。':u.damaged?'存档不完整，原记录已保留。':'请检查存储权限和可用空间。',y+11)
-      words(write?'请腾出一点空间后重试。':'临时试玩不会覆盖旧档，也不保存。',y+50,mint,15)
+      words(write?'请腾出一点空间后重试。':u.cloud?'原进度仍在，回首页可重试。':'临时试玩不会覆盖旧档，也不保存。',y+50,mint,15)
       const failed=u.lapFailed&&!write
       if(recover)all('restoreCopies','从备份恢复',y+90,true)
-      pair(write?'back':failed?'backToLap':'memory',write?'暂不提交':failed?'回到原轮':'临时玩','retry','再试一次',y+(recover?151:95),!recover)
+      pair(write?'back':failed?'backToLap':u.cloud?'account':'memory',write?'暂不提交':failed?'回到原轮':u.cloud?'回首页':'临时玩','retry','再试一次',y+(recover?151:95),!recover)
       break
     }
     case 'rest':{
@@ -335,7 +336,8 @@ function quickPanel(p:Paint,u:Frame,w:number,h:number){
     framePanel(p,cut,top-9,w-cut-6,218)
     const left=cut+14
     p.text(p.heading,cut/2,top+35,23,paper,'center',cut-156,800,ink)
-    p.pill('profiles','换档',9,top+6,64,48,false,16)
+    if(u.trial||u.cloud)p.pill('pause','菜单',9,top+6,64,48,false,16)
+    else p.pill('profiles','换档',9,top+6,64,48,false,16)
     p.crop(p.images.night,0,528,759,430,12,top+65,cut-22,140)
     p.sprite(m.player.index,cut*.28,top+193,121)
     p.icon('go',cut/2,top+131,30,gold)
@@ -401,8 +403,13 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
   p.time=ui.reduced||!['lampNight','voyageReplay','crewStories','starBench','starNest','starEgg','cup','fair','arena','paints','partners','compare','field','recap','shore','toolTest','freight','play','discovery','trial','flowers','rehearsal','roots','reunion','week','weekly','regatta','lineup','trail','photo','postcard','river','races','charms','courses','cove','homeward','bannerBook','tideRoom','coatRoom','breakers','salvage','sky','wings','twinBook','twins','ledger','pennants','sandbox'].includes(ui.panel)?0:now*.001
   const mobile=w<835,dh=deckHeight(ui,w,h,mobile),field=h-dh
   const page=currentPage(ui)
-  const quick=h<530&&(ui.panel==='pause'||ui.panel==='enroll')
-  if(quick)quickPanel(p,ui,w,h)
+  const menuOpen=(ui.trial||ui.cloud)&&['pause','hub','settingsMenu','leaveTrial','lapCheck'].includes(ui.panel)
+  const quick=menuOpen||h<530&&(ui.panel==='pause'||ui.panel==='enroll')
+  if(menuOpen){
+    backdrop(p,rescueCoast(ui.model),w,h)
+    p.box(0,0,w,h,0,'#021a33ae')
+    menu(p,ui,w,h)
+  }else if(quick)quickPanel(p,ui,w,h)
   else if(page)chronicle(p,ui,page,w,h,now)
   else if(ui.model.screen==='fight'&&(ui.model.bow?.held||ui.gated&&ui.fx?.type==='shoot'&&ui.model.bow?.shot&&!ui.reduced&&now-ui.fx.start<490))bowField(p,ui,w,h,now)
   else if(ui.model.meeting&&ui.model.screen==='fight')encounter(p,ui,w,h,now)
@@ -448,13 +455,13 @@ export function render(p:Paint,ui:Frame,w:number,h:number,now:number) {
     }
   }
   if(ui.toast || ui.busy){
-    const s=ui.busy?(ui.panel==='cup'||ui.panel.startsWith('week')?'正在连接…':'正在保存…'):ui.toast
+    const s=ui.busy?(ui.panel==='cup'||ui.panel.startsWith('week')?'正在连接…':ui.trial?'出发中…':'正在保存…'):ui.toast
     const width=Math.min(w-30,Math.max(150,s.length*18+52))
     const line=h>=530&&ui.panel==='play'&&ui.model.screen==='fight'?field:h-20
     p.box((w-width)/2,line-53,width,42,20,'#091f35f5','#ebbd74')
     p.text(s,w/2,line-32,16,paper,'center',width-14)
   }
-  if(ui.temporary){
+  if(ui.temporary&&ui.model.screen!=='title'&&ui.panel==='play'){
     p.box(w/2-43,0,86,18,6,'#853d35')
     p.line([w/2-37,4,w/2-27,14,w/2-37,14,w/2-27,4],'#ffe496',1.6)
     p.text('不保存',w/2+6,8,12,paper)
